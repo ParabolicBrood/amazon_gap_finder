@@ -1,0 +1,1127 @@
+import React, { useState, useMemo } from "react";
+import { 
+  Search, 
+  Sparkles, 
+  Play, 
+  RotateCcw, 
+  Download, 
+  ShieldCheck, 
+  Layers, 
+  Clock, 
+  Sliders, 
+  CheckCircle2, 
+  XCircle, 
+  ChevronRight, 
+  HelpCircle, 
+  Filter, 
+  Eye, 
+  Bookmark, 
+  TrendingUp, 
+  DollarSign, 
+  FileSpreadsheet,
+  AlertCircle,
+  ExternalLink,
+  Tag,
+  Zap,
+  Bot,
+  BarChart3,
+  Wrench,
+  Package,
+  Upload
+} from "lucide-react";
+import { BlueOceanKeywordResult, BlueOceanEngineConfig, SampleProductTitle } from "../types";
+import { 
+  runBFSRelevancyDiscovery, 
+  generateSanitizedCSV, 
+  analyzeBlueOceanKeyword 
+} from "../services/blueOceanMethodEngine";
+import { sanitizeDisplayText, formatCurrency, formatNumber, isInvalidOrGibberish } from "../utils/sanitizeText";
+
+interface BlueOceanRelevancyGapViewProps {
+  onOpenCalculatorWithPrice?: (keyword: string, price: number) => void;
+  onBookmarkKeyword?: (keywordResult: BlueOceanKeywordResult) => void;
+  onSwitchToAutoPilot?: () => void;
+  onInspectXRay?: (keyword: string, category: string) => void;
+  onOpenListingOptimizer?: (params: { keyword: string; category?: string; price?: number }) => void;
+  onOpenReviewMiner?: (params: { keyword: string; category?: string }) => void;
+  onOpenAlibabaRfq?: (params: { keyword: string; price?: number }) => void;
+  onOpenCsvImporter?: () => void;
+  externalImportedResults?: BlueOceanKeywordResult[];
+}
+
+const PRESET_SEED_PACKS = [
+  {
+    name: "Longevity & Health (Blue Ocean Method Samples)",
+    seeds: "carnivore electrolytes\nberberine tea\norganic turmeric\napigenin powder\nergothioneine powder\nspermidine powder\nDHM powder\ncalcium alpha-ketoglutarate"
+  },
+  {
+    name: "Specialty Kitchen & Coffee",
+    seeds: "espresso puck screen stand\ntravel pour over coffee kit\nsourdough starter warmer\ncast iron scrubber with handle\nmagnetic knife bar walnut"
+  },
+  {
+    name: "Pet & Ergonomic Home",
+    seeds: "anti slip dog couch ramp\nergonomic crochet hooks with case\ncat window perch heavy duty\nslow feeder dog bowl stainless steel"
+  }
+];
+
+export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps> = ({
+  onOpenCalculatorWithPrice,
+  onBookmarkKeyword,
+  onSwitchToAutoPilot,
+  onInspectXRay,
+  onOpenListingOptimizer,
+  onOpenReviewMiner,
+  onOpenAlibabaRfq,
+  onOpenCsvImporter,
+  externalImportedResults
+}) => {
+  // Input State
+  const [seedInput, setSeedInput] = useState<string>(
+    "carnivore electrolytes\nberberine tea\norganic turmeric\napigenin powder"
+  );
+  
+  // Configuration State (Section 39)
+  const [config, setConfig] = useState<BlueOceanEngineConfig>({
+    maxDepth: 1, // 0: Seed only, 1: Autocomplete depth 1, 2: Recursive depth 2
+    timerLimitSeconds: 30, // 0 for uncapped
+    maxKeywords: 25,
+    minGapThreshold: 70, // Prime gap threshold
+    targetPriceMin: 15,
+    targetPriceMax: 85,
+    useProxy: false,
+    marketplace: "US"
+  });
+
+  // Execution State
+  const [isRunning, setIsRunning] = useState<boolean>(false);
+  const [currentProgress, setCurrentProgress] = useState<{
+    processedCount: number;
+    currentKeyword: string;
+    queueLength: number;
+  }>({
+    processedCount: 0,
+    currentKeyword: "",
+    queueLength: 0
+  });
+
+  // Results State
+  const [results, setResults] = useState<BlueOceanKeywordResult[]>(() => {
+    // Pre-populate with immediate initial high-relevancy results based on seeds
+    return [
+      analyzeBlueOceanKeyword("carnivore electrolytes", 0, 1),
+      analyzeBlueOceanKeyword("berberine tea", 0, 1),
+      analyzeBlueOceanKeyword("organic turmeric", 0, 1),
+      analyzeBlueOceanKeyword("apigenin powder", 0, 1),
+      analyzeBlueOceanKeyword("carnivore electrolytes powder", 1, 1, "carnivore electrolytes"),
+      analyzeBlueOceanKeyword("berberine tea bags organic", 1, 2, "berberine tea"),
+    ];
+  });
+
+  // Merge external imported CSV keywords when received
+  React.useEffect(() => {
+    if (externalImportedResults && externalImportedResults.length > 0) {
+      setResults(prev => {
+        const existingKeys = new Set(prev.map(p => p.keyword.toLowerCase()));
+        const newUnique = externalImportedResults.filter(e => !existingKeys.has(e.keyword.toLowerCase()));
+        return [...newUnique, ...prev];
+      });
+    }
+  }, [externalImportedResults]);
+
+  // Table Filters & Sorting
+  const [filterOpportunity, setFilterOpportunity] = useState<string>("all");
+  const [filterEvergreen, setFilterEvergreen] = useState<string>("all");
+  const [searchTerm, setSearchTerm] = useState<string>("");
+  const [sortBy, setSortBy] = useState<'viability' | 'gap' | 'searches' | 'price'>('viability');
+
+  // Selected Detail Modal
+  const [selectedResult, setSelectedResult] = useState<BlueOceanKeywordResult | null>(null);
+  const [showPrivacyModal, setShowPrivacyModal] = useState<boolean>(false);
+  const [savedKeywordIds, setSavedKeywordIds] = useState<Set<string>>(new Set());
+
+  // Handle BFS Live Discovery Run
+  const handleStartDiscovery = async () => {
+    const seeds = seedInput
+      .split("\n")
+      .map(s => s.trim())
+      .filter(s => s.length > 0);
+
+    if (seeds.length === 0) return;
+
+    setIsRunning(true);
+    setCurrentProgress({
+      processedCount: 0,
+      currentKeyword: seeds[0],
+      queueLength: seeds.length
+    });
+
+    try {
+      const discovered = await runBFSRelevancyDiscovery(
+        seeds,
+        config,
+        (update) => {
+          setCurrentProgress({
+            processedCount: update.processedCount,
+            currentKeyword: update.currentKeyword,
+            queueLength: update.queueLength
+          });
+          setResults(update.results);
+        }
+      );
+      setResults(discovered);
+    } catch (err) {
+      console.error("Discovery error:", err);
+    } finally {
+      setIsRunning(false);
+    }
+  };
+
+  // Filtered & Sorted Results
+  const filteredResults = useMemo(() => {
+    return results.filter(r => {
+      if (searchTerm) {
+        const q = searchTerm.toLowerCase();
+        if (!r.keyword.toLowerCase().includes(q) && !r.details.toLowerCase().includes(q)) {
+          return false;
+        }
+      }
+      if (filterOpportunity !== "all") {
+        if (filterOpportunity === "prime" && r.opportunityLevel !== "Prime Gap") return false;
+        if (filterOpportunity === "strong" && r.opportunityLevel !== "Strong Opportunity" && r.opportunityLevel !== "Prime Gap") return false;
+        if (filterOpportunity === "saturated" && r.opportunityLevel !== "Low / Saturated") return false;
+      }
+      if (filterEvergreen !== "all") {
+        if (filterEvergreen === "evergreen" && !r.isEvergreen) return false;
+        if (filterEvergreen === "seasonal" && r.isEvergreen) return false;
+      }
+      return true;
+    }).sort((a, b) => {
+      if (sortBy === 'viability') return b.viabilityScore - a.viabilityScore;
+      if (sortBy === 'gap') return b.notInTitlePercent - a.notInTitlePercent;
+      if (sortBy === 'searches') return b.estimatedMonthlySearches - a.estimatedMonthlySearches;
+      if (sortBy === 'price') return b.avgPrice - a.avgPrice;
+      return 0;
+    });
+  }, [results, searchTerm, filterOpportunity, filterEvergreen, sortBy]);
+
+  // KPIs
+  const primeGapsCount = results.filter(r => r.notInTitlePercent >= 70).length;
+  const avgViability = results.length > 0 
+    ? Math.round(results.reduce((acc, r) => acc + r.viabilityScore, 0) / results.length) 
+    : 0;
+  const avgGapPercent = results.length > 0 
+    ? Math.round(results.reduce((acc, r) => acc + r.notInTitlePercent, 0) / results.length) 
+    : 0;
+
+  // Handle Export (Section 41, 73, 95)
+  const handleExportSanitizedCSV = () => {
+    const csvContent = generateSanitizedCSV(filteredResults);
+    const now = new Date();
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const dd = String(now.getDate()).padStart(2, '0');
+    const hh = String(now.getHours()).padStart(2, '0');
+    const min = String(now.getMinutes()).padStart(2, '0');
+    const ss = String(now.getSeconds()).padStart(2, '0');
+    const filename = `amazon_gap_analysis_${yyyy}${mm}${dd}_${hh}${min}${ss}.csv`;
+
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    link.setAttribute("download", filename);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const handleSaveKeyword = (res: BlueOceanKeywordResult) => {
+    setSavedKeywordIds(prev => new Set([...prev, res.id]));
+    if (onBookmarkKeyword) {
+      onBookmarkKeyword(res);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      
+      {/* Header Banner - Blue Ocean Method Relevancy Gap Finder */}
+      <div className="bg-white border-2 border-neutral-900 rounded-3xl p-6 sm:p-8 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="px-3 py-0.5 rounded-full text-xs font-black bg-amber-400 text-neutral-950 border border-neutral-900">
+                Blue Ocean Method Specification
+              </span>
+              <span className="px-3 py-0.5 rounded-full text-xs font-black bg-emerald-100 text-emerald-900 border border-neutral-900 flex items-center gap-1">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />
+                Local-First &amp; Zero Account Login
+              </span>
+              <span className="px-3 py-0.5 rounded-full text-xs font-bold bg-neutral-100 text-neutral-800 border border-neutral-300">
+                Primary Signal: Not in Title %
+              </span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-black text-neutral-900 tracking-tight">
+              Amazon Market Relevancy Gap Finder
+            </h1>
+            <p className="text-xs sm:text-sm text-neutral-700 font-medium max-w-3xl leading-relaxed">
+              Discovers underserved search demand by analyzing the ratio of first-page Amazon listings that fail to include the exact search keyword in their product titles (<strong>Relevancy Gap %</strong>).
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            {onOpenCsvImporter && (
+              <button
+                id="import-csv-data-btn"
+                onClick={onOpenCsvImporter}
+                className="px-4 py-2.5 rounded-2xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-black uppercase tracking-tight border-2 border-neutral-900 flex items-center gap-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all"
+              >
+                <Upload className="w-4 h-4 text-amber-300" />
+                <span>Import Helium 10 / ABA CSV</span>
+              </button>
+            )}
+            {onSwitchToAutoPilot && (
+              <button
+                id="launch-autopilot-btn"
+                onClick={onSwitchToAutoPilot}
+                className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-black uppercase tracking-tight border-2 border-neutral-900 flex items-center gap-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all"
+              >
+                <Bot className="w-4 h-4 text-amber-300 animate-bounce" />
+                <span>Auto-Pilot Autonomous Hunter &rarr;</span>
+              </button>
+            )}
+            <button
+              onClick={() => setShowPrivacyModal(true)}
+              className="px-4 py-2.5 rounded-2xl bg-neutral-100 hover:bg-neutral-200 text-neutral-900 text-xs font-black uppercase tracking-tight border-2 border-neutral-900 flex items-center gap-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all"
+            >
+              <ShieldCheck className="w-4 h-4 text-emerald-600" />
+              <span>Privacy &amp; Security Checklist</span>
+            </button>
+            <button
+              id="export-blue-ocean-csv-btn"
+              onClick={handleExportSanitizedCSV}
+              className="px-4 py-2.5 rounded-2xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-black uppercase tracking-tight border-2 border-neutral-900 flex items-center gap-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all"
+            >
+              <Download className="w-4 h-4 text-amber-400" />
+              <span>Export Sanitized CSV</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Bento Stats Ribbon */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 mt-6 pt-6 border-t-2 border-neutral-200">
+          <div className="bg-amber-100 border-2 border-neutral-900 rounded-2xl p-4 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
+            <div className="text-[10px] font-black uppercase tracking-wider text-amber-950">Prime Gaps Found (≥70%)</div>
+            <div className="text-2xl sm:text-3xl font-black text-neutral-950 mt-1">{primeGapsCount} / {results.length}</div>
+            <div className="text-[11px] text-amber-900 font-bold mt-0.5">Underserved titles</div>
+          </div>
+
+          <div className="bg-emerald-100 border-2 border-neutral-900 rounded-2xl p-4 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
+            <div className="text-[10px] font-black uppercase tracking-wider text-emerald-950">Average Relevancy Gap</div>
+            <div className="text-2xl sm:text-3xl font-black text-emerald-950 mt-1">{avgGapPercent}%</div>
+            <div className="text-[11px] text-emerald-800 font-bold mt-0.5">Not in competitor titles</div>
+          </div>
+
+          <div className="bg-white border-2 border-neutral-900 rounded-2xl p-4 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
+            <div className="text-[10px] font-black uppercase tracking-wider text-neutral-600">Average Viability Score</div>
+            <div className="text-2xl sm:text-3xl font-black text-neutral-950 mt-1">{avgViability}/100</div>
+            <div className="text-[11px] text-neutral-600 font-medium mt-0.5">Weighted 4-factor score</div>
+          </div>
+
+          <div className="bg-neutral-900 text-white border-2 border-neutral-900 rounded-2xl p-4 shadow-[2px_2px_0px_0px_rgba(0,0,0,0.3)]">
+            <div className="text-[10px] font-black uppercase tracking-wider text-neutral-400">BFS Search Depth</div>
+            <div className="text-2xl sm:text-3xl font-black text-amber-400 mt-1">Depth {config.maxDepth}</div>
+            <div className="text-[11px] text-neutral-300 font-semibold mt-0.5">Recursive Autocomplete</div>
+          </div>
+        </div>
+      </div>
+
+      {/* Control Console: Seed Input & Engine Parameters */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        {/* Left: Seed Keyword Textarea & Presets (Section 5, 36) */}
+        <div className="lg:col-span-7 bg-white border-2 border-neutral-900 rounded-3xl p-6 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Layers className="w-5 h-5 text-amber-500" />
+              <h2 className="text-sm sm:text-base font-black uppercase tracking-tight text-neutral-900">
+                Seed Keywords (1 per line)
+              </h2>
+            </div>
+            <span className="text-xs font-bold text-neutral-600">
+              {seedInput.split("\n").filter(s => s.trim().length > 0).length} seeds entered
+            </span>
+          </div>
+
+          <textarea
+            id="seed-keywords-input"
+            rows={5}
+            value={seedInput}
+            onChange={(e) => setSeedInput(e.target.value)}
+            disabled={isRunning}
+            placeholder="Enter seed keywords on separate lines:&#10;carnivore electrolytes&#10;berberine tea&#10;organic turmeric"
+            className="w-full p-4 text-xs sm:text-sm bg-neutral-50 border-2 border-neutral-900 rounded-2xl text-neutral-900 font-mono font-bold focus:bg-white focus:ring-0 outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] resize-y"
+          />
+
+          {/* Seed Packs Quick Selector */}
+          <div className="space-y-1.5">
+            <div className="text-[11px] font-black uppercase text-neutral-700 tracking-wider">
+              Quick Seed Packs:
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {PRESET_SEED_PACKS.map((pack, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => setSeedInput(pack.seeds)}
+                  disabled={isRunning}
+                  className="px-3 py-1.5 rounded-xl bg-neutral-100 hover:bg-amber-100 text-neutral-900 text-xs font-bold border-2 border-neutral-900 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] transition-all text-left"
+                >
+                  {pack.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Right: Engine Parameters & Launch Action (Section 11, 14, 39) */}
+        <div className="lg:col-span-5 bg-white border-2 border-neutral-900 rounded-3xl p-6 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] flex flex-col justify-between space-y-4">
+          <div className="space-y-3">
+            <div className="flex items-center gap-2">
+              <Sliders className="w-5 h-5 text-indigo-600" />
+              <h2 className="text-sm sm:text-base font-black uppercase tracking-tight text-neutral-900">
+                BFS Research Configuration
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              {/* Max Depth Selector (Section 11) */}
+              <div>
+                <label className="block text-[10px] font-black uppercase tracking-wider text-neutral-700 mb-1">
+                  Recursive Depth
+                </label>
+                <select
+                  value={config.maxDepth}
+                  onChange={(e) => setConfig({ ...config, maxDepth: Number(e.target.value) })}
+                  disabled={isRunning}
+                  className="w-full p-2 bg-neutral-50 border-2 border-neutral-900 rounded-xl font-bold text-neutral-900 outline-none"
+                >
+                  <option value={0}>Depth 0 (Seeds Only)</option>
+                  <option value={1}>Depth 1 (1-Level Autocomplete)</option>
+                  <option value={2}>Depth 2 (Deep Recursive BFS)</option>
+                </select>
+              </div>
+
+              {/* Research Timer Limit (Section 14) */}
+              <div>
+                <label className="block text-[10px] font-black uppercase tracking-wider text-neutral-700 mb-1">
+                  Session Limit
+                </label>
+                <select
+                  value={config.timerLimitSeconds}
+                  onChange={(e) => setConfig({ ...config, timerLimitSeconds: Number(e.target.value) })}
+                  disabled={isRunning}
+                  className="w-full p-2 bg-neutral-50 border-2 border-neutral-900 rounded-xl font-bold text-neutral-900 outline-none"
+                >
+                  <option value={15}>15 Seconds Timer</option>
+                  <option value={30}>30 Seconds Timer</option>
+                  <option value={60}>60 Seconds Timer</option>
+                  <option value={0}>Uncapped Timer</option>
+                </select>
+              </div>
+
+              {/* Min Gap Threshold (Section 16, 17) */}
+              <div>
+                <label className="block text-[10px] font-black uppercase tracking-wider text-neutral-700 mb-1">
+                  Prime Gap Min %
+                </label>
+                <select
+                  value={config.minGapThreshold}
+                  onChange={(e) => setConfig({ ...config, minGapThreshold: Number(e.target.value) })}
+                  disabled={isRunning}
+                  className="w-full p-2 bg-neutral-50 border-2 border-neutral-900 rounded-xl font-bold text-neutral-900 outline-none"
+                >
+                  <option value={50}>≥ 50% Not in Title</option>
+                  <option value={65}>≥ 65% Not in Title</option>
+                  <option value={70}>≥ 70% (Blue Ocean Standard)</option>
+                  <option value={80}>≥ 80% (Extreme Gap)</option>
+                </select>
+              </div>
+
+              {/* Target Price Target (Section 30) */}
+              <div>
+                <label className="block text-[10px] font-black uppercase tracking-wider text-neutral-700 mb-1">
+                  Target Price Range
+                </label>
+                <div className="p-2 bg-neutral-100 border-2 border-neutral-900 rounded-xl font-bold text-neutral-900 text-center">
+                  $15 – $85 USD
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Execution Button & Live Status */}
+          <div className="space-y-2 pt-3 border-t-2 border-neutral-200">
+            {isRunning && (
+              <div className="p-3 bg-amber-100 border-2 border-neutral-900 rounded-xl text-xs space-y-1">
+                <div className="flex items-center justify-between font-black">
+                  <span className="flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5 animate-spin text-amber-700" />
+                    BFS Queue Running...
+                  </span>
+                  <span>{currentProgress.processedCount} Analyzed ({currentProgress.queueLength} in Queue)</span>
+                </div>
+                <div className="text-[11px] font-mono text-neutral-800 truncate">
+                  Target: &quot;{currentProgress.currentKeyword}&quot;
+                </div>
+              </div>
+            )}
+
+            <div className="flex items-center gap-2">
+              <button
+                id="run-blue-ocean-discovery-btn"
+                onClick={handleStartDiscovery}
+                disabled={isRunning || !seedInput.trim()}
+                className="flex-1 py-3.5 px-4 bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-neutral-950 font-black uppercase tracking-tight text-xs sm:text-sm rounded-2xl border-2 border-neutral-900 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all flex items-center justify-center gap-2"
+              >
+                <Play className="w-4 h-4 fill-neutral-950" />
+                <span>{isRunning ? "Discovering Relevancy Gaps..." : "Run Blue Ocean Relevancy Discovery"}</span>
+              </button>
+
+              <button
+                onClick={() => {
+                  setResults([]);
+                  setSeedInput("");
+                }}
+                disabled={isRunning}
+                title="Clear results"
+                className="p-3.5 rounded-2xl bg-neutral-100 hover:bg-neutral-200 text-neutral-800 border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+              >
+                <RotateCcw className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      {/* Primary Results Table (Section 34) */}
+      <div className="bg-white border-2 border-neutral-900 rounded-3xl p-6 sm:p-8 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] space-y-5">
+        
+        {/* Table Filter Strip */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b-2 border-neutral-200">
+          <div className="flex flex-wrap items-center gap-3">
+            <h3 className="text-lg font-black text-neutral-900 tracking-tight">
+              Marketplace Analysis Results ({filteredResults.length})
+            </h3>
+            
+            {/* Quick Search */}
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Filter keywords..."
+                className="pl-8 pr-3 py-1.5 text-xs bg-neutral-50 border-2 border-neutral-900 rounded-xl font-bold text-neutral-900 outline-none w-48"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            {/* Opportunity Filter */}
+            <select
+              value={filterOpportunity}
+              onChange={(e) => setFilterOpportunity(e.target.value)}
+              className="p-2 bg-neutral-50 border-2 border-neutral-900 rounded-xl font-bold text-neutral-900 outline-none"
+            >
+              <option value="all">All Opportunities</option>
+              <option value="prime">🎯 Prime Gaps Only (≥70%)</option>
+              <option value="strong">🔥 Strong &amp; Prime Gaps</option>
+              <option value="saturated">⚠️ Saturated Only</option>
+            </select>
+
+            {/* Evergreen Filter */}
+            <select
+              value={filterEvergreen}
+              onChange={(e) => setFilterEvergreen(e.target.value)}
+              className="p-2 bg-neutral-50 border-2 border-neutral-900 rounded-xl font-bold text-neutral-900 outline-none"
+            >
+              <option value="all">Evergreen + Seasonal</option>
+              <option value="evergreen">Evergreen Only 🌲</option>
+              <option value="seasonal">Seasonal Only 🍂</option>
+            </select>
+
+            {/* Sort Filter */}
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as any)}
+              className="p-2 bg-neutral-50 border-2 border-neutral-900 rounded-xl font-bold text-neutral-900 outline-none"
+            >
+              <option value="viability">Sort: Viability Score</option>
+              <option value="gap">Sort: Relevancy Gap %</option>
+              <option value="searches">Sort: Est. Search Volume</option>
+              <option value="price">Sort: Average Price</option>
+            </select>
+          </div>
+        </div>
+
+        {/* 10-Column Result Table (Section 34) */}
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs border-collapse min-w-[950px]">
+            <thead>
+              <tr className="border-b-2 border-neutral-900 text-[11px] font-black uppercase tracking-wider text-neutral-900 bg-neutral-100">
+                <th className="p-3.5">Keyword</th>
+                <th className="p-3.5 text-center">Viability</th>
+                <th className="p-3.5 text-right">Est. Searches / SFR (H10 &amp; ABA)</th>
+                <th className="p-3.5 text-center">Not in Title %</th>
+                <th className="p-3.5 text-right">Avg Price</th>
+                <th className="p-3.5">Price Category</th>
+                <th className="p-3.5 text-center">Evergreen</th>
+                <th className="p-3.5">Opportunity</th>
+                <th className="p-3.5">Status</th>
+                <th className="p-3.5 text-center">Action / Details</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y-2 divide-neutral-100">
+              {filteredResults.length === 0 ? (
+                <tr>
+                  <td colSpan={10} className="p-8 text-center text-neutral-500 font-bold">
+                    No keyword results match current filters. Click &quot;Run Blue Ocean Relevancy Discovery&quot; to begin.
+                  </td>
+                </tr>
+              ) : (
+                filteredResults.map((item) => {
+                  const isPrime = item.notInTitlePercent >= 70;
+                  const isSaved = savedKeywordIds.has(item.id);
+
+                  return (
+                    <tr 
+                      key={item.id} 
+                      className={`hover:bg-amber-50/60 transition-colors font-medium ${
+                        isPrime ? "bg-amber-50/30" : ""
+                      }`}
+                    >
+                      {/* 1. Keyword */}
+                      <td className="p-3.5">
+                        <div className="flex items-center gap-2">
+                          <span className="font-black text-neutral-900 text-sm">
+                            {sanitizeDisplayText(item.keyword)}
+                          </span>
+                          {item.depth > 0 && (
+                            <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-neutral-200 text-neutral-800">
+                              D{item.depth}
+                            </span>
+                          )}
+                        </div>
+                        {item.parentKeyword && (
+                          <div className="text-[10px] text-neutral-500 font-semibold mt-0.5">
+                            ↳ via &quot;{sanitizeDisplayText(item.parentKeyword)}&quot;
+                          </div>
+                        )}
+                      </td>
+
+                      {/* 2. Viability Score (0-100) */}
+                      <td className="p-3.5 text-center">
+                        <span className={`inline-flex items-center px-2.5 py-1 rounded-xl text-xs font-black border-2 border-neutral-900 ${
+                          item.viabilityScore >= 85 
+                            ? "bg-amber-400 text-neutral-950" 
+                            : item.viabilityScore >= 70 
+                            ? "bg-emerald-200 text-emerald-950" 
+                            : item.viabilityScore >= 50 
+                            ? "bg-neutral-100 text-neutral-900" 
+                            : "bg-rose-100 text-rose-950"
+                        }`}>
+                          {item.viabilityScore}/100
+                        </span>
+                      </td>
+
+                      {/* 3. Estimated Monthly Searches & Search Frequency Rank */}
+                      <td className="p-3.5 text-right font-bold text-neutral-900">
+                        {item.estimatedMonthlySearches > 0 ? (
+                          <div className="space-y-1">
+                            <div className="text-sm font-black text-neutral-900">
+                              {formatNumber(item.estimatedMonthlySearches)}
+                              <span className="text-[10px] font-semibold text-neutral-500">/mo</span>
+                            </div>
+                            <div className="flex items-center justify-end gap-1 flex-wrap">
+                              {item.estimatedSearchFrequencyRank && item.estimatedSearchFrequencyRank < 3000000 && (
+                                <span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-purple-100 text-purple-900 border border-purple-200" title="Amazon Brand Analytics Search Frequency Rank (Helium 10 standard)">
+                                  SFR #{item.estimatedSearchFrequencyRank >= 1000 ? `${(item.estimatedSearchFrequencyRank / 1000).toFixed(1)}k` : item.estimatedSearchFrequencyRank}
+                                </span>
+                              )}
+                              {item.searchVolumeEvidence && (
+                                <span className={`text-[9px] font-black uppercase px-1.5 py-0.5 rounded ${
+                                  item.searchVolumeEvidence.confidence.includes('High')
+                                    ? 'bg-emerald-100 text-emerald-800'
+                                    : item.searchVolumeEvidence.confidence.includes('Medium')
+                                    ? 'bg-blue-100 text-blue-800'
+                                    : item.searchVolumeEvidence.confidence.includes('Long-Tail')
+                                    ? 'bg-neutral-100 text-neutral-700'
+                                    : 'bg-rose-100 text-rose-800'
+                                }`}>
+                                  {item.searchVolumeEvidence.confidence}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="space-y-0.5">
+                            <span className="text-xs font-black text-rose-600 bg-rose-50 px-2 py-0.5 rounded border border-rose-200 inline-block">
+                              0 (Unindexed)
+                            </span>
+                            <div className="text-[9px] font-semibold text-neutral-400">
+                              SFR &gt;3M / Gibberish
+                            </div>
+                          </div>
+                        )}
+                      </td>
+
+                      {/* 4. Not in Title % (Primary Relevancy Gap) */}
+                      <td className="p-3.5 text-center">
+                        <div className="inline-flex items-center gap-1.5">
+                          <span className={`px-2.5 py-1 rounded-xl text-xs font-black border-2 border-neutral-900 ${
+                            item.notInTitlePercent >= 70 
+                              ? "bg-rose-400 text-neutral-950" 
+                              : item.notInTitlePercent >= 45 
+                              ? "bg-amber-200 text-amber-950" 
+                              : "bg-neutral-100 text-neutral-700"
+                          }`}>
+                            {item.notInTitlePercent}%
+                          </span>
+                        </div>
+                      </td>
+
+                      {/* 5. Average Price */}
+                      <td className="p-3.5 text-right font-black text-neutral-900">
+                        {formatCurrency(item.avgPrice)}
+                      </td>
+
+                      {/* 6. Price Category */}
+                      <td className="p-3.5">
+                        <span className={`text-[11px] font-bold ${
+                          item.priceCategory.includes("Ideal") 
+                            ? "text-emerald-700" 
+                            : item.priceCategory.includes("Suitable") 
+                            ? "text-neutral-800" 
+                            : "text-rose-600"
+                        }`}>
+                          {item.priceCategory}
+                        </span>
+                      </td>
+
+                      {/* 7. Evergreen Status */}
+                      <td className="p-3.5 text-center">
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-black border ${
+                          item.isEvergreen 
+                            ? "bg-emerald-100 text-emerald-900 border-emerald-300" 
+                            : "bg-orange-100 text-orange-900 border-orange-300"
+                        }`}>
+                          {item.isEvergreen ? "Evergreen 🌲" : "Seasonal 🍂"}
+                        </span>
+                      </td>
+
+                      {/* 8. Opportunity Level */}
+                      <td className="p-3.5">
+                        <span className="font-bold text-neutral-900 text-xs">
+                          {item.opportunityLevel}
+                        </span>
+                      </td>
+
+                      {/* 9. Status */}
+                      <td className="p-3.5">
+                        <span className={`inline-block text-[11px] font-black px-2 py-0.5 rounded border ${
+                          item.status.includes("GAP FOUND")
+                            ? "bg-emerald-400 text-neutral-950 border-neutral-900"
+                            : item.status.includes("STRONG")
+                            ? "bg-amber-300 text-neutral-950 border-neutral-900"
+                            : item.status.includes("MODERATE")
+                            ? "bg-neutral-100 text-neutral-900 border-neutral-300"
+                            : "bg-rose-100 text-rose-900 border-rose-300"
+                        }`}>
+                          {item.status}
+                        </span>
+                      </td>
+
+                      {/* 10. Details & Actions */}
+                      <td className="p-3.5 text-center">
+                        <div className="flex items-center justify-center gap-1.5">
+                          <button
+                            onClick={() => setSelectedResult(item)}
+                            title="Inspect 10 Competitor Titles"
+                            className="px-2.5 py-1.5 rounded-xl bg-neutral-100 hover:bg-amber-100 text-neutral-900 text-xs font-black border-2 border-neutral-900 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] transition-all flex items-center gap-1"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>Inspect</span>
+                          </button>
+
+                          <button
+                            onClick={() => handleSaveKeyword(item)}
+                            title={isSaved ? "Saved" : "Save to Watchlist"}
+                            className={`p-1.5 rounded-xl border-2 border-neutral-900 transition-all ${
+                              isSaved 
+                                ? "bg-amber-400 text-neutral-950 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)]" 
+                                : "bg-white hover:bg-neutral-100 text-neutral-700"
+                            }`}
+                          >
+                            <Bookmark className="w-3.5 h-3.5" />
+                          </button>
+
+                          {onInspectXRay && (
+                            <button
+                              onClick={() => onInspectXRay(item.keyword, "Home & Kitchen")}
+                              title="Deep Competitor X-Ray & PPC Intelligence"
+                              className="p-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-600 hover:text-white text-indigo-900 border-2 border-neutral-900 transition-colors"
+                            >
+                              <BarChart3 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+
+                          {onOpenListingOptimizer && (
+                            <button
+                              onClick={() => onOpenListingOptimizer({ keyword: item.keyword, price: item.avgPrice })}
+                              title="Generate AI Listing & 249-Byte Search Terms"
+                              className="p-1.5 rounded-xl bg-amber-50 hover:bg-amber-400 hover:text-neutral-950 text-neutral-900 border-2 border-neutral-900 transition-colors"
+                            >
+                              <Sparkles className="w-3.5 h-3.5 text-amber-600 hover:text-neutral-950" />
+                            </button>
+                          )}
+
+                          {onOpenReviewMiner && (
+                            <button
+                              onClick={() => onOpenReviewMiner({ keyword: item.keyword, category: "Home & Kitchen" })}
+                              title="Mine Competitor Review Defects"
+                              className="p-1.5 rounded-xl bg-rose-50 hover:bg-rose-500 hover:text-white text-rose-900 border-2 border-neutral-900 transition-colors"
+                            >
+                              <Wrench className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+
+                          {onOpenAlibabaRfq && (
+                            <button
+                              onClick={() => onOpenAlibabaRfq({ keyword: item.keyword, price: item.avgPrice })}
+                              title="Calculate Alibaba RFQ & Freight Specs"
+                              className="p-1.5 rounded-xl bg-blue-50 hover:bg-blue-600 hover:text-white text-blue-900 border-2 border-neutral-900 transition-colors"
+                            >
+                              <Package className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+
+                          {onOpenCalculatorWithPrice && (
+                            <button
+                              onClick={() => onOpenCalculatorWithPrice(item.keyword, item.avgPrice)}
+                              title="Model FBA Unit Margin"
+                              className="p-1.5 rounded-xl bg-white hover:bg-neutral-100 text-neutral-900 border-2 border-neutral-900"
+                            >
+                              <DollarSign className="w-3.5 h-3.5 text-emerald-600" />
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Blue Ocean Relevancy Interpretation Guide (Section 16, 18, 35) */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t-2 border-neutral-200">
+          <div className="p-4 bg-rose-50 border-2 border-neutral-900 rounded-2xl">
+            <div className="text-xs font-black uppercase text-rose-950">70% – 100% Not in Title</div>
+            <div className="text-sm font-black text-rose-900 mt-0.5">🎯 Strong Relevancy Gap (Prime Gap)</div>
+            <p className="text-xs text-rose-800 mt-1 font-medium">
+              Amazon is forced to return generic or loosely related products because no dedicated product targets this exact customer search intent.
+            </p>
+          </div>
+
+          <div className="p-4 bg-amber-50 border-2 border-neutral-900 rounded-2xl">
+            <div className="text-xs font-black uppercase text-amber-950">30% – 69% Not in Title</div>
+            <div className="text-sm font-black text-amber-900 mt-0.5">⚡ Moderate Relevancy Gap</div>
+            <p className="text-xs text-amber-800 mt-1 font-medium">
+              Partial coverage exists. Opportunity to launch an upgraded formulation, bundle, or better-packaged listing.
+            </p>
+          </div>
+
+          <div className="p-4 bg-neutral-100 border-2 border-neutral-900 rounded-2xl">
+            <div className="text-xs font-black uppercase text-neutral-800">0% – 29% Not in Title</div>
+            <div className="text-sm font-black text-neutral-900 mt-0.5">⚠️ Saturated / Low Gap</div>
+            <p className="text-xs text-neutral-700 mt-1 font-medium">
+              Marketplace is already well-optimized with direct exact-match competitor listings. High review moat.
+            </p>
+          </div>
+        </div>
+
+      </div>
+
+      {/* Competitor Title Inspector & Blue Ocean Breakdown Modal (Section 15, 27, 28, 35) */}
+      {selectedResult && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-neutral-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div 
+            className="relative bg-white w-full max-w-3xl rounded-3xl shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] border-2 border-neutral-900 overflow-hidden flex flex-col my-8"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Modal Header */}
+            <div className="p-6 bg-neutral-900 text-white flex items-start justify-between border-b-2 border-neutral-900">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-400 text-neutral-950">
+                    Blue Ocean Relevancy Audit
+                  </span>
+                  <span className="text-xs font-bold text-neutral-400">
+                    Core Noun: &quot;{selectedResult.coreNoun}&quot;
+                  </span>
+                </div>
+                <h3 className="text-xl font-black text-white tracking-tight">
+                  &quot;{selectedResult.keyword}&quot;
+                </h3>
+                <p className="text-xs text-neutral-300 font-medium">
+                  {selectedResult.details}
+                </p>
+              </div>
+
+              <button
+                onClick={() => setSelectedResult(null)}
+                className="p-2 rounded-xl bg-neutral-800 border-2 border-neutral-700 text-neutral-300 hover:text-white"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Modal Body: First-Page Product Title Breakdown */}
+            <div className="p-6 space-y-4 max-h-[65vh] overflow-y-auto bg-neutral-50">
+              
+              {/* Helium 10 & Amazon Brand Analytics (ABA) Calibration Model Card */}
+              {selectedResult.searchVolumeEvidence && (
+                <div className="p-4 bg-white border-2 border-neutral-900 rounded-2xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-black uppercase tracking-wider text-neutral-900 flex items-center gap-1.5">
+                      <TrendingUp className="w-4 h-4 text-purple-600" />
+                      Helium 10 &amp; Amazon Brand Analytics (ABA) Demand Model
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-purple-100 text-purple-900 border border-purple-300">
+                        {selectedResult.searchVolumeEvidence.sfrTier}
+                      </span>
+                      <span className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${
+                        selectedResult.searchVolumeEvidence.confidence.includes('High')
+                          ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
+                          : selectedResult.searchVolumeEvidence.confidence.includes('Medium')
+                          ? 'bg-blue-100 text-blue-900 border-blue-300'
+                          : selectedResult.searchVolumeEvidence.confidence.includes('Long-Tail')
+                          ? 'bg-amber-100 text-amber-900 border-amber-300'
+                          : 'bg-rose-100 text-rose-900 border-rose-300'
+                      }`}>
+                        {selectedResult.searchVolumeEvidence.confidence}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="text-xs text-neutral-700 font-medium">
+                    {selectedResult.searchVolumeEvidence.basis}
+                  </div>
+
+                  {/* 4-Metric Grid */}
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2 pt-2 border-t border-neutral-200 text-[11px]">
+                    <div className="p-2 bg-neutral-50 rounded-xl border border-neutral-200">
+                      <span className="text-neutral-500 font-semibold block text-[10px] uppercase">Estimated SFR Rank</span>
+                      <strong className="text-purple-900 text-xs font-black">
+                        #{selectedResult.searchVolumeEvidence.estimatedSFR.toLocaleString()}
+                      </strong>
+                    </div>
+                    <div className="p-2 bg-neutral-50 rounded-xl border border-neutral-200">
+                      <span className="text-neutral-500 font-semibold block text-[10px] uppercase">Monthly Searches</span>
+                      <strong className="text-neutral-900 text-xs font-black">
+                        {selectedResult.estimatedMonthlySearches > 0 
+                          ? `${selectedResult.estimatedMonthlySearches.toLocaleString()}/mo` 
+                          : '0 (Unindexed)'}
+                      </strong>
+                    </div>
+                    <div className="p-2 bg-neutral-50 rounded-xl border border-neutral-200">
+                      <span className="text-neutral-500 font-semibold block text-[10px] uppercase">Top 3 ASIN Click Share</span>
+                      <strong className="text-blue-900 text-xs font-black">
+                        ~{selectedResult.searchVolumeEvidence.top3ClickShareEst}% of Clicks
+                      </strong>
+                    </div>
+                    <div className="p-2 bg-neutral-50 rounded-xl border border-neutral-200">
+                      <span className="text-neutral-500 font-semibold block text-[10px] uppercase">Linguistic Validity</span>
+                      <strong className="text-emerald-900 text-xs font-black">
+                        {selectedResult.searchVolumeEvidence.linguisticValidity}/100 Valid
+                      </strong>
+                    </div>
+                  </div>
+
+                  {/* Relevancy Gap Synergy Callout */}
+                  <div className="p-2.5 bg-amber-50 rounded-xl border border-amber-200 text-[11px] text-amber-950 flex items-start gap-2">
+                    <Zap className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                    <div>
+                      <strong className="font-bold">Relevancy Gap Synergy: </strong>
+                      With <strong>{selectedResult.notInTitlePercent}%</strong> of top 10 competitors missing this exact keyword from their titles, 
+                      a targeted listing can capture a dominant portion of the <strong>~{selectedResult.searchVolumeEvidence.top3ClickShareEst}%</strong> top-3 click share with minimal PPC ad spend.
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex items-center justify-between">
+                <h4 className="text-xs font-black uppercase tracking-wider text-neutral-900">
+                  First Page Search Results ({selectedResult.analyzedProductsCount} Products Sampled)
+                </h4>
+                <span className="text-xs font-bold text-neutral-700">
+                  {selectedResult.productsWithoutKeywordCount} missing exact keyword ({selectedResult.notInTitlePercent}% Gap)
+                </span>
+              </div>
+
+              <div className="space-y-2.5">
+                {selectedResult.sampleTitles.map((prod, idx) => (
+                  <div 
+                    key={idx}
+                    className={`p-3.5 rounded-2xl border-2 border-neutral-900 flex items-start justify-between gap-3 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] ${
+                      prod.containsKeyword ? "bg-emerald-50" : "bg-white"
+                    }`}
+                  >
+                    <div className="space-y-1 flex-1">
+                      <div className="flex items-center gap-2">
+                        {prod.containsKeyword ? (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-950">
+                            <CheckCircle2 className="w-3 h-3 text-emerald-800" />
+                            EXACT TITLE MATCH
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-200 text-rose-950">
+                            <XCircle className="w-3 h-3 text-rose-800" />
+                            MISSING KEYWORD IN TITLE
+                          </span>
+                        )}
+
+                        {prod.sponsored && (
+                          <span className="text-[9px] uppercase font-bold text-neutral-500 bg-neutral-200 px-1.5 py-0.5 rounded">
+                            Sponsored Ad
+                          </span>
+                        )}
+                      </div>
+
+                      <p className="text-xs font-bold text-neutral-900 leading-snug">
+                        {sanitizeDisplayText(prod.title)}
+                      </p>
+                    </div>
+
+                    <div className="text-right shrink-0">
+                      <div className="text-sm font-black text-neutral-900">{formatCurrency(prod.price)}</div>
+                      <div className="text-[11px] text-neutral-600 font-semibold">{prod.rating} ★ ({formatNumber(prod.reviewCount)})</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-4 bg-white border-t-2 border-neutral-900 flex items-center justify-between">
+              <div className="text-xs font-bold text-neutral-700">
+                Viability Score: <strong className="text-amber-600">{selectedResult.viabilityScore}/100</strong>
+              </div>
+              <div className="flex items-center gap-2">
+                {onOpenCalculatorWithPrice && (
+                  <button
+                    onClick={() => {
+                      onOpenCalculatorWithPrice(selectedResult.keyword, selectedResult.avgPrice);
+                      setSelectedResult(null);
+                    }}
+                    className="px-4 py-2 bg-amber-400 hover:bg-amber-300 text-neutral-950 text-xs font-black uppercase rounded-xl border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+                  >
+                    Simulate FBA Margins &rarr;
+                  </button>
+                )}
+                <button
+                  onClick={() => setSelectedResult(null)}
+                  className="px-4 py-2 bg-neutral-900 text-white text-xs font-bold rounded-xl"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Privacy & Safe Sharing Checklist Modal (Section 72-99) */}
+      {showPrivacyModal && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-neutral-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div 
+            className="relative bg-white w-full max-w-2xl rounded-3xl shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] border-2 border-neutral-900 overflow-hidden flex flex-col my-8"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-6 bg-neutral-900 text-white flex items-center justify-between border-b-2 border-neutral-900">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-2xl bg-emerald-400 text-neutral-950 flex items-center justify-center font-black">
+                  <ShieldCheck className="w-6 h-6" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-black text-white">Privacy &amp; Security Compliance</h3>
+                  <p className="text-xs text-neutral-300">Sections 72 – 99 Specification Verification</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowPrivacyModal(false)}
+                className="p-2 rounded-xl bg-neutral-800 text-neutral-300 hover:text-white"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4 max-h-[60vh] overflow-y-auto text-xs text-neutral-800">
+              <div className="p-4 bg-emerald-50 border-2 border-neutral-900 rounded-2xl space-y-1">
+                <div className="font-black text-emerald-950 uppercase text-xs">Security Promise</div>
+                <p className="text-neutral-800 leading-relaxed font-medium">
+                  Amazon Gap Finder is designed to minimize exposure of the user&apos;s device, network, credentials, and Amazon account by using a local-first, unauthenticated research architecture. It does not access Seller Central credentials or reuse authenticated Amazon sessions.
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <div className="font-black uppercase tracking-wider text-neutral-900">
+                  Data-Minimization &amp; Export Verification (Section 72.1):
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] font-bold">
+                  <div className="p-2 bg-neutral-100 rounded-xl border border-neutral-300 flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span>0 IP / MAC Addresses in Exports</span>
+                  </div>
+                  <div className="p-2 bg-neutral-100 rounded-xl border border-neutral-300 flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span>0 Device / Machine GUID Fingerprints</span>
+                  </div>
+                  <div className="p-2 bg-neutral-100 rounded-xl border border-neutral-300 flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span>0 Seller Central Credentials Required</span>
+                  </div>
+                  <div className="p-2 bg-neutral-100 rounded-xl border border-neutral-300 flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span>0 Amazon Cookies Reused</span>
+                  </div>
+                  <div className="p-2 bg-neutral-100 rounded-xl border border-neutral-300 flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span>Sanitized CSV Sharing Layer</span>
+                  </div>
+                  <div className="p-2 bg-neutral-100 rounded-xl border border-neutral-300 flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span>No Mandatory Telemetry</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="p-4 bg-white border-t-2 border-neutral-900 flex justify-end">
+              <button
+                onClick={() => setShowPrivacyModal(false)}
+                className="px-5 py-2.5 bg-neutral-900 text-white text-xs font-black uppercase rounded-xl"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+};

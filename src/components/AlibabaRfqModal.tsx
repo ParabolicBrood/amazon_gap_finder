@@ -1,0 +1,490 @@
+import React, { useState, useEffect } from "react";
+import {
+  X,
+  Package,
+  Ship,
+  Plane,
+  Truck,
+  Copy,
+  Check,
+  Globe,
+  DollarSign,
+  FileSpreadsheet,
+  Boxes,
+  Percent,
+  Sliders,
+  Scale
+} from "lucide-react";
+import {
+  SupplierRfqParams,
+  SupplierRfqPackage,
+  generateSupplierRfqPackage
+} from "../services/alibabaSourcingEngine";
+
+interface AlibabaRfqModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  initialParams?: {
+    productTitle?: string;
+    category?: string;
+    targetFobPrice?: number;
+    retailPrice?: number;
+    materials?: string[];
+  };
+}
+
+export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
+  isOpen,
+  onClose,
+  initialParams
+}) => {
+  const [productTitle, setProductTitle] = useState(initialParams?.productTitle || "Upgraded Ergonomic Aluminum Handle Grip");
+  const [category, setCategory] = useState(initialParams?.category || "Sports & Outdoors");
+  const [retailPrice, setRetailPrice] = useState(initialParams?.retailPrice || 34.99);
+  const [targetFobPrice, setTargetFobPrice] = useState(initialParams?.targetFobPrice || 5.80);
+  const [moq, setMoq] = useState(1000);
+  const [packagingType, setPackagingType] = useState<SupplierRfqParams['packagingType']>('Custom Color Gift Box + EVA');
+  const [unitL, setUnitL] = useState(18);
+  const [unitW, setUnitW] = useState(12);
+  const [unitH, setUnitH] = useState(6);
+  const [unitKg, setUnitKg] = useState(0.42);
+  const [materials, setMaterials] = useState(initialParams?.materials?.join(', ') || '6061 Aerospace Aluminum, Food-Grade Silicone');
+
+  const [rfqPackage, setRfqPackage] = useState<SupplierRfqPackage | null>(null);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<'rfq_en' | 'rfq_cn' | 'carton' | 'freight'>('rfq_en');
+
+  useEffect(() => {
+    if (isOpen) {
+      calculateRfq();
+    }
+  }, [isOpen, productTitle, retailPrice, targetFobPrice, moq, packagingType, unitL, unitW, unitH, unitKg, materials]);
+
+  const calculateRfq = () => {
+    const pkg = generateSupplierRfqPackage({
+      productTitle,
+      category,
+      targetFobPriceUsd: targetFobPrice,
+      retailPriceUsd: retailPrice,
+      initialOrderQty: moq,
+      unitDimensionsCm: { length: unitL, width: unitW, height: unitH },
+      unitWeightKg: unitKg,
+      primaryMaterials: materials.split(',').map(m => m.trim()).filter(Boolean),
+      customFeatures: [
+        "Reinforced 6061 metal joint to prevent crack failures",
+        "Laser micro-etched anti-fatigue silicone grip",
+        "Custom fitted EVA hard-shell zippered travel case inclusion"
+      ],
+      packagingType
+    });
+    setRfqPackage(pkg);
+  };
+
+  const copyToClipboard = (text: string, key: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedKey(key);
+    setTimeout(() => setCopiedKey(null), 2000);
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
+      <div className="bg-white border-2 border-neutral-900 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] rounded-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+        
+        {/* Header */}
+        <div className="p-4 sm:p-5 border-b-2 border-neutral-900 bg-neutral-900 text-white flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-blue-500 border-2 border-blue-400 text-white flex items-center justify-center font-black shadow-[2px_2px_0px_0px_rgba(255,255,255,0.2)]">
+              <Package className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-lg font-black tracking-tight text-white">Alibaba Supplier RFQ & Volumetric Freight Estimator</h2>
+                <span className="px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/40 text-[10px] font-black uppercase tracking-wider">
+                  Bilingual English & 中文
+                </span>
+              </div>
+              <p className="text-xs text-neutral-300 mt-0.5">
+                Calculates Master Carton CBM volume, Sea vs. Air DDP landed economics, and generates formal Request for Quote (RFQ) briefs for Chinese suppliers.
+              </p>
+            </div>
+          </div>
+
+          <button
+            onClick={onClose}
+            className="p-2 rounded-xl text-neutral-400 hover:text-white hover:bg-neutral-800 transition-colors"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Modal Body */}
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 bg-neutral-50/50">
+          
+          {/* Left Column: Sourcing Parameters */}
+          <div className="lg:col-span-4 space-y-4">
+            <div className="bg-white border-2 border-neutral-900 rounded-xl p-4 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] space-y-3">
+              <h3 className="text-xs font-black uppercase tracking-wider text-neutral-500 flex items-center gap-1.5">
+                <Sliders className="w-3.5 h-3.5 text-neutral-700" />
+                Sourcing Inputs
+              </h3>
+
+              <div>
+                <label className="block text-[11px] font-bold text-neutral-700 mb-1">Product Title</label>
+                <input
+                  type="text"
+                  value={productTitle}
+                  onChange={e => setProductTitle(e.target.value)}
+                  className="w-full text-xs font-bold px-3 py-2 border-2 border-neutral-300 rounded-lg focus:border-neutral-900 focus:outline-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[11px] font-bold text-neutral-700 mb-1">Retail Target Price</label>
+                  <div className="relative">
+                    <span className="absolute left-2.5 top-2 text-xs font-bold text-neutral-400">$</span>
+                    <input
+                      type="number"
+                      step="0.5"
+                      value={retailPrice}
+                      onChange={e => setRetailPrice(parseFloat(e.target.value) || 0)}
+                      className="w-full text-xs font-bold pl-6 pr-2 py-2 border-2 border-neutral-300 rounded-lg focus:border-neutral-900 focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-neutral-700 mb-1">Target FOB Unit Cost</label>
+                  <div className="relative">
+                    <span className="absolute left-2.5 top-2 text-xs font-bold text-neutral-400">$</span>
+                    <input
+                      type="number"
+                      step="0.1"
+                      value={targetFobPrice}
+                      onChange={e => setTargetFobPrice(parseFloat(e.target.value) || 0)}
+                      className="w-full text-xs font-bold pl-6 pr-2 py-2 border-2 border-neutral-300 rounded-lg focus:border-neutral-900 focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-neutral-700 mb-1">Initial Order Quantity (MOQ)</label>
+                <select
+                  value={moq}
+                  onChange={e => setMoq(parseInt(e.target.value, 10))}
+                  className="w-full text-xs font-bold px-3 py-2 border-2 border-neutral-300 rounded-lg focus:border-neutral-900 focus:outline-none bg-white"
+                >
+                  <option value={500}>500 Units (Test Batch)</option>
+                  <option value={1000}>1,000 Units (Standard First PO)</option>
+                  <option value={3000}>3,000 Units (Growth Volume)</option>
+                  <option value={5000}>5,000 Units (Scale Volume)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-neutral-700 mb-1">Packaging Specification</label>
+                <select
+                  value={packagingType}
+                  onChange={e => setPackagingType(e.target.value as any)}
+                  className="w-full text-xs font-bold px-3 py-2 border-2 border-neutral-300 rounded-lg focus:border-neutral-900 focus:outline-none bg-white"
+                >
+                  <option value="Custom Color Gift Box + EVA">Custom Color Gift Box + EVA Foam Insert</option>
+                  <option value="Foldable Matte Box">Foldable Matte Box (Space Saver)</option>
+                  <option value="Polybag + Barcode">Polybag + Barcode (Minimal Cost)</option>
+                  <option value="Hard Clamshell">Rigid Blister Clamshell</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-neutral-700 mb-1">Unit Dimensions (L × W × H in cm)</label>
+                <div className="grid grid-cols-3 gap-1.5">
+                  <input
+                    type="number"
+                    value={unitL}
+                    onChange={e => setUnitL(parseFloat(e.target.value) || 1)}
+                    className="text-xs font-mono font-bold px-2 py-1.5 border-2 border-neutral-300 rounded-lg text-center"
+                    placeholder="L"
+                  />
+                  <input
+                    type="number"
+                    value={unitW}
+                    onChange={e => setUnitW(parseFloat(e.target.value) || 1)}
+                    className="text-xs font-mono font-bold px-2 py-1.5 border-2 border-neutral-300 rounded-lg text-center"
+                    placeholder="W"
+                  />
+                  <input
+                    type="number"
+                    value={unitH}
+                    onChange={e => setUnitH(parseFloat(e.target.value) || 1)}
+                    className="text-xs font-mono font-bold px-2 py-1.5 border-2 border-neutral-300 rounded-lg text-center"
+                    placeholder="H"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-neutral-700 mb-1">Unit Weight (KG)</label>
+                <input
+                  type="number"
+                  step="0.05"
+                  value={unitKg}
+                  onChange={e => setUnitKg(parseFloat(e.target.value) || 0.1)}
+                  className="w-full text-xs font-mono font-bold px-3 py-2 border-2 border-neutral-300 rounded-lg focus:border-neutral-900 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {/* Landed Economics Summary */}
+            {rfqPackage && (
+              <div className="bg-blue-50 border-2 border-blue-900/40 rounded-xl p-4 shadow-[2px_2px_0px_0px_rgba(59,130,246,0.3)] space-y-2.5 text-xs text-blue-900">
+                <span className="font-black text-xs text-blue-950 flex items-center gap-1.5">
+                  <DollarSign className="w-4 h-4 text-blue-700" />
+                  Estimated Landed Unit Cost
+                </span>
+
+                <div className="space-y-1">
+                  <div className="flex justify-between">
+                    <span>FOB Factory Unit:</span>
+                    <strong className="font-mono">${rfqPackage.targetFobPriceUsd.toFixed(2)}</strong>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Sea Freight DDP / Unit:</span>
+                    <strong className="font-mono">${rfqPackage.freightEstimates[0].freightCostPerUnitUsd.toFixed(2)}</strong>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Customs Duty (4.5%):</span>
+                    <strong className="font-mono">${rfqPackage.customsDutyPerUnitUsd.toFixed(2)}</strong>
+                  </div>
+                  <div className="flex justify-between pt-1 border-t border-blue-200 font-bold text-sm text-blue-950">
+                    <span>Total Landed (Sea DDP):</span>
+                    <span className="font-mono text-emerald-700">${rfqPackage.totalLandedCostPerUnitSea.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between text-[11px] text-blue-800">
+                    <span>Net Margin at ${retailPrice.toFixed(2)}:</span>
+                    <strong className="font-mono text-emerald-700">{rfqPackage.netMarginAtLandedSea}%</strong>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Right Column: Output Tabs & RFQ Inspector */}
+          <div className="lg:col-span-8 space-y-4">
+            
+            {/* Tab Navigation */}
+            <div className="flex items-center justify-between border-b-2 border-neutral-200 pb-2">
+              <div className="flex items-center gap-1.5 bg-neutral-200 p-1 rounded-xl">
+                <button
+                  onClick={() => setActiveTab('rfq_en')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all ${
+                    activeTab === 'rfq_en' ? 'bg-white text-neutral-900 shadow-xs' : 'text-neutral-600 hover:text-neutral-900'
+                  }`}
+                >
+                  English RFQ Brief
+                </button>
+                <button
+                  onClick={() => setActiveTab('rfq_cn')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all ${
+                    activeTab === 'rfq_cn' ? 'bg-white text-neutral-900 shadow-xs' : 'text-neutral-600 hover:text-neutral-900'
+                  }`}
+                >
+                  中文询价函 (Mandarin)
+                </button>
+                <button
+                  onClick={() => setActiveTab('carton')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all ${
+                    activeTab === 'carton' ? 'bg-white text-neutral-900 shadow-xs' : 'text-neutral-600 hover:text-neutral-900'
+                  }`}
+                >
+                  Carton & CBM Physics
+                </button>
+                <button
+                  onClick={() => setActiveTab('freight')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all ${
+                    activeTab === 'freight' ? 'bg-white text-neutral-900 shadow-xs' : 'text-neutral-600 hover:text-neutral-900'
+                  }`}
+                >
+                  Freight Mode Matrix
+                </button>
+              </div>
+
+              {rfqPackage && (
+                <button
+                  onClick={() => copyToClipboard(
+                    activeTab === 'rfq_cn' ? rfqPackage.bilingualRfqTemplateChinese : rfqPackage.bilingualRfqTemplateEnglish,
+                    activeTab
+                  )}
+                  className="px-3 py-1.5 bg-neutral-900 text-white rounded-lg text-xs font-black hover:bg-neutral-800 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] transition-all flex items-center gap-1.5"
+                >
+                  {copiedKey === activeTab ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-amber-400" />}
+                  <span>{copiedKey === activeTab ? 'Copied to Clipboard!' : 'Copy Template'}</span>
+                </button>
+              )}
+            </div>
+
+            {/* TAB 1: ENGLISH RFQ */}
+            {activeTab === 'rfq_en' && rfqPackage && (
+              <div className="bg-white border-2 border-neutral-900 rounded-xl p-5 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-black uppercase tracking-wider text-neutral-500">
+                    Alibaba / Trade Assurance Request for Quote (English)
+                  </span>
+                  <span className="text-[10px] text-neutral-400">Ready for Trade Assurance / Supplier Chat</span>
+                </div>
+                <textarea
+                  rows={14}
+                  readOnly
+                  value={rfqPackage.bilingualRfqTemplateEnglish}
+                  className="w-full text-xs font-mono bg-neutral-50 p-3.5 rounded-lg border border-neutral-200 leading-relaxed resize-none focus:outline-none select-all"
+                />
+              </div>
+            )}
+
+            {/* TAB 2: CHINESE RFQ */}
+            {activeTab === 'rfq_cn' && rfqPackage && (
+              <div className="bg-white border-2 border-neutral-900 rounded-xl p-5 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-black uppercase tracking-wider text-neutral-500">
+                    1688 / 微信 / 工厂直接沟通标准询价函 (中文版)
+                  </span>
+                  <span className="text-[10px] text-neutral-400">Direct Factory Chinese Pitch</span>
+                </div>
+                <textarea
+                  rows={14}
+                  readOnly
+                  value={rfqPackage.bilingualRfqTemplateChinese}
+                  className="w-full text-xs font-mono bg-neutral-50 p-3.5 rounded-lg border border-neutral-200 leading-relaxed resize-none focus:outline-none select-all"
+                />
+              </div>
+            )}
+
+            {/* TAB 3: CARTON & CBM PHYSICS */}
+            {activeTab === 'carton' && rfqPackage && (
+              <div className="space-y-4">
+                <div className="bg-white border-2 border-neutral-900 rounded-xl p-5 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] space-y-4">
+                  <h4 className="text-sm font-black text-neutral-900 flex items-center gap-2">
+                    <Boxes className="w-4 h-4 text-neutral-700" />
+                    Master Carton Volumetric Geometry
+                  </h4>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                    <div className="p-3 bg-neutral-50 border border-neutral-200 rounded-lg">
+                      <span className="text-[10px] text-neutral-500 uppercase font-black">Units / Master Carton</span>
+                      <p className="text-base font-black font-mono text-neutral-900 mt-0.5">
+                        {rfqPackage.packagingAndCartonPhysics.unitsPerMasterCarton} Units
+                      </p>
+                    </div>
+
+                    <div className="p-3 bg-neutral-50 border border-neutral-200 rounded-lg">
+                      <span className="text-[10px] text-neutral-500 uppercase font-black">Carton CBM</span>
+                      <p className="text-base font-black font-mono text-neutral-900 mt-0.5">
+                        {rfqPackage.packagingAndCartonPhysics.cartonCbm} m³
+                      </p>
+                    </div>
+
+                    <div className="p-3 bg-neutral-50 border border-neutral-200 rounded-lg">
+                      <span className="text-[10px] text-neutral-500 uppercase font-black">Carton Gross Weight</span>
+                      <p className="text-base font-black font-mono text-neutral-900 mt-0.5">
+                        {rfqPackage.packagingAndCartonPhysics.cartonGrossWeightKg} kg
+                      </p>
+                    </div>
+
+                    <div className="p-3 bg-neutral-50 border border-neutral-200 rounded-lg">
+                      <span className="text-[10px] text-neutral-500 uppercase font-black">Total PO Cartons</span>
+                      <p className="text-base font-black font-mono text-neutral-900 mt-0.5">
+                        {rfqPackage.packagingAndCartonPhysics.totalCartonsForMoq} Boxes
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="p-4 bg-neutral-100 rounded-xl space-y-2 text-xs">
+                    <span className="font-bold text-neutral-900">Carton Physical Dimensions:</span>
+                    <div className="flex flex-wrap gap-4 text-neutral-700 font-mono text-[11px]">
+                      <span><strong>Metric:</strong> {rfqPackage.packagingAndCartonPhysics.cartonDimensionsCm.length} × {rfqPackage.packagingAndCartonPhysics.cartonDimensionsCm.width} × {rfqPackage.packagingAndCartonPhysics.cartonDimensionsCm.height} cm</span>
+                      <span><strong>Imperial:</strong> {rfqPackage.packagingAndCartonPhysics.cartonDimensionsInches.length}" × {rfqPackage.packagingAndCartonPhysics.cartonDimensionsInches.width}" × {rfqPackage.packagingAndCartonPhysics.cartonDimensionsInches.height}" inches</span>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <div className="p-3.5 bg-neutral-50 border border-neutral-200 rounded-xl">
+                      <span className="text-neutral-500 uppercase font-black text-[10px]">20ft Standard Container Capacity</span>
+                      <p className="text-lg font-black text-neutral-900 mt-0.5 font-mono">
+                        {rfqPackage.packagingAndCartonPhysics.containerFit20Ft.toLocaleString()} units
+                      </p>
+                      <span className="text-[10px] text-neutral-500">~28 CBM usable volume</span>
+                    </div>
+
+                    <div className="p-3.5 bg-neutral-50 border border-neutral-200 rounded-xl">
+                      <span className="text-neutral-500 uppercase font-black text-[10px]">40ft High Cube Container Capacity</span>
+                      <p className="text-lg font-black text-neutral-900 mt-0.5 font-mono">
+                        {rfqPackage.packagingAndCartonPhysics.containerFit40Ft.toLocaleString()} units
+                      </p>
+                      <span className="text-[10px] text-neutral-500">~58 CBM usable volume</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 4: FREIGHT MODE MATRIX */}
+            {activeTab === 'freight' && rfqPackage && (
+              <div className="bg-white border-2 border-neutral-900 rounded-xl p-5 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] space-y-4">
+                <h4 className="text-sm font-black text-neutral-900 flex items-center gap-2">
+                  <Ship className="w-4 h-4 text-neutral-700" />
+                  Freight Shipping Mode Comparison (China $\to$ USA FBA)
+                </h4>
+
+                <div className="space-y-3">
+                  {rfqPackage.freightEstimates.map((mode, idx) => (
+                    <div key={idx} className="p-4 bg-neutral-50 rounded-xl border border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <h5 className="text-xs font-black text-neutral-900">{mode.modeName}</h5>
+                          <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-neutral-200 text-neutral-800 font-bold">
+                            {mode.transitDays}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-neutral-600">{mode.recommendedFor}</p>
+                      </div>
+
+                      <div className="text-right sm:text-right shrink-0">
+                        <span className="text-sm font-black font-mono text-neutral-900">
+                          ${mode.freightCostPerUnitUsd.toFixed(2)} <span className="text-xs text-neutral-500 font-normal">/ unit</span>
+                        </span>
+                        <span className="block text-[10px] text-neutral-500 font-mono">
+                          Total PO: ${mode.totalFreightCostUsd.toLocaleString()} (@ ${mode.ratePerKgUsd}/kg)
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+          </div>
+
+        </div>
+
+        {/* Footer */}
+        <div className="p-4 border-t-2 border-neutral-900 bg-white flex items-center justify-between">
+          <span className="text-xs text-neutral-500">
+            FOB Ningbo / Shenzhen Freight & Volumetric Model
+          </span>
+
+          <div className="flex items-center gap-2">
+            <button
+              onClick={onClose}
+              className="px-4 py-2 text-xs font-bold text-neutral-700 hover:text-neutral-900 hover:bg-neutral-100 rounded-xl transition-colors"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  );
+};

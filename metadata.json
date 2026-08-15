@@ -1,0 +1,6 @@
+{
+  "name": "Amazon Gap Finder",
+  "description": "FBA product intelligence engine featuring Blue Ocean Relevancy Gap discovery, AI Listing Optimizer (249-byte search terms), Review Defect Mining, Alibaba RFQ & CBM freight matrix, Competitor X-Ray, and Helium 10 CSV import.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

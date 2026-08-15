@@ -1,0 +1,289 @@
+import React from "react";
+import { Filter, SlidersHorizontal, RotateCcw, TrendingUp, Sparkles } from "lucide-react";
+import { FilterState } from "../types";
+
+interface NicheFilterBarProps {
+  filters: FilterState;
+  setFilters: React.Dispatch<React.SetStateAction<FilterState>>;
+  totalCount: number;
+  filteredCount: number;
+  openAIGapScanner: () => void;
+}
+
+const CATEGORIES = [
+  "All Categories",
+  "Home & Kitchen",
+  "Sports & Outdoors",
+  "Office Products",
+  "Kitchen & Dining",
+  "Beauty & Personal Care",
+  "Musical Instruments",
+  "Tools & Home Improvement",
+  "Baby Products",
+  "Patio, Lawn & Garden",
+];
+
+const GAP_TYPES = [
+  "All Gaps",
+  "Feature Gap",
+  "Audience Gap",
+  "Price Gap",
+  "Listing Quality Gap",
+];
+
+const COMPETITION_LEVELS = [
+  "All Levels",
+  "Very Low",
+  "Low",
+  "Moderate",
+];
+
+export const NicheFilterBar: React.FC<NicheFilterBarProps> = ({
+  filters,
+  setFilters,
+  totalCount,
+  filteredCount,
+  openAIGapScanner,
+}) => {
+  const resetFilters = () => {
+    setFilters({
+      category: "All Categories",
+      gapType: "All Gaps",
+      competitionLevel: "All Levels",
+      minMargin: 0,
+      minSearchVolume: 0,
+      minPrice: 0,
+      maxPrice: 150,
+      maxReviews: 1000,
+      minEstRevenue: 0,
+      launchDifficultyTier: "All Tiers",
+      searchQuery: "",
+      sortBy: "score",
+    });
+  };
+
+  const isFiltered = 
+    filters.category !== "All Categories" ||
+    filters.gapType !== "All Gaps" ||
+    filters.competitionLevel !== "All Levels" ||
+    filters.minMargin > 0 ||
+    filters.minSearchVolume > 0 ||
+    filters.maxReviews < 1000 ||
+    (filters.minEstRevenue && filters.minEstRevenue > 0) ||
+    (filters.launchDifficultyTier && filters.launchDifficultyTier !== "All Tiers") ||
+    filters.sortBy !== "score" ||
+    filters.searchQuery !== "";
+
+  return (
+    <div className="bg-white rounded-3xl border-2 border-neutral-900 p-5 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] mb-8 space-y-4">
+      {/* Category Pills Slider */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin">
+        <span className="text-[10px] font-black text-neutral-500 uppercase tracking-widest shrink-0 mr-1 flex items-center gap-1">
+          <Filter className="w-3.5 h-3.5 text-neutral-900" /> Category:
+        </span>
+        {CATEGORIES.map((cat) => (
+          <button
+            key={cat}
+            id={`filter-cat-${cat.replace(/\s+/g, '-').toLowerCase()}`}
+            onClick={() => setFilters((prev) => ({ ...prev, category: cat }))}
+            className={`px-3 py-1 text-[11px] font-black uppercase tracking-tight rounded-full transition-all whitespace-nowrap border-2 ${
+              filters.category === cat
+                ? "bg-neutral-900 text-white border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+                : "bg-neutral-100 text-neutral-700 hover:text-neutral-950 hover:bg-neutral-200 border-neutral-300"
+            }`}
+          >
+            {cat}
+          </button>
+        ))}
+      </div>
+
+      {/* Main Filter Controls Grid */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8 gap-3 pt-3 border-t-2 border-neutral-900/10">
+        
+        {/* Gap Type */}
+        <div>
+          <label className="block text-[10px] font-black text-neutral-700 uppercase tracking-wider mb-1">
+            Gap Pattern
+          </label>
+          <select
+            id="filter-gap-type"
+            value={filters.gapType}
+            onChange={(e) => setFilters((prev) => ({ ...prev, gapType: e.target.value }))}
+            className="w-full text-xs bg-neutral-50 border-2 border-neutral-900 rounded-xl px-2.5 py-1.5 text-neutral-900 font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+          >
+            {GAP_TYPES.map((gap) => (
+              <option key={gap} value={gap}>
+                {gap}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Competition Level */}
+        <div>
+          <label className="block text-[10px] font-black text-neutral-700 uppercase tracking-wider mb-1">
+            Review Ceiling
+          </label>
+          <select
+            id="filter-competition"
+            value={filters.competitionLevel}
+            onChange={(e) => setFilters((prev) => ({ ...prev, competitionLevel: e.target.value }))}
+            className="w-full text-xs bg-neutral-50 border-2 border-neutral-900 rounded-xl px-2.5 py-1.5 text-neutral-900 font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+          >
+            {COMPETITION_LEVELS.map((comp) => (
+              <option key={comp} value={comp}>
+                {comp}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Minimum Net Margin */}
+        <div>
+          <label className="block text-[10px] font-black text-neutral-700 uppercase tracking-wider mb-1">
+            Min Net Margin
+          </label>
+          <select
+            id="filter-margin"
+            value={filters.minMargin}
+            onChange={(e) => setFilters((prev) => ({ ...prev, minMargin: Number(e.target.value) }))}
+            className="w-full text-xs bg-neutral-50 border-2 border-neutral-900 rounded-xl px-2.5 py-1.5 text-neutral-900 font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+          >
+            <option value={0}>Any Margin</option>
+            <option value={30}>&ge; 30% Net Margin</option>
+            <option value={35}>&ge; 35% Net Margin</option>
+            <option value={40}>&ge; 40% Net Margin</option>
+            <option value={45}>&ge; 45% Net Margin</option>
+          </select>
+        </div>
+
+        {/* Min Monthly Search Volume */}
+        <div>
+          <label className="block text-[10px] font-black text-neutral-700 uppercase tracking-wider mb-1">
+            Min Search Demand
+          </label>
+          <select
+            id="filter-volume"
+            value={filters.minSearchVolume}
+            onChange={(e) => setFilters((prev) => ({ ...prev, minSearchVolume: Number(e.target.value) }))}
+            className="w-full text-xs bg-neutral-50 border-2 border-neutral-900 rounded-xl px-2.5 py-1.5 text-neutral-900 font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+          >
+            <option value={0}>Any Search</option>
+            <option value={10000}>&ge; 10,000 / mo</option>
+            <option value={25000}>&ge; 25,000 / mo</option>
+            <option value={50000}>&ge; 50,000 / mo</option>
+          </select>
+        </div>
+
+        {/* Min Estimated Monthly Revenue */}
+        <div>
+          <label className="block text-[10px] font-black text-neutral-700 uppercase tracking-wider mb-1">
+            Min Est. Revenue
+          </label>
+          <select
+            id="filter-min-revenue"
+            value={filters.minEstRevenue || 0}
+            onChange={(e) => setFilters((prev) => ({ ...prev, minEstRevenue: Number(e.target.value) }))}
+            className="w-full text-xs bg-neutral-50 border-2 border-neutral-900 rounded-xl px-2.5 py-1.5 text-neutral-900 font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+          >
+            <option value={0}>Any Revenue</option>
+            <option value={15000}>&ge; $15k / mo</option>
+            <option value={30000}>&ge; $30k / mo</option>
+            <option value={60000}>&ge; $60k / mo</option>
+            <option value={100000}>&ge; $100k / mo</option>
+          </select>
+        </div>
+
+        {/* Launch Difficulty KDI */}
+        <div>
+          <label className="block text-[10px] font-black text-neutral-700 uppercase tracking-wider mb-1">
+            Launch Difficulty
+          </label>
+          <select
+            id="filter-difficulty"
+            value={filters.launchDifficultyTier || "All Tiers"}
+            onChange={(e) => setFilters((prev) => ({ ...prev, launchDifficultyTier: e.target.value }))}
+            className="w-full text-xs bg-neutral-50 border-2 border-neutral-900 rounded-xl px-2.5 py-1.5 text-neutral-900 font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+          >
+            <option value="All Tiers">All Tiers</option>
+            <option value="Easy">Easy (KDI &lt; 35)</option>
+            <option value="Moderate">Moderate (KDI &lt; 55)</option>
+            <option value="Competitive">Competitive (KDI &gt; 55)</option>
+          </select>
+        </div>
+
+        {/* Max Top 10 Review Barrier */}
+        <div>
+          <label className="block text-[10px] font-black text-neutral-700 uppercase tracking-wider mb-1">
+            Review Barrier
+          </label>
+          <select
+            id="filter-reviews"
+            value={filters.maxReviews}
+            onChange={(e) => setFilters((prev) => ({ ...prev, maxReviews: Number(e.target.value) }))}
+            className="w-full text-xs bg-neutral-50 border-2 border-neutral-900 rounded-xl px-2.5 py-1.5 text-neutral-900 font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+          >
+            <option value={1000}>Any Review Count</option>
+            <option value={150}>&lt; 150 Avg Reviews (Ultra Easy)</option>
+            <option value={250}>&lt; 250 Avg Reviews (Low)</option>
+            <option value={400}>&lt; 400 Avg Reviews (Moderate)</option>
+          </select>
+        </div>
+
+        {/* Sort By */}
+        <div>
+          <label className="block text-[10px] font-black text-neutral-700 uppercase tracking-wider mb-1">
+            Sort Opportunities
+          </label>
+          <select
+            id="filter-sort-by"
+            value={filters.sortBy}
+            onChange={(e) => setFilters((prev) => ({ ...prev, sortBy: e.target.value as any }))}
+            className="w-full text-xs bg-neutral-50 border-2 border-neutral-900 rounded-xl px-2.5 py-1.5 text-neutral-900 font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+          >
+            <option value="score">Opportunity Score</option>
+            <option value="margin">Net Profit Margin %</option>
+            <option value="volume">Monthly Search Volume</option>
+            <option value="revenue">Monthly Revenue ($)</option>
+            <option value="velocity">Sales Velocity</option>
+            <option value="competition">Lowest Reviews</option>
+          </select>
+        </div>
+
+      </div>
+
+      {/* Summary Strip & Quick Reset */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t-2 border-neutral-900/10 text-xs text-neutral-700">
+        <div className="flex items-center gap-2">
+          <span className="font-bold">
+            Showing <strong className="text-neutral-950 font-black px-1.5 py-0.5 bg-neutral-100 rounded-md border border-neutral-300">{filteredCount}</strong> of {totalCount} verified gap opportunities
+          </span>
+          {isFiltered && (
+            <button
+              id="reset-filters-btn"
+              onClick={resetFilters}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white font-black uppercase text-[10px] shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] transition-all"
+            >
+              <RotateCcw className="w-3 h-3" /> Reset
+            </button>
+          )}
+        </div>
+
+        <div className="flex items-center gap-3">
+          <div className="hidden sm:flex items-center gap-1.5 text-[11px] text-emerald-950 font-bold bg-emerald-100 px-3 py-1 rounded-full border-2 border-emerald-600">
+            <TrendingUp className="w-3.5 h-3.5 text-emerald-700" />
+            <span>FBA Sweet Spot: $20-$45 Price &amp; &lt;200 Reviews</span>
+          </div>
+
+          <button
+            onClick={openAIGapScanner}
+            className="inline-flex items-center gap-1 text-indigo-700 hover:text-indigo-900 font-black uppercase text-[11px] tracking-wide transition-colors"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+            <span>Custom AI Discovery &rarr;</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};

@@ -1,0 +1,246 @@
+import React from "react";
+import { 
+  Compass, 
+  Sparkles, 
+  Crosshair, 
+  Calculator, 
+  Bookmark, 
+  Search,
+  Layers,
+  ArrowRight,
+  ShoppingBag,
+  Bot,
+  BarChart3,
+  Settings
+} from "lucide-react";
+import { ActiveTab } from "../types";
+
+interface NavbarProps {
+  activeTab: ActiveTab;
+  setActiveTab: (tab: ActiveTab) => void;
+  watchlistCount: number;
+  openAIGapScanner: () => void;
+  searchQuery: string;
+  setSearchQuery: (query: string) => void;
+  marketplace: string;
+  setMarketplace: (m: string) => void;
+}
+
+export const Navbar: React.FC<NavbarProps> = ({
+  activeTab,
+  setActiveTab,
+  watchlistCount,
+  openAIGapScanner,
+  searchQuery,
+  setSearchQuery,
+  marketplace,
+  setMarketplace,
+}) => {
+  return (
+    <header className="sticky top-0 z-40 bg-neutral-100/95 backdrop-blur-md border-b-2 border-neutral-900 py-2.5">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+        <div className="flex flex-wrap md:flex-nowrap items-center justify-between gap-2.5 sm:gap-4">
+          
+          {/* Brand Logo & Title */}
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <button 
+              id="brand-logo-btn"
+              onClick={() => setActiveTab('relevancy-gap')}
+              className="flex items-center gap-2 text-left group focus:outline-none"
+            >
+              <div className="w-9 h-9 sm:w-10 sm:h-10 bg-indigo-600 border-2 border-neutral-900 rounded-xl flex items-center justify-center text-white shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] group-hover:scale-105 transition-transform shrink-0">
+                <Search className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.5]" />
+              </div>
+              <div>
+                <div className="flex items-center gap-1.5 sm:gap-2">
+                  <span className="font-black text-neutral-900 tracking-tight text-base sm:text-xl">AmazonGapFinder</span>
+                  <span className="text-[9px] sm:text-[10px] uppercase font-black px-1.5 sm:px-2 py-0.5 bg-indigo-100 text-indigo-800 border-2 border-indigo-600 rounded-full">
+                    Bento FBA
+                  </span>
+                </div>
+                <p className="text-[10px] sm:text-[11px] text-neutral-700 font-semibold tracking-wide hidden xs:block">High-Margin Niche Intelligence</p>
+              </div>
+            </button>
+          </div>
+
+          {/* Quick Search on Desktop */}
+          <div className="flex-1 max-w-sm hidden xl:block">
+            <div className="relative">
+              <Search className="w-4 h-4 text-neutral-700 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                id="navbar-search-input"
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search niches, keywords, flaws..."
+                className="w-full pl-9 pr-8 py-1.5 text-xs font-bold bg-white text-neutral-900 placeholder:text-neutral-500 rounded-full border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
+              />
+              {searchQuery && (
+                <button
+                  id="navbar-clear-search-btn"
+                  onClick={() => setSearchQuery("")}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[9px] uppercase font-black text-neutral-700 hover:text-neutral-950 bg-neutral-100 px-1.5 py-0.5 rounded-full border border-neutral-300"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Navigation Links & Action Buttons */}
+          <div className="flex items-center gap-1.5 sm:gap-2.5 overflow-x-auto py-1 max-w-full [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+            
+            {/* Marketplace selector */}
+            <div className="hidden sm:flex items-center gap-1 text-xs text-neutral-800 bg-white px-2.5 py-1 rounded-full border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] shrink-0">
+              <span className="font-black text-neutral-600 text-[9px] uppercase tracking-wider">MKT:</span>
+              <select
+                id="marketplace-select"
+                value={marketplace}
+                onChange={(e) => setMarketplace(e.target.value)}
+                className="bg-transparent font-black text-neutral-900 uppercase focus:outline-none cursor-pointer text-xs"
+              >
+                <option value="US">US</option>
+                <option value="UK">UK</option>
+                <option value="DE">DE</option>
+                <option value="CA">CA</option>
+              </select>
+            </div>
+
+            {/* Navigation Tabs */}
+            <nav className="flex items-center gap-1 bg-neutral-200/90 p-1 rounded-2xl border-2 border-neutral-900 shrink-0 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+              <button
+                id="nav-tab-relevancy"
+                onClick={() => setActiveTab('relevancy-gap')}
+                className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl text-xs font-black transition-all ${
+                  activeTab === 'relevancy-gap' 
+                    ? 'bg-amber-400 text-neutral-950 border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]' 
+                    : 'text-neutral-700 hover:text-neutral-900 hover:bg-neutral-100 border-2 border-transparent'
+                }`}
+              >
+                <Search className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Blue Ocean Finder</span>
+                <span className="sm:hidden">Blue Ocean</span>
+              </button>
+
+              <button
+                id="nav-tab-autopilot"
+                onClick={() => setActiveTab('autopilot-hunter')}
+                className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl text-xs font-black transition-all ${
+                  activeTab === 'autopilot-hunter' 
+                    ? 'bg-amber-400 text-neutral-950 border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]' 
+                    : 'text-neutral-700 hover:text-neutral-900 hover:bg-neutral-100 border-2 border-transparent'
+                }`}
+              >
+                <Bot className="w-3.5 h-3.5 text-purple-700" />
+                <span className="hidden sm:inline">Auto-Pilot Hunter</span>
+                <span className="sm:hidden">Auto-Pilot</span>
+              </button>
+
+              <button
+                id="nav-tab-xray"
+                onClick={() => setActiveTab('xray-ppc')}
+                className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl text-xs font-black transition-all ${
+                  activeTab === 'xray-ppc' 
+                    ? 'bg-indigo-600 text-white border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]' 
+                    : 'text-neutral-700 hover:text-neutral-900 hover:bg-neutral-100 border-2 border-transparent'
+                }`}
+              >
+                <BarChart3 className="w-3.5 h-3.5 text-amber-300" />
+                <span className="hidden sm:inline">X-Ray & PPC</span>
+                <span className="sm:hidden">X-Ray</span>
+              </button>
+
+              <button
+                id="nav-tab-explorer"
+                onClick={() => setActiveTab('explorer')}
+                className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl text-xs font-black transition-all ${
+                  activeTab === 'explorer' 
+                    ? 'bg-neutral-900 text-white border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]' 
+                    : 'text-neutral-700 hover:text-neutral-900 hover:bg-neutral-100 border-2 border-transparent'
+                }`}
+              >
+                <Compass className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Niche Dossiers</span>
+                <span className="sm:hidden">Dossiers</span>
+              </button>
+
+              <button
+                id="nav-tab-auditor"
+                onClick={() => setActiveTab('auditor')}
+                className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl text-xs font-black transition-all ${
+                  activeTab === 'auditor' 
+                    ? 'bg-neutral-900 text-white border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]' 
+                    : 'text-neutral-700 hover:text-neutral-900 hover:bg-neutral-100 border-2 border-transparent'
+                }`}
+              >
+                <Crosshair className="w-3.5 h-3.5 text-amber-400" />
+                <span className="hidden sm:inline">ASIN Teardown</span>
+                <span className="sm:hidden">Auditor</span>
+              </button>
+
+              <button
+                id="nav-tab-calculator"
+                onClick={() => setActiveTab('calculator')}
+                className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl text-xs font-black transition-all ${
+                  activeTab === 'calculator' 
+                    ? 'bg-neutral-900 text-white border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]' 
+                    : 'text-neutral-700 hover:text-neutral-900 hover:bg-neutral-100 border-2 border-transparent'
+                }`}
+              >
+                <Calculator className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">FBA Unit Econ</span>
+                <span className="sm:hidden">FBA</span>
+              </button>
+
+              <button
+                id="nav-tab-watchlist"
+                onClick={() => setActiveTab('watchlist')}
+                className={`relative flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl text-xs font-black transition-all ${
+                  activeTab === 'watchlist' 
+                    ? 'bg-neutral-900 text-white border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]' 
+                    : 'text-neutral-700 hover:text-neutral-900 hover:bg-neutral-100 border-2 border-transparent'
+                }`}
+              >
+                <Bookmark className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Watchlist</span>
+                <span className="sm:hidden">Saved</span>
+                {watchlistCount > 0 && (
+                  <span className="w-4 h-4 rounded-full bg-amber-400 text-neutral-950 border border-neutral-900 text-[10px] font-black flex items-center justify-center">
+                    {watchlistCount}
+                  </span>
+                )}
+              </button>
+
+              <button
+                id="nav-tab-settings"
+                onClick={() => setActiveTab('settings')}
+                className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl text-xs font-black transition-all ${
+                  activeTab === 'settings' 
+                    ? 'bg-neutral-900 text-white border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]' 
+                    : 'text-neutral-700 hover:text-neutral-900 hover:bg-neutral-100 border-2 border-transparent'
+                }`}
+                title="Settings & Webhooks"
+              >
+                <Settings className="w-3.5 h-3.5 text-amber-400" />
+                <span className="hidden sm:inline">Settings</span>
+              </button>
+            </nav>
+
+            {/* AI Scanner CTA Button */}
+            <button
+              id="open-ai-scanner-btn"
+              onClick={openAIGapScanner}
+              className="flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-2xl text-xs font-black bg-amber-400 hover:bg-amber-300 text-neutral-950 border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all shrink-0"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-neutral-950" />
+              <span className="hidden md:inline">AI Niche Synthesis</span>
+              <span className="md:hidden">AI Scan</span>
+            </button>
+
+          </div>
+
+        </div>
+      </div>
+    </header>
+  );
+};

@@ -1,0 +1,327 @@
+import React, { useState } from "react";
+import { 
+  Bookmark, 
+  Download, 
+  Trash2, 
+  ExternalLink, 
+  Sparkles, 
+  ArrowRight, 
+  DollarSign, 
+  BarChart3,
+  FileSpreadsheet,
+  FileText
+} from "lucide-react";
+import { NicheOpportunity } from "../types";
+import { sanitizeDisplayText, formatCurrency, formatNumber, formatPercent } from "../utils/sanitizeText";
+
+interface WatchlistViewProps {
+  savedNiches: NicheOpportunity[];
+  onSelectNiche: (niche: NicheOpportunity) => void;
+  onRemoveBookmark: (id: string, e: React.MouseEvent) => void;
+  onUpdateNotes: (id: string, notes: string) => void;
+  openExplorer: () => void;
+  onInspectXRay?: (niche: NicheOpportunity) => void;
+}
+
+export const WatchlistView: React.FC<WatchlistViewProps> = ({
+  savedNiches,
+  onSelectNiche,
+  onRemoveBookmark,
+  onUpdateNotes,
+  openExplorer,
+  onInspectXRay,
+}) => {
+  const [editingNotesId, setEditingNotesId] = useState<string | null>(null);
+  const [tempNotes, setTempNotes] = useState<string>("");
+
+  const avgScore = savedNiches.length > 0
+    ? Math.round(savedNiches.reduce((acc, n) => acc + n.opportunityScore, 0) / savedNiches.length)
+    : 0;
+
+  const totalRevenuePotential = savedNiches.reduce((acc, n) => acc + n.avgMonthlyRevenue, 0);
+  const avgMargin = savedNiches.length > 0
+    ? (savedNiches.reduce((acc, n) => acc + n.unitEconomics.netProfitMargin, 0) / savedNiches.length).toFixed(1)
+    : "0";
+
+  // Export to CSV
+  const exportToCSV = () => {
+    if (savedNiches.length === 0) return;
+
+    const headers = [
+      "ID",
+      "Title",
+      "Category",
+      "Subcategory",
+      "Opportunity Score",
+      "Gap Type",
+      "Selling Price ($)",
+      "Monthly Search Volume",
+      "Top 10 Reviews",
+      "Net Margin (%)",
+      "Net Profit / Unit ($)",
+      "Target FOB Sourcing ($)",
+      "Notes",
+    ];
+
+    const rows = savedNiches.map((n) => [
+      `"${n.id}"`,
+      `"${n.title.replace(/"/g, '""')}"`,
+      `"${n.category}"`,
+      `"${n.subCategory}"`,
+      n.opportunityScore,
+      `"${n.gapType}"`,
+      n.avgSellingPrice,
+      n.monthlySearchVolume,
+      n.avgReviewsTop10,
+      n.unitEconomics.netProfitMargin,
+      n.unitEconomics.netProfitPerUnit,
+      `"${n.sourcingSpecs.targetFobPrice}"`,
+      `"${(n.notes || '').replace(/"/g, '""')}"`,
+    ]);
+
+    const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", `amazon-gap-finder-watchlist-${new Date().toISOString().slice(0,10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  // Export to Markdown Report
+  const exportToMarkdown = () => {
+    if (savedNiches.length === 0) return;
+
+    let md = `# Amazon Gap Finder - Saved Product Opportunities Dossier\n`;
+    md += `Generated: ${new Date().toLocaleDateString()} | Total Niches: ${savedNiches.length}\n\n`;
+    md += `## Portfolio Summary\n`;
+    md += `- **Average Opportunity Score:** ${avgScore}/100\n`;
+    md += `- **Average Net Profit Margin:** ${avgMargin}%\n`;
+    md += `- **Total Monthly Market Revenue:** $${totalRevenuePotential.toLocaleString()}\n\n`;
+    md += `***\n\n`;
+
+    savedNiches.forEach((n, idx) => {
+      md += `### ${idx + 1}. ${n.title}\n`;
+      md += `- **Category:** ${n.category} &rsaquo; ${n.subCategory}\n`;
+      md += `- **Opportunity Score:** ${n.opportunityScore}/100 | **Gap Type:** ${n.gapType}\n`;
+      md += `- **Selling Price:** $${n.avgSellingPrice.toFixed(2)} | **Net Margin:** ${n.unitEconomics.netProfitMargin}% ($${n.unitEconomics.netProfitPerUnit.toFixed(2)}/unit)\n`;
+      md += `- **Monthly Search Volume:** ${n.monthlySearchVolume.toLocaleString()} (+${n.searchTrendPercentage}% YoY)\n`;
+      md += `- **Top 10 Avg Reviews:** ${n.avgReviewsTop10} (${n.competitionLevel} competition)\n`;
+      md += `- **Target Sourcing Cost (FOB):** ${n.sourcingSpecs.targetFobPrice} (MOQ: ${n.sourcingSpecs.suggestedMoq})\n\n`;
+      md += `#### Top 1-Star Review Flaws & Solutions\n`;
+      n.reviewFlaws.forEach(f => {
+        md += `- **Flaw (${f.percentageOfComplaints}%):** ${f.flaw}\n  - **Fix:** ${f.solutionBlueprint}\n`;
+      });
+      md += `\n#### Suggested Title\n\`${n.launchStrategy.optimizedTitle}\`\n\n`;
+      if (n.notes) {
+        md += `#### My Research Notes\n${n.notes}\n\n`;
+      }
+      md += `---\n\n`;
+    });
+
+    const blob = new Blob([md], { type: "text/markdown" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `amazon-niche-dossier-${new Date().toISOString().slice(0,10)}.md`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  if (savedNiches.length === 0) {
+    return (
+      <div className="max-w-3xl mx-auto py-12 px-6 text-center bg-white border-2 border-neutral-900 rounded-3xl shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] space-y-4">
+        <div className="w-16 h-16 rounded-2xl bg-amber-400 text-neutral-950 mx-auto flex items-center justify-center font-black border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
+          <Bookmark className="w-8 h-8" />
+        </div>
+        <div className="space-y-1.5">
+          <h3 className="text-xl font-black text-neutral-900 tracking-tight">Your Watchlist is Empty</h3>
+          <p className="text-xs sm:text-sm text-neutral-600 max-w-md mx-auto leading-relaxed font-medium">
+            Save promising low-competition niche opportunities from the database or AI scanner to track notes, calculate custom margins, and export complete supplier dossiers.
+          </p>
+        </div>
+        <div>
+          <button
+            id="empty-watchlist-explore-btn"
+            onClick={openExplorer}
+            className="px-6 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-neutral-950 font-black uppercase tracking-tight text-xs border-2 border-neutral-900 transition-all inline-flex items-center gap-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5"
+          >
+            <span>Explore Niche Database &rarr;</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-6xl mx-auto space-y-6">
+      
+      {/* Portfolio Overview Strip */}
+      <div className="bg-white border-2 border-neutral-900 rounded-3xl p-6 sm:p-8 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-xl sm:text-2xl font-black text-neutral-900 tracking-tight">
+            Saved Niche Portfolio ({savedNiches.length})
+          </h2>
+          <p className="text-xs sm:text-sm text-neutral-600 mt-1 font-medium">
+            Compare saved high-margin opportunities and export ready-to-source research dossiers.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <button
+            id="export-csv-btn"
+            onClick={exportToCSV}
+            className="px-4 py-2.5 rounded-2xl bg-neutral-100 hover:bg-neutral-200 text-neutral-900 text-xs font-black uppercase tracking-tight border-2 border-neutral-900 flex items-center gap-2 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5"
+          >
+            <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+            <span>Export CSV</span>
+          </button>
+
+          <button
+            id="export-markdown-btn"
+            onClick={exportToMarkdown}
+            className="px-4 py-2.5 rounded-2xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-black uppercase tracking-tight border-2 border-neutral-900 flex items-center gap-2 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5"
+          >
+            <FileText className="w-4 h-4 text-amber-400" />
+            <span>Export Dossier (MD)</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Bento Metric Tiles */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="bg-amber-100 border-2 border-neutral-900 rounded-3xl p-5 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)]">
+          <div className="text-[10px] uppercase font-black tracking-widest text-amber-950">Average Opportunity Score</div>
+          <div className="text-3xl font-black italic text-neutral-950 mt-1">{avgScore}/100</div>
+          <div className="text-[11px] text-neutral-700 font-medium mt-0.5">Across {savedNiches.length} saved niches</div>
+        </div>
+
+        <div className="bg-emerald-100 border-2 border-neutral-900 rounded-3xl p-5 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)]">
+          <div className="text-[10px] uppercase font-black tracking-widest text-emerald-950">Average Net Margin</div>
+          <div className="text-3xl font-black italic text-emerald-950 mt-1">{avgMargin}%</div>
+          <div className="text-[11px] text-neutral-700 font-medium mt-0.5">After FBA referral &amp; fulfillment</div>
+        </div>
+
+        <div className="bg-white border-2 border-neutral-900 rounded-3xl p-5 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)]">
+          <div className="text-[10px] uppercase font-black tracking-widest text-neutral-600">Combined Market Volume</div>
+          <div className="text-3xl font-black italic text-neutral-950 mt-1">${totalRevenuePotential.toLocaleString()}</div>
+          <div className="text-[11px] text-neutral-600 font-medium mt-0.5">Monthly revenue pool</div>
+        </div>
+      </div>
+
+      {/* List of Saved Niches */}
+      <div className="space-y-4">
+        {savedNiches.map((niche) => (
+          <div
+            key={niche.id}
+            className="bg-white border-2 border-neutral-900 rounded-3xl p-6 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] transition-all flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
+          >
+            <div className="flex-1 space-y-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[10px] font-black text-neutral-700 uppercase tracking-widest">
+                  {niche.category}
+                </span>
+                <span className="text-neutral-400">•</span>
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-400 text-neutral-950 border border-neutral-900">
+                  {niche.gapType}
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-900 border border-emerald-300">
+                  {niche.unitEconomics.netProfitMargin}% Margin (${niche.unitEconomics.netProfitPerUnit.toFixed(2)}/u)
+                </span>
+              </div>
+
+              <h3 
+                onClick={() => onSelectNiche(niche)}
+                className="text-lg font-black text-neutral-900 hover:text-amber-600 cursor-pointer transition-colors line-clamp-2"
+              >
+                {sanitizeDisplayText(niche.title)}
+              </h3>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-neutral-700 pt-1">
+                <div>Retail: <strong className="text-neutral-900 font-black">{formatCurrency(niche.avgSellingPrice)}</strong></div>
+                <div>Search: <strong className="text-neutral-900 font-black">{formatNumber(niche.monthlySearchVolume)}/mo</strong></div>
+                <div>Top 10 Reviews: <strong className="text-neutral-900 font-black">{niche.avgReviewsTop10 ?? "N/A"}</strong></div>
+                <div>Sourcing MOQ: <strong className="text-neutral-900 font-black">{niche.sourcingSpecs?.suggestedMoq ?? "N/A"} u</strong></div>
+              </div>
+
+              {/* Research Notes Field */}
+              <div className="pt-2">
+                {editingNotesId === niche.id ? (
+                  <div className="space-y-2">
+                    <textarea
+                      value={tempNotes}
+                      onChange={(e) => setTempNotes(e.target.value)}
+                      placeholder="Add private sourcing notes, supplier contacts, sample feedback..."
+                      className="w-full p-3 text-xs bg-neutral-50 border-2 border-neutral-900 rounded-xl text-neutral-900 focus:bg-white focus:ring-0 outline-none font-bold"
+                      rows={2}
+                    />
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => {
+                          onUpdateNotes(niche.id, tempNotes);
+                          setEditingNotesId(null);
+                        }}
+                        className="px-3.5 py-1.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-black uppercase tracking-wide border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+                      >
+                        Save Note
+                      </button>
+                      <button
+                        onClick={() => setEditingNotesId(null)}
+                        className="px-3.5 py-1.5 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-900 text-xs font-bold border border-neutral-300"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div 
+                    onClick={() => {
+                      setEditingNotesId(niche.id);
+                      setTempNotes(niche.notes || "");
+                    }}
+                    className="text-xs text-neutral-800 hover:text-neutral-950 cursor-pointer italic bg-neutral-100 hover:bg-amber-50 p-2.5 rounded-xl border border-neutral-300 font-medium"
+                  >
+                    {niche.notes ? `📝 Note: ${niche.notes}` : "+ Click to add private supplier or sample research note..."}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Side Actions */}
+            <div className="flex items-center gap-2 shrink-0 self-end md:self-center">
+              {onInspectXRay && (
+                <button
+                  onClick={() => onInspectXRay(niche)}
+                  title="Inspect Competitor X-Ray & PPC Matrix"
+                  className="px-3 py-2.5 rounded-2xl bg-indigo-50 hover:bg-indigo-600 hover:text-white text-indigo-950 text-xs font-black uppercase tracking-tight border-2 border-neutral-900 flex items-center gap-1.5 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5"
+                >
+                  <BarChart3 className="w-3.5 h-3.5" />
+                  <span>X-Ray</span>
+                </button>
+              )}
+
+              <button
+                onClick={() => onSelectNiche(niche)}
+                className="px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-neutral-950 text-xs font-black uppercase tracking-tight border-2 border-neutral-900 flex items-center gap-1.5 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5"
+              >
+                <span>Full Dossier</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </button>
+
+              <button
+                onClick={(e) => onRemoveBookmark(niche.id, e)}
+                title="Remove from watchlist"
+                className="p-2.5 rounded-2xl border-2 border-neutral-900 text-neutral-700 hover:text-rose-600 hover:bg-rose-50 transition-colors shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+    </div>
+  );
+};

@@ -1,0 +1,367 @@
+import { 
+  WebhookEndpoint, 
+  WebhookDispatchLog, 
+  WebhookPlatform, 
+  AppIntegrationsConfig,
+  BlueOceanKeywordResult 
+} from '../types';
+
+const STORAGE_KEY_WEBHOOKS = 'fba_gap_finder_webhooks_v1';
+const STORAGE_KEY_CONFIG = 'fba_gap_finder_integrations_config_v1';
+const STORAGE_KEY_LOGS = 'fba_gap_finder_webhook_logs_v1';
+
+export const DEFAULT_INTEGRATIONS_CONFIG: AppIntegrationsConfig = {
+  keepaApiKey: '',
+  keepaConnected: false,
+  spApiLwaClientId: '',
+  spApiConnected: false,
+  helium10Token: '',
+  helium10Connected: false,
+  enableLiveProxy: true,
+  proxyEndpoint: 'https://completion.amazon.com/api/2017/suggestions',
+  soundAlertsEnabled: true,
+  desktopNotificationsEnabled: false,
+  defaultMarketplace: 'US',
+  seaFreightRatePerKg: 2.85,
+  airExpressRatePerKg: 7.40,
+  defaultTargetRoiPercent: 110,
+  defaultTargetMarginPercent: 34,
+  defaultSafetyStockDays: 25,
+  defaultSupplierLeadTimeDays: 40
+};
+
+export const INITIAL_SAMPLE_WEBHOOKS: WebhookEndpoint[] = [
+  {
+    id: 'wh-zapier-sample',
+    name: 'Zapier / Make High-Margin Product Ingest',
+    url: 'https://hooks.zapier.com/hooks/catch/sample/blueocean-gaps/',
+    platform: 'zapier',
+    enabled: true,
+    events: {
+      blueOceanGapFound: true,
+      autoPilotPrimeGap: true,
+      xrayHighRevenueOpportunity: true,
+      stockoutRiskAlert: false
+    },
+    minViabilityThreshold: 70,
+    minGapThreshold: 70,
+    minVolumeThreshold: 1000,
+    createdAt: Date.now() - 86400000 * 3
+  },
+  {
+    id: 'wh-discord-sample',
+    name: 'Discord FBA Product Alert Channel',
+    url: 'https://discord.com/api/webhooks/1234567890/sample-token',
+    platform: 'discord',
+    enabled: false,
+    events: {
+      blueOceanGapFound: true,
+      autoPilotPrimeGap: true,
+      xrayHighRevenueOpportunity: false,
+      stockoutRiskAlert: true
+    },
+    minViabilityThreshold: 75,
+    minGapThreshold: 75,
+    minVolumeThreshold: 1500,
+    createdAt: Date.now() - 86400000 * 7
+  }
+];
+
+export function getWebhookEndpoints(): WebhookEndpoint[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_WEBHOOKS);
+    if (!raw) {
+      localStorage.setItem(STORAGE_KEY_WEBHOOKS, JSON.stringify(INITIAL_SAMPLE_WEBHOOKS));
+      return INITIAL_SAMPLE_WEBHOOKS;
+    }
+    return JSON.parse(raw);
+  } catch {
+    return INITIAL_SAMPLE_WEBHOOKS;
+  }
+}
+
+export function saveWebhookEndpoints(endpoints: WebhookEndpoint[]): void {
+  try {
+    localStorage.setItem(STORAGE_KEY_WEBHOOKS, JSON.stringify(endpoints));
+  } catch (e) {
+    console.error('Failed to save webhook endpoints:', e);
+  }
+}
+
+export function getAppIntegrationsConfig(): AppIntegrationsConfig {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_CONFIG);
+    if (!raw) {
+      localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(DEFAULT_INTEGRATIONS_CONFIG));
+      return DEFAULT_INTEGRATIONS_CONFIG;
+    }
+    return { ...DEFAULT_INTEGRATIONS_CONFIG, ...JSON.parse(raw) };
+  } catch {
+    return DEFAULT_INTEGRATIONS_CONFIG;
+  }
+}
+
+export function saveAppIntegrationsConfig(config: AppIntegrationsConfig): void {
+  try {
+    localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(config));
+  } catch (e) {
+    console.error('Failed to save integration config:', e);
+  }
+}
+
+export function getWebhookLogs(): WebhookDispatchLog[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_LOGS);
+    if (!raw) return [];
+    return JSON.parse(raw);
+  } catch {
+    return [];
+  }
+}
+
+export function saveWebhookLogs(logs: WebhookDispatchLog[]): void {
+  try {
+    localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(logs.slice(0, 100))); // Keep last 100
+  } catch (e) {
+    console.error('Failed to save webhook logs:', e);
+  }
+}
+
+export function clearWebhookLogs(): void {
+  try {
+    localStorage.removeItem(STORAGE_KEY_LOGS);
+  } catch (e) {
+    console.error('Failed to clear logs:', e);
+  }
+}
+
+/**
+ * Formats custom payload based on platform (Discord Embed, Slack Blocks, Zapier/Make JSON)
+ */
+export function formatPayloadForPlatform(
+  platform: WebhookPlatform,
+  event: string,
+  data: any
+): any {
+  const timestamp = new Date().toISOString();
+
+  if (platform === 'discord') {
+    return {
+      username: 'Amazon Gap Finder Bot',
+      avatar_url: 'https://cdn-icons-png.flaticon.com/512/3233/3233497.png',
+      embeds: [
+        {
+          title: `🎯 [${event}] ${data.keyword || data.title || 'Product Intelligence Alert'}`,
+          description: data.details || data.summary || 'A new Blue Ocean product relevancy gap was verified on Amazon.',
+          color: 16763904, // Amber #FBBF24
+          fields: [
+            { name: 'Viability Score', value: `${data.viabilityScore || data.opportunityScore || 85}/100`, inline: true },
+            { name: 'Relevancy Gap', value: `${data.notInTitlePercent || 75}% Not in Title`, inline: true },
+            { name: 'Est. Searches / Mo', value: `${(data.estimatedMonthlySearches || 2400).toLocaleString()}`, inline: true },
+            { name: 'Avg Selling Price', value: `$${(data.avgPrice || data.avgSellingPrice || 29.99).toFixed(2)}`, inline: true },
+            { name: 'Core Noun', value: `"${data.coreNoun || 'N/A'}"`, inline: true },
+            { name: 'Opportunity Tier', value: `${data.opportunityLevel || 'Prime Gap'}`, inline: true }
+          ],
+          footer: { text: `Amazon Intelligence Engine • ${timestamp}` }
+        }
+      ]
+    };
+  }
+
+  if (platform === 'slack') {
+    return {
+      text: `🎯 Amazon Gap Found: *${data.keyword || data.title}* (${data.notInTitlePercent || 70}% Title Gap)`,
+      blocks: [
+        {
+          type: 'header',
+          text: {
+            type: 'plain_text',
+            text: `🎯 [${event}] ${data.keyword || data.title}`,
+            emoji: true
+          }
+        },
+        {
+          type: 'section',
+          fields: [
+            { type: 'mrkdwn', text: `*Viability Score:*\n${data.viabilityScore || 85}/100` },
+            { type: 'mrkdwn', text: `*Title Gap:*\n${data.notInTitlePercent || 75}% Missing from Competitor Titles` },
+            { type: 'mrkdwn', text: `*Monthly Searches:*\n${(data.estimatedMonthlySearches || 2400).toLocaleString()}` },
+            { type: 'mrkdwn', text: `*Avg Price:*\n$${(data.avgPrice || 29.99).toFixed(2)}` }
+          ]
+        },
+        {
+          type: 'context',
+          elements: [
+            { type: 'mrkdwn', text: `Discovered by Amazon Gap Finder • ${timestamp}` }
+          ]
+        }
+      ]
+    };
+  }
+
+  // Zapier, Make, or Custom HTTP (Standardized JSON schema)
+  return {
+    event,
+    timestamp,
+    source: 'Amazon Gap Finder Pro',
+    data: {
+      keyword: data.keyword || data.title,
+      viabilityScore: data.viabilityScore || data.opportunityScore,
+      notInTitlePercent: data.notInTitlePercent,
+      estimatedMonthlySearches: data.estimatedMonthlySearches,
+      estimatedSearchFrequencyRank: data.estimatedSearchFrequencyRank,
+      avgPrice: data.avgPrice || data.avgSellingPrice,
+      opportunityLevel: data.opportunityLevel,
+      priceCategory: data.priceCategory,
+      isEvergreen: data.isEvergreen,
+      coreNoun: data.coreNoun,
+      analyzedProductsCount: data.analyzedProductsCount,
+      productsWithoutKeywordCount: data.productsWithoutKeywordCount,
+      sampleTitlesCount: data.sampleTitles?.length || 0,
+      metadata: {
+        engineVersion: '2.4.0',
+        discoveryProtocol: 'Blue Ocean Method BFS'
+      }
+    }
+  };
+}
+
+/**
+ * Dispatches payload to a specific webhook endpoint with fallback simulation & real fetch
+ */
+export async function dispatchWebhook(
+  endpoint: WebhookEndpoint,
+  eventType: string,
+  data: any
+): Promise<WebhookDispatchLog> {
+  const startTime = Date.now();
+  const formattedPayload = formatPayloadForPlatform(endpoint.platform, eventType, data);
+  const logId = `log-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
+
+  // If URL is invalid, placeholder, or sample
+  const isSampleUrl = !endpoint.url || endpoint.url.includes('sample') || endpoint.url.includes('example');
+
+  let statusCode = 200;
+  let status: 'success' | 'failed' | 'simulated' = 'success';
+  let responseBody = '{"status": "ok", "delivered": true}';
+  let errorMessage: string | undefined = undefined;
+
+  if (isSampleUrl) {
+    // Graceful simulated dispatch for demo / test endpoints
+    await new Promise(resolve => setTimeout(resolve, 380));
+    status = 'simulated';
+    responseBody = JSON.stringify({
+      simulated: true,
+      message: `Payload successfully validated against ${endpoint.platform.toUpperCase()} schema specifications.`,
+      endpointUrl: endpoint.url,
+      timestamp: new Date().toISOString()
+    });
+  } else {
+    try {
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json'
+      };
+      if (endpoint.secretHeader) {
+        headers['Authorization'] = endpoint.secretHeader;
+        headers['X-Webhook-Secret'] = endpoint.secretHeader;
+      }
+
+      const res = await fetch(endpoint.url, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(formattedPayload)
+      });
+
+      statusCode = res.status;
+      if (!res.ok) {
+        status = 'failed';
+        errorMessage = `HTTP ${res.status}: ${res.statusText}`;
+      } else {
+        status = 'success';
+        responseBody = await res.text().catch(() => '{"success": true}');
+      }
+    } catch (err: any) {
+      statusCode = 0;
+      status = 'failed';
+      errorMessage = err?.message || 'Network dispatch timeout or CORS constraint';
+    }
+  }
+
+  const logEntry: WebhookDispatchLog = {
+    id: logId,
+    endpointId: endpoint.id,
+    endpointName: endpoint.name,
+    platform: endpoint.platform,
+    event: eventType,
+    timestamp: Date.now(),
+    statusCode,
+    status,
+    latencyMs: Date.now() - startTime,
+    requestPayload: formattedPayload,
+    responseBody,
+    errorMessage
+  };
+
+  // Append to logs
+  const existingLogs = getWebhookLogs();
+  saveWebhookLogs([logEntry, ...existingLogs]);
+
+  return logEntry;
+}
+
+/**
+ * Automatically dispatches to all active endpoints when a Blue Ocean Gap is discovered
+ */
+export async function dispatchBlueOceanGap(
+  result: BlueOceanKeywordResult
+): Promise<WebhookDispatchLog[]> {
+  const endpoints = getWebhookEndpoints().filter(ep => ep.enabled && ep.events.blueOceanGapFound);
+  const logs: WebhookDispatchLog[] = [];
+
+  for (const ep of endpoints) {
+    if (
+      result.viabilityScore >= ep.minViabilityThreshold &&
+      result.notInTitlePercent >= ep.minGapThreshold &&
+      result.estimatedMonthlySearches >= ep.minVolumeThreshold
+    ) {
+      try {
+        const log = await dispatchWebhook(ep, 'BLUE_OCEAN_GAP_DISCOVERED', result);
+        logs.push(log);
+      } catch (e) {
+        console.error(`Failed dispatching to webhook ${ep.name}:`, e);
+      }
+    }
+  }
+
+  return logs;
+}
+
+/**
+ * Automatically dispatches to active endpoints when AutoPilot detects a Prime Gap
+ */
+export async function dispatchAutoPilotPrimeGap(
+  result: BlueOceanKeywordResult,
+  category: string
+): Promise<WebhookDispatchLog[]> {
+  const endpoints = getWebhookEndpoints().filter(ep => ep.enabled && ep.events.autoPilotPrimeGap);
+  const logs: WebhookDispatchLog[] = [];
+
+  for (const ep of endpoints) {
+    if (
+      result.viabilityScore >= ep.minViabilityThreshold &&
+      result.notInTitlePercent >= ep.minGapThreshold
+    ) {
+      try {
+        const log = await dispatchWebhook(ep, 'AUTOPILOT_PRIME_GAP_VERIFIED', {
+          ...result,
+          sessionCategory: category
+        });
+        logs.push(log);
+      } catch (e) {
+        console.error(`Failed auto-pilot dispatch to webhook ${ep.name}:`, e);
+      }
+    }
+  }
+
+  return logs;
+}

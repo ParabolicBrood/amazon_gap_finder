@@ -1,0 +1,455 @@
+import { 
+  AutoPilotConfig, 
+  AutoPilotCategoryOption, 
+  AutoPilotLogEntry, 
+  AutoPilotSessionStats, 
+  BlueOceanKeywordResult 
+} from "../types";
+import { 
+  analyzeBlueOceanKeyword, 
+  fetchLiveAmazonSuggestions 
+} from "./blueOceanMethodEngine";
+
+export const AUTOPILOT_CATEGORIES: AutoPilotCategoryOption[] = [
+  {
+    name: "Kitchen & Dining",
+    alias: "kitchen",
+    iconName: "Utensils",
+    description: "Espresso gear, barware, specialty cookware, organizers, and food prep accessories.",
+    sampleRoots: [
+      "espresso", "coffee", "cutting board", "spice rack", "silicone spatula", 
+      "knife block", "dispenser", "pour over", "milk frother", "sourdough", 
+      "water bottle", "matcha", "bento box", "oil sprayer", "can opener",
+      "measuring spoons", "ice mold", "air fryer accessories", "tumbler holder"
+    ]
+  },
+  {
+    name: "Health & Supplements",
+    alias: "hpc",
+    iconName: "Pill",
+    description: "Longevity nootropics, clean electrolytes, specialized powders, herbal teas, and recovery.",
+    sampleRoots: [
+      "electrolytes", "berberine", "apigenin", "ergothioneine", "spermidine", 
+      "creatine", "magnesium", "ashwagandha", "lions mane", "collagen", 
+      "unflavored protein", "tart cherry", "turmeric", "shilajit", "beef liver", 
+      "digestive enzymes", "nasal strips", "mouth tape", "l-theanine", "gaba"
+    ]
+  },
+  {
+    name: "Pet Supplies",
+    alias: "pets",
+    iconName: "PawPrint",
+    description: "Dog travel ramps, cat perches, slow feeders, lick mats, training tools, and ergonomic beds.",
+    sampleRoots: [
+      "dog ramp", "cat perch", "slow feeder", "pet water fountain", "dog harness", 
+      "lick mat", "pet travel", "scratching post", "elevated dog bowl", 
+      "grooming clipper", "calming dog bed", "training collar", "car seat dog",
+      "cat window bed", "bird foraging toy", "aquarium planter"
+    ]
+  },
+  {
+    name: "Home & Office",
+    alias: "office-products",
+    iconName: "Briefcase",
+    description: "Desk ergonomics, cable management, acrylic organizers, and productivity accessories.",
+    sampleRoots: [
+      "standing desk mat", "cable organizer", "lumbar support pillow", "acrylic riser", 
+      "pegboard accessories", "label maker", "desk felt mat", "headphone stand", 
+      "drawer dividers", "monitor riser", "laptop stand for desk", "foot rest desk",
+      "magnetic cable clips", "document organizer", "under desk drawer"
+    ]
+  },
+  {
+    name: "Sports & Fitness",
+    alias: "sporting",
+    iconName: "Dumbbell",
+    description: "Recovery gear, resistance tools, lifting wraps, pickleball accessories, and hydration.",
+    sampleRoots: [
+      "resistance bands", "grip strength trainer", "lifting straps", "foam roller", 
+      "pickleball lead tape", "massage gun head", "pull up assist band", "weight vest", 
+      "gym chalk bag", "knee sleeves weightlifting", "running vest hydration", 
+      "ab roller", "balance board", "ankle weights"
+    ]
+  },
+  {
+    name: "Beauty & Personal Care",
+    alias: "beauty",
+    iconName: "Sparkles",
+    description: "Scalp stimulation, heatless styling, red light tools, skincare applicators, and organic serums.",
+    sampleRoots: [
+      "scalp massager", "red light therapy", "ice roller face", "gua sha stainless steel", 
+      "cleansing balm", "cuticle oil pen", "microcurrent facial", "beard growth kit", 
+      "heatless curling rod", "silk sleep bonnet", "hydrocolloid patch", "dry brush"
+    ]
+  },
+  {
+    name: "Tools & Home Improvement",
+    alias: "tools",
+    iconName: "Wrench",
+    description: "Precision craft tools, woodworking jigs, magnetic holsters, and specialty hardware.",
+    sampleRoots: [
+      "magnetic wristband", "contour gauge", "stud finder wall", "wire stripper", 
+      "drill holster", "silicone caulk tool", "hex key set", "precision screwdriver set", 
+      "telescoping magnetic pickup", "woodworking corner clamp", "laser level tool"
+    ]
+  },
+  {
+    name: "Patio, Lawn & Garden",
+    alias: "garden",
+    iconName: "Flower2",
+    description: "Micro-irrigation, ergonomic weeding tools, solar accents, and specialized plant care.",
+    sampleRoots: [
+      "drip irrigation kit", "garden kneeler bench", "pruning shears bypass", 
+      "soil moisture meter", "hummingbird feeder ant moat", "plant ties velcro", 
+      "frost cloth garden", "bonsai tool kit", "raised garden bed corner brackets"
+    ]
+  },
+  {
+    name: "All Departments (Multi-Category Auto-Rotate)",
+    alias: "aps",
+    iconName: "Compass",
+    description: "Rotates autonomously across all Amazon departments for broad high-margin discovery.",
+    sampleRoots: [
+      "organic", "portable", "travel", "magnetic", "stainless steel", "silicone", 
+      "heavy duty", "ergonomic", "sugar free", "compact", "unflavored", "rechargeable", 
+      "dispenser", "holder", "organizer", "strap", "ramp", "powder", "drops"
+    ]
+  }
+];
+
+export const COMMERCIAL_MODIFIERS_MATRIX = [
+  "for travel", "portable", "magnetic", "stainless steel", "sugar free", "organic",
+  "unflavored", "for beginners", "with case", "heavy duty", "cordless", "rechargeable",
+  "compact", "mini", "set", "kit", "replacement", "accessories", "organizer",
+  "powder", "capsules", "holder", "dispenser", "for dogs", "for kids", "anti slip"
+];
+
+const ALPHABET = "abcdefghijklmnopqrstuvwxyz".split("");
+
+export class AutoPilotHunterSession {
+  private config: AutoPilotConfig;
+  private isRunning: boolean = false;
+  private isPaused: boolean = false;
+  private isAborted: boolean = false;
+  private sessionStats: AutoPilotSessionStats;
+  private discoveredGaps: BlueOceanKeywordResult[] = [];
+  private evaluatedSet: Set<string> = new Set();
+  private timerIntervalId: any = null;
+  private currentProbeQueue: string[] = [];
+
+  // Callbacks
+  public onLog?: (log: AutoPilotLogEntry) => void;
+  public onStatsUpdate?: (stats: AutoPilotSessionStats) => void;
+  public onGapDiscovered?: (gap: BlueOceanKeywordResult) => void;
+  public onKeywordEvaluated?: (res: BlueOceanKeywordResult) => void;
+  public onComplete?: (summary: { totalGaps: number; results: BlueOceanKeywordResult[] }) => void;
+
+  constructor(config: AutoPilotConfig) {
+    this.config = config;
+    const now = Date.now();
+    const durationSec = config.durationMinutes > 0 ? config.durationMinutes * 60 : 3600;
+
+    this.sessionStats = {
+      probesSent: 0,
+      suggestionsDiscovered: 0,
+      keywordsAudited: 0,
+      gapsFound: 0,
+      primeGapsFound: 0,
+      averageGapPercent: 0,
+      highestViabilityFound: 0,
+      startTime: now,
+      elapsedSeconds: 0,
+      remainingSeconds: durationSec,
+      status: 'idle'
+    };
+
+    this.initProbeQueue();
+  }
+
+  private initProbeQueue() {
+    this.currentProbeQueue = [];
+    const cat = AUTOPILOT_CATEGORIES.find(c => c.name === this.config.category) || AUTOPILOT_CATEGORIES[0];
+    const roots = [...(cat.sampleRoots || []), ...(this.config.customSeedPrefixes || [])];
+
+    // Build probes based on strategy
+    if (this.config.explorationStrategy === 'alphabet-matrix') {
+      // e.g. "espresso a", "espresso b", "berberine a"...
+      for (const root of roots) {
+        for (const letter of ALPHABET) {
+          this.currentProbeQueue.push(`${root} ${letter}`);
+        }
+      }
+    } else if (this.config.explorationStrategy === 'modifier-expansion') {
+      // e.g. "espresso for travel", "electrolytes sugar free"
+      for (const root of roots) {
+        for (const mod of COMMERCIAL_MODIFIERS_MATRIX) {
+          this.currentProbeQueue.push(`${root} ${mod}`);
+        }
+      }
+    } else if (this.config.explorationStrategy === 'category-roots') {
+      // Category core roots + top combinations
+      for (const root of roots) {
+        this.currentProbeQueue.push(root);
+        this.currentProbeQueue.push(`best ${root}`);
+        this.currentProbeQueue.push(`organic ${root}`);
+        this.currentProbeQueue.push(`${root} kit`);
+        this.currentProbeQueue.push(`${root} set`);
+      }
+    } else if (this.config.explorationStrategy === 'high-margin-probe') {
+      for (const root of roots) {
+        this.currentProbeQueue.push(`${root} stainless steel`);
+        this.currentProbeQueue.push(`${root} heavy duty`);
+        this.currentProbeQueue.push(`${root} professional`);
+        this.currentProbeQueue.push(`${root} magnetic`);
+        this.currentProbeQueue.push(`${root} accessories`);
+      }
+    } else {
+      // Random hybrid
+      for (const root of roots) {
+        this.currentProbeQueue.push(root);
+        // add 3 random alphabet keys
+        const l1 = ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
+        const l2 = ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
+        this.currentProbeQueue.push(`${root} ${l1}`);
+        this.currentProbeQueue.push(`${root} ${l2}`);
+        // add 2 random modifiers
+        const m1 = COMMERCIAL_MODIFIERS_MATRIX[Math.floor(Math.random() * COMMERCIAL_MODIFIERS_MATRIX.length)];
+        this.currentProbeQueue.push(`${root} ${m1}`);
+      }
+    }
+
+    // Shuffle queue slightly for high variety
+    this.shuffle(this.currentProbeQueue);
+  }
+
+  private shuffle(array: any[]) {
+    for (let i = array.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [array[i], array[j]] = [array[j], array[i]];
+    }
+  }
+
+  private log(type: AutoPilotLogEntry['type'], message: string, extra?: Partial<AutoPilotLogEntry>) {
+    const entry: AutoPilotLogEntry = {
+      id: `log-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+      timestamp: Date.now(),
+      type,
+      message,
+      ...extra
+    };
+    if (this.onLog) {
+      this.onLog(entry);
+    }
+  }
+
+  public start() {
+    if (this.isRunning) return;
+    this.isRunning = true;
+    this.isPaused = false;
+    this.isAborted = false;
+    this.sessionStats.status = 'running';
+    this.sessionStats.startTime = Date.now();
+
+    this.log('system', `🚀 Autonomous Auto-Pilot Hunter initialized for marketplace [${this.config.marketplace}] in [${this.config.category}].`);
+    this.log('info', `🎯 Exploration Strategy: "${this.config.explorationStrategy}". Loaded ${this.currentProbeQueue.length} exploratory probe vectors.`);
+
+    // Start timer ticker
+    this.timerIntervalId = setInterval(() => {
+      if (!this.isRunning || this.isPaused) return;
+
+      this.sessionStats.elapsedSeconds += 1;
+      if (this.config.durationMinutes > 0) {
+        this.sessionStats.remainingSeconds = Math.max(0, (this.config.durationMinutes * 60) - this.sessionStats.elapsedSeconds);
+        if (this.sessionStats.remainingSeconds <= 0) {
+          this.stop('timer_expired');
+          return;
+        }
+      }
+
+      if (this.onStatsUpdate) {
+        this.onStatsUpdate({ ...this.sessionStats });
+      }
+    }, 1000);
+
+    // Launch background probe processing loop
+    this.runAutonomousLoop();
+  }
+
+  public pause() {
+    this.isPaused = true;
+    this.sessionStats.status = 'paused';
+    this.log('system', '⏸️ Auto-Pilot Hunter paused by user.');
+    if (this.onStatsUpdate) this.onStatsUpdate({ ...this.sessionStats });
+  }
+
+  public resume() {
+    if (!this.isRunning) {
+      this.start();
+      return;
+    }
+    this.isPaused = false;
+    this.sessionStats.status = 'running';
+    this.log('system', '▶️ Auto-Pilot Hunter resumed.');
+    if (this.onStatsUpdate) this.onStatsUpdate({ ...this.sessionStats });
+    this.runAutonomousLoop();
+  }
+
+  public stop(reason: string = 'user_stopped') {
+    this.isRunning = false;
+    this.isPaused = false;
+    this.isAborted = true;
+    this.sessionStats.status = 'completed';
+
+    if (this.timerIntervalId) {
+      clearInterval(this.timerIntervalId);
+      this.timerIntervalId = null;
+    }
+
+    if (reason === 'timer_expired') {
+      this.log('system', `⏱️ Auto-Pilot timed duration (${this.config.durationMinutes}m) completed! Total Gaps Found: ${this.sessionStats.gapsFound}`);
+    } else if (reason === 'gaps_limit_reached') {
+      this.log('system', `🎯 Target goal of ${this.config.stopAfterGapsFound} Gaps reached! Auto-Pilot session complete.`);
+    } else {
+      this.log('system', '⏹️ Auto-Pilot session stopped.');
+    }
+
+    if (this.onStatsUpdate) this.onStatsUpdate({ ...this.sessionStats });
+    if (this.onComplete) {
+      this.onComplete({
+        totalGaps: this.discoveredGaps.length,
+        results: this.discoveredGaps
+      });
+    }
+  }
+
+  private async runAutonomousLoop() {
+    while (this.isRunning && !this.isPaused && !this.isAborted) {
+      // Check if queue empty, regenerate next wave
+      if (this.currentProbeQueue.length === 0) {
+        this.initProbeQueue();
+        this.log('info', '🔄 Regenerated new autonomous exploration probe matrix.');
+      }
+
+      const probe = this.currentProbeQueue.shift()!;
+      this.sessionStats.probesSent += 1;
+
+      this.log('probe', `🔍 [Amazon ${this.config.marketplace}] Probing: "${probe}" in ${this.config.category}...`, {
+        keyword: probe,
+        category: this.config.category
+      });
+
+      // 1. Fetch live autocomplete suggestions from Amazon
+      let suggestions: string[] = [];
+      try {
+        suggestions = await fetchLiveAmazonSuggestions(probe, this.config.marketplace, this.config.categoryAlias);
+      } catch (err) {
+        this.log('alert', `⚠️ Suggestion request timeout for "${probe}". Using fallback expansion.`);
+      }
+
+      if (suggestions.length > 0) {
+        this.sessionStats.suggestionsDiscovered += suggestions.length;
+        this.log('autocomplete', `💡 Amazon returned ${suggestions.length} live suggestions for "${probe}": [${suggestions.slice(0, 3).join(", ")}...]`);
+      } else {
+        // Fallback to evaluating the probe itself
+        suggestions = [probe];
+      }
+
+      // 2. Evaluate each suggested keyword against first page product titles (Blue Ocean Relevancy Model)
+      for (const rawKw of suggestions) {
+        if (!this.isRunning || this.isPaused || this.isAborted) break;
+
+        const kw = rawKw.trim();
+        const norm = kw.toLowerCase();
+
+        if (this.evaluatedSet.has(norm)) {
+          continue;
+        }
+        this.evaluatedSet.add(norm);
+
+        // Analyze keyword through Blue Ocean Method Engine
+        const result = analyzeBlueOceanKeyword(
+          kw,
+          0,
+          1,
+          probe,
+          true // confirmed from live autocomplete
+        );
+        result.category = this.config.category;
+
+        this.sessionStats.keywordsAudited += 1;
+        if (result.viabilityScore > this.sessionStats.highestViabilityFound) {
+          this.sessionStats.highestViabilityFound = result.viabilityScore;
+        }
+
+        if (this.onKeywordEvaluated) {
+          this.onKeywordEvaluated(result);
+        }
+
+        // 3. Blue Ocean Method Gap Verification:
+        // Does the keyword match the product titles Amazon displays?
+        // If not in title % is high (>= minGapPercent) and search volume is valid:
+        const isPrimeGap = result.notInTitlePercent >= this.config.minGapPercent && 
+                           result.estimatedMonthlySearches >= this.config.minSearchVolume &&
+                           result.avgPrice >= this.config.targetPriceMin &&
+                           result.avgPrice <= this.config.targetPriceMax;
+
+        const isStrongOpportunity = result.notInTitlePercent >= (this.config.minGapPercent - 15) && 
+                                    result.estimatedMonthlySearches >= (this.config.minSearchVolume * 0.7);
+
+        if (isPrimeGap || isStrongOpportunity) {
+          this.sessionStats.gapsFound += 1;
+          if (isPrimeGap) this.sessionStats.primeGapsFound += 1;
+
+          this.discoveredGaps.push(result);
+
+          // Update running average gap %
+          const totalGapSum = this.discoveredGaps.reduce((acc, g) => acc + g.notInTitlePercent, 0);
+          this.sessionStats.averageGapPercent = Math.round(totalGapSum / this.discoveredGaps.length);
+
+          const badge = isPrimeGap ? '🎯 PRIME GAP FOUND' : '🔥 STRONG OPPORTUNITY';
+          this.log('gap_found', `${badge}: "${result.keyword}" is MISSING from ${result.notInTitlePercent}% of page-1 competitor titles! (${result.estimatedMonthlySearches.toLocaleString()}/mo, Viability: ${result.viabilityScore}/100, Est. Price: $${result.avgPrice.toFixed(2)})`, {
+            keyword: result.keyword,
+            category: this.config.category,
+            gapPercent: result.notInTitlePercent,
+            volume: result.estimatedMonthlySearches,
+            isGap: true
+          });
+
+          if (this.onGapDiscovered) {
+            this.onGapDiscovered(result);
+          }
+
+          // Check if stop goal reached
+          if (this.config.stopAfterGapsFound > 0 && this.sessionStats.primeGapsFound >= this.config.stopAfterGapsFound) {
+            this.stop('gaps_limit_reached');
+            return;
+          }
+        } else {
+          this.log('evaluation', `Checked "${result.keyword}": ${result.notInTitlePercent}% Gap | ${result.estimatedMonthlySearches.toLocaleString()}/mo | Status: ${result.status}`, {
+            keyword: result.keyword,
+            gapPercent: result.notInTitlePercent,
+            volume: result.estimatedMonthlySearches
+          });
+        }
+
+        // Interval pause between audits to look natural and responsive
+        await new Promise(r => setTimeout(r, Math.max(350, this.config.probeIntervalMs / 2)));
+      }
+
+      if (this.onStatsUpdate) {
+        this.onStatsUpdate({ ...this.sessionStats });
+      }
+
+      // Wait for next probe interval
+      await new Promise(r => setTimeout(r, this.config.probeIntervalMs));
+    }
+  }
+
+  public getDiscoveredGaps(): BlueOceanKeywordResult[] {
+    return this.discoveredGaps;
+  }
+
+  public getStats(): AutoPilotSessionStats {
+    return { ...this.sessionStats };
+  }
+}

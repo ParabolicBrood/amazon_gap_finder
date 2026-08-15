@@ -1,0 +1,34 @@
+import { describe, it, expect } from "vitest";
+import { sanitizeDisplayText, formatCurrency, formatNumber, formatPercent, isInvalidOrGibberish } from "../../src/utils/sanitizeText";
+
+describe("SanitizeText & Data Formatting Utilities", () => {
+  it("should strip HTML tags and decode common entities cleanly", () => {
+    const raw = "<b>Stainless Steel</b> &amp; BPA-Free &quot;Eco&quot; Travel Mug &#39;Special&#39; Edition";
+    const cleaned = sanitizeDisplayText(raw);
+    expect(cleaned).toBe('Stainless Steel & BPA-Free "Eco" Travel Mug \'Special\' Edition');
+  });
+
+  it("should handle null and undefined safely without throwing", () => {
+    expect(sanitizeDisplayText(null)).toBe("");
+    expect(sanitizeDisplayText(undefined)).toBe("");
+    expect(formatCurrency(null)).toBe("N/A");
+    expect(formatCurrency(undefined)).toBe("N/A");
+    expect(formatNumber(null)).toBe("N/A");
+    expect(formatPercent(null)).toBe("N/A");
+  });
+
+  it("should format currency and numbers with commas correctly", () => {
+    expect(formatCurrency(49.99)).toBe("$49.99");
+    expect(formatCurrency(0)).toBe("$0.00");
+    expect(formatNumber(125000)).toBe("125,000");
+    expect(formatPercent(42.5)).toBe("42.5%");
+  });
+
+  it("should detect gibberish and keyboard smashes correctly", () => {
+    expect(isInvalidOrGibberish("asdfghjk keyboard smash")).toBe(true);
+    expect(isInvalidOrGibberish("qwerty")).toBe(true);
+    expect(isInvalidOrGibberish("bcdfghjklmnp")).toBe(true);
+    expect(isInvalidOrGibberish("Stainless Steel Water Bottle")).toBe(false);
+    expect(isInvalidOrGibberish("Electrolyte Powder Packets")).toBe(false);
+  });
+});

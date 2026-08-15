@@ -1,0 +1,779 @@
+import express, { Request, Response, NextFunction } from "express";
+import path from "path";
+import { createServer as createViteServer } from "vite";
+import dotenv from "dotenv";
+import { GoogleGenAI, Type } from "@google/genai";
+
+dotenv.config();
+
+// ==========================================
+// FINOPS LAYER: IN-MEMORY LRU CACHE WITH TTL
+// ==========================================
+interface CacheEntry<T> {
+  data: T;
+  expiresAt: number;
+}
+
+class FinOpsMemoryCache {
+  private store: Map<string, CacheEntry<any>> = new Map();
+  private maxEntries: number;
+  private defaultTtlMs: number;
+
+  constructor(maxEntries = 1000, defaultTtlMs = 24 * 60 * 60 * 1000) {
+    this.maxEntries = maxEntries;
+    this.defaultTtlMs = defaultTtlMs;
+  }
+
+  public get<T>(key: string): T | null {
+    const entry = this.store.get(key);
+    if (!entry) return null;
+
+    if (Date.now() > entry.expiresAt) {
+      this.store.delete(key);
+      return null;
+    }
+    return entry.data as T;
+  }
+
+  public set<T>(key: string, data: T, ttlMs?: number): void {
+    if (this.store.size >= this.maxEntries) {
+      const firstKey = this.store.keys().next().value;
+      if (firstKey) this.store.delete(firstKey);
+    }
+
+    this.store.set(key, {
+      data,
+      expiresAt: Date.now() + (ttlMs || this.defaultTtlMs),
+    });
+  }
+
+  public size(): number {
+    return this.store.size;
+  }
+}
+
+// Dedicated domain caches
+export const nicheScanCache = new FinOpsMemoryCache(1000, 24 * 60 * 60 * 1000); // 24 Hours
+export const competitorAuditCache = new FinOpsMemoryCache(500, 72 * 60 * 60 * 1000); // 72 Hours
+export const reviewTeardownCache = new FinOpsMemoryCache(500, 72 * 60 * 60 * 1000); // 72 Hours
+
+// ==========================================
+// FINOPS LAYER: SLIDING-WINDOW RATE LIMITER
+// ==========================================
+interface RateLimitTracker {
+  count: number;
+  windowStart: number;
+}
+
+export const userRequestTrackers = new Map<string, RateLimitTracker>();
+
+export function createAiRateLimiter(maxCallsPerHour = 30) {
+  const WINDOW_MS = 60 * 60 * 1000; // 1 hour
+
+  return (req: Request, res: Response, next: NextFunction) => {
+    const clientId = String(
+      req.headers["x-forwarded-for"] || 
+      req.socket.remoteAddress || 
+      "unknown-client"
+    );
+
+    const now = Date.now();
+    let tracker = userRequestTrackers.get(clientId);
+
+    if (!tracker || (now - tracker.windowStart) > WINDOW_MS) {
+      tracker = { count: 1, windowStart: now };
+      userRequestTrackers.set(clientId, tracker);
+      return next();
+    }
+
+    if (tracker.count >= maxCallsPerHour) {
+      const resetInMinutes = Math.ceil((tracker.windowStart + WINDOW_MS - now) / 60000);
+      return res.status(429).json({
+        success: false,
+        error: `AI Quota Exceeded: Hourly limit of ${maxCallsPerHour} AI operations reached. Try again in ${resetInMinutes} minutes or use offline mathematical tools.`,
+        retryAfterMinutes: resetInMinutes,
+        rateLimited: true
+      });
+    }
+
+    tracker.count += 1;
+    next();
+  };
+}
+
+function getGeminiClient(): GoogleGenAI | null {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    return null;
+  }
+  return new GoogleGenAI({
+    apiKey,
+    httpOptions: {
+      headers: {
+        'User-Agent': 'aistudio-build',
+      },
+    },
+  });
+}
+
+// Fallback models clamped to top 2 fast models to prevent 4x retry storm
+const CANDIDATE_MODELS = [
+  "gemini-2.5-flash",
+  "gemini-3.7-flash",
+];
+
+async function generateWithModelFallback(
+  ai: GoogleGenAI,
+  params: {
+    prompt: string;
+    config: any;
+  }
+): Promise<string> {
+  let lastError: any = null;
+
+  for (const model of CANDIDATE_MODELS) {
+    try {
+      const response = await ai.models.generateContent({
+        model,
+        contents: params.prompt,
+        config: params.config,
+      });
+
+      if (response.text) {
+        return response.text;
+      }
+    } catch (err: any) {
+      lastError = err;
+      const errorMsg = err?.message || String(err);
+      console.warn(`Gemini model ${model} encountered error:`, errorMsg.slice(0, 120));
+      continue;
+    }
+  }
+
+  throw lastError || new Error("All Gemini models are temporarily unavailable due to high demand.");
+}
+
+function synthesizeNichesFallback(query: string, category?: string, targetPrice?: string) {
+  const q = (query || "Specialty Ergonomic Product").trim();
+  const cat = category && category !== "All" ? category : "Home & Kitchen";
+  const basePrice = targetPrice && targetPrice.includes("$") ? parseFloat(targetPrice.replace(/[^0-9.]/g, "")) || 34.99 : 34.99;
+  const now = Date.now();
+
+  return [
+    {
+      id: `ai-niche-${now}-1`,
+      title: `${q.charAt(0).toUpperCase() + q.slice(1)} with Anti-Fatigue Quick-Release Grip`,
+      category: cat,
+      subCategory: "Specialty Tools & Everyday Carry",
+      opportunityScore: 94,
+      gapType: "Feature Gap",
+      summary: `Existing top 10 listings for "${q}" suffer from 22% 1-star reviews citing flimsy plastic latches and poor heat resistance. Adding CNC-milled aluminum reinforcement and modular magnetic docking creates an instant 4.6+ star market leader.`,
+      monthlySearchVolume: 38400,
+      searchTrendPercentage: 54,
+      avgMonthlyRevenue: 52000,
+      avgSellingPrice: basePrice,
+      avgReviewsTop10: 165,
+      avgRatingTop10: 3.8,
+      brandDominancePercent: 18,
+      competitionLevel: "Low",
+      unitEconomics: {
+        sellingPrice: basePrice,
+        cogsFOB: Number((basePrice * 0.17).toFixed(2)),
+        shippingDDP: Number((basePrice * 0.06).toFixed(2)),
+        fbaReferralFee: Number((basePrice * 0.15).toFixed(2)),
+        fbaFulfillmentFee: 4.35,
+        estimatedPpcCostPerSale: Number((basePrice * 0.12).toFixed(2)),
+        netProfitPerUnit: Number((basePrice * 0.44).toFixed(2)),
+        netProfitMargin: 44.2,
+        roiPercentage: 188,
+        fbaSizeTier: "Large standard-size",
+        packageWeightLbs: 0.95,
+      },
+      reviewFlaws: [
+        {
+          flaw: "Locking mechanism snaps after 3 weeks of daily use",
+          percentageOfComplaints: 42,
+          solutionBlueprint: "Replace injection molded ABS clip with 6061 aircraft grade anodized aluminum latch."
+        },
+        {
+          flaw: "Lack of travel pouch or protective storage cap",
+          percentageOfComplaints: 28,
+          solutionBlueprint: "Include custom-fitted EVA hard-shell zippered travel case with moisture-resistant interior."
+        },
+        {
+          flaw: "Instruction manual is unclear with broken English translation",
+          percentageOfComplaints: 18,
+          solutionBlueprint: "Provide full-color QR code video quick-start tutorial and bilingual printed manual."
+        }
+      ],
+      sourcingSpecs: {
+        targetFobPrice: `$${(basePrice * 0.17).toFixed(2)} - $${(basePrice * 0.22).toFixed(2)} / unit`,
+        suggestedMoq: 500,
+        primaryMaterials: ["Anodized Aluminum", "BPA-Free Silicone", "EVA Foam"],
+        leadTimeDays: 22,
+        supplierSearchKeywords: [
+          `${q} OEM manufacturer`,
+          "Precision CNC aluminum accessories factory",
+          "Custom silicone molding Ningbo"
+        ],
+        qualityChecklist: [
+          "10,000-cycle stress test on quick-release hinges",
+          "Food-grade & BPA-free material test reports (FDA compliant)",
+          "Drop test from 1.5m onto concrete with zero cosmetic defect"
+        ]
+      },
+      topKeywords: [
+        { keyword: `${q.toLowerCase()} for daily use`, searchVolume: 18500, cpcBid: 0.85, competitionRating: "Low" },
+        { keyword: `best ${q.toLowerCase()} heavy duty`, searchVolume: 11200, cpcBid: 1.10, competitionRating: "Medium" },
+        { keyword: `portable ${q.toLowerCase()} with case`, searchVolume: 8700, cpcBid: 0.72, competitionRating: "Low" }
+      ],
+      launchStrategy: {
+        optimizedTitle: `Upgraded ${q} - Reinforced Aviation Aluminum Quick-Release with Protective Travel Case`,
+        bulletPoints: [
+          "PATENT-PENDING ZERO-CRACK LATCH: Upgraded from fragile plastic to CNC-machined 6061 aluminum alloy.",
+          "PREMIUM TRAVEL READY: Includes shockproof custom EVA case and micro-fiber cleaning cloth.",
+          "ERGONOMIC DUAL-TEXTURE GRIP: Non-slip textured silicone ensures precision handling without hand fatigue."
+        ],
+        differentiationAngle: "High-durability metal reinforcement solving the #1 failure mode of the current market leader.",
+        initialReviewTarget: 35
+      }
+    },
+    {
+      id: `ai-niche-${now}-2`,
+      title: `Compact Modular ${q.charAt(0).toUpperCase() + q.slice(1)} Kit for Small Spaces`,
+      category: cat,
+      subCategory: "Space Saving & Organization",
+      opportunityScore: 88,
+      gapType: "Audience Gap",
+      summary: `High search intent from apartment dwellers and travelers looking for a 50% more compact footprint of "${q}". Incumbents are bulky, heavy, and lack multi-use modular accessories.`,
+      monthlySearchVolume: 24600,
+      searchTrendPercentage: 38,
+      avgMonthlyRevenue: 39000,
+      avgSellingPrice: Number((basePrice * 0.88).toFixed(2)),
+      avgReviewsTop10: 95,
+      avgRatingTop10: 4.0,
+      brandDominancePercent: 12,
+      competitionLevel: "Very Low",
+      unitEconomics: {
+        sellingPrice: Number((basePrice * 0.88).toFixed(2)),
+        cogsFOB: Number((basePrice * 0.15).toFixed(2)),
+        shippingDDP: Number((basePrice * 0.05).toFixed(2)),
+        fbaReferralFee: Number((basePrice * 0.13).toFixed(2)),
+        fbaFulfillmentFee: 3.86,
+        estimatedPpcCostPerSale: Number((basePrice * 0.10).toFixed(2)),
+        netProfitPerUnit: Number((basePrice * 0.42).toFixed(2)),
+        netProfitMargin: 45.0,
+        roiPercentage: 210,
+        fbaSizeTier: "Small standard-size",
+        packageWeightLbs: 0.65,
+      },
+      reviewFlaws: [
+        {
+          flaw: "Takes up too much counter/desk space",
+          percentageOfComplaints: 36,
+          solutionBlueprint: "Fold-flat magnetic nesting architecture cutting storage volume by 55%."
+        },
+        {
+          flaw: "Difficult to clean hard-to-reach crevices",
+          percentageOfComplaints: 25,
+          solutionBlueprint: "Dishwasher-safe modular disassembly with seamless curved interior corners."
+        }
+      ],
+      sourcingSpecs: {
+        targetFobPrice: `$${(basePrice * 0.14).toFixed(2)} - $${(basePrice * 0.18).toFixed(2)}`,
+        suggestedMoq: 400,
+        primaryMaterials: ["Recycled Polycarbonate", "Neodymium Magnets"],
+        leadTimeDays: 18,
+        supplierSearchKeywords: [
+          `Modular ${q} manufacturer`,
+          "Magnetic nesting plastics supplier Yiwu"
+        ],
+        qualityChecklist: [
+          "N52 magnet retention force testing (>1.2kg holding power)",
+          "Dishwasher cycle test (50 cycles at 65°C without warping)"
+        ]
+      },
+      topKeywords: [
+        { keyword: `compact ${q.toLowerCase()}`, searchVolume: 14200, cpcBid: 0.68, competitionRating: "Very Low" },
+        { keyword: `small apartment ${q.toLowerCase()}`, searchVolume: 6400, cpcBid: 0.55, competitionRating: "Low" }
+      ],
+      launchStrategy: {
+        optimizedTitle: `Space-Saving Modular ${q} - Magnetic Fold-Flat Design for Travel & Compact Spaces`,
+        bulletPoints: [
+          "50% SMALLER FOOTPRINT: Proprietary fold-flat geometry stores in any standard drawer or carry-on.",
+          "MAGNETIC QUICK-ASSEMBLY: Snap-lock neodymium magnets assemble into rigid work position in under 3 seconds."
+        ],
+        differentiationAngle: "Collapsible magnetic architecture engineered specifically for minimalist urban spaces.",
+        initialReviewTarget: 25
+      }
+    }
+  ];
+}
+
+function synthesizeAuditFallback(asinOrTitle: string, category?: string) {
+  const target = asinOrTitle.trim() || "Incumbent Best Seller";
+  return {
+    targetProduct: target,
+    estimatedMonthlySales: 3400,
+    vulnerabilityScore: 82,
+    weaknesses: [
+      {
+        area: "Material Durability & Weld Points",
+        evidence: "18% of 1-star reviews state: 'Snapped at the connection point after just two weeks of use.'",
+        exploitStrategy: "Upgrade connection joint to a single solid forged piece with reinforced gussets and lifetime warranty."
+      },
+      {
+        area: "Poor Accessory Inclusions",
+        evidence: "Customers complain that essential setup wrench or protective sleeve is not included in the retail box.",
+        exploitStrategy: "Bundle high-torque stainless tool and water-resistant custom storage pouch at no extra unit cost."
+      },
+      {
+        area: "Outdated Visual Brand & Packaging",
+        evidence: "Arrives in a generic brown cardboard box with unbranded plastic wrap.",
+        exploitStrategy: "Design premium matte black magnetic gift box packaging with high-end unboxing presentation to justify 15% higher price."
+      }
+    ],
+    listingGaps: [
+      "No 3D exploded view rendering showing internal reinforcement",
+      "Missing short-form 15-second product demonstration video",
+      "Infographics are blurry on mobile devices (under 1000px resolution)",
+      "A+ Content lacks comparison chart against cheap alternatives"
+    ],
+    recommendedBundlingOrImprovement: "Solid-cast titanium alloy version + premium EVA molded zippered travel case + replacement consumable pack.",
+    targetPriceToDisrupt: 34.99,
+    estimatedBreakEvenPpc: 1.15,
+    unfairAdvantageAngles: [
+      "Target high-converting long-tail keywords where competitor has zero title relevance",
+      "Launch with 20% Subscribe & Save discount to capture recurring revenue",
+      "Highlight 5-year replacement guarantee on main hero image badge"
+    ]
+  };
+}
+
+export function createExpressApp(): express.Application {
+  const app = express();
+  const PORT = 3000;
+
+  app.use(express.json({ limit: "10mb" }));
+
+  // Health check endpoint
+  app.get("/api/health", (_req, res) => {
+    res.json({ status: "ok", timestamp: new Date().toISOString() });
+  });
+
+  // AI Niche Scan Endpoint with 24h Caching & Rate Limiting
+  app.post("/api/scan-niche", createAiRateLimiter(30), async (req, res) => {
+    const { query, category, targetPriceRange, minMargin } = req.body;
+    const cacheKey = `niche:${String(query || "all").toLowerCase().trim()}:${String(category || "all").toLowerCase()}:${String(targetPriceRange || "any")}`;
+
+    // 1. Check 24h Cache
+    const cachedData = nicheScanCache.get(cacheKey);
+    if (cachedData) {
+      return res.json({ success: true, data: cachedData, fromCache: true });
+    }
+
+    const ai = getGeminiClient();
+    if (!ai) {
+      const fallbackData = synthesizeNichesFallback(query, category, targetPriceRange);
+      nicheScanCache.set(cacheKey, fallbackData);
+      return res.json({ success: true, data: fallbackData, synthesized: true });
+    }
+
+    try {
+      const prompt = `You are a world-class Amazon FBA product research analyst and marketplace gap finder.
+Analyze the product niche request: "${query || 'Emerging low-competition Amazon opportunities'}" in category "${category || 'Any'}" with target price "${targetPriceRange || '$25 - $60'}" and min margin "${minMargin || '35%'}".
+
+Identify 3 high-potential, low-competition product niche opportunities on Amazon that solve clear customer pain points and have strong profit unit economics.
+
+Return a JSON array of 3 distinct niche opportunity objects adhering strictly to the JSON schema.`;
+
+      const jsonText = await generateWithModelFallback(ai, {
+        prompt,
+        config: {
+          systemInstruction: "You are an expert Amazon marketplace researcher with deep knowledge of FBA fees, Helium 10 / Jungle Scout metrics, customer review sentiment, and Chinese supplier sourcing (Alibaba FOB pricing). Always return clean, realistic, actionable JSON.",
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                id: { type: Type.STRING },
+                title: { type: Type.STRING, description: "Clear, specific niche product name" },
+                category: { type: Type.STRING },
+                subCategory: { type: Type.STRING },
+                opportunityScore: { type: Type.NUMBER, description: "0-100 score" },
+                gapType: { 
+                  type: Type.STRING, 
+                  description: "One of: 'Feature Gap', 'Audience Gap', 'Price Gap', 'Listing Quality Gap'" 
+                },
+                summary: { type: Type.STRING, description: "2-3 sentence overview of why this gap exists" },
+                monthlySearchVolume: { type: Type.NUMBER },
+                searchTrendPercentage: { type: Type.NUMBER, description: "Year over year search trend, e.g. +34" },
+                avgMonthlyRevenue: { type: Type.NUMBER, description: "Estimated monthly revenue in USD" },
+                avgSellingPrice: { type: Type.NUMBER, description: "Target selling price in USD" },
+                avgReviewsTop10: { type: Type.NUMBER, description: "Average number of reviews of top 10 competitors" },
+                avgRatingTop10: { type: Type.NUMBER, description: "Average rating of top 10 competitors, e.g. 3.9" },
+                brandDominancePercent: { type: Type.NUMBER, description: "% of market controlled by top 3 brands, lower is better" },
+                competitionLevel: { type: Type.STRING, description: "'Very Low', 'Low', 'Moderate', 'High'" },
+                unitEconomics: {
+                  type: Type.OBJECT,
+                  properties: {
+                    sellingPrice: { type: Type.NUMBER },
+                    cogsFOB: { type: Type.NUMBER, description: "Factory unit cost" },
+                    shippingDDP: { type: Type.NUMBER, description: "Freight shipping per unit to Amazon FBA" },
+                    fbaReferralFee: { type: Type.NUMBER, description: "Amazon 15% referral fee" },
+                    fbaFulfillmentFee: { type: Type.NUMBER, description: "Amazon pick & pack fee" },
+                    estimatedPpcCostPerSale: { type: Type.NUMBER },
+                    netProfitPerUnit: { type: Type.NUMBER },
+                    netProfitMargin: { type: Type.NUMBER, description: "Margin percentage e.g. 42.5" },
+                    roiPercentage: { type: Type.NUMBER, description: "ROI on inventory cost, e.g. 145" },
+                    fbaSizeTier: { type: Type.STRING, description: "e.g. 'Small standard-size', 'Large standard-size'" },
+                    packageWeightLbs: { type: Type.NUMBER },
+                  },
+                  required: ["sellingPrice", "cogsFOB", "shippingDDP", "fbaReferralFee", "fbaFulfillmentFee", "estimatedPpcCostPerSale", "netProfitPerUnit", "netProfitMargin", "roiPercentage", "fbaSizeTier", "packageWeightLbs"],
+                },
+                reviewFlaws: {
+                  type: Type.ARRAY,
+                  items: {
+                    type: Type.OBJECT,
+                    properties: {
+                      flaw: { type: Type.STRING, description: "Frequent 1-star / 2-star customer complaint" },
+                      percentageOfComplaints: { type: Type.NUMBER },
+                      solutionBlueprint: { type: Type.STRING, description: "Specific manufacturing or design fix to win" },
+                    },
+                    required: ["flaw", "percentageOfComplaints", "solutionBlueprint"],
+                  },
+                },
+                sourcingSpecs: {
+                  type: Type.OBJECT,
+                  properties: {
+                    targetFobPrice: { type: Type.STRING },
+                    suggestedMoq: { type: Type.NUMBER },
+                    primaryMaterials: { type: Type.ARRAY, items: { type: Type.STRING } },
+                    leadTimeDays: { type: Type.NUMBER },
+                    supplierSearchKeywords: { type: Type.ARRAY, items: { type: Type.STRING } },
+                    qualityChecklist: { type: Type.ARRAY, items: { type: Type.STRING } },
+                  },
+                  required: ["targetFobPrice", "suggestedMoq", "primaryMaterials", "leadTimeDays", "supplierSearchKeywords", "qualityChecklist"],
+                },
+                topKeywords: {
+                  type: Type.ARRAY,
+                  items: {
+                    type: Type.OBJECT,
+                    properties: {
+                      keyword: { type: Type.STRING },
+                      searchVolume: { type: Type.NUMBER },
+                      cpcBid: { type: Type.NUMBER },
+                      competitionRating: { type: Type.STRING },
+                    },
+                    required: ["keyword", "searchVolume", "cpcBid", "competitionRating"],
+                  },
+                },
+                launchStrategy: {
+                  type: Type.OBJECT,
+                  properties: {
+                    optimizedTitle: { type: Type.STRING },
+                    bulletPoints: { type: Type.ARRAY, items: { type: Type.STRING } },
+                    differentiationAngle: { type: Type.STRING },
+                    initialReviewTarget: { type: Type.NUMBER },
+                  },
+                  required: ["optimizedTitle", "bulletPoints", "differentiationAngle", "initialReviewTarget"],
+                },
+              },
+              required: [
+                "id", "title", "category", "subCategory", "opportunityScore", "gapType",
+                "summary", "monthlySearchVolume", "searchTrendPercentage", "avgMonthlyRevenue",
+                "avgSellingPrice", "avgReviewsTop10", "avgRatingTop10", "brandDominancePercent",
+                "competitionLevel", "unitEconomics", "reviewFlaws", "sourcingSpecs", "topKeywords", "launchStrategy"
+              ],
+            },
+          },
+        },
+      });
+
+      const parsedData = JSON.parse(jsonText || "[]");
+      nicheScanCache.set(cacheKey, parsedData);
+      return res.json({ success: true, data: parsedData });
+    } catch (error) {
+      console.warn("Gemini API high demand / unavailable in /api/scan-niche, returning synthesized fallback:", error);
+      const fallbackData = synthesizeNichesFallback(query, category, targetPriceRange);
+      nicheScanCache.set(cacheKey, fallbackData);
+      return res.json({ success: true, data: fallbackData, synthesized: true });
+    }
+  });
+
+  // Competitor ASIN Reverse Gap Audit Endpoint with 72h Caching & Rate Limiting
+  app.post("/api/audit-competitor", createAiRateLimiter(30), async (req, res) => {
+    const { asinOrTitle, category } = req.body;
+    const cacheKey = `audit:${String(asinOrTitle || "unknown").toLowerCase().trim()}:${String(category || "all").toLowerCase()}`;
+
+    // 1. Check 72h Cache
+    const cachedAudit = competitorAuditCache.get(cacheKey);
+    if (cachedAudit) {
+      return res.json({ success: true, data: cachedAudit, fromCache: true });
+    }
+
+    const ai = getGeminiClient();
+    if (!ai) {
+      const fallbackAudit = synthesizeAuditFallback(asinOrTitle, category);
+      competitorAuditCache.set(cacheKey, fallbackAudit);
+      return res.json({ success: true, data: fallbackAudit, synthesized: true });
+    }
+
+    try {
+      const prompt = `Perform a comprehensive Competitor Vulnerability and Amazon Marketplace Gap teardown for product/ASIN: "${asinOrTitle}" in category "${category || 'General'}".
+Analyze common listing flaws, negative review pain points, weak packaging, overpriced points, and formulate the exact product differentiation strategy to outrank and take market share from this incumbent.
+
+Return a structured JSON object.`;
+
+      const jsonText = await generateWithModelFallback(ai, {
+        prompt,
+        config: {
+          systemInstruction: "You are an aggressive Amazon FBA brand strategist dissecting competitor vulnerabilities to launch killer differentiated products.",
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              targetProduct: { type: Type.STRING },
+              estimatedMonthlySales: { type: Type.NUMBER },
+              vulnerabilityScore: { type: Type.NUMBER, description: "0-100 score where 100 means extremely vulnerable to better competitors" },
+              weaknesses: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    area: { type: Type.STRING, description: "e.g., 'Material Durability', 'Poor Instruction Manual', 'Missing Key Accessory'" },
+                    evidence: { type: Type.STRING, description: "Review quotes or customer sentiment" },
+                    exploitStrategy: { type: Type.STRING, description: "How you can beat them" },
+                  },
+                  required: ["area", "evidence", "exploitStrategy"],
+                },
+              },
+              listingGaps: {
+                type: Type.ARRAY,
+                items: { type: Type.STRING },
+                description: "e.g., 'No 3D render', 'Weak mobile hero image', 'Missing video demonstration'",
+              },
+              recommendedBundlingOrImprovement: { type: Type.STRING },
+              targetPriceToDisrupt: { type: Type.NUMBER },
+              estimatedBreakEvenPpc: { type: Type.NUMBER },
+              unfairAdvantageAngles: {
+                type: Type.ARRAY,
+                items: { type: Type.STRING },
+              },
+            },
+            required: [
+              "targetProduct", "estimatedMonthlySales", "vulnerabilityScore",
+              "weaknesses", "listingGaps", "recommendedBundlingOrImprovement",
+              "targetPriceToDisrupt", "estimatedBreakEvenPpc", "unfairAdvantageAngles"
+            ],
+          },
+        },
+      });
+
+      const auditData = JSON.parse(jsonText || "{}");
+      competitorAuditCache.set(cacheKey, auditData);
+      return res.json({ success: true, data: auditData });
+    } catch (error) {
+      console.warn("Gemini API high demand / unavailable in /api/audit-competitor, returning synthesized fallback:", error);
+      const fallbackAudit = synthesizeAuditFallback(asinOrTitle, category);
+      competitorAuditCache.set(cacheKey, fallbackAudit);
+      return res.json({ success: true, data: fallbackAudit, synthesized: true });
+    }
+  });
+
+  // AI Listing Optimizer Endpoint (Zero-Cost Optimization: Deterministic Local Synthesis)
+  app.post("/api/generate-listing", async (req, res) => {
+    // Return instant success so client uses pure mathematical 249-byte sanitizer
+    return res.json({ success: true, synthesized: true, source: "deterministic-math-engine" });
+  });
+
+  // Competitor Review Defect Miner Endpoint with 72h Caching & Rate Limiting
+  app.post("/api/mine-reviews", createAiRateLimiter(30), async (req, res) => {
+    const { targetProductOrAsin, category, materials } = req.body;
+    const cacheKey = `reviews:${String(targetProductOrAsin || "unknown").toLowerCase().trim()}:${String(category || "all").toLowerCase()}`;
+
+    // 1. Check 72h Cache
+    const cachedTeardown = reviewTeardownCache.get(cacheKey);
+    if (cachedTeardown) {
+      return res.json({ success: true, data: cachedTeardown, fromCache: true });
+    }
+
+    const ai = getGeminiClient();
+    if (!ai) {
+      return res.json({ success: true, synthesized: true });
+    }
+
+    try {
+      const prompt = `Conduct a rigorous Amazon Review Defect & Sentiment Teardown for product: "${targetProductOrAsin}" in category "${category || 'General'}".
+Extract the top 4 recurring 1-star and 2-star customer complaints, star-impact penalties, root-cause engineering flaws, and physical manufacturing solution blueprints to fix them.
+Materials: ${materials?.join(', ') || 'Aluminum / Polymer'}.
+
+Return JSON.`;
+
+      const jsonText = await generateWithModelFallback(ai, {
+        prompt,
+        config: {
+          systemInstruction: "You are a senior hardware product engineer and Amazon FBA teardown specialist analyzing customer review failure modes.",
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              targetAsinOrKeyword: { type: Type.STRING },
+              totalReviewsAnalyzed: { type: Type.NUMBER },
+              negativeReviewRatio: { type: Type.NUMBER },
+              overallCustomerSentimentScore: { type: Type.NUMBER },
+              topComplaintClusters: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    id: { type: Type.STRING },
+                    category: { type: Type.STRING },
+                    frequencyPercent: { type: Type.NUMBER },
+                    starImpactEstimate: { type: Type.NUMBER },
+                    sampleQuotes: { type: Type.ARRAY, items: { type: Type.STRING } },
+                    rootCauseEngineeringAnalysis: { type: Type.STRING },
+                    manufacturingSolutionSpec: { type: Type.STRING },
+                    differentiationAngle: { type: Type.STRING },
+                    bulletPointHighlight: { type: Type.STRING }
+                  },
+                  required: [
+                    "id", "category", "frequencyPercent", "starImpactEstimate",
+                    "sampleQuotes", "rootCauseEngineeringAnalysis", "manufacturingSolutionSpec",
+                    "differentiationAngle", "bulletPointHighlight"
+                  ]
+                }
+              },
+              customerWishlistFeatures: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    feature: { type: Type.STRING },
+                    requestVolume: { type: Type.STRING },
+                    feasibilityScore: { type: Type.NUMBER },
+                    estimatedCostToAddUsd: { type: Type.NUMBER }
+                  },
+                  required: ["feature", "requestVolume", "feasibilityScore", "estimatedCostToAddUsd"]
+                }
+              },
+              criticalFixPriorities: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    priority: { type: Type.NUMBER },
+                    title: { type: Type.STRING },
+                    action: { type: Type.STRING },
+                    roiImpact: { type: Type.STRING }
+                  },
+                  required: ["priority", "title", "action", "roiImpact"]
+                }
+              }
+            },
+            required: [
+              "targetAsinOrKeyword", "totalReviewsAnalyzed", "negativeReviewRatio",
+              "overallCustomerSentimentScore", "topComplaintClusters",
+              "customerWishlistFeatures", "criticalFixPriorities"
+            ]
+          }
+        }
+      });
+
+      const minedData = JSON.parse(jsonText || "{}");
+      reviewTeardownCache.set(cacheKey, minedData);
+      return res.json({ success: true, data: minedData });
+    } catch (error) {
+      console.warn("Gemini API in /api/mine-reviews error, returning synthesized flag:", error);
+      return res.json({ success: true, synthesized: true });
+    }
+  });
+
+  // Real Amazon Live Autocomplete Proxy (Ground Truth Suggestion Signals)
+  app.get("/api/amazon-autocomplete", async (req, res) => {
+    try {
+      const q = String(req.query.q || "").trim();
+      const marketplace = String(req.query.marketplace || "US").toUpperCase();
+      const alias = String(req.query.alias || "aps").trim();
+
+      if (!q) {
+        return res.json({ success: false, suggestions: [], prefix: "", live: false });
+      }
+
+      // Marketplace endpoint mapping
+      let mid = "ATVPDKIKX0DER"; // US default
+      let domain = "completion.amazon.com";
+
+      if (marketplace === "UK") {
+        mid = "A1F83G8C2ARO7P";
+        domain = "completion.amazon.co.uk";
+      } else if (marketplace === "DE") {
+        mid = "A1PA6795UKMFR9";
+        domain = "completion.amazon.de";
+      } else if (marketplace === "CA") {
+        mid = "A2EUQ1WTGCTBG2";
+        domain = "completion.amazon.ca";
+      }
+
+      const amazonSuggestUrl = `https://${domain}/api/2017/suggestions?mid=${mid}&alias=${encodeURIComponent(alias)}&prefix=${encodeURIComponent(q)}`;
+
+      const response = await fetch(amazonSuggestUrl, {
+        headers: {
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+          "Accept": "application/json",
+        },
+        signal: AbortSignal.timeout(3500)
+      });
+
+      if (response.ok) {
+        const data: any = await response.json();
+        const suggestions: string[] = [];
+        if (Array.isArray(data.suggestions)) {
+          for (const item of data.suggestions) {
+            if (item && item.value && typeof item.value === "string") {
+              suggestions.push(item.value);
+            }
+          }
+        }
+        return res.json({ success: true, suggestions, prefix: q, live: true, alias });
+      } else {
+        return res.json({ success: false, suggestions: [], prefix: q, live: false, alias });
+      }
+    } catch (error) {
+      // Network timeout or blocked, return graceful fallback response
+      return res.json({ success: false, suggestions: [], prefix: String(req.query.q || ""), live: false });
+    }
+  });
+
+  return app;
+}
+
+export async function startServer() {
+  const app = createExpressApp();
+  const PORT = 3000;
+
+  // Vite middleware setup
+  if (process.env.NODE_ENV !== "production") {
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: "spa",
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distPath = path.join(process.cwd(), "dist");
+    app.use(express.static(distPath));
+    app.get("*", (_req, res) => {
+      res.sendFile(path.join(distPath, "index.html"));
+    });
+  }
+
+  app.listen(PORT, "0.0.0.0", () => {
+    console.log(`Amazon Gap Finder Server running on http://0.0.0.0:${PORT}`);
+  });
+}
+
+if (process.env.NODE_ENV !== "test" && !process.env.VITEST) {
+  startServer();
+}
+
