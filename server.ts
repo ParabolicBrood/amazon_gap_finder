@@ -3,8 +3,25 @@ import path from "path";
 import { createServer as createViteServer } from "vite";
 import dotenv from "dotenv";
 import { GoogleGenAI, Type } from "@google/genai";
+import { chromium } from "playwright-extra";
+import stealth from "puppeteer-extra-plugin-stealth";
+import { proxyManager } from "./src/services/proxyManager";
 
 dotenv.config();
+
+chromium.use(stealth());
+
+const USER_AGENTS = [
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36 Edg/122.0.2365.92",
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.2.1 Safari/605.1.15",
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36 Edg/121.0.2277.128"
+];
+
+function getRandomUserAgent(): string {
+  return USER_AGENTS[Math.floor(Math.random() * USER_AGENTS.length)];
+}
 
 // ==========================================
 // FINOPS LAYER: IN-MEMORY LRU CACHE WITH TTL
@@ -116,8 +133,11 @@ function getGeminiClient(): GoogleGenAI | null {
   });
 }
 
-// Fallback models clamped to top 2 fast models to prevent 4x retry storm
+// High-quota candidate models prioritizing 500 RPD Flash-Lite models to prevent Free Tier rate limit exhaustion
 const CANDIDATE_MODELS = [
+  "gemini-2.5-flash-lite",
+  "gemini-3.1-flash-lite",
+  "gemini-3.5-flash-lite",
   "gemini-2.5-flash",
   "gemini-3.7-flash",
 ];
@@ -690,8 +710,9 @@ Return JSON.`;
     }
   });
 
-  // Real Amazon Live Autocomplete Proxy (Ground Truth Suggestion Signals)
+  // Real Amazon Live Autocomplete Proxy with Playwright + Stealth + Residential Proxy Rotation
   app.get("/api/amazon-autocomplete", async (req, res) => {
+    let browser: any = null;
     try {
       const q = String(req.query.q || "").trim();
       const marketplace = String(req.query.marketplace || "US").toUpperCase();
@@ -701,8 +722,7 @@ Return JSON.`;
         return res.json({ success: false, suggestions: [], prefix: "", live: false });
       }
 
-      // Marketplace endpoint mapping
-      let mid = "ATVPDKIKX0DER"; // US default
+      let mid = "ATVPDKIKX0DER";
       let domain = "completion.amazon.com";
 
       if (marketplace === "UK") {
@@ -716,32 +736,69 @@ Return JSON.`;
         domain = "completion.amazon.ca";
       }
 
-      const amazonSuggestUrl = `https://${domain}/api/2017/suggestions?mid=${mid}&alias=${encodeURIComponent(alias)}&prefix=${encodeURIComponent(q)}`;
+      const proxySettings = proxyManager.getPlaywrightProxySettings();
+      const userAgent = getRandomUserAgent();
 
-      const response = await fetch(amazonSuggestUrl, {
-        headers: {
-          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-          "Accept": "application/json",
-        },
-        signal: AbortSignal.timeout(3500)
+      browser = await chromium.launch({
+        headless: true,
+        args: [
+          '--disable-gpu',
+          '--no-sandbox',
+          '--disable-setuid-sandbox',
+          '--disable-dev-shm-usage',
+          '--disable-blink-features=AutomationControlled'
+        ],
+        proxy: proxySettings.server ? {
+          server: proxySettings.server,
+          username: proxySettings.username,
+          password: proxySettings.password
+        } : undefined
       });
 
-      if (response.ok) {
-        const data: any = await response.json();
-        const suggestions: string[] = [];
-        if (Array.isArray(data.suggestions)) {
-          for (const item of data.suggestions) {
-            if (item && item.value && typeof item.value === "string") {
-              suggestions.push(item.value);
-            }
-          }
-        }
-        return res.json({ success: true, suggestions, prefix: q, live: true, alias });
-      } else {
+      const context = await browser.newContext({
+        userAgent,
+        viewport: { width: 1920, height: 1080 },
+        locale: 'en-US',
+        timezoneId: 'America/New_York'
+      });
+
+      // Spoof webdriver and fingerprints
+      await context.addInitScript(() => {
+        Object.defineProperty(navigator, 'webdriver', { get: () => false });
+        const getParameter = WebGLRenderingContext.prototype.getParameter;
+        WebGLRenderingContext.prototype.getParameter = function(parameter) {
+          if (parameter === 37445) return 'Intel Inc.';
+          if (parameter === 37446) return 'Intel Iris OpenGL Engine';
+          return getParameter.apply(this, [parameter]);
+        };
+      });
+
+      const page = await context.newPage();
+      const amazonSuggestUrl = `https://${domain}/api/2017/suggestions?mid=${mid}&alias=${encodeURIComponent(alias)}&prefix=${encodeURIComponent(q)}`;
+
+      const response = await page.goto(amazonSuggestUrl, { timeout: 6000, waitUntil: 'domcontentloaded' });
+      if (!response || !response.ok()) {
+        await browser.close();
         return res.json({ success: false, suggestions: [], prefix: q, live: false, alias });
       }
+
+      const text = await page.evaluate(() => document.body.innerText);
+      await browser.close();
+
+      const data = JSON.parse(text);
+      const suggestions: string[] = [];
+      if (data && Array.isArray(data.suggestions)) {
+        for (const item of data.suggestions) {
+          if (item && item.value && typeof item.value === "string") {
+            suggestions.push(item.value);
+          }
+        }
+      }
+      return res.json({ success: true, suggestions, prefix: q, live: true, alias });
     } catch (error) {
-      // Network timeout or blocked, return graceful fallback response
+      if (browser) {
+        try { await browser.close(); } catch {}
+      }
       return res.json({ success: false, suggestions: [], prefix: String(req.query.q || ""), live: false });
     }
   });

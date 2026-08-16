@@ -27,7 +27,8 @@ import {
   BarChart3,
   Wrench,
   Package,
-  Upload
+  Upload,
+  Cpu
 } from "lucide-react";
 import { BlueOceanKeywordResult, BlueOceanEngineConfig, SampleProductTitle } from "../types";
 import { 
@@ -137,6 +138,7 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
   // Selected Detail Modal
   const [selectedResult, setSelectedResult] = useState<BlueOceanKeywordResult | null>(null);
   const [showPrivacyModal, setShowPrivacyModal] = useState<boolean>(false);
+  const [showExtensionModal, setShowExtensionModal] = useState<boolean>(false);
   const [savedKeywordIds, setSavedKeywordIds] = useState<Set<string>>(new Set());
 
   // Handle BFS Live Discovery Run
@@ -247,34 +249,34 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
       
       {/* Header Banner - Blue Ocean Method Relevancy Gap Finder */}
       <div className="bg-white border-2 border-neutral-900 rounded-3xl p-6 sm:p-8 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="space-y-2">
+        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
+          <div className="space-y-3 max-w-3xl">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="px-3 py-0.5 rounded-full text-xs font-black bg-amber-400 text-neutral-950 border border-neutral-900">
+              <span className="px-3 py-1 rounded-full text-xs font-black bg-amber-400 text-neutral-950 border-2 border-neutral-900 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)]">
                 Blue Ocean Method Specification
               </span>
-              <span className="px-3 py-0.5 rounded-full text-xs font-black bg-emerald-100 text-emerald-900 border border-neutral-900 flex items-center gap-1">
+              <span className="px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-900 border-2 border-neutral-900 flex items-center gap-1 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)]">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />
                 Local-First &amp; Zero Account Login
               </span>
-              <span className="px-3 py-0.5 rounded-full text-xs font-bold bg-neutral-100 text-neutral-800 border border-neutral-300">
+              <span className="px-3 py-1 rounded-full text-xs font-bold bg-neutral-100 text-neutral-800 border-2 border-neutral-900 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)]">
                 Primary Signal: Not in Title %
               </span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-black text-neutral-900 tracking-tight">
               Amazon Market Relevancy Gap Finder
             </h1>
-            <p className="text-xs sm:text-sm text-neutral-700 font-medium max-w-3xl leading-relaxed">
+            <p className="text-xs sm:text-sm text-neutral-700 font-medium leading-relaxed">
               Discovers underserved search demand by analyzing the ratio of first-page Amazon listings that fail to include the exact search keyword in their product titles (<strong>Relevancy Gap %</strong>).
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="flex flex-wrap lg:flex-col items-stretch sm:items-end gap-2.5 shrink-0 w-full lg:w-auto">
             {onOpenCsvImporter && (
               <button
                 id="import-csv-data-btn"
                 onClick={onOpenCsvImporter}
-                className="px-4 py-2.5 rounded-2xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-black uppercase tracking-tight border-2 border-neutral-900 flex items-center gap-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all"
+                className="px-4 py-2.5 rounded-2xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-black uppercase tracking-tight border-2 border-neutral-900 flex items-center justify-center gap-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all w-full sm:w-auto"
               >
                 <Upload className="w-4 h-4 text-amber-300" />
                 <span>Import Helium 10 / ABA CSV</span>
@@ -284,15 +286,22 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
               <button
                 id="launch-autopilot-btn"
                 onClick={onSwitchToAutoPilot}
-                className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-black uppercase tracking-tight border-2 border-neutral-900 flex items-center gap-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all"
+                className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-black uppercase tracking-tight border-2 border-neutral-900 flex items-center justify-center gap-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all w-full sm:w-auto"
               >
                 <Bot className="w-4 h-4 text-amber-300 animate-bounce" />
                 <span>Auto-Pilot Autonomous Hunter &rarr;</span>
               </button>
             )}
             <button
+              onClick={() => setShowExtensionModal(true)}
+              className="px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black uppercase tracking-tight border-2 border-neutral-900 flex items-center justify-center gap-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all w-full sm:w-auto"
+            >
+              <Cpu className="w-4 h-4 text-amber-300" />
+              <span>Chrome Extension (Manifest V3)</span>
+            </button>
+            <button
               onClick={() => setShowPrivacyModal(true)}
-              className="px-4 py-2.5 rounded-2xl bg-neutral-100 hover:bg-neutral-200 text-neutral-900 text-xs font-black uppercase tracking-tight border-2 border-neutral-900 flex items-center gap-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all"
+              className="px-4 py-2.5 rounded-2xl bg-neutral-100 hover:bg-neutral-200 text-neutral-900 text-xs font-black uppercase tracking-tight border-2 border-neutral-900 flex items-center justify-center gap-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all w-full sm:w-auto"
             >
               <ShieldCheck className="w-4 h-4 text-emerald-600" />
               <span>Privacy &amp; Security Checklist</span>
@@ -300,7 +309,7 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
             <button
               id="export-blue-ocean-csv-btn"
               onClick={handleExportSanitizedCSV}
-              className="px-4 py-2.5 rounded-2xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-black uppercase tracking-tight border-2 border-neutral-900 flex items-center gap-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all"
+              className="px-4 py-2.5 rounded-2xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-black uppercase tracking-tight border-2 border-neutral-900 flex items-center justify-center gap-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all w-full sm:w-auto"
             >
               <Download className="w-4 h-4 text-amber-400" />
               <span>Export Sanitized CSV</span>
@@ -1116,6 +1125,86 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
                 className="px-5 py-2.5 bg-neutral-900 text-white text-xs font-black uppercase rounded-xl"
               >
                 Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Chrome Extension & Supabase Architecture Modal */}
+      {showExtensionModal && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-neutral-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div 
+            className="relative bg-white w-full max-w-3xl rounded-3xl shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] border-2 border-neutral-900 overflow-hidden flex flex-col my-8"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-6 bg-indigo-900 text-white flex items-center justify-between border-b-2 border-neutral-900">
+              <div className="w-10 h-10 rounded-2xl bg-amber-400 text-neutral-950 flex items-center justify-center font-black">
+                <Cpu className="w-6 h-6" />
+              </div>
+              <div>
+                <h3 className="text-lg font-black text-white">Client-Side Distributed Scraper &amp; Extension (Manifest V3)</h3>
+                <p className="text-xs text-indigo-200">Scale to 1,000 users at $29.99/mo with zero proxy cost</p>
+              </div>
+              <button
+                onClick={() => setShowExtensionModal(false)}
+                className="p-2 rounded-xl bg-indigo-800 text-indigo-200 hover:text-white"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="p-6 space-y-5 max-h-[65vh] overflow-y-auto text-xs text-neutral-800">
+              <div className="p-4 bg-amber-50 border-2 border-neutral-900 rounded-2xl space-y-2">
+                <div className="font-black text-amber-950 uppercase text-xs flex items-center gap-2">
+                  <Zap className="w-4 h-4 text-amber-600" />
+                  <span>Why Client-Side Distributed Scraping?</span>
+                </div>
+                <p className="text-neutral-800 leading-relaxed font-medium">
+                  Server-side Playwright scrapers require expensive residential proxies and get blocked by DataDome/PerimeterX within hours. By shifting execution to the customer&apos;s local Chrome Extension (Manifest V3), each user scrapes Amazon using their own native residential IP and browser fingerprint with zero server overhead.
+                </p>
+              </div>
+
+              <div className="space-y-3">
+                <h4 className="font-black text-sm text-neutral-900 uppercase">1. Manifest V3 &amp; Service Worker</h4>
+                <div className="bg-neutral-900 text-emerald-400 p-4 rounded-2xl font-mono text-[11px] overflow-x-auto">
+                  {`{
+  "manifest_version": 3,
+  "name": "Amazon Blue Ocean Hunter",
+  "version": "1.0.0",
+  "permissions": ["storage", "scripting", "activeTab"],
+  "host_permissions": ["https://*.amazon.com/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_popup": "popup.html" }
+}`}
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <h4 className="font-black text-sm text-neutral-900 uppercase">2. Supabase DB &amp; Credit Gating</h4>
+                <p className="text-neutral-700 font-medium">
+                  Supabase stores user subscription status (`profiles`), daily scan limits (`scan_credits`), and saved keywords (`saved_keywords`). Stripe webhooks automatically upgrade users upon $29.99/mo payment.
+                </p>
+                <div className="bg-neutral-900 text-purple-300 p-4 rounded-2xl font-mono text-[11px] overflow-x-auto">
+                  {`create table public.saved_keywords (
+  id uuid default uuid_generate_v4() primary key,
+  user_id uuid references public.profiles(id) on delete cascade not null,
+  keyword text not null,
+  relevancy_gap_percentage decimal(5,2) default 0.00,
+  a9_vulnerability_score decimal(5,2) default 0.00,
+  s1688_sourcing_cost decimal(10,2) default 0.00
+);`}
+                </div>
+              </div>
+            </div>
+
+            <div className="p-4 bg-white border-t-2 border-neutral-900 flex justify-between items-center">
+              <span className="text-[11px] font-bold text-neutral-600">Ready to deploy with Vercel + Supabase + Chrome Web Store</span>
+              <button
+                onClick={() => setShowExtensionModal(false)}
+                className="px-5 py-2.5 bg-neutral-900 text-white text-xs font-black uppercase rounded-xl"
+              >
+                Close
               </button>
             </div>
           </div>
