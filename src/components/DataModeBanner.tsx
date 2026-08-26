@@ -54,7 +54,7 @@ export const DataModeBanner: React.FC<DataModeBannerProps> = ({
       <div className="flex items-center gap-2.5 min-w-0">
         <Icon className="w-4 h-4 shrink-0" />
         <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <span className="font-semibold tracking-wide uppercase text-[11px] px-2 py-0.5 rounded border ${badgeStyle}">
+          <span className={`font-semibold tracking-wide uppercase text-[11px] px-2 py-0.5 rounded border ${badgeStyle}`}>
             {label}
           </span>
           <span className="truncate">

@@ -39,6 +39,7 @@ import {
   analyzeBlueOceanKeyword 
 } from "../services/blueOceanMethodEngine";
 import { sanitizeDisplayText, formatCurrency, formatNumber, isInvalidOrGibberish } from "../utils/sanitizeText";
+import { DataModeBanner } from "./DataModeBanner";
 
 interface BlueOceanRelevancyGapViewProps {
   onOpenCalculatorWithPrice?: (keyword: string, price: number) => void;
@@ -277,6 +278,14 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
 
   return (
     <div className="space-y-6">
+
+      {/* Transparent Data Provenance & Source Mode Banner */}
+      <DataModeBanner
+        classification="modeled-heuristic"
+        sourceName="Amazon Gap Finder Blue Ocean Heuristic Engine v2.0"
+        marketplace={config.marketplace}
+        onImportClick={onOpenCsvImporter}
+      />
       
       {/* Header Banner - Blue Ocean Method Relevancy Gap Finder */}
       <div className="bg-white border-2 border-neutral-900 rounded-3xl p-6 sm:p-8 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">

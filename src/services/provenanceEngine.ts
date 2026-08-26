@@ -82,7 +82,7 @@ export function createDefaultUncertainty<T extends number>(
  */
 export function createProvenancedMetric<T extends number>(
   value: T,
-  classification: DataSourceClassification = 'modeled heuristic',
+  classification: DataSourceClassification = 'modeled-heuristic',
   sourceName: string = 'Amazon Gap Finder Heuristic Engine v2.0',
   opts?: {
     marketplace?: string;
@@ -98,14 +98,17 @@ export function createProvenancedMetric<T extends number>(
     };
   }
 ): ProvenancedMetric<T> {
+  const normalizedClass = normalizeSourceClassification(classification);
   const isObserved = opts?.isObserved ?? (
-    classification === 'user-imported' ||
+    normalizedClass === 'user-imported' ||
+    normalizedClass === 'first-party-account-data' ||
+    normalizedClass === 'licensed-provider-data' ||
     classification === 'first-party seller/account report' ||
     classification === 'licensed/provider data' ||
     classification === 'live autocomplete signal'
   );
   const prov = createDefaultProvenance(
-    classification,
+    normalizedClass,
     sourceName,
     opts?.marketplace || 'US',
     opts?.category,
@@ -144,7 +147,12 @@ export function validateMetricProvenance(provenance: unknown): { isValid: boolea
     errors.push("Missing or invalid sourceName.");
   }
   const validClassifications: DataSourceClassification[] = [
+    'demo-fixture',
+    'modeled-heuristic',
     'user-imported',
+    'first-party-account-data',
+    'licensed-provider-data',
+    'manual-assumption',
     'first-party seller/account report',
     'licensed/provider data',
     'live autocomplete signal',
