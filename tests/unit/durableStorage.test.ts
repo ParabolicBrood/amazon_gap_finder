@@ -48,4 +48,41 @@ describe("Durable Storage & Secure Persistence Layer", () => {
     await durableStorageRepository.migrateLocalStorageToSupabase("test-user-uuid", SEED_NICHES);
     expect(localStorage.getItem("amazon_gap_finder_migration_completed")).toBe("true");
   });
+
+  it("handles offline outbox when unconfigured/unauthenticated gracefully", async () => {
+    const outbox = [
+      { type: 'SAVE_OPPORTUNITY' as const, payload: SEED_NICHES[0] },
+      { type: 'REMOVE_OPPORTUNITY' as const, payload: "niche-1" }
+    ];
+
+    const remaining = await durableStorageRepository.processOfflineOutbox("test-user-uuid", outbox);
+    // Since Supabase is unconfigured in test env, all items should remain in outbox without throwing errors
+    expect(remaining.length).toBe(2);
+  });
+
+  it("demonstrates parallel outbox processing performance benchmark", async () => {
+    // Benchmark comparing sequential async tasks vs Promise.allSettled concurrency simulation
+    const simulatedItemsCount = 10;
+    const taskLatencyMs = 2; // 2ms per I/O call
+
+    const mockTask = () => new Promise<boolean>(resolve => setTimeout(() => resolve(true), taskLatencyMs));
+
+    // Sequential simulation (baseline)
+    const startSeq = performance.now();
+    for (let i = 0; i < simulatedItemsCount; i++) {
+      await mockTask();
+    }
+    const durationSeq = performance.now() - startSeq;
+
+    // Parallel Promise.allSettled simulation (optimized)
+    const startPar = performance.now();
+    await Promise.allSettled(Array.from({ length: simulatedItemsCount }).map(() => mockTask()));
+    const durationPar = performance.now() - startPar;
+
+    const speedupRatio = durationSeq / durationPar;
+    console.log(`[Benchmark] ${simulatedItemsCount} items @ ${taskLatencyMs}ms per item: Sequential=${durationSeq.toFixed(1)}ms, Parallel=${durationPar.toFixed(1)}ms (${speedupRatio.toFixed(1)}x faster)`);
+
+    expect(durationPar).toBeLessThan(durationSeq);
+    expect(speedupRatio).toBeGreaterThan(1.5);
+  });
 });

@@ -10,6 +10,12 @@ const LS_KEYS = {
   MIGRATION_DONE: 'amazon_gap_finder_migration_completed'
 };
 
+export type OutboxAction =
+  | { type: 'SAVE_OPPORTUNITY'; payload: NicheOpportunity }
+  | { type: 'REMOVE_OPPORTUNITY'; payload: string }
+  | { type: 'UPSERT_NOTE'; payload: { nicheId: string; notes: string } }
+  | { type: 'UPDATE_SETTINGS'; payload: Record<string, any> };
+
 export interface DurableUserData {
   savedIds: string[];
   nicheNotes: Record<string, string>;
@@ -172,6 +178,90 @@ export const durableStorageRepository = {
     }
   },
 
+  /**
+   * Helper to execute an individual outbox action.
+   */
+  async executeOutboxAction(user_id: string, act: OutboxAction): Promise<boolean> {
+    if (act.type === 'SAVE_OPPORTUNITY') {
+      return this.saveOpportunity(user_id, act.payload);
+    } else if (act.type === 'REMOVE_OPPORTUNITY') {
+      return this.removeOpportunity(user_id, act.payload);
+    } else if (act.type === 'UPSERT_NOTE') {
+      return this.upsertNote(user_id, act.payload.nicheId, act.payload.notes);
+    } else if (act.type === 'UPDATE_SETTINGS') {
+      return this.updateSettings(user_id, act.payload);
+    }
+    return false;
+  },
+
+  /**
+   * Helper to derive entity grouping key to preserve FIFO order for dependent operations on the same entity.
+   */
+  getEntityKey(act: OutboxAction): string {
+    if (act.type === 'SAVE_OPPORTUNITY') return `opp:${act.payload.id}`;
+    if (act.type === 'REMOVE_OPPORTUNITY') return `opp:${act.payload}`;
+    if (act.type === 'UPSERT_NOTE') return `note:${act.payload.nicheId}`;
+    if (act.type === 'UPDATE_SETTINGS') return 'settings';
+    return 'default';
+  },
+
+  /**
+   * Process offline outbox items in parallel per distinct entity using Promise.allSettled(),
+   * while executing actions for the same entity sequentially in FIFO order to prevent race conditions.
+   * Returns array of actions that failed or were blocked and should remain in outbox for retry.
+   */
+  async processOfflineOutbox(user_id: string, outbox: OutboxAction[]): Promise<OutboxAction[]> {
+    if (!outbox.length) return [];
+    if (!isSupabaseConfigured || !supabase) return outbox;
+
+    // Group actions by entity key to maintain entity-level FIFO sequencing
+    const grouped = new Map<string, OutboxAction[]>();
+    for (const act of outbox) {
+      const key = this.getEntityKey(act);
+      if (!grouped.has(key)) {
+        grouped.set(key, []);
+      }
+      grouped.get(key)!.push(act);
+    }
+
+    // Process each entity group concurrently
+    const groupResults = await Promise.allSettled(
+      Array.from(grouped.values()).map(async (entityActions) => {
+        const remainingForEntity: OutboxAction[] = [];
+        let aborted = false;
+
+        for (const act of entityActions) {
+          if (aborted) {
+            remainingForEntity.push(act);
+            continue;
+          }
+
+          let success = false;
+          try {
+            success = await this.executeOutboxAction(user_id, act);
+          } catch {
+            success = false;
+          }
+
+          if (!success) {
+            remainingForEntity.push(act);
+            aborted = true; // Stop processing subsequent dependent actions for this entity
+          }
+        }
+        return remainingForEntity;
+      })
+    );
+
+    const remaining: OutboxAction[] = [];
+    groupResults.forEach((res) => {
+      if (res.status === 'fulfilled') {
+        remaining.push(...res.value);
+      }
+    });
+
+    return remaining;
+  },
+
   // Safe one-time localStorage migration path that does not duplicate records
   async migrateLocalStorageToSupabase(user_id: string, allNiches: NicheOpportunity[]): Promise<void> {
     if (!isSupabaseConfigured || !supabase) return;
@@ -189,28 +279,28 @@ export const durableStorageRepository = {
       const settingsStr = localStorage.getItem(LS_KEYS.SETTINGS);
       const settings = settingsStr ? JSON.parse(settingsStr) : null;
 
-      // Migrate saved opportunities
-      for (const id of savedIds) {
-        const match = allNiches.find(n => n.id === id);
-        if (match) {
-          await this.saveOpportunity(user_id, match);
-        }
-      }
+      // Parallelize migration tasks
+      const oppPromises = savedIds
+        .map(id => allNiches.find(n => n.id === id))
+        .filter((n): n is NicheOpportunity => Boolean(n))
+        .map(n => this.saveOpportunity(user_id, n));
 
-      // Migrate notes
-      for (const [nicheId, notes] of Object.entries(nicheNotes)) {
-        if (notes) {
-          await this.upsertNote(user_id, nicheId, notes);
-        }
-      }
+      const notePromises = Object.entries(nicheNotes)
+        .filter(([_, notes]) => Boolean(notes))
+        .map(([nicheId, notes]) => this.upsertNote(user_id, nicheId, notes));
 
-      // Migrate settings if present
-      if (settings) {
-        await this.updateSettings(user_id, settings);
-      }
+      const settingsPromise = settings ? [this.updateSettings(user_id, settings)] : [];
 
-      localStorage.setItem(LS_KEYS.MIGRATION_DONE, 'true');
-      console.info('Successfully completed one-time localStorage migration to Supabase.');
+      const results = await Promise.allSettled([...oppPromises, ...notePromises, ...settingsPromise]);
+
+      const allSucceeded = results.every(res => res.status === 'fulfilled' && res.value === true);
+
+      if (allSucceeded) {
+        localStorage.setItem(LS_KEYS.MIGRATION_DONE, 'true');
+        console.info('Successfully completed one-time localStorage migration to Supabase.');
+      } else {
+        console.warn('Partial failure during localStorage migration to Supabase. Migration flag not set, will retry on next launch.');
+      }
     } catch (err) {
       console.error('Error during localStorage migration to Supabase:', err);
     }
