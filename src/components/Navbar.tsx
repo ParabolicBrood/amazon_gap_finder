@@ -14,6 +14,7 @@ import {
   Settings
 } from "lucide-react";
 import { ActiveTab } from "../types";
+import { UsageProgress } from "./UsageProgress";
 
 interface NavbarProps {
   activeTab: ActiveTab;
@@ -24,6 +25,7 @@ interface NavbarProps {
   setSearchQuery: (query: string) => void;
   marketplace: string;
   setMarketplace: (m: string) => void;
+  onUpgradeClick?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -35,6 +37,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   setSearchQuery,
   marketplace,
   setMarketplace,
+  onUpgradeClick,
 }) => {
   return (
     <header className="sticky top-0 z-40 bg-neutral-100/95 backdrop-blur-md border-b-2 border-neutral-900 py-2.5">
@@ -225,6 +228,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <span className="hidden sm:inline">Settings</span>
               </button>
             </nav>
+
+            {/* Usage Progress Widget */}
+            <UsageProgress onUpgradeClick={onUpgradeClick} />
 
             {/* AI Scanner CTA Button */}
             <button

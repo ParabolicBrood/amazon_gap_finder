@@ -8,6 +8,7 @@ import {
   CheckCircle2, 
   TrendingUp, 
   AlertCircle,
+  ShieldAlert,
   Lightbulb
 } from "lucide-react";
 import confetti from "canvas-confetti";
@@ -45,6 +46,7 @@ export const AIGapScannerModal: React.FC<AIGapScannerModalProps> = ({
   const [isLoading, setIsLoading] = useState(false);
   const [scanStep, setScanStep] = useState<string>("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isOutOfCredits, setIsOutOfCredits] = useState<boolean>(false);
 
   const handleScan = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,6 +54,7 @@ export const AIGapScannerModal: React.FC<AIGapScannerModalProps> = ({
 
     setIsLoading(true);
     setErrorMessage(null);
+    setIsOutOfCredits(false);
     setScanStep("Querying Amazon marketplace search volumes & demand signals...");
 
     try {
@@ -72,6 +75,15 @@ export const AIGapScannerModal: React.FC<AIGapScannerModalProps> = ({
 
       if (results && results.length > 0) {
         try {
+          const currentUsed = parseInt(localStorage.getItem('amz_scan_credits_used') || '1', 10);
+          const newUsed = currentUsed + 1;
+          localStorage.setItem('amz_scan_credits_used', newUsed.toString());
+          window.dispatchEvent(new Event('scan_completed'));
+        } catch {
+          // ignore
+        }
+
+        try {
           confetti({
             particleCount: 80,
             spread: 60,
@@ -87,7 +99,13 @@ export const AIGapScannerModal: React.FC<AIGapScannerModalProps> = ({
         setErrorMessage("No opportunities found for this query. Try a broader search term.");
       }
     } catch (err: any) {
-      setErrorMessage(err.message || "Failed to scan niches. Please try again.");
+      const msg = err.message || "";
+      if (msg.includes("402") || msg.includes("OUT_OF_CREDITS") || msg.includes("Payment Required") || msg.includes("limit")) {
+        setIsOutOfCredits(true);
+        setErrorMessage("Daily scan limit reached (402 Payment Required). Upgrade to Pro for unlimited searches.");
+      } else {
+        setErrorMessage(msg || "Failed to scan niches. Please try again.");
+      }
     } finally {
       setIsLoading(false);
       setScanStep("");
@@ -230,7 +248,7 @@ export const AIGapScannerModal: React.FC<AIGapScannerModalProps> = ({
             </div>
           </div>
 
-          {/* Status & Error state */}
+          {/* Status & Error / 402 Limit Reached state */}
           {isLoading && (
             <div className="p-4 rounded-2xl bg-amber-100 border-2 border-neutral-900 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] flex items-center gap-3">
               <Loader2 className="w-5 h-5 text-neutral-950 animate-spin shrink-0" />
@@ -241,12 +259,29 @@ export const AIGapScannerModal: React.FC<AIGapScannerModalProps> = ({
             </div>
           )}
 
-          {errorMessage && (
+          {isOutOfCredits ? (
+            <div className="p-5 rounded-2xl bg-amber-50 border-2 border-neutral-900 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] space-y-3">
+              <div className="flex items-center gap-3 text-amber-900">
+                <ShieldAlert className="w-6 h-6 shrink-0 text-amber-600" />
+                <h4 className="font-black text-sm uppercase tracking-tight">Daily Limit Reached (402 Payment Required)</h4>
+              </div>
+              <p className="text-xs text-neutral-700 font-medium leading-relaxed">
+                You have reached your daily free scan limit. To continue running unlimited client-side distributed Amazon scans and 1688 sourcing analysis, upgrade to Pro for $29.99/mo.
+              </p>
+              <button
+                type="button"
+                onClick={() => alert("Redirecting to Stripe Secure Checkout ($29.99/mo)...")}
+                className="w-full py-3 bg-purple-600 hover:bg-purple-500 text-white font-black uppercase text-xs tracking-wider rounded-xl border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] transition-all flex items-center justify-center gap-2"
+              >
+                <span>Upgrade to Pro ($29.99/mo) &rarr;</span>
+              </button>
+            </div>
+          ) : errorMessage ? (
             <div className="p-3.5 rounded-2xl bg-rose-100 border-2 border-neutral-900 text-xs text-rose-950 font-bold flex items-center gap-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
               <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
               <span>{errorMessage}</span>
             </div>
-          )}
+          ) : null}
 
           {/* Actions */}
           <div className="flex items-center justify-end gap-3 pt-4 border-t-2 border-neutral-200">
@@ -263,17 +298,17 @@ export const AIGapScannerModal: React.FC<AIGapScannerModalProps> = ({
               id="submit-ai-scan-btn"
               type="submit"
               disabled={isLoading || !query.trim()}
-              className="px-6 py-3 text-xs font-black uppercase text-neutral-950 bg-amber-400 hover:bg-amber-300 rounded-2xl border-2 border-neutral-900 transition-all shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] flex items-center gap-2 disabled:opacity-50 active:translate-x-0.5 active:translate-y-0.5"
+              className="px-6 py-3 text-xs font-black uppercase text-neutral-950 bg-amber-400 hover:bg-amber-300 rounded-2xl border-2 border-neutral-900 transition-all shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed active:translate-x-0.5 active:translate-y-0.5"
             >
               {isLoading ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Scanning Market Gaps...</span>
+                  <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                  <span>Validating Credits &amp; Scraping...</span>
                 </>
               ) : (
                 <>
-                  <Sparkles className="w-4 h-4" />
-                  <span>Scan Low-Competition Gaps &rarr;</span>
+                  <Sparkles className="w-4 h-4 shrink-0" />
+                  <span>Run Scan &rarr;</span>
                 </>
               )}
             </button>

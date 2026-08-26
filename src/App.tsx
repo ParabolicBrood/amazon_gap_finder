@@ -365,6 +365,7 @@ export default function App() {
         setSearchQuery={setSearchQuery}
         marketplace={marketplace}
         setMarketplace={setMarketplace}
+        onUpgradeClick={() => alert("Redirecting to Stripe Checkout ($29.99/mo)...")}
       />
 
       {/* Main Container */}

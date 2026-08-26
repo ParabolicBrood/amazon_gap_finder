@@ -20,6 +20,7 @@ import {
   DollarSign, 
   FileSpreadsheet,
   AlertCircle,
+  ShieldAlert,
   ExternalLink,
   Tag,
   Zap,
@@ -139,10 +140,37 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
   const [selectedResult, setSelectedResult] = useState<BlueOceanKeywordResult | null>(null);
   const [showPrivacyModal, setShowPrivacyModal] = useState<boolean>(false);
   const [showExtensionModal, setShowExtensionModal] = useState<boolean>(false);
+  const [showUpgradeModal, setShowUpgradeModal] = useState<boolean>(false);
+  const [remainingCredits, setRemainingCredits] = useState<number>(14);
+  const [maxCredits, setMaxCredits] = useState<number>(15);
+  const [isPro, setIsPro] = useState<boolean>(false);
   const [savedKeywordIds, setSavedKeywordIds] = useState<Set<string>>(new Set());
+
+  // Handshake with Chrome Extension on mount
+  React.useEffect(() => {
+    const mockToken = "sb_mock_jwt_token_user_12345";
+    if ((window as any).chrome?.runtime?.sendMessage) {
+      try {
+        (window as any).chrome.runtime.sendMessage(
+          "YOUR_CHROME_EXTENSION_ID_HERE",
+          { action: "SET_AUTH_TOKEN", token: mockToken },
+          (response: any) => {
+            console.log("Extension token handshake response:", response);
+          }
+        );
+      } catch (e) {
+        console.log("Extension not detected or handshake skipped in preview.");
+      }
+    }
+  }, []);
 
   // Handle BFS Live Discovery Run
   const handleStartDiscovery = async () => {
+    if (remainingCredits <= 0 && !isPro) {
+      setShowUpgradeModal(true);
+      return;
+    }
+
     const seeds = seedInput
       .split("\n")
       .map(s => s.trim())
@@ -151,6 +179,7 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
     if (seeds.length === 0) return;
 
     setIsRunning(true);
+    setRemainingCredits(prev => Math.max(0, prev - 1));
     setCurrentProgress({
       processedCount: 0,
       currentKeyword: seeds[0],
@@ -1205,6 +1234,41 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
                 className="px-5 py-2.5 bg-neutral-900 text-white text-xs font-black uppercase rounded-xl"
               >
                 Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Upgrade Modal */}
+      {showUpgradeModal && (
+        <div className="fixed inset-0 z-50 bg-neutral-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div 
+            className="relative bg-white w-full max-w-md rounded-3xl shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] border-2 border-neutral-900 overflow-hidden p-6 sm:p-8 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-3 text-amber-600">
+              <ShieldAlert className="w-8 h-8" />
+              <h3 className="text-xl font-black text-neutral-900">Daily Scan Limit Reached</h3>
+            </div>
+            <p className="text-sm text-neutral-700 font-medium leading-relaxed">
+              You have used all your free daily scans. Upgrade to Pro ($29.99/mo) for unlimited client-side searches, priority 1688 sourcing matching, and automated A9 vulnerability scoring.
+            </p>
+            <div className="flex flex-col gap-3 pt-2">
+              <button
+                onClick={() => {
+                  alert("Redirecting to Stripe Checkout ($29.99/mo)...");
+                  setShowUpgradeModal(false);
+                }}
+                className="w-full py-3.5 bg-purple-600 hover:bg-purple-500 text-white font-black uppercase tracking-tight rounded-2xl border-2 border-neutral-900 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] transition-all"
+              >
+                Upgrade to Pro ($29.99/mo)
+              </button>
+              <button
+                onClick={() => setShowUpgradeModal(false)}
+                className="w-full py-3 bg-neutral-100 hover:bg-neutral-200 text-neutral-900 font-bold rounded-2xl border-2 border-neutral-900 transition-all text-xs uppercase"
+              >
+                Close &amp; Wait for Reset
               </button>
             </div>
           </div>
