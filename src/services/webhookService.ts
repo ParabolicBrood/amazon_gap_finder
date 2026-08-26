@@ -88,6 +88,41 @@ export function saveWebhookEndpoints(endpoints: WebhookEndpoint[]): void {
   }
 }
 
+export async function saveWebhookEndpointDurable(
+  endpointData: Omit<WebhookEndpoint, 'id' | 'createdAt'> & { id?: string; workspaceId?: string; isDemo?: boolean }
+): Promise<WebhookEndpoint> {
+  const newEndpoint: WebhookEndpoint = {
+    id: endpointData.id || `wh-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+    name: endpointData.name,
+    url: endpointData.url,
+    platform: endpointData.platform,
+    enabled: endpointData.enabled !== undefined ? endpointData.enabled : true,
+    events: endpointData.events || {
+      blueOceanGapFound: true,
+      autoPilotPrimeGap: true,
+      xrayHighRevenueOpportunity: false,
+      stockoutRiskAlert: false,
+    },
+    minViabilityThreshold: endpointData.minViabilityThreshold ?? 70,
+    minGapThreshold: endpointData.minGapThreshold ?? 70,
+    minVolumeThreshold: endpointData.minVolumeThreshold ?? 1000,
+    secretHeader: endpointData.secretHeader,
+    createdAt: Date.now(),
+  };
+
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const endpoints = getWebhookEndpoints();
+      endpoints.push(newEndpoint);
+      saveWebhookEndpoints(endpoints);
+    }
+  } catch (e) {
+    console.error('Error saving webhook locally:', e);
+  }
+
+  return newEndpoint;
+}
+
 export function getAppIntegrationsConfig(): AppIntegrationsConfig {
   try {
     const raw = localStorage.getItem(STORAGE_KEY_CONFIG);
