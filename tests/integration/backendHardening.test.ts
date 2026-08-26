@@ -74,4 +74,56 @@ describe("Backend Hardening & Security Integration Tests", () => {
     expect(res.body.fromCache).toBe(true);
     expect(res.body.data.targetProduct).toBe("Cached ASIN");
   });
+
+  describe("Monitor API Authentication & Authorization", () => {
+    it("rejects unauthenticated DELETE /api/monitors/:id with 401 Unauthorized", async () => {
+      const res = await request(app)
+        .delete("/api/monitors/test-monitor-1");
+
+      expect(res.status).toBe(401);
+      expect(res.body.success).toBe(false);
+      expect(res.body.error).toContain("Unauthorized");
+    });
+
+    it("allows authenticated DELETE /api/monitors/:id with Bearer token", async () => {
+      const res = await request(app)
+        .delete("/api/monitors/test-monitor-1")
+        .set("Authorization", "Bearer test-user-token");
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.deletedId).toBe("test-monitor-1");
+    });
+
+    it("rejects spoofed X-User-Id headers without Bearer token with 401 Unauthorized", async () => {
+      const res = await request(app)
+        .delete("/api/monitors/test-monitor-2")
+        .set("X-User-Id", "user-uuid-1234");
+
+      expect(res.status).toBe(401);
+      expect(res.body.success).toBe(false);
+      expect(res.body.error).toContain("Unauthorized");
+    });
+
+    it("rejects unauthenticated POST /api/monitors with 401 Unauthorized", async () => {
+      const res = await request(app)
+        .post("/api/monitors")
+        .send({ id: "mon-100", title: "Test Monitor" });
+
+      expect(res.status).toBe(401);
+      expect(res.body.success).toBe(false);
+      expect(res.body.error).toContain("Unauthorized");
+    });
+
+    it("allows authenticated POST /api/monitors with Bearer token", async () => {
+      const res = await request(app)
+        .post("/api/monitors")
+        .set("Authorization", "Bearer test-user-token")
+        .send({ id: "mon-100", title: "Test Monitor" });
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.monitor.id).toBe("mon-100");
+    });
+  });
 });
