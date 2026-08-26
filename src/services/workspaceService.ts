@@ -114,7 +114,11 @@ export async function getWorkspaces(userId?: string): Promise<Workspace[]> {
       .from('workspaces')
       .select('*, workspace_memberships!inner(user_id)');
 
-    if (error || !data || data.length === 0) {
+    if (error) {
+      throw error;
+    }
+
+    if (!data || data.length === 0) {
       return memoryWorkspaces;
     }
 
@@ -129,17 +133,24 @@ export async function getWorkspaces(userId?: string): Promise<Workspace[]> {
 
     return workspaces;
   } catch (err) {
-    console.error('Failed to fetch workspaces from Supabase:', err);
+    // If Supabase is configured and user is authenticated, do not silently fallback if it's a critical auth/workspace fetch error unless offline
+    const session = await supabase?.auth.getSession().catch(() => null);
+    if (session?.data?.session) {
+      console.error('Authenticated workspace fetch failed from Supabase:', err);
+      throw err;
+    }
     return memoryWorkspaces;
   }
 }
 
 export async function createWorkspace(name: string, userId: string, userEmail: string): Promise<Workspace> {
   const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+  const uniqueSlug = `${slug}-${Math.random().toString(36).substring(2, 6)}`;
+  
   const newWorkspace: Workspace = {
     id: `ws-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
     name,
-    slug: `${slug}-${Math.random().toString(36).substring(2, 4)}`,
+    slug: uniqueSlug,
     ownerId: userId,
     createdAt: Date.now(),
     updatedAt: Date.now()
@@ -162,32 +173,35 @@ export async function createWorkspace(name: string, userId: string, userEmail: s
     return newWorkspace;
   }
 
-  try {
-    const { error: wsError } = await supabase.from('workspaces').insert({
-      id: newWorkspace.id,
-      name: newWorkspace.name,
-      slug: newWorkspace.slug,
-      owner_id: userId
+  const { data: sessionData } = await supabase.auth.getSession();
+  if (sessionData?.session) {
+    // Authenticated write: invoke secure RPC for atomic creation
+    const { data, error } = await supabase.rpc('create_workspace_secure', {
+      p_name: name,
+      p_slug: uniqueSlug
     });
 
-    if (wsError) throw wsError;
+    if (error || !data) {
+      throw new Error(`Failed to create workspace atomically in Supabase: ${error?.message || 'Unknown error'}`);
+    }
 
-    await supabase.from('workspace_memberships').insert({
-      id: newMembership.id,
-      workspace_id: newWorkspace.id,
-      user_id: userId,
-      role: 'owner'
-    });
-
-    setActiveWorkspaceId(newWorkspace.id);
-    return newWorkspace;
-  } catch (err) {
-    console.error('Error creating workspace in Supabase:', err);
-    memoryWorkspaces.push(newWorkspace);
-    memoryMemberships.push(newMembership);
-    setActiveWorkspaceId(newWorkspace.id);
-    return newWorkspace;
+    const created: Workspace = {
+      id: data.id,
+      name: data.name,
+      slug: data.slug,
+      ownerId: data.owner_id,
+      createdAt: new Date(data.created_at).getTime(),
+      updatedAt: new Date(data.updated_at).getTime()
+    };
+    setActiveWorkspaceId(created.id);
+    return created;
   }
+
+  // Fallback if not authenticated session yet
+  memoryWorkspaces.push(newWorkspace);
+  memoryMemberships.push(newMembership);
+  setActiveWorkspaceId(newWorkspace.id);
+  return newWorkspace;
 }
 
 function saveWorkspacesToLocal(workspaces: Workspace[], memberships: WorkspaceMembership[]): void {
@@ -209,10 +223,14 @@ export async function getWorkspaceMembers(workspaceId: string): Promise<Workspac
 
     const { data, error } = await supabase
       .from('workspace_memberships')
-      .select('*')
+      .select('*, profiles(email)')
       .eq('workspace_id', workspaceId);
 
-    if (error || !data) {
+    if (error) {
+      throw error;
+    }
+
+    if (!data) {
       return memoryMemberships.filter(m => m.workspaceId === workspaceId);
     }
 
@@ -220,16 +238,36 @@ export async function getWorkspaceMembers(workspaceId: string): Promise<Workspac
       id: row.id,
       workspaceId: row.workspace_id,
       userId: row.user_id,
-      email: row.email || 'member@example.com',
+      email: row.profiles?.email || row.email || 'member@example.com',
       role: row.role as WorkspaceRole,
-      joinedAt: new Date(row.created_at || Date.now()).getTime()
+      joinedAt: new Date(row.joined_at || row.created_at || Date.now()).getTime()
     }));
   } catch (err) {
+    const session = await supabase?.auth.getSession().catch(() => null);
+    if (session?.data?.session) {
+      throw err; // No silent fallback for authenticated writes/reads if strict enforcement requested
+    }
     return memoryMemberships.filter(m => m.workspaceId === workspaceId);
   }
 }
 
-export async function inviteMember(workspaceId: string, email: string, role: WorkspaceRole): Promise<boolean> {
+export async function inviteMember(workspaceId: string, email: string, role: WorkspaceRole): Promise<{ token?: string; success: boolean }> {
+  if (isSupabaseConfigured && supabase) {
+    const { data: sessionData } = await supabase.auth.getSession();
+    if (sessionData?.session) {
+      const { data, error } = await supabase.rpc('invite_workspace_member_secure', {
+        p_workspace_id: workspaceId,
+        p_email: email,
+        p_role: role
+      });
+      if (error) {
+        throw new Error(`Failed to invite member securely: ${error.message}`);
+      }
+      return { token: data, success: true };
+    }
+  }
+
+  // Local memory fallback if unauthenticated
   const newMembership: WorkspaceMembership = {
     id: `mem-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
     workspaceId,
@@ -241,23 +279,42 @@ export async function inviteMember(workspaceId: string, email: string, role: Wor
 
   memoryMemberships.push(newMembership);
   saveWorkspacesToLocal(memoryWorkspaces, memoryMemberships);
+  return { success: true };
+}
 
+export async function acceptInvitation(token: string): Promise<boolean> {
   if (isSupabaseConfigured && supabase) {
-    try {
-      await supabase.from('workspace_memberships').insert({
-        id: newMembership.id,
-        workspace_id: workspaceId,
-        user_id: newMembership.userId,
-        role
-      });
-    } catch (err) {
-      console.error('Failed to sync member invite to Supabase:', err);
+    const { data: sessionData } = await supabase.auth.getSession();
+    if (!sessionData?.session) {
+      throw new Error('Authentication required to accept invitation');
     }
+    const { error } = await supabase.rpc('accept_workspace_invitation', {
+      p_token: token
+    });
+    if (error) {
+      throw new Error(`Failed to accept invitation: ${error.message}`);
+    }
+    return true;
   }
-  return true;
+  throw new Error('Supabase configuration required for invitation acceptance');
 }
 
 export async function updateMemberRole(workspaceId: string, userId: string, newRole: WorkspaceRole): Promise<boolean> {
+  if (isSupabaseConfigured && supabase) {
+    const { data: sessionData } = await supabase.auth.getSession();
+    if (sessionData?.session) {
+      const { error } = await supabase.rpc('update_member_role_secure', {
+        p_workspace_id: workspaceId,
+        p_target_user_id: userId,
+        p_new_role: newRole
+      });
+      if (error) {
+        throw new Error(`Failed to update member role: ${error.message}`);
+      }
+      return true;
+    }
+  }
+
   memoryMemberships = memoryMemberships.map(m => {
     if (m.workspaceId === workspaceId && m.userId === userId) {
       return { ...m, role: newRole };
@@ -265,37 +322,44 @@ export async function updateMemberRole(workspaceId: string, userId: string, newR
     return m;
   });
   saveWorkspacesToLocal(memoryWorkspaces, memoryMemberships);
-
-  if (isSupabaseConfigured && supabase) {
-    try {
-      await supabase
-        .from('workspace_memberships')
-        .update({ role: newRole })
-        .eq('workspace_id', workspaceId)
-        .eq('user_id', userId);
-    } catch (err) {
-      console.error('Failed to update member role in Supabase:', err);
-    }
-  }
   return true;
 }
 
 export async function removeMember(workspaceId: string, userId: string): Promise<boolean> {
-  memoryMemberships = memoryMemberships.filter(m => !(m.workspaceId === workspaceId && m.userId === userId));
-  saveWorkspacesToLocal(memoryWorkspaces, memoryMemberships);
-
   if (isSupabaseConfigured && supabase) {
-    try {
-      await supabase
-        .from('workspace_memberships')
-        .delete()
-        .eq('workspace_id', workspaceId)
-        .eq('user_id', userId);
-    } catch (err) {
-      console.error('Failed to remove member in Supabase:', err);
+    const { data: sessionData } = await supabase.auth.getSession();
+    if (sessionData?.session) {
+      const { error } = await supabase.rpc('remove_member_secure', {
+        p_workspace_id: workspaceId,
+        p_target_user_id: userId
+      });
+      if (error) {
+        throw new Error(`Failed to remove member: ${error.message}`);
+      }
+      return true;
     }
   }
+
+  memoryMemberships = memoryMemberships.filter(m => !(m.workspaceId === workspaceId && m.userId === userId));
+  saveWorkspacesToLocal(memoryWorkspaces, memoryMemberships);
   return true;
+}
+
+export async function transferOwnership(workspaceId: string, newOwnerId: string): Promise<boolean> {
+  if (isSupabaseConfigured && supabase) {
+    const { data: sessionData } = await supabase.auth.getSession();
+    if (sessionData?.session) {
+      const { error } = await supabase.rpc('transfer_workspace_ownership', {
+        p_workspace_id: workspaceId,
+        p_new_owner_id: newOwnerId
+      });
+      if (error) {
+        throw new Error(`Failed to transfer workspace ownership: ${error.message}`);
+      }
+      return true;
+    }
+  }
+  throw new Error('Supabase session required for ownership transfer');
 }
 
 // Comments & Assignments
@@ -314,7 +378,11 @@ export async function getWorkspaceComments(workspaceId: string, targetId: string
       .eq('target_id', targetId)
       .order('created_at', { ascending: true });
 
-    if (error || !data) {
+    if (error) {
+      throw error;
+    }
+
+    if (!data) {
       return memoryComments.filter(c => c.workspaceId === workspaceId && c.targetId === targetId);
     }
 
@@ -330,7 +398,11 @@ export async function getWorkspaceComments(workspaceId: string, targetId: string
       assignedToUserId: row.assigned_to_user_id,
       createdAt: new Date(row.created_at).getTime()
     }));
-  } catch {
+  } catch (err) {
+    const session = await supabase?.auth.getSession().catch(() => null);
+    if (session?.data?.session) {
+      throw err;
+    }
     return memoryComments.filter(c => c.workspaceId === workspaceId && c.targetId === targetId);
   }
 }
@@ -350,8 +422,9 @@ export async function addComment(commentInput: Omit<WorkspaceComment, 'id' | 'cr
   } catch {}
 
   if (isSupabaseConfigured && supabase) {
-    try {
-      await supabase.from('workspace_comments').insert({
+    const { data: sessionData } = await supabase.auth.getSession();
+    if (sessionData?.session) {
+      const { error } = await supabase.from('workspace_comments').insert({
         id: comment.id,
         workspace_id: comment.workspaceId,
         target_id: comment.targetId,
@@ -362,12 +435,51 @@ export async function addComment(commentInput: Omit<WorkspaceComment, 'id' | 'cr
         mentions: comment.mentions || [],
         assigned_to_user_id: comment.assignedToUserId
       });
-    } catch (err) {
-      console.error('Failed to sync comment to Supabase:', err);
+      if (error) {
+        throw new Error(`Failed to add comment: ${error.message}`);
+      }
     }
   }
 
   return comment;
+}
+
+export async function updateComment(commentId: string, workspaceId: string, newContent: string): Promise<boolean> {
+  memoryComments = memoryComments.map(c => c.id === commentId ? { ...c, content: newContent } : c);
+  if (isSupabaseConfigured && supabase) {
+    const { data: sessionData } = await supabase.auth.getSession();
+    if (sessionData?.session) {
+      const { error } = await supabase
+        .from('workspace_comments')
+        .update({ content: newContent })
+        .eq('id', commentId)
+        .eq('workspace_id', workspaceId);
+      if (error) {
+        throw new Error(`Failed to update comment (restricted to author or admin/owner): ${error.message}`);
+      }
+      return true;
+    }
+  }
+  return true;
+}
+
+export async function deleteComment(commentId: string, workspaceId: string): Promise<boolean> {
+  memoryComments = memoryComments.filter(c => c.id !== commentId);
+  if (isSupabaseConfigured && supabase) {
+    const { data: sessionData } = await supabase.auth.getSession();
+    if (sessionData?.session) {
+      const { error } = await supabase
+        .from('workspace_comments')
+        .delete()
+        .eq('id', commentId)
+        .eq('workspace_id', workspaceId);
+      if (error) {
+        throw new Error(`Failed to delete comment (restricted to author or admin/owner): ${error.message}`);
+      }
+      return true;
+    }
+  }
+  return true;
 }
 
 // Append-only Immutable Audit Logs
@@ -385,7 +497,11 @@ export async function getAuditLogs(workspaceId: string): Promise<AuditLogEvent[]
       .eq('workspace_id', workspaceId)
       .order('timestamp', { ascending: false });
 
-    if (error || !data) {
+    if (error) {
+      throw error;
+    }
+
+    if (!data) {
       return memoryAuditLogs.filter(l => l.workspaceId === workspaceId).sort((a, b) => b.timestamp - a.timestamp);
     }
 
@@ -400,7 +516,11 @@ export async function getAuditLogs(workspaceId: string): Promise<AuditLogEvent[]
       newValue: row.new_value,
       timestamp: new Date(row.timestamp).getTime()
     }));
-  } catch {
+  } catch (err) {
+    const session = await supabase?.auth.getSession().catch(() => null);
+    if (session?.data?.session) {
+      throw err;
+    }
     return memoryAuditLogs.filter(l => l.workspaceId === workspaceId).sort((a, b) => b.timestamp - a.timestamp);
   }
 }
@@ -420,8 +540,9 @@ export async function logAuditEvent(eventInput: Omit<AuditLogEvent, 'id' | 'time
   } catch {}
 
   if (isSupabaseConfigured && supabase) {
-    try {
-      await supabase.from('audit_events').insert({
+    const { data: sessionData } = await supabase.auth.getSession();
+    if (sessionData?.session) {
+      const { error } = await supabase.from('audit_events').insert({
         id: event.id,
         workspace_id: event.workspaceId,
         user_id: event.userId,
@@ -432,8 +553,9 @@ export async function logAuditEvent(eventInput: Omit<AuditLogEvent, 'id' | 'time
         new_value: event.newValue || null,
         timestamp: new Date(event.timestamp).toISOString()
       });
-    } catch (err) {
-      console.error('Failed to log audit event to Supabase (append-only):', err);
+      if (error) {
+        throw new Error(`Failed to append immutable audit log event: ${error.message}`);
+      }
     }
   }
 

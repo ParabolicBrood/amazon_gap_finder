@@ -29,6 +29,7 @@ interface NavbarProps {
   marketplace: string;
   setMarketplace: (m: string) => void;
   onUpgradeClick?: () => void;
+  syncStatus?: 'synced' | 'syncing' | 'offline' | 'error';
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -41,6 +42,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   marketplace,
   setMarketplace,
   onUpgradeClick,
+  syncStatus = 'synced',
 }) => {
   return (
     <header className="sticky top-0 z-40 bg-neutral-100/95 backdrop-blur-md border-b-2 border-neutral-900 py-2.5">
@@ -111,6 +113,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <option value="CA">CA</option>
               </select>
             </div>
+
+            {/* Sync Status Badge */}
+            {syncStatus && (
+              <div className="hidden lg:flex items-center gap-1.5 text-[10px] font-black px-2.5 py-1 rounded-full border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] bg-white shrink-0" title={`Cloud Sync Status: ${syncStatus}`}>
+                <span className={`w-2 h-2 rounded-full ${syncStatus === 'synced' ? 'bg-emerald-500 animate-pulse' : syncStatus === 'syncing' ? 'bg-amber-400 animate-spin' : syncStatus === 'error' ? 'bg-rose-500' : 'bg-neutral-400'}`} />
+                <span className="uppercase text-neutral-800 tracking-wider">Sync: {syncStatus}</span>
+              </div>
+            )}
 
             {/* Navigation Tabs */}
             <nav className="flex items-center gap-1 bg-neutral-200/90 p-1 rounded-2xl border-2 border-neutral-900 shrink-0 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">

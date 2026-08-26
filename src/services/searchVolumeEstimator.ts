@@ -11,6 +11,7 @@ import {
   ProvenancedMetric 
 } from "../types/provenance.types";
 import { evaluateLinguisticValidity, evaluateCommercialIntent } from "./blueOceanMethodEngine";
+import { durableStorageRepository } from "./durableStorageRepository";
 
 export const SEARCH_VOLUME_MODEL_VERSION = "v3.0.0-transparent";
 
@@ -87,7 +88,12 @@ const calibrationRegistry = new Map<string, number>();
 
 export function setCategoryMarketplaceCalibration(category: string, marketplace: string, multiplier: number): void {
   const key = `${category.toLowerCase()}_${marketplace.toUpperCase()}`;
-  calibrationRegistry.set(key, Math.max(0.2, Math.min(5.0, multiplier)));
+  const clamped = Math.max(0.2, Math.min(5.0, multiplier));
+  calibrationRegistry.set(key, clamped);
+  // Asynchronously persist to durable storage
+  durableStorageRepository.saveDurableCalibrationMultiplier(category, marketplace, clamped).catch(err => {
+    console.warn('Failed to persist calibration multiplier:', err);
+  });
 }
 
 export function getCategoryMarketplaceCalibration(category?: string, marketplace?: string): number {
@@ -103,6 +109,19 @@ export function getCategoryMarketplaceCalibration(category?: string, marketplace
 export function resetCalibrationRegistry(): void {
   calibrationRegistry.clear();
 }
+
+/**
+ * Load durable calibrations from database / local storage into memory cache
+ */
+export async function syncDurableCalibrations(category?: string, marketplace?: string): Promise<number> {
+  if (category && marketplace) {
+    const val = await durableStorageRepository.getDurableCalibrationMultiplier(category, marketplace);
+    setCategoryMarketplaceCalibration(category, marketplace, val);
+    return val;
+  }
+  return 1.0;
+}
+
 
 // Known high-volume Amazon mega-keywords (ABA Anchor Points)
 const MEGA_ANCHORS: Record<string, number> = {
