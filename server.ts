@@ -144,6 +144,19 @@ const autocompleteQuerySchema = z.object({
   alias: z.string().max(50).default("aps"),
 });
 
+const createMonitorSchema = z.object({
+  name: z.string().min(1, "Name is required").max(150),
+  targetValue: z.string().min(1, "Target value is required").max(200),
+  targetType: z.enum(["keyword", "asin"]).optional(),
+  marketplace: z.string().max(20).optional(),
+  dataSource: z.string().max(50).optional(),
+  refreshSchedule: z.string().max(20).optional(),
+  thresholds: z.record(z.any()).optional(),
+  enabled: z.boolean().optional(),
+  workspaceId: z.string().optional(),
+  isDemo: z.boolean().optional(),
+});
+
 function validateBody(schema: z.ZodSchema) {
   return (req: Request, res: Response, next: NextFunction) => {
     const result = schema.safeParse(req.body);
@@ -178,6 +191,46 @@ function validateQuery(schema: z.ZodSchema) {
 const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '';
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
 const serverSupabase = (supabaseUrl && supabaseServiceKey) ? createClient(supabaseUrl, supabaseServiceKey) : null;
+
+export async function authenticateUser(req: Request, res: Response, next: NextFunction) {
+  const authHeader = req.headers.authorization;
+  const userIdHeader = req.headers['x-user-id'] as string;
+
+  let userId = userIdHeader;
+  let authenticatedUser: any = null;
+
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    const token = authHeader.substring(7);
+    if (serverSupabase) {
+      try {
+        const { data: { user }, error } = await serverSupabase.auth.getUser(token);
+        if (user && !error) {
+          userId = user.id;
+          authenticatedUser = user;
+        }
+      } catch (err) {
+        console.warn("Supabase auth verification failed:", err);
+      }
+    } else {
+      userId = userId || "demo-user";
+      authenticatedUser = { id: userId, email: "user@example.com" };
+    }
+  } else if (userIdHeader) {
+    userId = userIdHeader;
+    authenticatedUser = { id: userId };
+  }
+
+  if (!userId || !authenticatedUser) {
+    return res.status(401).json({
+      success: false,
+      error: "Unauthorized: Authentication required to perform this action."
+    });
+  }
+
+  (req as any).user = authenticatedUser;
+  (req as any).userId = userId;
+  next();
+}
 
 async function checkAndConsumeCredit(req: Request, res: Response): Promise<boolean> {
   if (!serverSupabase) {
@@ -719,6 +772,37 @@ Return a structured JSON object.`;
   // AI Listing Optimizer Endpoint
   app.post("/api/generate-listing", (req, res) => {
     return res.json({ success: true, synthesized: true, source: "deterministic-math-engine" });
+  });
+
+  // Durable Product/Keyword Monitors API Endpoints (Protected)
+  app.get("/api/monitors", authenticateUser, async (_req, res) => {
+    try {
+      const { getMonitors } = await import("./src/services/durableMonitoringEngine");
+      const monitors = getMonitors();
+      return res.json({ success: true, monitors });
+    } catch (error: any) {
+      return res.status(500).json({ success: false, error: error?.message || "Failed to fetch monitors" });
+    }
+  });
+
+  app.post("/api/monitors", authenticateUser, validateBody(createMonitorSchema), async (req, res) => {
+    try {
+      const { saveMonitorDurable } = await import("./src/services/durableMonitoringEngine");
+      const workspaceId = req.body.workspaceId || "default-workspace";
+      const isDemo = Boolean(req.body.isDemo);
+
+      const monitorData = {
+        ...req.body,
+        userId: (req as any).userId,
+        workspaceId,
+        isDemo
+      };
+
+      const monitor = saveMonitorDurable(monitorData);
+      return res.status(201).json({ success: true, monitor });
+    } catch (error: any) {
+      return res.status(500).json({ success: false, error: error?.message || "Failed to create monitor" });
+    }
   });
 
   // Competitor Review Defect Miner Endpoint with Validation, Credit Check, 72h Caching & Rate Limiting
