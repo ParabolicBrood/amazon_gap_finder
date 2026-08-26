@@ -1,6 +1,6 @@
 // src/components/AuditLogDrawer.tsx
 import React, { useState, useEffect } from 'react';
-import { ShieldCheck, FileText, Clock, X, Filter, Download, Lock } from 'lucide-react';
+import { ShieldCheck, Clock, X, Filter, Lock } from 'lucide-react';
 import { AuditLogEvent } from '../types';
 import { getAuditLogs, getActiveWorkspaceId } from '../services/workspaceService';
 
