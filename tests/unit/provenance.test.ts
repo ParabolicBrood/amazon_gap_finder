@@ -6,19 +6,21 @@ import {
   createProvenancedMetric,
   validateMetricProvenance,
   validateEstimateUncertainty,
-  migrateLegacyNiche
+  migrateLegacyNiche,
+  checkProhibitedAuthorityClaims,
+  getSourceDisplayLabel
 } from "../../src/services/provenanceEngine";
 import { DataSourceClassification } from "../../src/types/provenance.types";
 
 describe("Estimation & Evidence Provenance Data Model", () => {
   it("supports all required source classifications", () => {
     const classifications: DataSourceClassification[] = [
+      'demo-fixture',
+      'modeled-heuristic',
       'user-imported',
-      'first-party seller/account report',
-      'licensed/provider data',
-      'live autocomplete signal',
-      'modeled heuristic',
-      'manual user assumption'
+      'first-party-account-data',
+      'licensed-provider-data',
+      'manual-assumption'
     ];
 
     classifications.forEach(classification => {
@@ -35,7 +37,7 @@ describe("Estimation & Evidence Provenance Data Model", () => {
   });
 
   it("handles per-metric provenance fields and observed vs inferred distinction", () => {
-    const observedMetric = createProvenancedMetric(45000, 'licensed/provider data', 'Helium 10 Cerebro', {
+    const observedMetric = createProvenancedMetric(45000, 'licensed-provider-data', 'Helium 10 Cerebro', {
       marketplace: 'US',
       category: 'Coffee & Espresso',
       observedDateRange: { startDate: '2026-01-01', endDate: '2026-06-30' },
@@ -47,7 +49,7 @@ describe("Estimation & Evidence Provenance Data Model", () => {
     expect(observedMetric.provenance.sourceName).toBe("Helium 10 Cerebro");
     expect(observedMetric.provenance.observedDateRange?.startDate).toBe("2026-01-01");
 
-    const modeledMetric = createProvenancedMetric(12000, 'modeled heuristic', 'BSR Decay Model v2', {
+    const modeledMetric = createProvenancedMetric(12000, 'modeled-heuristic', 'BSR Decay Model v2', {
       isObserved: false
     });
     expect(modeledMetric.provenance.isObserved).toBe(false);
@@ -110,6 +112,23 @@ describe("Estimation & Evidence Provenance Data Model", () => {
     expect(migrated.provenanceMeta.searchVolume).toBeDefined();
     expect(migrated.provenanceMeta.searchVolume.value).toBe(15000);
     expect(migrated.provenanceMeta.price.value).toBe(34.99);
-    expect(migrated.provenanceMeta.price.provenance.isObserved).toBe(true);
+    expect(migrated.provenanceMeta.price.provenance.classification).toBe("demo-fixture");
+  });
+
+  it("enforces prohibition of false authority claims on unverified data", () => {
+    const forbiddenText = "Verified Amazon Data shows 40% margin";
+    const check1 = checkProhibitedAuthorityClaims(forbiddenText, false);
+    expect(check1.isViolation).toBe(true);
+    expect(check1.forbiddenTerm).toBe("verified amazon data");
+
+    const safeText = "Modeled estimate based on BSR decay model";
+    const check2 = checkProhibitedAuthorityClaims(safeText, false);
+    expect(check2.isViolation).toBe(false);
+  });
+
+  it("provides truthful human-readable display labels for demo and modeled data", () => {
+    expect(getSourceDisplayLabel("demo-fixture")).toBe("Demo fixture — not live marketplace data");
+    expect(getSourceDisplayLabel("modeled-heuristic")).toBe("Modeled estimate");
+    expect(getSourceDisplayLabel("user-imported")).toBe("User Imported Data");
   });
 });

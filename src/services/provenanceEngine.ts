@@ -13,8 +13,20 @@ import {
 /**
  * Creates a standard MetricProvenance record.
  */
+export function normalizeSourceClassification(input: string): DataSourceClassification {
+  if (!input) return 'modeled-heuristic';
+  const norm = input.trim().toLowerCase();
+  if (norm === 'demo-fixture' || norm === 'demo fixture') return 'demo-fixture';
+  if (norm === 'modeled-heuristic' || norm === 'modeled heuristic' || norm === 'heuristic') return 'modeled-heuristic';
+  if (norm === 'user-imported' || norm === 'user imported' || norm === 'imported') return 'user-imported';
+  if (norm === 'first-party-account-data' || norm === 'first-party seller/account report' || norm === '1p') return 'first-party-account-data';
+  if (norm === 'licensed-provider-data' || norm === 'licensed/provider data' || norm === 'provider') return 'licensed-provider-data';
+  if (norm === 'manual-assumption' || norm === 'manual user assumption' || norm === 'manual') return 'manual-assumption';
+  return 'modeled-heuristic';
+}
+
 export function createDefaultProvenance(
-  classification: DataSourceClassification = 'modeled heuristic',
+  classification: DataSourceClassification = 'modeled-heuristic',
   sourceName: string = 'Amazon Gap Finder Heuristic Engine v2.0',
   marketplace: string = 'US',
   category?: string,
@@ -23,14 +35,16 @@ export function createDefaultProvenance(
   modelVersion?: string
 ): MetricProvenance {
   const now = Date.now();
+  const normalizedClass = normalizeSourceClassification(classification);
+  const isModeled = normalizedClass === 'modeled-heuristic' || normalizedClass === 'manual-assumption' || normalizedClass === 'demo-fixture';
   return {
     sourceName,
-    classification,
+    classification: normalizedClass,
     observedDateRange,
     retrievedTimestamp: now,
     marketplace,
     category,
-    modelVersion: modelVersion || (classification === 'modeled heuristic' ? 'v2.0.0-decay' : undefined),
+    modelVersion: modelVersion || (isModeled ? 'v2.0.0-decay' : undefined),
     freshnessExpiryDate: now + 30 * 24 * 60 * 60 * 1000, // 30 days default validity
     isObserved
   };
@@ -203,21 +217,21 @@ export function migrateLegacyNiche<T extends { monthlySearchVolume?: number; avg
   const margin = niche.unitEconomics?.netProfitMargin ?? 40;
 
   const provenanceMeta = niche.provenanceMeta || {
-    searchVolume: createProvenancedMetric(searchVol, 'modeled heuristic', 'Amazon Gap Finder Heuristic Engine v2.0', {
-      uncertaintyOpts: { lowFactor: 0.75, highFactor: 1.30, confidence: 75, explanation: "Inferred from category search trends and keyword frequency." }
+    searchVolume: createProvenancedMetric(searchVol, 'demo-fixture', 'Amazon Gap Finder Demo Seed', {
+      uncertaintyOpts: { lowFactor: 0.75, highFactor: 1.30, confidence: 75, explanation: "Demo fixture seed value for initial evaluation." }
     }),
-    revenue: createProvenancedMetric(revenue, 'modeled heuristic', 'BSR Decay Regression Model v2.1', {
-      uncertaintyOpts: { lowFactor: 0.70, highFactor: 1.40, confidence: 72, explanation: "Estimated via BSR-to-sales decay power curve for category." }
+    revenue: createProvenancedMetric(revenue, 'demo-fixture', 'Amazon Gap Finder Demo Seed', {
+      uncertaintyOpts: { lowFactor: 0.70, highFactor: 1.40, confidence: 72, explanation: "Demo fixture seed revenue estimation." }
     }),
-    price: createProvenancedMetric(price, 'licensed/provider data', 'Amazon Marketplace Snapshot', {
-      isObserved: true,
-      uncertaintyOpts: { lowFactor: 0.95, highFactor: 1.05, confidence: 95, explanation: "Observed live pricing median across top 10 competing ASINs." }
+    price: createProvenancedMetric(price, 'demo-fixture', 'Amazon Gap Finder Demo Seed', {
+      isObserved: false,
+      uncertaintyOpts: { lowFactor: 0.95, highFactor: 1.05, confidence: 95, explanation: "Demo fixture price benchmark." }
     }),
-    reviews: createProvenancedMetric(reviews, 'licensed/provider data', 'Amazon Marketplace Snapshot', {
-      isObserved: true,
-      uncertaintyOpts: { lowFactor: 0.98, highFactor: 1.02, confidence: 96, explanation: "Observed review count aggregate from top 10 ranking ASINs." }
+    reviews: createProvenancedMetric(reviews, 'demo-fixture', 'Amazon Gap Finder Demo Seed', {
+      isObserved: false,
+      uncertaintyOpts: { lowFactor: 0.98, highFactor: 1.02, confidence: 96, explanation: "Demo fixture review aggregate." }
     }),
-    margin: createProvenancedMetric(margin, 'manual user assumption', 'Default FBA Unit Economics Calculator', {
+    margin: createProvenancedMetric(margin, 'manual-assumption', 'Default FBA Unit Economics Calculator', {
       uncertaintyOpts: { lowFactor: 0.85, highFactor: 1.15, confidence: 80, explanation: "Modeled based on 20% FOB COGS, standard referral and fulfillment fees." }
     })
   };
@@ -229,21 +243,65 @@ export function migrateLegacyNiche<T extends { monthlySearchVolume?: number; avg
 }
 
 export function getEvidenceCategoryLabel(source: string, isObserved?: boolean): { label: string; badgeColor: string } {
-  if (isObserved) {
+  const norm = normalizeSourceClassification(source);
+  if (isObserved && norm !== 'demo-fixture') {
     return { label: 'Observed', badgeColor: 'bg-emerald-100 text-emerald-950 border-emerald-400' };
   }
-  switch (source) {
+  switch (norm) {
     case 'user-imported':
       return { label: 'Imported', badgeColor: 'bg-indigo-100 text-indigo-950 border-indigo-400' };
-    case 'first-party seller/account report':
+    case 'first-party-account-data':
       return { label: 'Observed', badgeColor: 'bg-emerald-100 text-emerald-950 border-emerald-400' };
-    case 'licensed/provider data':
-      return { label: 'Corroborated', badgeColor: 'bg-teal-100 text-teal-950 border-teal-400' };
-    case 'live autocomplete signal':
-      return { label: 'Observed', badgeColor: 'bg-emerald-100 text-emerald-950 border-emerald-400' };
-    case 'modeled heuristic':
-    case 'manual user assumption':
+    case 'licensed-provider-data':
+      return { label: 'Provider Data', badgeColor: 'bg-teal-100 text-teal-950 border-teal-400' };
+    case 'demo-fixture':
+      return { label: 'Demo Fixture', badgeColor: 'bg-slate-100 text-slate-800 border-slate-300' };
+    case 'modeled-heuristic':
+    case 'manual-assumption':
     default:
       return { label: 'Modeled', badgeColor: 'bg-amber-100 text-amber-950 border-amber-400' };
   }
+}
+
+export function getSourceDisplayLabel(classification: DataSourceClassification | string): string {
+  const norm = normalizeSourceClassification(classification);
+  switch (norm) {
+    case 'demo-fixture':
+      return 'Demo fixture — not live marketplace data';
+    case 'modeled-heuristic':
+      return 'Modeled estimate';
+    case 'user-imported':
+      return 'User Imported Data';
+    case 'first-party-account-data':
+      return 'First-Party Seller Central Report';
+    case 'licensed-provider-data':
+      return 'Licensed Provider API Data';
+    case 'manual-assumption':
+      return 'Manual Assumption';
+    default:
+      return 'Modeled estimate';
+  }
+}
+
+export function checkProhibitedAuthorityClaims(text: string, isObserved: boolean): { isViolation: boolean; forbiddenTerm?: string } {
+  if (isObserved) {
+    return { isViolation: false };
+  }
+  const lower = text.toLowerCase();
+  const prohibitedTerms = [
+    'verified amazon data',
+    'live amazon data',
+    'official amazon data',
+    'real-time marketplace data',
+    'verified data',
+    'observed real-time'
+  ];
+
+  for (const term of prohibitedTerms) {
+    if (lower.includes(term)) {
+      return { isViolation: true, forbiddenTerm: term };
+    }
+  }
+
+  return { isViolation: false };
 }
