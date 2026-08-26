@@ -134,7 +134,7 @@ export class AutoPilotHunterSession {
   private sessionStats: AutoPilotSessionStats;
   private discoveredGaps: BlueOceanKeywordResult[] = [];
   private evaluatedSet: Set<string> = new Set();
-  private timerIntervalId: any = null;
+  private timerIntervalId: ReturnType<typeof setInterval> | null = null;
   private currentProbeQueue: string[] = [];
 
   // Callbacks
