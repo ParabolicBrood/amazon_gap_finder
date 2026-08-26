@@ -8,6 +8,7 @@ import stealth from "puppeteer-extra-plugin-stealth";
 import { proxyManager } from "./src/services/proxyManager";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { LicensedApiSERPProvider, calculateSERPGaps } from "./src/services/serpSnapshotEngine";
 
 dotenv.config();
 
@@ -144,6 +145,12 @@ const autocompleteQuerySchema = z.object({
   alias: z.string().max(50).default("aps"),
 });
 
+const licensedSerpSchema = z.object({
+  keyword: z.string().min(1, "Keyword is required").max(200),
+  marketplace: z.enum(["US", "UK", "DE", "CA"]).default("US"),
+  category: z.string().max(100).optional(),
+});
+
 function validateBody(schema: z.ZodSchema) {
   return (req: Request, res: Response, next: NextFunction) => {
     const result = schema.safeParse(req.body);
@@ -178,6 +185,34 @@ function validateQuery(schema: z.ZodSchema) {
 const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '';
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
 const serverSupabase = (supabaseUrl && supabaseServiceKey) ? createClient(supabaseUrl, supabaseServiceKey) : null;
+
+export async function authenticateUser(req: Request, res: Response, next: NextFunction) {
+  const authHeader = req.headers.authorization;
+  const userIdHeader = req.headers['x-user-id'] as string;
+
+  let userId = userIdHeader;
+  if (!userId && authHeader && authHeader.startsWith('Bearer ')) {
+    const token = authHeader.substring(7);
+    if (serverSupabase) {
+      const { data: { user }, error } = await serverSupabase.auth.getUser(token);
+      if (user && !error) {
+        userId = user.id;
+      }
+    } else {
+      userId = token;
+    }
+  }
+
+  if (!userId && process.env.NODE_ENV === 'production' && serverSupabase) {
+    return res.status(401).json({
+      success: false,
+      error: "Authentication required. Missing or invalid authorization credentials."
+    });
+  }
+
+  (req as any).user = { id: userId || 'anonymous' };
+  next();
+}
 
 async function checkAndConsumeCredit(req: Request, res: Response): Promise<boolean> {
   if (!serverSupabase) {
@@ -720,6 +755,39 @@ Return a structured JSON object.`;
   app.post("/api/generate-listing", (req, res) => {
     return res.json({ success: true, synthesized: true, source: "deterministic-math-engine" });
   });
+
+  // Licensed Data Provider SERP Endpoint with Validation, Authentication, Rate Limiting & Credit Check
+  app.post(
+    "/api/licensed-provider/serp",
+    createAiRateLimiter(30),
+    authenticateUser,
+    validateBody(licensedSerpSchema),
+    async (req: Request, res: Response) => {
+      if (!await checkAndConsumeCredit(req, res)) return;
+
+      const { keyword, marketplace, category } = req.body;
+      const apiKey = process.env.LICENSED_DATA_PROVIDER_KEY || process.env.RAINFOREST_API_KEY || process.env.SERP_API_KEY;
+
+      const provider = new LicensedApiSERPProvider("Licensed Amazon Data API (Rainforest / Helium 10)", apiKey || undefined);
+      try {
+        const snapshot = await provider.fetchSnapshot(keyword, marketplace, category);
+        const gaps = calculateSERPGaps(snapshot);
+        return res.json({
+          success: true,
+          data: {
+            snapshot,
+            gaps
+          },
+          hasApiKey: Boolean(apiKey)
+        });
+      } catch (err: any) {
+        return res.status(500).json({
+          success: false,
+          error: err?.message || "Failed to fetch licensed SERP snapshot."
+        });
+      }
+    }
+  );
 
   // Competitor Review Defect Miner Endpoint with Validation, Credit Check, 72h Caching & Rate Limiting
   app.post("/api/mine-reviews", createAiRateLimiter(30), validateBody(mineReviewsSchema), async (req, res) => {
