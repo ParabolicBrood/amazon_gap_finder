@@ -3,8 +3,6 @@
 // Implements separate dimensions, source/confidence breakdown, point tracking,
 // uncertainty penalties, missing evidence warnings, and weighting profiles.
 
-import { canBePrimeGap } from '../utils/sourceLabelUtils';
-
 export const SCORECARD_MODEL_VERSION = "v3.0.0-scorecard";
 
 export type ScoringProfileName = 'conservative-private-label' | 'high-margin-niche' | 'fast-validation' | 'default';
@@ -151,7 +149,6 @@ export interface ScorecardInputParams {
   isFragileOrHazmat?: boolean;
   profileName?: ScoringProfileName;
   sourceStream?: string;
-  isDemoFixture?: boolean;
 }
 
 /**
@@ -313,14 +310,10 @@ export function calculateViabilityScorecard(params: ScorecardInputParams): Viabi
   let opportunityTier: ViabilityScorecardResult['opportunityTier'] = 'Low / Saturated';
   let statusBadge = '⚠️ SATURATED';
 
-  const isObs = params.sourceStream === 'observed-import' || params.sourceStream === 'licensed';
-  const isDemo = params.sourceStream === 'demo' || params.isDemoFixture === true;
-  const canPrime = canBePrimeGap(isObs, computedOverall, isDemo);
-
   if (!isComplete) {
     opportunityTier = 'Incomplete Data';
     statusBadge = '❓ INCOMPLETE';
-  } else if (canPrime && computedOverall >= 85 && notInTitle >= 70 && vol >= 1000 && volConfidence !== 'Low' && !isConfidenceCapped) {
+  } else if (computedOverall >= 85 && notInTitle >= 70 && vol >= 1000 && volConfidence !== 'Low' && !isConfidenceCapped) {
     opportunityTier = 'Prime Gap';
     statusBadge = '🎯 PRIME GAP FOUND';
   } else if (computedOverall >= 68 || (notInTitle >= 65 && vol >= 800)) {

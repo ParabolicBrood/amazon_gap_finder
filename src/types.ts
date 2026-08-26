@@ -76,10 +76,6 @@ export interface NicheOpportunity {
   launchStrategy: LaunchStrategy;
   isBookmarked?: boolean;
   notes?: string;
-  isDemoFixture?: boolean;
-  isObserved?: boolean;
-  importedAt?: number;
-  importedSource?: string;
   customCalculations?: {
     customPrice?: number;
     customCogs?: number;
@@ -152,8 +148,6 @@ export interface ProductMonitorConfig {
   refreshSchedule: RefreshSchedule;
   thresholds: MonitorThresholds;
   enabled: boolean;
-  workspaceId?: string;
-  isDemo?: boolean;
   lastCheckedTimestamp?: number;
   lastState?: {
     price?: number;
@@ -184,8 +178,6 @@ export interface MonitorAlertEvent {
   previousValue: any;
   currentValue: any;
   status: 'active' | 'acknowledged' | 'resolved' | 'dismissed';
-  workspaceId?: string;
-  isDemo?: boolean;
   createdAt: number;
   webhookDispatched: boolean;
   emailSent: boolean;
@@ -207,8 +199,6 @@ export interface WebhookEndpoint {
   url: string;
   platform: WebhookPlatform;
   enabled: boolean;
-  workspaceId?: string;
-  isDemo?: boolean;
   events: {
     blueOceanGapFound: boolean;
     autoPilotPrimeGap: boolean;
@@ -219,7 +209,6 @@ export interface WebhookEndpoint {
   minGapThreshold: number;
   minVolumeThreshold: number;
   secretHeader?: string;
-  secretToken?: string;
   createdAt: number;
 }
 

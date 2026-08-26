@@ -2,7 +2,12 @@
 // Durable Estimation & Evidence Provenance Data Model for Amazon FBA Intelligence Suite
 
 export type DataSourceClassification =
+  | 'demo-fixture'
+  | 'modeled-heuristic'
   | 'user-imported'
+  | 'first-party-account-data'
+  | 'licensed-provider-data'
+  | 'manual-assumption'
   | 'first-party seller/account report'
   | 'licensed/provider data'
   | 'live autocomplete signal'

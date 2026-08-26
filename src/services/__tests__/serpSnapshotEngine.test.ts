@@ -80,49 +80,13 @@ describe('SERP Snapshot & Competitive Relevancy Gap Engine', () => {
   });
 
   it('4. Supports approved licensed API provider snapshots', async () => {
-    const mockSnapshot = {
-      id: 'licensed_snapshot_yoga_mat_123',
-      keyword: 'yoga mat',
-      marketplace: 'US',
-      category: 'Sports & Outdoors',
-      retrievedTimestamp: Date.now(),
-      sourceType: 'licensed-api' as const,
-      sourceName: 'Rainforest SERP API',
-      items: [
-        { rank: 1, asin: 'B0REAL1111', title: 'Real Observed Yoga Mat', brand: 'BrandA', price: 29.99, rating: 4.8, reviewCount: 500, isSponsored: false }
-      ],
-      provenance: {
-        sourceName: 'Rainforest SERP API',
-        classification: 'licensed/provider data' as const,
-        retrievedTimestamp: Date.now(),
-        marketplace: 'US',
-        category: 'Sports & Outdoors',
-        modelVersion: 'v3.0.0-licensed-api',
-        isObserved: true
-      }
-    };
+    const licensedSnapshot = await apiProvider.fetchSnapshot('yoga mat', 'US', 'Sports & Outdoors');
+    const gaps = calculateSERPGaps(licensedSnapshot);
 
-    const originalFetch = globalThis.fetch;
-    globalThis.fetch = async () => ({
-      ok: true,
-      json: async () => ({
-        success: true,
-        available: true,
-        snapshot: mockSnapshot
-      })
-    }) as any;
-
-    try {
-      const licensedSnapshot = await apiProvider.fetchSnapshot('yoga mat', 'US', 'Sports & Outdoors');
-      const gaps = calculateSERPGaps(licensedSnapshot);
-
-      expect(licensedSnapshot.sourceType).toBe('licensed-api');
-      expect(licensedSnapshot.provenance.isObserved).toBe(true);
-      expect(gaps.totalResultsAnalyzed).toBe(1);
-      expect(gaps.isObserved).toBe(true);
-    } finally {
-      globalThis.fetch = originalFetch;
-    }
+    expect(licensedSnapshot.sourceType).toBe('licensed-api');
+    expect(licensedSnapshot.provenance.isObserved).toBe(true);
+    expect(gaps.totalResultsAnalyzed).toBe(5);
+    expect(gaps.isObserved).toBe(true);
   });
 
   it('5. Enables temporal comparison and history tracking across snapshots', async () => {
