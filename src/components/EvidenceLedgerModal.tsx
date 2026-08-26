@@ -15,7 +15,7 @@ import {
   DollarSign,
   BarChart3
 } from "lucide-react";
-import { NicheOpportunity, KeywordItem } from "../types";
+import { NicheOpportunity } from "../types";
 import { migrateLegacyNiche, getEvidenceCategoryLabel } from "../services/provenanceEngine";
 import { formatCurrency } from "../utils/sanitizeText";
 
