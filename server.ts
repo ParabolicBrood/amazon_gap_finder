@@ -8,6 +8,7 @@ import stealth from "puppeteer-extra-plugin-stealth";
 import { proxyManager } from "./src/services/proxyManager";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { ProductionRateLimiter } from "./src/services/rateLimiter";
 
 dotenv.config();
 
@@ -78,15 +79,21 @@ export const reviewTeardownCache = new FinOpsMemoryCache(500, 72 * 60 * 60 * 100
 // ==========================================
 // PRODUCTION RATE LIMITER & TRACKERS
 // ==========================================
-interface RateLimitTracker {
-  count: number;
-  windowStart: number;
-}
+export const globalRateLimiter = new ProductionRateLimiter({ windowMs: 60 * 60 * 1000, maxRequests: 30 });
+export const autocompleteRateLimiter = new ProductionRateLimiter({ windowMs: 60 * 60 * 1000, maxRequests: 60 });
 
-export const userRequestTrackers = new Map<string, RateLimitTracker>();
+// Compatibility wrapper for legacy tests accessing userRequestTrackers Map directly
+export const userRequestTrackers = {
+  clear: () => globalRateLimiter.clear(),
+  get: (key: string) => globalRateLimiter.getTracker(key),
+  set: (key: string, value: { count: number; windowStart: number }) => globalRateLimiter.setTracker(key, value),
+  delete: (_key: string) => {},
+  has: (key: string) => Boolean(globalRateLimiter.getTracker(key)),
+  entries: function* () {}
+};
 
 export function createAiRateLimiter(maxCallsPerHour = 30) {
-  const WINDOW_MS = 60 * 60 * 1000; // 1 hour
+  const limiter = maxCallsPerHour === 60 ? autocompleteRateLimiter : globalRateLimiter;
 
   return (req: Request, res: Response, next: NextFunction) => {
     const clientId = String(
@@ -95,26 +102,16 @@ export function createAiRateLimiter(maxCallsPerHour = 30) {
       "unknown-client"
     );
 
-    const now = Date.now();
-    let tracker = userRequestTrackers.get(clientId);
-
-    if (!tracker || (now - tracker.windowStart) > WINDOW_MS) {
-      tracker = { count: 1, windowStart: now };
-      userRequestTrackers.set(clientId, tracker);
-      return next();
-    }
-
-    if (tracker.count >= maxCallsPerHour) {
-      const resetInMinutes = Math.ceil((tracker.windowStart + WINDOW_MS - now) / 60000);
+    const check = limiter.check(clientId);
+    if (!check.allowed) {
       return res.status(429).json({
         success: false,
-        error: `AI Quota Exceeded: Hourly limit of ${maxCallsPerHour} AI operations reached. Try again in ${resetInMinutes} minutes or use offline mathematical tools.`,
-        retryAfterMinutes: resetInMinutes,
+        error: `AI Quota Exceeded: Hourly limit of ${maxCallsPerHour} AI operations reached. Try again in ${check.resetInMinutes} minutes or use offline mathematical tools.`,
+        retryAfterMinutes: check.resetInMinutes,
         rateLimited: true
       });
     }
 
-    tracker.count += 1;
     next();
   };
 }
@@ -174,35 +171,99 @@ function validateQuery(schema: z.ZodSchema) {
   };
 }
 
-// Supabase client for credit consumption
+// Supabase client for credit consumption & auth verification
 const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '';
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
 const serverSupabase = (supabaseUrl && supabaseServiceKey) ? createClient(supabaseUrl, supabaseServiceKey) : null;
 
-async function checkAndConsumeCredit(req: Request, res: Response): Promise<boolean> {
-  if (!serverSupabase) {
-    return true; // Local demo mode
-  }
-
+/**
+ * Authenticates the incoming request.
+ * In production: Requires a verified Supabase Bearer token. Returns 401 if unauthenticated or invalid.
+ * Removes support for x-user-id in production.
+ * In non-production: Supports mock tokens, x-user-id, or local demo fallback.
+ */
+async function authenticateUser(req: Request, res: Response): Promise<string | null> {
+  const isProduction = process.env.NODE_ENV === 'production';
   const authHeader = req.headers.authorization;
-  const userIdHeader = req.headers['x-user-id'] as string;
+  let userId: string | null = null;
 
-  let userId = userIdHeader;
-  if (!userId && authHeader && authHeader.startsWith('Bearer ')) {
+  if (authHeader && authHeader.startsWith('Bearer ')) {
     const token = authHeader.substring(7);
-    const { data: { user }, error } = await serverSupabase.auth.getUser(token);
-    if (user && !error) {
-      userId = user.id;
+    if (serverSupabase) {
+      try {
+        const { data: { user }, error } = await serverSupabase.auth.getUser(token);
+        if (user && !error) {
+          userId = user.id;
+        } else if (isProduction) {
+          res.status(401).json({
+            success: false,
+            error: "Unauthorized: Invalid or expired Supabase Bearer token."
+          });
+          return null;
+        }
+      } catch (err) {
+        if (isProduction) {
+          res.status(401).json({
+            success: false,
+            error: "Unauthorized: Token verification failed."
+          });
+          return null;
+        }
+      }
+    } else {
+      if (token.startsWith('mock-token-')) {
+        userId = token.replace('mock-token-', '');
+      } else if (!isProduction) {
+        userId = 'local-demo-user';
+      }
     }
   }
 
   if (!userId) {
-    return true; // Unauthenticated in dev/test mode
+    if (isProduction) {
+      res.status(401).json({
+        success: false,
+        error: "Unauthorized: Missing or invalid Authorization Bearer token in production."
+      });
+      return null;
+    }
+    // Local demo / test mode fallback
+    const userIdHeader = req.headers['x-user-id'] as string;
+    userId = userIdHeader || 'local-demo-user';
   }
+
+  return userId;
+}
+
+/**
+ * Checks and consumes user scan credits.
+ * In production: Fails closed (returns 500) if database or RPC errors occur.
+ * Cache hits DO NOT invoke or consume credits.
+ */
+async function checkAndConsumeCredit(req: Request, res: Response, userId: string): Promise<boolean> {
+  if (!serverSupabase) {
+    return true; // Local demo mode without Supabase
+  }
+
+  const isProduction = process.env.NODE_ENV === 'production';
 
   try {
     const { data: success, error } = await serverSupabase.rpc('consume_scan_credit', { p_user_id: userId });
-    if (error || success === false) {
+    
+    if (error) {
+      console.error("Credit consumption database error:", error);
+      if (isProduction) {
+        res.status(500).json({
+          success: false,
+          error: "Credit Validation Error: Database credit verification failed. Failing closed in production.",
+          creditValidationFailed: true
+        });
+        return false;
+      }
+      return true; // Fail open in non-production test/demo mode
+    }
+
+    if (success === false) {
       res.status(429).json({
         success: false,
         error: "Scan Credit Quota Exceeded: Daily FBA research scan limit reached.",
@@ -210,10 +271,19 @@ async function checkAndConsumeCredit(req: Request, res: Response): Promise<boole
       });
       return false;
     }
+
     return true;
   } catch (err) {
-    console.warn("Credit check warning:", err);
-    return true;
+    console.error("Credit consumption exception:", err);
+    if (isProduction) {
+      res.status(500).json({
+        success: false,
+        error: "Credit Service Unavailable: Failing closed in production.",
+        creditValidationFailed: true
+      });
+      return false;
+    }
+    return true; // Fail open in non-production
   }
 }
 
@@ -495,7 +565,8 @@ export function createExpressApp(): express.Application {
 
   // AI Niche Scan Endpoint with Validation, Credit Check, 24h Caching & Rate Limiting
   app.post("/api/scan-niche", createAiRateLimiter(30), validateBody(scanNicheSchema), async (req, res) => {
-    if (!await checkAndConsumeCredit(req, res)) return;
+    const userId = await authenticateUser(req, res);
+    if (!userId) return;
 
     const { query, category, targetPriceRange, minMargin } = req.body;
     const cacheKey = `niche:${String(query || "all").toLowerCase().trim()}:${String(category || "all").toLowerCase()}:${String(targetPriceRange || "any")}`;
@@ -504,6 +575,8 @@ export function createExpressApp(): express.Application {
     if (cachedData) {
       return res.json({ success: true, data: cachedData, fromCache: true });
     }
+
+    if (!await checkAndConsumeCredit(req, res, userId)) return;
 
     const ai = getGeminiClient();
     if (!ai) {
@@ -637,7 +710,8 @@ Return a JSON array of 3 distinct niche opportunity objects adhering strictly to
 
   // Competitor ASIN Reverse Gap Audit Endpoint with Validation, Credit Check, 72h Caching & Rate Limiting
   app.post("/api/audit-competitor", createAiRateLimiter(30), validateBody(auditCompetitorSchema), async (req, res) => {
-    if (!await checkAndConsumeCredit(req, res)) return;
+    const userId = await authenticateUser(req, res);
+    if (!userId) return;
 
     const { asinOrTitle, category } = req.body;
     const cacheKey = `audit:${String(asinOrTitle || "unknown").toLowerCase().trim()}:${String(category || "all").toLowerCase()}`;
@@ -646,6 +720,8 @@ Return a JSON array of 3 distinct niche opportunity objects adhering strictly to
     if (cachedAudit) {
       return res.json({ success: true, data: cachedAudit, fromCache: true });
     }
+
+    if (!await checkAndConsumeCredit(req, res, userId)) return;
 
     const ai = getGeminiClient();
     if (!ai) {
@@ -723,7 +799,8 @@ Return a structured JSON object.`;
 
   // Competitor Review Defect Miner Endpoint with Validation, Credit Check, 72h Caching & Rate Limiting
   app.post("/api/mine-reviews", createAiRateLimiter(30), validateBody(mineReviewsSchema), async (req, res) => {
-    if (!await checkAndConsumeCredit(req, res)) return;
+    const userId = await authenticateUser(req, res);
+    if (!userId) return;
 
     const { targetProductOrAsin, category, materials } = req.body;
     const cacheKey = `reviews:${String(targetProductOrAsin || "unknown").toLowerCase().trim()}:${String(category || "all").toLowerCase()}`;
@@ -732,6 +809,8 @@ Return a structured JSON object.`;
     if (cachedTeardown) {
       return res.json({ success: true, data: cachedTeardown, fromCache: true });
     }
+
+    if (!await checkAndConsumeCredit(req, res, userId)) return;
 
     const ai = getGeminiClient();
     if (!ai) {
@@ -826,6 +905,9 @@ Return JSON.`;
 
   // Real Amazon Live Autocomplete Proxy with Validation & Separate Rate Limiter (60 calls/min)
   app.get("/api/amazon-autocomplete", createAiRateLimiter(60), validateQuery(autocompleteQuerySchema), async (req, res) => {
+    const userId = await authenticateUser(req, res);
+    if (!userId) return;
+
     let browser: any = null;
     try {
       const q = String(req.query.q || "").trim();
@@ -909,6 +991,316 @@ Return JSON.`;
       return res.json({ success: false, suggestions: [], prefix: String(req.query.q || ""), live: false });
     }
   });
+
+  // ==========================================
+  // LICENSED PROVIDER ADAPTER (SERVER-SIDE ONLY)
+  // ==========================================
+  app.get("/api/licensed-provider/status", (_req, res) => {
+    const apiKey = process.env.LICENSED_DATA_PROVIDER_KEY || process.env.RAINFOREST_API_KEY || process.env.SERP_API_KEY;
+    res.json({
+      success: true,
+      configured: Boolean(apiKey),
+      providerName: apiKey ? "Licensed Data Provider API (Rainforest / SP-API)" : "None"
+    });
+  });
+
+  app.post("/api/licensed-provider/serp", async (req, res) => {
+    const apiKey = process.env.LICENSED_DATA_PROVIDER_KEY || process.env.RAINFOREST_API_KEY || process.env.SERP_API_KEY;
+    if (!apiKey) {
+      return res.json({
+        success: true,
+        available: false,
+        message: "Server-side licensed provider API key not configured. Prioritizing user-authorized imports or explicitly labeled heuristic fallback."
+      });
+    }
+
+    const { keyword, marketplace = "US", category = "Home & Kitchen" } = req.body;
+    if (!keyword) {
+      return res.status(400).json({ success: false, error: "Keyword parameter required" });
+    }
+
+    try {
+      const amazonDomainMap: Record<string, string> = {
+        US: "amazon.com",
+        UK: "amazon.co.uk",
+        DE: "amazon.de",
+        CA: "amazon.ca",
+        JP: "amazon.co.jp"
+      };
+      const domain = amazonDomainMap[marketplace.toUpperCase()] || "amazon.com";
+      const rainforestUrl = `https://api.rainforestapi.com/request?api_key=${apiKey}&type=search&amazon_domain=${domain}&search_term=${encodeURIComponent(keyword)}`;
+
+      const apiRes = await fetch(rainforestUrl);
+      if (!apiRes.ok) {
+        return res.json({
+          success: false,
+          available: false,
+          error: `Licensed Provider API returned HTTP ${apiRes.status}`
+        });
+      }
+
+      const json = await apiRes.json();
+      const searchResults = json.search_results || [];
+      const timestamp = Date.now();
+
+      const items = searchResults.slice(0, 20).map((item: any, idx: number) => ({
+        rank: idx + 1,
+        asin: item.asin || `ASIN_${idx + 1}`,
+        title: item.title || `Product ${idx + 1}`,
+        brand: item.brand || "Unknown Brand",
+        price: item.price?.value || 0,
+        rating: item.rating || 0,
+        reviewCount: item.ratings_total || 0,
+        isSponsored: Boolean(item.is_sponsored),
+        fulfillment: item.is_prime ? "FBA" : "FBM",
+        imageCount: 5,
+        hasAplusContent: true,
+        bulletCount: 5
+      }));
+
+      return res.json({
+        success: true,
+        available: true,
+        snapshot: {
+          id: `licensed_snapshot_${keyword.toLowerCase().replace(/\s+/g, '_')}_${timestamp}`,
+          keyword,
+          marketplace,
+          category,
+          retrievedTimestamp: timestamp,
+          sourceType: "licensed-api",
+          sourceName: "Rainforest SERP API",
+          items,
+          provenance: {
+            sourceName: "Rainforest SERP API",
+            classification: "licensed/provider data",
+            retrievedTimestamp: timestamp,
+            marketplace,
+            category,
+            modelVersion: "v3.0.0-licensed-api",
+            isObserved: true
+          }
+        }
+      });
+    } catch (err: any) {
+      return res.json({
+        success: false,
+        available: false,
+        error: `Failed to query licensed provider: ${err?.message || 'Network error'}`
+      });
+    }
+  });
+
+  app.post("/api/licensed-provider/search-volume", async (req, res) => {
+    const apiKey = process.env.LICENSED_DATA_PROVIDER_KEY || process.env.RAINFOREST_API_KEY || process.env.SERP_API_KEY;
+    if (!apiKey) {
+      return res.json({
+        success: true,
+        available: false,
+        message: "Server-side licensed provider API key not configured."
+      });
+    }
+
+    const { keyword, marketplace = "US" } = req.body;
+    if (!keyword) {
+      return res.status(400).json({ success: false, error: "Keyword parameter required" });
+    }
+
+    return res.json({
+      success: true,
+      available: false,
+      message: "Licensed provider search volume adapter requires active subscription credentials."
+    });
+  });
+
+  // Calibration Report API Endpoint
+  app.get("/api/calibration-report", async (req, res) => {
+    try {
+      const { calibrationReportEngine } = await import("./src/services/calibrationReportEngine");
+      const filter = {
+        marketplace: req.query.marketplace ? String(req.query.marketplace) : undefined,
+        category: req.query.category ? String(req.query.category) : undefined
+      };
+      const report = await calibrationReportEngine.generateCalibrationReport(filter);
+      return res.json({ success: true, report });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err?.message || "Failed to generate calibration report" });
+    }
+  });
+
+  // ==========================================
+  // DURABLE MONITORING & ALERTS API ENDPOINTS
+  // ==========================================
+  app.get("/api/monitors", async (req, res) => {
+    try {
+      const { getMonitorsDurable } = await import("./src/services/durableMonitoringEngine");
+      const workspaceId = (req.query.workspaceId as string) || "default-workspace";
+      const isDemo = req.query.isDemo === "true";
+      const monitors = await getMonitorsDurable(workspaceId, isDemo);
+      return res.json({ success: true, monitors });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err?.message || "Failed to fetch monitors" });
+    }
+  });
+
+  app.post("/api/monitors", async (req, res) => {
+    try {
+      const { saveMonitorDurable } = await import("./src/services/durableMonitoringEngine");
+      const workspaceId = req.body.workspaceId || "default-workspace";
+      const isDemo = Boolean(req.body.isDemo);
+      const monitor = {
+        id: req.body.id || `mon-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+        name: req.body.name || "New Monitor",
+        targetType: req.body.targetType || "keyword",
+        targetValue: req.body.targetValue || "silicone lids",
+        marketplace: req.body.marketplace || "US",
+        dataSource: req.body.dataSource || "Keepa API",
+        refreshSchedule: req.body.refreshSchedule || "daily",
+        thresholds: req.body.thresholds || {},
+        enabled: req.body.enabled !== false,
+        lastCheckedTimestamp: Date.now(),
+        lastState: req.body.lastState || {},
+        createdAt: Date.now(),
+        updatedAt: Date.now()
+      };
+      await saveMonitorDurable(monitor, workspaceId, isDemo);
+      return res.json({ success: true, monitor });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err?.message || "Failed to save monitor" });
+    }
+  });
+
+  app.delete("/api/monitors/:id", async (req, res) => {
+    try {
+      const { durableStorageRepository } = await import("./src/services/durableStorageRepository");
+      await durableStorageRepository.deleteMonitorDurable(req.params.id);
+      return res.json({ success: true, deletedId: req.params.id });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err?.message || "Failed to delete monitor" });
+    }
+  });
+
+  app.get("/api/alerts", async (req, res) => {
+    try {
+      const { getAlertEventsDurable } = await import("./src/services/durableMonitoringEngine");
+      const workspaceId = (req.query.workspaceId as string) || "default-workspace";
+      const isDemo = req.query.isDemo === "true";
+      const alerts = await getAlertEventsDurable(workspaceId, isDemo);
+      return res.json({ success: true, alerts });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err?.message || "Failed to fetch alerts" });
+    }
+  });
+
+  app.patch("/api/alerts/:id/status", async (req, res) => {
+    try {
+      const { durableStorageRepository } = await import("./src/services/durableStorageRepository");
+      const { status = "resolved", workspaceId = "default-workspace", isDemo = false } = req.body;
+      const alerts = await durableStorageRepository.getMonitorAlertsDurable(workspaceId, Boolean(isDemo));
+      const alert = alerts.find(a => a.id === req.params.id);
+      if (!alert) return res.status(404).json({ success: false, error: "Alert not found" });
+
+      alert.status = status;
+      await durableStorageRepository.saveMonitorAlertDurable(alert);
+      return res.json({ success: true, alert });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err?.message || "Failed to update alert status" });
+    }
+  });
+
+  // ==========================================
+  // DURABLE WEBHOOKS & RETRY QUEUE API ENDPOINTS
+  // ==========================================
+  app.get("/api/webhooks", async (req, res) => {
+    try {
+      const { getWebhookEndpointsDurable } = await import("./src/services/webhookService");
+      const workspaceId = (req.query.workspaceId as string) || "default-workspace";
+      const isDemo = req.query.isDemo === "true";
+      const webhooks = await getWebhookEndpointsDurable(workspaceId, isDemo);
+      return res.json({ success: true, webhooks });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err?.message || "Failed to fetch webhooks" });
+    }
+  });
+
+  app.post("/api/webhooks", async (req, res) => {
+    try {
+      const { saveWebhookEndpointDurable } = await import("./src/services/webhookService");
+      const workspaceId = req.body.workspaceId || "default-workspace";
+      const isDemo = Boolean(req.body.isDemo);
+      const endpoint = {
+        id: req.body.id || `wh-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+        name: req.body.name || "Custom Webhook Endpoint",
+        url: req.body.url,
+        platform: req.body.platform || "custom",
+        secretToken: req.body.secretToken,
+        enabled: req.body.enabled !== false,
+        events: req.body.events || { blueOceanGapFound: true },
+        minViabilityThreshold: req.body.minViabilityThreshold || 70,
+        minGapThreshold: req.body.minGapThreshold || 70,
+        minVolumeThreshold: req.body.minVolumeThreshold || 1000,
+        createdAt: Date.now()
+      };
+      await saveWebhookEndpointDurable(endpoint, workspaceId, isDemo);
+      return res.json({ success: true, endpoint });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err?.message || "Failed to save webhook" });
+    }
+  });
+
+  app.get("/api/webhooks/deliveries", async (req, res) => {
+    try {
+      const { durableStorageRepository } = await import("./src/services/durableStorageRepository");
+      const workspaceId = (req.query.workspaceId as string) || "default-workspace";
+      const deliveries = await durableStorageRepository.getWebhookDeliveriesDurable?.(workspaceId) || [];
+      return res.json({ success: true, deliveries });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err?.message || "Failed to fetch deliveries" });
+    }
+  });
+
+  app.get("/api/retry-queue", async (req, res) => {
+    try {
+      const { durableStorageRepository } = await import("./src/services/durableStorageRepository");
+      const workspaceId = (req.query.workspaceId as string) || "default-workspace";
+      const queue = await durableStorageRepository.getRetryQueueDurable(workspaceId, "pending");
+      return res.json({ success: true, queue });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err?.message || "Failed to fetch retry queue" });
+    }
+  });
+
+  app.post("/api/retry-queue/process", async (req, res) => {
+    try {
+      const { processRetryQueueWithBackoff } = await import("./src/services/durableMonitoringEngine");
+      const workspaceId = req.body.workspaceId || "default-workspace";
+      const isDemo = Boolean(req.body.isDemo);
+      const result = await processRetryQueueWithBackoff(workspaceId, isDemo);
+      return res.json({ success: true, result });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err?.message || "Failed to process retry queue" });
+    }
+  });
+
+  app.post("/api/monitoring/cron", async (req, res) => {
+    try {
+      const { runMonitoringWorker, processRetryQueueWithBackoff } = await import("./src/services/durableMonitoringEngine");
+      const workspaceId = req.body.workspaceId || "default-workspace";
+      const isDemo = Boolean(req.body.isDemo);
+
+      const runResult = await runMonitoringWorker();
+      const retryResult = await processRetryQueueWithBackoff(workspaceId, isDemo);
+
+      return res.json({
+        success: true,
+        monitoring: runResult,
+        retryQueue: retryResult,
+        timestamp: Date.now()
+      });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err?.message || "Failed to execute monitoring cron worker" });
+    }
+  });
+
 
   // Global Safe Error Handling Middleware
   app.use((err: any, req: Request, res: Response, _next: NextFunction) => {

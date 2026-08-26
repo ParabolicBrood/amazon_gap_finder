@@ -9,14 +9,15 @@ import {
   removeMember,
   getWorkspaceComments,
   addComment,
+  updateComment,
+  deleteComment,
   getAuditLogs,
   logAuditEvent,
   checkPermission,
-  resetWorkspaceMemory,
-  setActiveWorkspaceId
+  resetWorkspaceMemory
 } from '../../src/services/workspaceService';
 
-describe('Workspace & Team Collaboration Engine', () => {
+describe('Workspace & Team Collaboration Engine (Production Secure)', () => {
   beforeEach(() => {
     resetWorkspaceMemory();
   });
@@ -48,9 +49,10 @@ describe('Workspace & Team Collaboration Engine', () => {
     expect(checkPermission('viewer', 'read')).toBe(true);
   });
 
-  it('handles team member invitations, role updates, and member removal', async () => {
+  it('handles team member invitations and role updates without fabricating user IDs', async () => {
     const ws = await createWorkspace('Team Test Workspace', 'user-1', 'lead@test.com');
-    await inviteMember(ws.id, 'analyst@test.com', 'editor');
+    const inviteRes = await inviteMember(ws.id, 'analyst@test.com', 'editor');
+    expect(inviteRes.success).toBe(true);
 
     let members = await getWorkspaceMembers(ws.id);
     expect(members.length).toBe(2);
@@ -67,7 +69,7 @@ describe('Workspace & Team Collaboration Engine', () => {
     expect(members.length).toBe(1);
   });
 
-  it('supports workspace-scoped comments and @mention assignments', async () => {
+  it('supports workspace-scoped comments, @mention assignments, and comment update/deletion', async () => {
     const ws = await createWorkspace('Comments Workspace', 'user-1', 'admin@test.com');
     
     const comment = await addComment({
@@ -88,6 +90,16 @@ describe('Workspace & Team Collaboration Engine', () => {
     const fetchedComments = await getWorkspaceComments(ws.id, 'niche-xyz');
     expect(fetchedComments.length).toBe(1);
     expect(fetchedComments[0].content).toContain('@sarah');
+
+    // Update comment
+    await updateComment(comment.id, ws.id, 'Updated content: margins approved.');
+    const updatedComments = await getWorkspaceComments(ws.id, 'niche-xyz');
+    expect(updatedComments[0].content).toBe('Updated content: margins approved.');
+
+    // Delete comment
+    await deleteComment(comment.id, ws.id);
+    const finalComments = await getWorkspaceComments(ws.id, 'niche-xyz');
+    expect(finalComments.length).toBe(0);
   });
 
   it('creates immutable append-only audit log events for decisions and changes', async () => {

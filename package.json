@@ -10,7 +10,18 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "lint": "tsc --noEmit",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "ci:clean": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\"",
+    "ci:install": "npm ci --prefer-offline || npm install",
+    "ci:lint": "npm run typecheck",
+    "ci:test": "vitest run",
+    "ci:build": "npm run build",
+    "ci:audit": "npm audit --audit-level=high || true",
+    "ci:secret-scan": "node scripts/secret-scan.js",
+    "ci:migration-check": "node scripts/validate-migrations.js",
+    "ci:bundle-size": "node scripts/bundle-size-check.js",
+    "ci:staging-check": "node scripts/staging-deploy-check.js",
+    "ci:pipeline": "npm run ci:lint && npm run ci:test && npm run ci:build && npm run ci:secret-scan && npm run ci:migration-check && npm run ci:bundle-size && npm run ci:staging-check"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
