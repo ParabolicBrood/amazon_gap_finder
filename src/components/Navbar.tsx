@@ -11,6 +11,9 @@ import {
   ShoppingBag,
   Bot,
   BarChart3,
+  TrendingUp,
+  ShieldCheck,
+  Bell,
   Settings
 } from "lucide-react";
 import { ActiveTab } from "../types";
@@ -154,6 +157,34 @@ export const Navbar: React.FC<NavbarProps> = ({
               </button>
 
               <button
+                id="nav-tab-revenue-funnel"
+                onClick={() => setActiveTab('revenue-funnel')}
+                className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl text-xs font-black transition-all ${
+                  activeTab === 'revenue-funnel' 
+                    ? 'bg-amber-400 text-neutral-950 border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]' 
+                    : 'text-neutral-700 hover:text-neutral-900 hover:bg-neutral-100 border-2 border-transparent'
+                }`}
+              >
+                <TrendingUp className="w-3.5 h-3.5 text-neutral-950" />
+                <span className="hidden sm:inline">Revenue Funnel</span>
+                <span className="sm:hidden">Funnel</span>
+              </button>
+
+              <button
+                id="nav-tab-validation-workflow"
+                onClick={() => setActiveTab('validation-workflow')}
+                className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl text-xs font-black transition-all ${
+                  activeTab === 'validation-workflow' 
+                    ? 'bg-indigo-600 text-white border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]' 
+                    : 'text-neutral-700 hover:text-neutral-900 hover:bg-neutral-100 border-2 border-transparent'
+                }`}
+              >
+                <ShieldCheck className="w-3.5 h-3.5 text-amber-300" />
+                <span className="hidden sm:inline">Validation Workflow</span>
+                <span className="sm:hidden">Workflow</span>
+              </button>
+
+              <button
                 id="nav-tab-explorer"
                 onClick={() => setActiveTab('explorer')}
                 className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl text-xs font-black transition-all ${
@@ -212,6 +243,21 @@ export const Navbar: React.FC<NavbarProps> = ({
                     {watchlistCount}
                   </span>
                 )}
+              </button>
+
+              <button
+                id="nav-tab-monitoring"
+                onClick={() => setActiveTab('monitoring-alerts')}
+                className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl text-xs font-black transition-all ${
+                  activeTab === 'monitoring-alerts' 
+                    ? 'bg-amber-400 text-neutral-950 border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]' 
+                    : 'text-neutral-700 hover:text-neutral-900 hover:bg-neutral-100 border-2 border-transparent'
+                }`}
+                title="Durable Monitoring & Change Detection"
+              >
+                <Bell className="w-3.5 h-3.5 text-indigo-700" />
+                <span className="hidden sm:inline">Monitoring</span>
+                <span className="sm:hidden">Monitor</span>
               </button>
 
               <button

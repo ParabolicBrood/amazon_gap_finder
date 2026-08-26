@@ -6,6 +6,8 @@ import { GoogleGenAI, Type } from "@google/genai";
 import { chromium } from "playwright-extra";
 import stealth from "puppeteer-extra-plugin-stealth";
 import { proxyManager } from "./src/services/proxyManager";
+import { createClient } from "@supabase/supabase-js";
+import { z } from "zod";
 
 dotenv.config();
 
@@ -69,13 +71,12 @@ class FinOpsMemoryCache {
   }
 }
 
-// Dedicated domain caches
-export const nicheScanCache = new FinOpsMemoryCache(1000, 24 * 60 * 60 * 1000); // 24 Hours
-export const competitorAuditCache = new FinOpsMemoryCache(500, 72 * 60 * 60 * 1000); // 72 Hours
-export const reviewTeardownCache = new FinOpsMemoryCache(500, 72 * 60 * 60 * 1000); // 72 Hours
+export const nicheScanCache = new FinOpsMemoryCache(1000, 24 * 60 * 60 * 1000);
+export const competitorAuditCache = new FinOpsMemoryCache(500, 72 * 60 * 60 * 1000);
+export const reviewTeardownCache = new FinOpsMemoryCache(500, 72 * 60 * 60 * 1000);
 
 // ==========================================
-// FINOPS LAYER: SLIDING-WINDOW RATE LIMITER
+// PRODUCTION RATE LIMITER & TRACKERS
 // ==========================================
 interface RateLimitTracker {
   count: number;
@@ -89,8 +90,8 @@ export function createAiRateLimiter(maxCallsPerHour = 30) {
 
   return (req: Request, res: Response, next: NextFunction) => {
     const clientId = String(
-      req.headers["x-forwarded-for"] || 
-      req.socket.remoteAddress || 
+      req.ip ||
+      req.socket.remoteAddress ||
       "unknown-client"
     );
 
@@ -118,6 +119,104 @@ export function createAiRateLimiter(maxCallsPerHour = 30) {
   };
 }
 
+// Zod Validation Schemas
+const scanNicheSchema = z.object({
+  query: z.string().max(200).optional(),
+  category: z.string().max(100).optional(),
+  targetPriceRange: z.string().max(50).optional(),
+  minMargin: z.string().max(20).optional(),
+});
+
+const auditCompetitorSchema = z.object({
+  asinOrTitle: z.string().min(1, "ASIN or Title is required").max(100),
+  category: z.string().max(100).optional(),
+});
+
+const mineReviewsSchema = z.object({
+  targetProductOrAsin: z.string().min(1, "Target product or ASIN is required").max(100),
+  category: z.string().max(100).optional(),
+  materials: z.array(z.string().max(50)).max(10).optional(),
+});
+
+const autocompleteQuerySchema = z.object({
+  q: z.string().max(100).optional(),
+  marketplace: z.enum(["US", "UK", "DE", "CA"]).default("US"),
+  alias: z.string().max(50).default("aps"),
+});
+
+function validateBody(schema: z.ZodSchema) {
+  return (req: Request, res: Response, next: NextFunction) => {
+    const result = schema.safeParse(req.body);
+    if (!result.success) {
+      return res.status(400).json({
+        success: false,
+        error: "Invalid request payload",
+        details: result.error.issues.map(e => `${e.path.join('.')}: ${e.message}`)
+      });
+    }
+    req.body = result.data;
+    next();
+  };
+}
+
+function validateQuery(schema: z.ZodSchema) {
+  return (req: Request, res: Response, next: NextFunction) => {
+    const result = schema.safeParse(req.query);
+    if (!result.success) {
+      return res.status(400).json({
+        success: false,
+        error: "Invalid query parameters",
+        details: result.error.issues.map(e => `${e.path.join('.')}: ${e.message}`)
+      });
+    }
+    req.query = result.data as any;
+    next();
+  };
+}
+
+// Supabase client for credit consumption
+const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '';
+const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
+const serverSupabase = (supabaseUrl && supabaseServiceKey) ? createClient(supabaseUrl, supabaseServiceKey) : null;
+
+async function checkAndConsumeCredit(req: Request, res: Response): Promise<boolean> {
+  if (!serverSupabase) {
+    return true; // Local demo mode
+  }
+
+  const authHeader = req.headers.authorization;
+  const userIdHeader = req.headers['x-user-id'] as string;
+
+  let userId = userIdHeader;
+  if (!userId && authHeader && authHeader.startsWith('Bearer ')) {
+    const token = authHeader.substring(7);
+    const { data: { user }, error } = await serverSupabase.auth.getUser(token);
+    if (user && !error) {
+      userId = user.id;
+    }
+  }
+
+  if (!userId) {
+    return true; // Unauthenticated in dev/test mode
+  }
+
+  try {
+    const { data: success, error } = await serverSupabase.rpc('consume_scan_credit', { p_user_id: userId });
+    if (error || success === false) {
+      res.status(429).json({
+        success: false,
+        error: "Scan Credit Quota Exceeded: Daily FBA research scan limit reached.",
+        creditExhausted: true
+      });
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.warn("Credit check warning:", err);
+    return true;
+  }
+}
+
 function getGeminiClient(): GoogleGenAI | null {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
@@ -133,7 +232,6 @@ function getGeminiClient(): GoogleGenAI | null {
   });
 }
 
-// High-quota candidate models prioritizing 500 RPD Flash-Lite models to prevent Free Tier rate limit exhaustion
 const CANDIDATE_MODELS = [
   "gemini-2.5-flash-lite",
   "gemini-3.1-flash-lite",
@@ -164,8 +262,6 @@ async function generateWithModelFallback(
       }
     } catch (err: any) {
       lastError = err;
-      const errorMsg = err?.message || String(err);
-      console.warn(`Gemini model ${model} encountered error:`, errorMsg.slice(0, 120));
       continue;
     }
   }
@@ -372,21 +468,38 @@ function synthesizeAuditFallback(asinOrTitle: string, category?: string) {
 
 export function createExpressApp(): express.Application {
   const app = express();
-  const PORT = 3000;
-
+  app.set("trust proxy", 1);
   app.use(express.json({ limit: "10mb" }));
+
+  // Request ID and Operational Logging Middleware
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    const requestId = (req.headers['x-request-id'] as string) || `req_${Math.random().toString(36).substring(2, 11)}`;
+    req.headers['x-request-id'] = requestId;
+    res.setHeader('x-request-id', requestId);
+
+    const start = Date.now();
+    res.on('finish', () => {
+      const duration = Date.now() - start;
+      if (process.env.NODE_ENV !== 'test') {
+        console.log(`[${new Date().toISOString()}] [${requestId}] ${req.method} ${req.originalUrl} - Status: ${res.statusCode} - ${duration}ms`);
+      }
+    });
+
+    next();
+  });
 
   // Health check endpoint
   app.get("/api/health", (_req, res) => {
     res.json({ status: "ok", timestamp: new Date().toISOString() });
   });
 
-  // AI Niche Scan Endpoint with 24h Caching & Rate Limiting
-  app.post("/api/scan-niche", createAiRateLimiter(30), async (req, res) => {
+  // AI Niche Scan Endpoint with Validation, Credit Check, 24h Caching & Rate Limiting
+  app.post("/api/scan-niche", createAiRateLimiter(30), validateBody(scanNicheSchema), async (req, res) => {
+    if (!await checkAndConsumeCredit(req, res)) return;
+
     const { query, category, targetPriceRange, minMargin } = req.body;
     const cacheKey = `niche:${String(query || "all").toLowerCase().trim()}:${String(category || "all").toLowerCase()}:${String(targetPriceRange || "any")}`;
 
-    // 1. Check 24h Cache
     const cachedData = nicheScanCache.get(cacheKey);
     if (cachedData) {
       return res.json({ success: true, data: cachedData, fromCache: true });
@@ -515,19 +628,20 @@ Return a JSON array of 3 distinct niche opportunity objects adhering strictly to
       nicheScanCache.set(cacheKey, parsedData);
       return res.json({ success: true, data: parsedData });
     } catch (error) {
-      console.warn("Gemini API high demand / unavailable in /api/scan-niche, returning synthesized fallback:", error);
+      console.warn("Gemini API error in /api/scan-niche, returning synthesized fallback:", error);
       const fallbackData = synthesizeNichesFallback(query, category, targetPriceRange);
       nicheScanCache.set(cacheKey, fallbackData);
       return res.json({ success: true, data: fallbackData, synthesized: true });
     }
   });
 
-  // Competitor ASIN Reverse Gap Audit Endpoint with 72h Caching & Rate Limiting
-  app.post("/api/audit-competitor", createAiRateLimiter(30), async (req, res) => {
+  // Competitor ASIN Reverse Gap Audit Endpoint with Validation, Credit Check, 72h Caching & Rate Limiting
+  app.post("/api/audit-competitor", createAiRateLimiter(30), validateBody(auditCompetitorSchema), async (req, res) => {
+    if (!await checkAndConsumeCredit(req, res)) return;
+
     const { asinOrTitle, category } = req.body;
     const cacheKey = `audit:${String(asinOrTitle || "unknown").toLowerCase().trim()}:${String(category || "all").toLowerCase()}`;
 
-    // 1. Check 72h Cache
     const cachedAudit = competitorAuditCache.get(cacheKey);
     if (cachedAudit) {
       return res.json({ success: true, data: cachedAudit, fromCache: true });
@@ -595,25 +709,25 @@ Return a structured JSON object.`;
       competitorAuditCache.set(cacheKey, auditData);
       return res.json({ success: true, data: auditData });
     } catch (error) {
-      console.warn("Gemini API high demand / unavailable in /api/audit-competitor, returning synthesized fallback:", error);
+      console.warn("Gemini API error in /api/audit-competitor, returning synthesized fallback:", error);
       const fallbackAudit = synthesizeAuditFallback(asinOrTitle, category);
       competitorAuditCache.set(cacheKey, fallbackAudit);
       return res.json({ success: true, data: fallbackAudit, synthesized: true });
     }
   });
 
-  // AI Listing Optimizer Endpoint (Zero-Cost Optimization: Deterministic Local Synthesis)
-  app.post("/api/generate-listing", async (req, res) => {
-    // Return instant success so client uses pure mathematical 249-byte sanitizer
+  // AI Listing Optimizer Endpoint
+  app.post("/api/generate-listing", (req, res) => {
     return res.json({ success: true, synthesized: true, source: "deterministic-math-engine" });
   });
 
-  // Competitor Review Defect Miner Endpoint with 72h Caching & Rate Limiting
-  app.post("/api/mine-reviews", createAiRateLimiter(30), async (req, res) => {
+  // Competitor Review Defect Miner Endpoint with Validation, Credit Check, 72h Caching & Rate Limiting
+  app.post("/api/mine-reviews", createAiRateLimiter(30), validateBody(mineReviewsSchema), async (req, res) => {
+    if (!await checkAndConsumeCredit(req, res)) return;
+
     const { targetProductOrAsin, category, materials } = req.body;
     const cacheKey = `reviews:${String(targetProductOrAsin || "unknown").toLowerCase().trim()}:${String(category || "all").toLowerCase()}`;
 
-    // 1. Check 72h Cache
     const cachedTeardown = reviewTeardownCache.get(cacheKey);
     if (cachedTeardown) {
       return res.json({ success: true, data: cachedTeardown, fromCache: true });
@@ -705,13 +819,13 @@ Return JSON.`;
       reviewTeardownCache.set(cacheKey, minedData);
       return res.json({ success: true, data: minedData });
     } catch (error) {
-      console.warn("Gemini API in /api/mine-reviews error, returning synthesized flag:", error);
+      console.warn("Gemini API error in /api/mine-reviews, returning synthesized flag:", error);
       return res.json({ success: true, synthesized: true });
     }
   });
 
-  // Real Amazon Live Autocomplete Proxy with Playwright + Stealth + Residential Proxy Rotation
-  app.get("/api/amazon-autocomplete", async (req, res) => {
+  // Real Amazon Live Autocomplete Proxy with Validation & Separate Rate Limiter (60 calls/min)
+  app.get("/api/amazon-autocomplete", createAiRateLimiter(60), validateQuery(autocompleteQuerySchema), async (req, res) => {
     let browser: any = null;
     try {
       const q = String(req.query.q || "").trim();
@@ -762,15 +876,8 @@ Return JSON.`;
         timezoneId: 'America/New_York'
       });
 
-      // Spoof webdriver and fingerprints
       await context.addInitScript(() => {
         Object.defineProperty(navigator, 'webdriver', { get: () => false });
-        const getParameter = WebGLRenderingContext.prototype.getParameter;
-        WebGLRenderingContext.prototype.getParameter = function(parameter) {
-          if (parameter === 37445) return 'Intel Inc.';
-          if (parameter === 37446) return 'Intel Iris OpenGL Engine';
-          return getParameter.apply(this, [parameter]);
-        };
       });
 
       const page = await context.newPage();
@@ -803,6 +910,17 @@ Return JSON.`;
     }
   });
 
+  // Global Safe Error Handling Middleware
+  app.use((err: any, req: Request, res: Response, _next: NextFunction) => {
+    const requestId = req.headers['x-request-id'] || 'unknown';
+    console.error(`[${requestId}] Unhandled server error:`, err);
+    res.status(500).json({
+      success: false,
+      error: process.env.NODE_ENV === 'production' ? 'Internal server error during request processing.' : (err?.message || 'Internal server error'),
+      requestId
+    });
+  });
+
   return app;
 }
 
@@ -810,7 +928,6 @@ export async function startServer() {
   const app = createExpressApp();
   const PORT = 3000;
 
-  // Vite middleware setup
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({
       server: { middlewareMode: true },
@@ -833,4 +950,3 @@ export async function startServer() {
 if (process.env.NODE_ENV !== "test" && !process.env.VITEST) {
   startServer();
 }
-

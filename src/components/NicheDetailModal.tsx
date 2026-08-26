@@ -29,6 +29,7 @@ import {
 } from "recharts";
 import { NicheOpportunity } from "../types";
 import { sanitizeDisplayText, formatCurrency, formatNumber, formatPercent } from "../utils/sanitizeText";
+import { EvidenceLedgerModal } from "./EvidenceLedgerModal";
 
 interface NicheDetailModalProps {
   niche: NicheOpportunity | null;
@@ -66,6 +67,7 @@ export const NicheDetailModal: React.FC<NicheDetailModalProps> = ({
 
   const [activeTab, setActiveTab] = useState<'gap' | 'fba' | 'sourcing' | 'keywords' | 'listing'>('gap');
   const [copiedSection, setCopiedSection] = useState<string | null>(null);
+  const [isEvidenceLedgerOpen, setIsEvidenceLedgerOpen] = useState<boolean>(false);
 
   // Interactive Live FBA Simulator State initialized from niche data
   const [customPrice, setCustomPrice] = useState<number>(niche.avgSellingPrice);
@@ -143,6 +145,16 @@ export const NicheDetailModal: React.FC<NicheDetailModalProps> = ({
               <span className="text-xl leading-none font-black italic">{niche.opportunityScore}</span>
               <span className="text-[8px] uppercase tracking-widest font-black">SCORE</span>
             </div>
+
+            <button
+              id="detail-modal-evidence-btn"
+              onClick={() => setIsEvidenceLedgerOpen(true)}
+              className="px-3 py-2 rounded-2xl bg-amber-400 hover:bg-amber-300 text-neutral-950 font-black text-xs uppercase tracking-wider border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] flex items-center gap-1.5 transition-all"
+              title="Inspect Evidence Ledger & Provenance Audit"
+            >
+              <ShieldCheck className="w-4 h-4" />
+              <span className="hidden sm:inline">Evidence Ledger</span>
+            </button>
 
             <button
               id="detail-modal-bookmark-btn"
@@ -861,6 +873,13 @@ export const NicheDetailModal: React.FC<NicheDetailModalProps> = ({
         </div>
 
       </div>
+
+      {/* Evidence Ledger Modal */}
+      <EvidenceLedgerModal
+        item={niche}
+        isOpen={isEvidenceLedgerOpen}
+        onClose={() => setIsEvidenceLedgerOpen(false)}
+      />
     </div>
   );
 };

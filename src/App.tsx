@@ -27,12 +27,16 @@ import { FBAStandaloneCalculator } from "./components/FBAStandaloneCalculator";
 import { WatchlistView } from "./components/WatchlistView";
 import { NicheComparisonModal } from "./components/NicheComparisonModal";
 import { CompetitorXRayPpcInspector } from "./components/xray/CompetitorXRayPpcInspector";
+import { RevenueFunnelForecastView } from "./components/RevenueFunnelForecastView";
+import { OpportunityValidationWorkflowView } from "./components/OpportunityValidationWorkflowView";
 import { SettingsView } from "./components/SettingsView";
 import { ListingOptimizerModal } from "./components/ListingOptimizerModal";
 import { ReviewDefectMinerModal } from "./components/ReviewDefectMinerModal";
 import { AlibabaRfqModal } from "./components/AlibabaRfqModal";
 import { CsvDataImporterModal } from "./components/CsvDataImporterModal";
 import { ProTipsDrawer } from "./components/ProTipsDrawer";
+import { EvidenceLedgerModal } from "./components/EvidenceLedgerModal";
+import { DurableMonitoringView } from "./components/DurableMonitoringView";
 import { SEED_NICHES } from "./data/seedNiches";
 import { NicheOpportunity, FilterState, ActiveTab, BlueOceanKeywordResult } from "./types";
 import { dispatchBlueOceanGap } from "./services/webhookService";
@@ -49,6 +53,8 @@ export default function App() {
   const [xrayCategory, setXrayCategory] = useState("Home & Kitchen");
   const [isAIScannerOpen, setIsAIScannerOpen] = useState(false);
   const [selectedNiche, setSelectedNiche] = useState<NicheOpportunity | null>(null);
+  const [isEvidenceLedgerOpen, setIsEvidenceLedgerOpen] = useState(false);
+  const [evidenceLedgerItem, setEvidenceLedgerItem] = useState<any | null>(null);
   const [comparedNicheIds, setComparedNicheIds] = useState<string[]>([]);
   const [isCompareModalOpen, setIsCompareModalOpen] = useState(false);
 
@@ -463,7 +469,15 @@ export default function App() {
           />
         )}
 
-        {/* VIEW 1: NICHE DATABASE EXPLORER */}
+        {/* VIEW 0.95: OPPORTUNITY VALIDATION WORKFLOW */}
+        {activeTab === 'validation-workflow' && (
+          <OpportunityValidationWorkflowView />
+        )}
+
+        {/* VIEW 0.9: REVENUE & PPC FUNNEL FORECASTER */}
+        {activeTab === 'revenue-funnel' && (
+          <RevenueFunnelForecastView />
+        )}
         {activeTab === 'explorer' && (
           <div className="space-y-8">
             
@@ -577,6 +591,11 @@ export default function App() {
                       setXrayCategory(n.category);
                       setActiveTab('xray-ppc');
                     }}
+                    onOpenEvidenceLedger={(n, e) => {
+                      e.stopPropagation();
+                      setEvidenceLedgerItem(n);
+                      setIsEvidenceLedgerOpen(true);
+                    }}
                     isSelectedForCompare={comparedNicheIds.includes(niche.id)}
                     onToggleCompare={handleToggleCompare}
                   />
@@ -623,6 +642,10 @@ export default function App() {
               setXrayCategory(n.category);
               setActiveTab('xray-ppc');
             }}
+            onOpenEvidenceLedger={(n) => {
+              setEvidenceLedgerItem(n);
+              setIsEvidenceLedgerOpen(true);
+            }}
             onImportWorkspace={handleImportWorkspace}
           />
         )}
@@ -644,6 +667,13 @@ export default function App() {
               setIsAlibabaRfqOpen(true);
             }}
             onOpenCsvImporter={() => setIsCsvImporterOpen(true)}
+          />
+        )}
+
+        {/* VIEW 6: DURABLE MONITORING & ALERTS */}
+        {activeTab === 'monitoring-alerts' && (
+          <DurableMonitoringView
+            onOpenExplorer={() => setActiveTab('relevancy-gap')}
           />
         )}
 
@@ -753,6 +783,18 @@ export default function App() {
         isOpen={isProTipsOpen}
         onClose={() => setIsProTipsOpen(false)}
       />
+
+      {/* Global Evidence Ledger Modal */}
+      {evidenceLedgerItem && (
+        <EvidenceLedgerModal
+          item={evidenceLedgerItem}
+          isOpen={isEvidenceLedgerOpen}
+          onClose={() => {
+            setIsEvidenceLedgerOpen(false);
+            setEvidenceLedgerItem(null);
+          }}
+        />
+      )}
 
       {/* Footer */}
       <footer className="border-t-2 border-neutral-900 bg-white py-8 mt-16 pb-24 md:pb-8">

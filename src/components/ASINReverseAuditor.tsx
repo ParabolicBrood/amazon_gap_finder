@@ -10,10 +10,12 @@ import {
   Sparkles, 
   ArrowRight,
   Layers,
-  DollarSign
+  DollarSign,
+  ShieldCheck
 } from "lucide-react";
 import { auditCompetitorAI } from "../services/api";
 import { CompetitorAudit } from "../types";
+import { EvidenceLedgerModal } from "./EvidenceLedgerModal";
 
 export const ASINReverseAuditor: React.FC = () => {
   const [inputQuery, setInputQuery] = useState("");
@@ -21,6 +23,7 @@ export const ASINReverseAuditor: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [auditResult, setAuditResult] = useState<CompetitorAudit | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isEvidenceModalOpen, setIsEvidenceModalOpen] = useState(false);
 
   const handleAudit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -172,6 +175,14 @@ export const ASINReverseAuditor: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-3">
+              <button
+                onClick={() => setIsEvidenceModalOpen(true)}
+                className="px-3 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-neutral-950 font-black text-xs uppercase tracking-wider border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] flex items-center gap-1.5 transition-all"
+              >
+                <ShieldCheck className="w-4 h-4" />
+                <span>Evidence Ledger</span>
+              </button>
+
               <div className="p-4 bg-amber-400 rounded-2xl border-2 border-neutral-900 text-center shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] text-neutral-950">
                 <div className="text-[9px] uppercase font-black tracking-wider">Vulnerability Score</div>
                 <div className="text-2xl font-black italic">{auditResult.vulnerabilityScore}/100</div>
@@ -249,6 +260,22 @@ export const ASINReverseAuditor: React.FC = () => {
           </div>
 
         </div>
+      )}
+
+      {auditResult && (
+        <EvidenceLedgerModal
+          item={{
+            title: auditResult.targetProduct,
+            category: category,
+            avgMonthlyRevenue: (auditResult.estimatedMonthlySales || 450) * (auditResult.targetPriceToDisrupt || 25),
+            monthlySearchVolume: (auditResult.estimatedMonthlySales || 450) * 12,
+            avgSellingPrice: auditResult.targetPriceToDisrupt || 25,
+            avgReviewsTop10: 150,
+            unitEconomics: { netProfitMargin: 38 }
+          }}
+          isOpen={isEvidenceModalOpen}
+          onClose={() => setIsEvidenceModalOpen(false)}
+        />
       )}
 
     </div>

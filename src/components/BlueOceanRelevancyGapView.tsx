@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from "react";
+import { calculateViabilityScorecard, WEIGHTING_PROFILES, ScoringProfileName, ViabilityScorecardResult, ScorecardDimensionScore } from "../services/viabilityScorecardEngine";
 import { 
   Search, 
   Sparkles, 
@@ -144,6 +145,7 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
   const [remainingCredits, setRemainingCredits] = useState<number>(14);
   const [maxCredits, setMaxCredits] = useState<number>(15);
   const [isPro, setIsPro] = useState<boolean>(false);
+  const [activeProfile, setActiveProfile] = useState<ScoringProfileName>('default');
   const [savedKeywordIds, setSavedKeywordIds] = useState<Set<string>>(new Set());
 
   // Handshake with Chrome Extension on mount
@@ -1000,6 +1002,85 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
                   </div>
                 </div>
               )}
+
+              {/* 7-Dimension Explainable Viability Scorecard */}
+              {(() => {
+                const scorecard = selectedResult.scorecard || calculateViabilityScorecard({
+                  searchVolume: selectedResult.estimatedMonthlySearches,
+                  notInTitlePercent: selectedResult.notInTitlePercent,
+                  avgPrice: selectedResult.avgPrice,
+                  profileName: activeProfile
+                });
+                return (
+                  <div className="p-4 bg-white border-2 border-neutral-900 rounded-2xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] space-y-3">
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-neutral-200 pb-3">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-black uppercase tracking-wider text-neutral-950">
+                            7-Dimension Explainable Scorecard
+                          </span>
+                          <span className="text-[10px] font-bold px-2 py-0.5 bg-neutral-100 text-neutral-700 rounded-full">
+                            {scorecard.modelVersion}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-neutral-600 mt-0.5">
+                          Configurable weighting profiles and conservative uncertainty validation.
+                        </p>
+                      </div>
+
+                      {/* Weighting Profile Selector */}
+                      <div className="flex items-center gap-1.5">
+                        <label className="text-[11px] font-bold text-neutral-700">Profile:</label>
+                        <select
+                          value={activeProfile}
+                          onChange={(e) => setActiveProfile(e.target.value as ScoringProfileName)}
+                          className="text-xs font-bold bg-neutral-50 border-2 border-neutral-900 rounded-xl px-2.5 py-1 text-neutral-900"
+                        >
+                          {Object.values(WEIGHTING_PROFILES).map((p) => (
+                            <option key={p.name} value={p.name}>{p.label}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    {/* Missing Evidence / Uncertainty Warnings */}
+                    {scorecard.missingEvidenceWarnings.length > 0 && (
+                      <div className="p-2.5 bg-rose-50 border border-rose-300 rounded-xl text-[11px] text-rose-900 space-y-1">
+                        <strong className="font-bold block flex items-center gap-1">
+                          <ShieldAlert className="w-3.5 h-3.5 text-rose-700" />
+                          Evidence & Uncertainty Warnings:
+                        </strong>
+                        <ul className="list-disc list-inside space-y-0.5">
+                          {scorecard.missingEvidenceWarnings.map((warn, i) => (
+                            <li key={i}>{warn}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {/* Dimensions Breakdown Grid */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                      {(Object.values(scorecard.dimensions) as ScorecardDimensionScore[]).map((dim) => (
+                        <div key={dim.dimensionKey} className="p-2.5 bg-neutral-50 rounded-xl border border-neutral-200 space-y-1">
+                          <div className="flex items-center justify-between">
+                            <span className="font-bold text-neutral-900">{dim.dimensionLabel}</span>
+                            <span className="font-black text-amber-600">
+                              {dim.pointsAwarded} / {dim.maxPoints} pts
+                            </span>
+                          </div>
+                          <div className="text-[10px] text-neutral-600 flex items-center justify-between">
+                            <span>Raw: {dim.rawScore}/100 (w: {Math.round(dim.weight * 100)}%)</span>
+                            <span className="font-semibold text-neutral-700">Source: {dim.source}</span>
+                          </div>
+                          <p className="text-[10px] text-neutral-500 italic truncate" title={dim.explanation}>
+                            {dim.explanation}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
 
               <div className="flex items-center justify-between">
                 <h4 className="text-xs font-black uppercase tracking-wider text-neutral-900">

@@ -1,3 +1,4 @@
+// src/components/FBAStandaloneCalculator.tsx
 import React, { useState } from "react";
 import { 
   Calculator, 
@@ -8,293 +9,461 @@ import {
   Layers, 
   RotateCcw,
   Sparkles,
-  Info
+  Info,
+  ShieldCheck,
+  AlertTriangle,
+  Sliders,
+  BarChart3,
+  CheckCircle2
 } from "lucide-react";
 import { 
-  ResponsiveContainer, 
-  PieChart, 
-  Pie, 
-  Cell, 
-  Tooltip as RechartsTooltip, 
-  Legend 
-} from "recharts";
+  generateUnitEconomicsAnalysis, 
+  UnitEconomicsAssumptions, 
+  FEE_SCHEDULE_VERSION 
+} from "../services/unitEconomicsEngine";
 
 export const FBAStandaloneCalculator: React.FC = () => {
-  const [productTitle, setProductTitle] = useState("Custom Private Label Product");
-  const [retailPrice, setRetailPrice] = useState(29.99);
-  const [cogsFOB, setCogsFOB] = useState(4.50);
-  const [weightLbs, setWeightLbs] = useState(0.85);
-  const [shippingRatePerLb, setShippingRatePerLb] = useState(2.20); // DDP sea freight per lb
-  const [ppcBudgetPerSale, setPpcBudgetPerSale] = useState(2.50);
-  const [monthlyUnits, setMonthlyUnits] = useState(500);
+  const [assumptions, setAssumptions] = useState<UnitEconomicsAssumptions>({
+    productTitle: "Silicone Puck Screen Holder",
+    category: "Home & Kitchen",
+    marketplace: "US",
+    currency: "USD",
+    retailPrice: 29.99,
+    discountOrCouponPct: 5,
+    cogsFOB: 4.50,
+    inspectionRatePerUnit: 0.20,
+    defectScrapAllowancePct: 2.0,
+    packagingCost: 0.35,
+    prepFee: 0.15,
+    weightLbs: 0.85,
+    dimensions: { length: 9, width: 6, height: 2.5 },
+    inboundShippingRatePerLb: 2.20,
+    dutyTariffPct: 7.5,
+    inboundPlacementFee: 0.30,
+    referralFeePct: 15.0,
+    monthlyStorageFeePerUnit: 0.18,
+    removalDisposalBufferPerUnit: 0.05,
+    returnRatePct: 3.5,
+    returnProcessingCost: 1.50,
+    targetPpcCpc: 0.85,
+    targetConversionRatePct: 12.0,
+    targetTacosPct: 10.0,
+    inventoryFinancingInterestPct: 8.0,
+    initialOrderQty: 500,
+    monthlySalesVolume: 600,
+    sourceLabel: "Verified Supplier Quotation + Amazon FBA Schedule v2026.1",
+    freshnessTimestamp: Date.now(),
+    confidence: "High"
+  });
 
-  // Amazon FBA Fee Calculation estimation based on size & weight
-  const referralFee = retailPrice * 0.15; // standard 15%
-  const shippingDDP = weightLbs * shippingRatePerLb;
-  
-  // Standard FBA Fulfillment Fee tiers (US 2026 approximate guidelines)
-  let fbaPickPack = 3.86;
-  let sizeTier = "Small standard-size (≤ 1 lb)";
-  if (weightLbs > 1 && weightLbs <= 2) {
-    fbaPickPack = 4.75;
-    sizeTier = "Large standard-size (1 to 2 lbs)";
-  } else if (weightLbs > 2 && weightLbs <= 3) {
-    fbaPickPack = 5.40;
-    sizeTier = "Large standard-size (2 to 3 lbs)";
-  } else if (weightLbs > 3) {
-    fbaPickPack = 6.20 + (weightLbs - 3) * 0.40;
-    sizeTier = "Large standard / Oversize (> 3 lbs)";
-  }
+  const [activeTab, setActiveTab] = useState<'base' | 'conservative' | 'optimistic'>('base');
 
-  const totalCostUnit = cogsFOB + shippingDDP + referralFee + fbaPickPack + ppcBudgetPerSale;
-  const netProfitUnit = Math.max(0, retailPrice - totalCostUnit);
-  const netMarginPct = (netProfitUnit / (retailPrice || 1)) * 100;
-  const roiPct = (netProfitUnit / (cogsFOB + shippingDDP || 1)) * 100;
-  const totalMonthlyRevenue = retailPrice * monthlyUnits;
-  const totalMonthlyProfit = netProfitUnit * monthlyUnits;
-  const initialBatchCost = (cogsFOB + shippingDDP) * 500;
-
-  const chartData = [
-    { name: "Factory Cost (FOB)", value: Number(cogsFOB.toFixed(2)), color: "#f59e0b" },
-    { name: "Freight Shipping", value: Number(shippingDDP.toFixed(2)), color: "#3b82f6" },
-    { name: "Amazon Referral Fee (15%)", value: Number(referralFee.toFixed(2)), color: "#8b5cf6" },
-    { name: "FBA Pick & Pack Fee", value: Number(fbaPickPack.toFixed(2)), color: "#64748b" },
-    { name: "PPC Ad Spend", value: Number(ppcBudgetPerSale.toFixed(2)), color: "#ec4899" },
-    { name: "Net Profit", value: Number(netProfitUnit.toFixed(2)), color: "#10b981" },
-  ];
+  const analysis = generateUnitEconomicsAnalysis(assumptions);
+  const activeScenario = analysis.scenarios[activeTab];
 
   const resetDefaults = () => {
-    setProductTitle("Custom Private Label Product");
-    setRetailPrice(29.99);
-    setCogsFOB(4.50);
-    setWeightLbs(0.85);
-    setShippingRatePerLb(2.20);
-    setPpcBudgetPerSale(2.50);
-    setMonthlyUnits(500);
+    setAssumptions({
+      productTitle: "Silicone Puck Screen Holder",
+      category: "Home & Kitchen",
+      marketplace: "US",
+      currency: "USD",
+      retailPrice: 29.99,
+      discountOrCouponPct: 5,
+      cogsFOB: 4.50,
+      inspectionRatePerUnit: 0.20,
+      defectScrapAllowancePct: 2.0,
+      packagingCost: 0.35,
+      prepFee: 0.15,
+      weightLbs: 0.85,
+      dimensions: { length: 9, width: 6, height: 2.5 },
+      inboundShippingRatePerLb: 2.20,
+      dutyTariffPct: 7.5,
+      inboundPlacementFee: 0.30,
+      referralFeePct: 15.0,
+      monthlyStorageFeePerUnit: 0.18,
+      removalDisposalBufferPerUnit: 0.05,
+      returnRatePct: 3.5,
+      returnProcessingCost: 1.50,
+      targetPpcCpc: 0.85,
+      targetConversionRatePct: 12.0,
+      targetTacosPct: 10.0,
+      inventoryFinancingInterestPct: 8.0,
+      initialOrderQty: 500,
+      monthlySalesVolume: 600,
+      sourceLabel: "Verified Supplier Quotation + Amazon FBA Schedule v2026.1",
+      freshnessTimestamp: Date.now(),
+      confidence: "High"
+    });
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
+    <div className="max-w-6xl mx-auto space-y-6">
       
       {/* Header */}
-      <div className="bg-white border-2 border-neutral-900 rounded-3xl p-6 sm:p-8 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] flex items-start justify-between gap-4">
+      <div className="bg-white border-2 border-neutral-900 rounded-3xl p-6 sm:p-8 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div className="flex items-start gap-4">
           <div className="w-12 h-12 rounded-2xl bg-emerald-400 text-neutral-950 flex items-center justify-center font-black shrink-0 border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
             <Calculator className="w-6 h-6" />
           </div>
           <div>
-            <h2 className="text-xl sm:text-2xl font-black text-neutral-900 tracking-tight">
-              Amazon FBA Unit Economics &amp; Margin Simulator
-            </h2>
+            <div className="flex items-center gap-2">
+              <h2 className="text-xl sm:text-2xl font-black text-neutral-900 tracking-tight">
+                Unit-Economics Scenario Planner
+              </h2>
+              <span className="text-[10px] font-bold px-2 py-0.5 bg-amber-100 text-amber-900 border border-amber-300 rounded-full">
+                {FEE_SCHEDULE_VERSION}
+              </span>
+            </div>
             <p className="text-xs sm:text-sm text-neutral-600 mt-1 leading-relaxed font-medium">
-              Model factory quotes, sea freight rates, Amazon pick &amp; pack fees, and PPC acquisition targets to determine true bottom-line profitability before ordering samples.
+              Transparent multi-scenario profit model with editable FOB, freight, Amazon fees, PPC acquisition targets, and sensitivity drivers.
             </p>
           </div>
         </div>
 
         <button
           onClick={resetDefaults}
-          className="p-2.5 rounded-2xl bg-neutral-100 hover:bg-neutral-200 text-neutral-900 text-xs font-black uppercase border-2 border-neutral-900 flex items-center gap-1.5 transition-colors shrink-0 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5"
+          className="p-2.5 rounded-2xl bg-neutral-100 hover:bg-neutral-200 text-neutral-900 text-xs font-black uppercase border-2 border-neutral-900 flex items-center gap-1.5 transition-colors shrink-0 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
         >
           <RotateCcw className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">Reset</span>
+          <span>Reset Defaults</span>
         </button>
       </div>
 
-      {/* Main Grid: Controls + Live Results */}
+      {/* Scenario Selector Tabs */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        {(['conservative', 'base', 'optimistic'] as const).map((tabKey) => {
+          const sc = analysis.scenarios[tabKey];
+          const isActive = activeTab === tabKey;
+          return (
+            <button
+              key={tabKey}
+              onClick={() => setActiveTab(tabKey)}
+              className={`p-4 rounded-2xl border-2 border-neutral-900 text-left transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] ${
+                isActive ? 'bg-neutral-900 text-white' : 'bg-white text-neutral-900 hover:bg-neutral-50'
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-black uppercase tracking-wider">
+                  {tabKey} case
+                </span>
+                <span className={`text-xs font-black px-2 py-0.5 rounded-full ${
+                  isActive ? 'bg-amber-400 text-neutral-950' : 'bg-neutral-100 text-neutral-800'
+                }`}>
+                  ${sc.contributionProfitPerUnit.toFixed(2)}/unit
+                </span>
+              </div>
+              <div className={`text-lg font-black mt-2 ${isActive ? 'text-amber-400' : 'text-neutral-900'}`}>
+                ${sc.monthlyProfit.toLocaleString()}/mo
+              </div>
+              <div className={`text-[11px] mt-0.5 ${isActive ? 'text-neutral-300' : 'text-neutral-600'}`}>
+                {sc.marginPct}% margin • {sc.roiPct}% ROI
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Main Workspace Grid: Editable Inputs (Left) & Scenario Outputs (Right) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         
-        {/* Controls Column */}
-        <div className="lg:col-span-6 bg-white border-2 border-neutral-900 rounded-3xl p-6 sm:p-7 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] space-y-5">
-          <h3 className="text-xs font-black uppercase tracking-widest text-neutral-900 pb-2 border-b-2 border-neutral-900">
-            Product Cost &amp; Logistics Parameters
-          </h3>
-
-          {/* Product Name */}
-          <div className="space-y-1">
-            <label className="block text-xs font-bold text-neutral-800">Product Concept Title</label>
-            <input
-              type="text"
-              value={productTitle}
-              onChange={(e) => setProductTitle(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-xs bg-neutral-50 border-2 border-neutral-900 rounded-xl text-neutral-900 font-bold focus:bg-white focus:ring-0 outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
-            />
+        {/* Left Column: Editable Assumptions */}
+        <div className="lg:col-span-6 bg-white border-2 border-neutral-900 rounded-3xl p-6 sm:p-7 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] space-y-6">
+          <div className="flex items-center justify-between pb-3 border-b-2 border-neutral-900">
+            <h3 className="text-xs font-black uppercase tracking-widest text-neutral-900 flex items-center gap-2">
+              <Sliders className="w-4 h-4 text-amber-600" />
+              Editable Model Assumptions
+            </h3>
+            <span className="text-[10px] font-bold text-neutral-500 bg-neutral-100 px-2 py-0.5 rounded-full">
+              Source: {assumptions.sourceLabel}
+            </span>
           </div>
 
-          {/* Selling Price */}
-          <div className="space-y-1">
-            <div className="flex justify-between text-xs font-semibold">
-              <span className="text-neutral-700">Retail Selling Price ($):</span>
-              <strong className="text-neutral-900 font-black">${retailPrice.toFixed(2)}</strong>
-            </div>
-            <input
-              type="range"
-              min={10}
-              max={150}
-              step={0.5}
-              value={retailPrice}
-              onChange={(e) => setRetailPrice(Number(e.target.value))}
-              className="w-full accent-amber-500"
-            />
-          </div>
-
-          {/* Factory FOB */}
-          <div className="space-y-1">
-            <div className="flex justify-between text-xs font-semibold">
-              <span className="text-neutral-700">Factory Sourcing Cost / FOB ($):</span>
-              <strong className="text-neutral-900 font-black">${cogsFOB.toFixed(2)}</strong>
-            </div>
-            <input
-              type="range"
-              min={1}
-              max={50}
-              step={0.25}
-              value={cogsFOB}
-              onChange={(e) => setCogsFOB(Number(e.target.value))}
-              className="w-full accent-amber-500"
-            />
-          </div>
-
-          {/* Package Weight */}
-          <div className="space-y-1">
-            <div className="flex justify-between text-xs font-semibold">
-              <span className="text-neutral-700">Packaged Weight (lbs):</span>
-              <strong className="text-neutral-900 font-black">{weightLbs.toFixed(2)} lbs</strong>
-            </div>
-            <input
-              type="range"
-              min={0.1}
-              max={10}
-              step={0.05}
-              value={weightLbs}
-              onChange={(e) => setWeightLbs(Number(e.target.value))}
-              className="w-full accent-amber-500"
-            />
-            <div className="text-[11px] text-neutral-600 font-bold bg-neutral-100 p-2 rounded-xl border border-neutral-300">
-              Tier: {sizeTier} &rarr; FBA Fee: ${fbaPickPack.toFixed(2)}
+          {/* Product & Pricing */}
+          <div className="space-y-3">
+            <h4 className="text-xs font-black text-neutral-900 uppercase">1. Pricing & Discounts</h4>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-bold text-neutral-700">Retail Price ($)</label>
+                <input
+                  type="number"
+                  step="0.5"
+                  value={assumptions.retailPrice}
+                  onChange={(e) => setAssumptions({ ...assumptions, retailPrice: Number(e.target.value) })}
+                  className="w-full px-3 py-2 text-xs bg-neutral-50 border-2 border-neutral-900 rounded-xl font-bold"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-neutral-700">Coupon / Discount %</label>
+                <input
+                  type="number"
+                  step="1"
+                  value={assumptions.discountOrCouponPct}
+                  onChange={(e) => setAssumptions({ ...assumptions, discountOrCouponPct: Number(e.target.value) })}
+                  className="w-full px-3 py-2 text-xs bg-neutral-50 border-2 border-neutral-900 rounded-xl font-bold"
+                />
+              </div>
             </div>
           </div>
 
-          {/* Sea/Air Freight Rate */}
-          <div className="space-y-1">
-            <div className="flex justify-between text-xs font-semibold">
-              <span className="text-neutral-700">DDP Freight Rate ($/lb):</span>
-              <strong className="text-neutral-900 font-black">${shippingRatePerLb.toFixed(2)}/lb (${shippingDDP.toFixed(2)}/unit)</strong>
+          {/* Sourcing & Production */}
+          <div className="space-y-3">
+            <h4 className="text-xs font-black text-neutral-900 uppercase">2. Sourcing, FOB & Packaging</h4>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-bold text-neutral-700">COGS / FOB ($)</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  value={assumptions.cogsFOB}
+                  onChange={(e) => setAssumptions({ ...assumptions, cogsFOB: Number(e.target.value) })}
+                  className="w-full px-3 py-2 text-xs bg-neutral-50 border-2 border-neutral-900 rounded-xl font-bold"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-neutral-700">Inspection & Defect %</label>
+                <input
+                  type="number"
+                  step="0.5"
+                  value={assumptions.defectScrapAllowancePct}
+                  onChange={(e) => setAssumptions({ ...assumptions, defectScrapAllowancePct: Number(e.target.value) })}
+                  className="w-full px-3 py-2 text-xs bg-neutral-50 border-2 border-neutral-900 rounded-xl font-bold"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-neutral-700">Packaging ($)</label>
+                <input
+                  type="number"
+                  step="0.05"
+                  value={assumptions.packagingCost}
+                  onChange={(e) => setAssumptions({ ...assumptions, packagingCost: Number(e.target.value) })}
+                  className="w-full px-3 py-2 text-xs bg-neutral-50 border-2 border-neutral-900 rounded-xl font-bold"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-neutral-700">Prep Fee ($)</label>
+                <input
+                  type="number"
+                  step="0.05"
+                  value={assumptions.prepFee}
+                  onChange={(e) => setAssumptions({ ...assumptions, prepFee: Number(e.target.value) })}
+                  className="w-full px-3 py-2 text-xs bg-neutral-50 border-2 border-neutral-900 rounded-xl font-bold"
+                />
+              </div>
             </div>
-            <input
-              type="range"
-              min={1}
-              max={8}
-              step={0.1}
-              value={shippingRatePerLb}
-              onChange={(e) => setShippingRatePerLb(Number(e.target.value))}
-              className="w-full accent-amber-500"
-            />
           </div>
 
-          {/* PPC Target */}
-          <div className="space-y-1">
-            <div className="flex justify-between text-xs font-semibold">
-              <span className="text-neutral-700">Blended PPC Ad Spend / Unit ($):</span>
-              <strong className="text-neutral-900 font-black">${ppcBudgetPerSale.toFixed(2)}</strong>
+          {/* Freight & Logistics */}
+          <div className="space-y-3">
+            <h4 className="text-xs font-black text-neutral-900 uppercase">3. Freight, Weight & Tariffs</h4>
+            <div className="grid grid-cols-3 gap-3">
+              <div>
+                <label className="block text-[11px] font-bold text-neutral-700">Weight (lbs)</label>
+                <input
+                  type="number"
+                  step="0.05"
+                  value={assumptions.weightLbs}
+                  onChange={(e) => setAssumptions({ ...assumptions, weightLbs: Number(e.target.value) })}
+                  className="w-full px-3 py-2 text-xs bg-neutral-50 border-2 border-neutral-900 rounded-xl font-bold"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-neutral-700">Freight Rate ($/lb)</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  value={assumptions.inboundShippingRatePerLb}
+                  onChange={(e) => setAssumptions({ ...assumptions, inboundShippingRatePerLb: Number(e.target.value) })}
+                  className="w-full px-3 py-2 text-xs bg-neutral-50 border-2 border-neutral-900 rounded-xl font-bold"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-neutral-700">Duty / Tariff %</label>
+                <input
+                  type="number"
+                  step="0.5"
+                  value={assumptions.dutyTariffPct}
+                  onChange={(e) => setAssumptions({ ...assumptions, dutyTariffPct: Number(e.target.value) })}
+                  className="w-full px-3 py-2 text-xs bg-neutral-50 border-2 border-neutral-900 rounded-xl font-bold"
+                />
+              </div>
             </div>
-            <input
-              type="range"
-              min={0}
-              max={15}
-              step={0.25}
-              value={ppcBudgetPerSale}
-              onChange={(e) => setPpcBudgetPerSale(Number(e.target.value))}
-              className="w-full accent-amber-500"
-            />
           </div>
 
-          {/* Monthly Unit Target */}
-          <div className="pt-3 border-t-2 border-neutral-200 space-y-1">
-            <div className="flex justify-between text-xs font-semibold">
-              <span className="text-neutral-700">Target Monthly Unit Sales:</span>
-              <strong className="text-neutral-900 font-black">{monthlyUnits} units / month</strong>
+          {/* PPC & Conversion */}
+          <div className="space-y-3">
+            <h4 className="text-xs font-black text-neutral-900 uppercase">4. PPC & Conversion Targets</h4>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-bold text-neutral-700">Target CPC ($)</label>
+                <input
+                  type="number"
+                  step="0.05"
+                  value={assumptions.targetPpcCpc}
+                  onChange={(e) => setAssumptions({ ...assumptions, targetPpcCpc: Number(e.target.value) })}
+                  className="w-full px-3 py-2 text-xs bg-neutral-50 border-2 border-neutral-900 rounded-xl font-bold"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-neutral-700">Conversion Rate %</label>
+                <input
+                  type="number"
+                  step="0.5"
+                  value={assumptions.targetConversionRatePct}
+                  onChange={(e) => setAssumptions({ ...assumptions, targetConversionRatePct: Number(e.target.value) })}
+                  className="w-full px-3 py-2 text-xs bg-neutral-50 border-2 border-neutral-900 rounded-xl font-bold"
+                />
+              </div>
             </div>
-            <input
-              type="range"
-              min={100}
-              max={3000}
-              step={50}
-              value={monthlyUnits}
-              onChange={(e) => setMonthlyUnits(Number(e.target.value))}
-              className="w-full accent-emerald-600"
-            />
           </div>
 
+          {/* Volume & Cash Flow */}
+          <div className="space-y-3">
+            <h4 className="text-xs font-black text-neutral-900 uppercase">5. Volume & Order Size</h4>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-bold text-neutral-700">Monthly Volume (units)</label>
+                <input
+                  type="number"
+                  step="50"
+                  value={assumptions.monthlySalesVolume}
+                  onChange={(e) => setAssumptions({ ...assumptions, monthlySalesVolume: Number(e.target.value) })}
+                  className="w-full px-3 py-2 text-xs bg-neutral-50 border-2 border-neutral-900 rounded-xl font-bold"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-neutral-700">Initial Order Qty</label>
+                <input
+                  type="number"
+                  step="50"
+                  value={assumptions.initialOrderQty}
+                  onChange={(e) => setAssumptions({ ...assumptions, initialOrderQty: Number(e.target.value) })}
+                  className="w-full px-3 py-2 text-xs bg-neutral-50 border-2 border-neutral-900 rounded-xl font-bold"
+                />
+              </div>
+            </div>
+          </div>
         </div>
 
-        {/* Results Column */}
-        <div className="lg:col-span-6 space-y-5">
+        {/* Right Column: Transparent Scenario Breakdown & Sensitivity */}
+        <div className="lg:col-span-6 space-y-6">
           
-          {/* KPI Dashboard Cards */}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="bg-emerald-100 border-2 border-neutral-900 rounded-3xl p-4 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)]">
-              <div className="text-[9px] font-black text-emerald-950 uppercase tracking-widest">Net Profit / Unit</div>
-              <div className="text-2xl font-black text-emerald-950 mt-0.5">${netProfitUnit.toFixed(2)}</div>
-              <div className="text-[11px] text-emerald-800 mt-1 font-black">{netMarginPct.toFixed(1)}% Net Margin</div>
+          {/* Active Scenario Card */}
+          <div className="bg-white border-2 border-neutral-900 rounded-3xl p-6 sm:p-7 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] space-y-5">
+            <div className="flex items-center justify-between pb-3 border-b-2 border-neutral-900">
+              <div>
+                <h3 className="text-sm font-black uppercase tracking-wider text-neutral-900">
+                  {activeScenario.label}
+                </h3>
+                <p className="text-[11px] text-neutral-600 mt-0.5">
+                  Effective Realized Price: <strong className="text-neutral-900">${activeScenario.effectivePrice.toFixed(2)}</strong> (after discounts)
+                </p>
+              </div>
+              <span className={`text-xs font-black px-2.5 py-1 rounded-xl border-2 ${
+                activeScenario.contributionProfitPerUnit > 0 
+                  ? 'bg-emerald-100 text-emerald-900 border-emerald-900' 
+                  : 'bg-rose-100 text-rose-900 border-rose-900'
+              }`}>
+                {activeScenario.contributionProfitPerUnit > 0 ? 'PROFITABLE' : 'UNPROFITABLE'}
+              </span>
             </div>
 
-            <div className="bg-neutral-900 text-white rounded-3xl p-4 border-2 border-neutral-900 shadow-[3px_3px_0px_0px_rgba(0,0,0,0.3)]">
-              <div className="text-[9px] font-black text-neutral-400 uppercase tracking-widest">Monthly Net Cashflow</div>
-              <div className="text-2xl font-black text-amber-400 mt-0.5">${Math.round(totalMonthlyProfit).toLocaleString()}</div>
-              <div className="text-[11px] text-neutral-300 mt-1 font-semibold">At {monthlyUnits} units/mo</div>
+            {/* Key Financial Metrics */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="p-3 bg-neutral-50 rounded-2xl border border-neutral-200">
+                <span className="text-[10px] font-bold text-neutral-500 block uppercase">Contribution / Unit</span>
+                <span className={`text-lg font-black ${activeScenario.contributionProfitPerUnit >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                  ${activeScenario.contributionProfitPerUnit.toFixed(2)}
+                </span>
+              </div>
+              <div className="p-3 bg-neutral-50 rounded-2xl border border-neutral-200">
+                <span className="text-[10px] font-bold text-neutral-500 block uppercase">Net Margin</span>
+                <span className="text-lg font-black text-neutral-900">{activeScenario.marginPct}%</span>
+              </div>
+              <div className="p-3 bg-neutral-50 rounded-2xl border border-neutral-200">
+                <span className="text-[10px] font-bold text-neutral-500 block uppercase">ROI on Landed</span>
+                <span className="text-lg font-black text-neutral-900">{activeScenario.roiPct}%</span>
+              </div>
+              <div className="p-3 bg-neutral-50 rounded-2xl border border-neutral-200">
+                <span className="text-[10px] font-bold text-neutral-500 block uppercase">Monthly Profit</span>
+                <span className={`text-lg font-black ${activeScenario.monthlyProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                  ${activeScenario.monthlyProfit.toLocaleString()}
+                </span>
+              </div>
             </div>
 
-            <div className="bg-white border-2 border-neutral-900 rounded-3xl p-4 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)]">
-              <div className="text-[9px] font-black text-neutral-600 uppercase tracking-widest">Inventory ROI %</div>
-              <div className="text-xl font-black text-neutral-900 mt-0.5">{roiPct.toFixed(0)}%</div>
-              <div className="text-[11px] text-neutral-600 mt-1 font-medium">Return on Landed COGS</div>
+            {/* Cost Component Breakdown */}
+            <div className="space-y-2">
+              <h4 className="text-xs font-black text-neutral-900 uppercase">Unit Cost &amp; Fee Breakdown</h4>
+              <div className="space-y-1.5 text-xs">
+                <div className="flex justify-between p-2 bg-neutral-50 rounded-xl">
+                  <span className="text-neutral-700">Factory COGS + Packaging + Prep</span>
+                  <strong className="text-neutral-900">${activeScenario.cogsTotal.toFixed(2)}</strong>
+                </div>
+                <div className="flex justify-between p-2 bg-neutral-50 rounded-xl">
+                  <span className="text-neutral-700">Inbound Freight, Tariff &amp; Placement</span>
+                  <strong className="text-neutral-900">${activeScenario.logisticsTotal.toFixed(2)}</strong>
+                </div>
+                <div className="flex justify-between p-2 bg-neutral-50 rounded-xl">
+                  <span className="text-neutral-700">Amazon Referral (15%) &amp; FBA Pick/Pack</span>
+                  <strong className="text-neutral-900">${activeScenario.amazonFeesTotal.toFixed(2)}</strong>
+                </div>
+                <div className="flex justify-between p-2 bg-neutral-50 rounded-xl">
+                  <span className="text-neutral-700">PPC Advertising Acquisition Cost</span>
+                  <strong className="text-neutral-900">${activeScenario.ppcCostTotal.toFixed(2)}</strong>
+                </div>
+                <div className="flex justify-between p-2 bg-neutral-50 rounded-xl">
+                  <span className="text-neutral-700">Returns, Refunds &amp; Financing Cost</span>
+                  <strong className="text-neutral-900">${(activeScenario.returnsCostTotal + activeScenario.financingCostTotal).toFixed(2)}</strong>
+                </div>
+                <div className="flex justify-between p-2.5 bg-neutral-900 text-white rounded-xl font-black">
+                  <span>Total Landed &amp; Operational Cost</span>
+                  <span>${activeScenario.totalCostPerUnit.toFixed(2)}</span>
+                </div>
+              </div>
             </div>
 
-            <div className="bg-amber-100 border-2 border-neutral-900 rounded-3xl p-4 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)]">
-              <div className="text-[9px] font-black text-amber-950 uppercase tracking-widest">First Batch (500u)</div>
-              <div className="text-xl font-black text-neutral-900 mt-0.5">${Math.round(initialBatchCost).toLocaleString()}</div>
-              <div className="text-[11px] text-amber-900 mt-1 font-bold">COGS + Freight DDP</div>
+            {/* Break-Even & Cash Required */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-neutral-200">
+              <div className="p-3 bg-amber-50 rounded-2xl border border-amber-200">
+                <span className="text-[10px] font-bold text-amber-900 block uppercase">Break-Even Price</span>
+                <span className="text-base font-black text-amber-950">${activeScenario.breakEvenSellingPrice.toFixed(2)}</span>
+              </div>
+              <div className="p-3 bg-amber-50 rounded-2xl border border-amber-200">
+                <span className="text-[10px] font-bold text-amber-900 block uppercase">Break-Even CPC</span>
+                <span className="text-base font-black text-amber-950">${activeScenario.breakEvenCpc.toFixed(2)}</span>
+              </div>
+              <div className="p-3 bg-amber-50 rounded-2xl border border-amber-200">
+                <span className="text-[10px] font-bold text-amber-900 block uppercase">Initial Order Cash</span>
+                <span className="text-base font-black text-amber-950">${activeScenario.cashRequiredForInitialOrder.toLocaleString()}</span>
+              </div>
             </div>
           </div>
 
-          {/* Donut Chart */}
-          <div className="bg-white border-2 border-neutral-900 rounded-3xl p-5 sm:p-6 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] space-y-3">
-            <h4 className="text-xs font-black uppercase tracking-widest text-neutral-900">
-              Unit Economics Allocation (${retailPrice.toFixed(2)} Sale)
-            </h4>
-
-            <div className="h-48 w-full flex items-center justify-center">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={chartData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={48}
-                    outerRadius={72}
-                    paddingAngle={3}
-                    dataKey="value"
-                  >
-                    {chartData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <RechartsTooltip formatter={(val: any) => [`$${Number(val).toFixed(2)}`, "Cost / Profit"]} />
-                  <Legend layout="horizontal" verticalAlign="bottom" align="center" wrapperStyle={{ fontSize: "10px", fontWeight: "700" }} />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-
-          {/* Summary Box */}
-          <div className="p-5 bg-amber-100 border-2 border-neutral-900 rounded-3xl text-xs space-y-1.5 text-neutral-950 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)]">
-            <div className="font-black flex items-center gap-2 text-sm uppercase tracking-tight text-neutral-950">
-              <Sparkles className="w-4 h-4 text-amber-600" /> Amazon FBA Margin Rule of Thumb
-            </div>
-            <p className="text-neutral-800 leading-relaxed font-medium">
-              Target products with at least <strong className="font-black text-neutral-950">35% Net Profit Margin</strong> and <strong className="font-black text-neutral-950">150%+ ROI</strong> to withstand temporary PPC bid spikes and aggressive seasonal discounts.
+          {/* Sensitivity Analysis Ranking */}
+          <div className="bg-white border-2 border-neutral-900 rounded-3xl p-6 sm:p-7 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] space-y-4">
+            <h3 className="text-xs font-black uppercase tracking-widest text-neutral-900 flex items-center gap-2">
+              <BarChart3 className="w-4 h-4 text-emerald-600" />
+              Profit Sensitivity Analysis (Largest Profit Drivers)
+            </h3>
+            <p className="text-xs text-neutral-600">
+              Ranked impact on monthly profit when each parameter increases by +10%:
             </p>
+
+            <div className="space-y-2 text-xs">
+              {analysis.sensitivityDrivers.map((driver) => (
+                <div key={driver.parameterName} className="p-3 bg-neutral-50 rounded-xl border border-neutral-200 flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-6 h-6 rounded-lg bg-neutral-900 text-white flex items-center justify-center font-black text-[11px]">
+                      #{driver.sensitivityRank}
+                    </span>
+                    <span className="font-bold text-neutral-900">{driver.parameterName}</span>
+                  </div>
+                  <span className={`font-black ${driver.impactOnMonthlyProfitByPlus10Pct >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                    {driver.impactOnMonthlyProfitByPlus10Pct >= 0 ? '+' : ''}${driver.impactOnMonthlyProfitByPlus10Pct.toLocaleString()} / mo
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
 
         </div>

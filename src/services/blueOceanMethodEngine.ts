@@ -1,4 +1,5 @@
 import { BlueOceanKeywordResult, BlueOceanEngineConfig, SampleProductTitle } from "../types";
+import { calculateViabilityScorecard } from "./viabilityScorecardEngine";
 
 // High-volume keywords indicators (Section 23)
 const HIGH_VOLUME_INDICATORS = [
@@ -636,26 +637,33 @@ export function analyzeBlueOceanKeyword(
     priceCategory = 'Low Margin Risk (<$15)';
   }
 
-  const { viabilityScore } = calculateViabilityScore({
+  const scorecard = calculateViabilityScorecard({
     searchVolume: estimatedSearches,
     notInTitlePercent,
     avgPrice,
     isEvergreen,
-    linguisticScore: volAnalysis.linguisticScore
+    searchVolumeConfidence: volAnalysis.linguisticScore < 50 ? 'Low' : 'Medium',
+    sourceStream: liveSuggestConfirmed ? 'direct-observed' : 'heuristic-fallback'
   });
 
-  const { opportunityLevel, status } = classifyOpportunity(viabilityScore, notInTitlePercent, estimatedSearches);
+  const viabilityScore = scorecard.overallScore;
+  const opportunityLevel = scorecard.opportunityTier === 'Incomplete Data' ? 'Low / Saturated' : scorecard.opportunityTier;
+  const status = scorecard.statusBadge.includes('PRIME') ? '🎯 GAP FOUND' : (scorecard.statusBadge.includes('STRONG') ? '🔥 STRONG OPPORTUNITY' : (scorecard.statusBadge.includes('MODERATE') ? '⚡ MODERATE' : '⚠️ SATURATED'));
 
   // Generate readable explanation details (Section 35)
   let details = "";
   if (estimatedSearches === 0 || volAnalysis.linguisticScore < 30) {
     details = `❌ UNINDEXED / INVALID: "${clean}" lacks genuine commercial search demand signals on Amazon. Zero verified monthly searches detected.`;
-  } else if (notInTitlePercent >= 70 && estimatedSearches >= 1000) {
+  } else if (notInTitlePercent >= 70 && estimatedSearches >= 1000 && !scorecard.isConfidenceCapped) {
     details = `🎯 GAP FOUND: "${clean}" is NOT in ${notInTitlePercent}% of analyzed product titles. Existing listings rely on generic category terms (${coreNoun}), leaving ${estimatedSearches.toLocaleString()} monthly searchers underserved.`;
   } else if (notInTitlePercent >= 45) {
     details = `⚡ MODERATE GAP: ${notInTitlePercent}% title miss rate with ~${estimatedSearches.toLocaleString()} searches/mo. Specialized formulations or bundles can win rankings.`;
   } else {
     details = `⚠️ SATURATED: ${100 - notInTitlePercent}% of top 10 competitors already include exact phrase in title. PPC bids are elevated.`;
+  }
+
+  if (scorecard.isConfidenceCapped) {
+    details += ` [Conservative Uncertainty Note: Score capped at ${viabilityScore} due to heuristic estimate confidence limit.]`;
   }
 
   return {
@@ -669,10 +677,11 @@ export function analyzeBlueOceanKeyword(
     priceCategory,
     isEvergreen,
     evergreenStatus: isEvergreen ? 'Evergreen' : 'Seasonal',
-    opportunityLevel,
-    status,
+    opportunityLevel: opportunityLevel as any,
+    status: status as any,
     depth,
     parentKeyword,
+    category: parentKeyword ? `Sub-niche of "${parentKeyword}"` : 'Core Keyword Niche',
     details,
     analyzedProductsCount: totalProducts,
     productsWithoutKeywordCount: productsWithoutKeyword,
@@ -680,6 +689,7 @@ export function analyzeBlueOceanKeyword(
     autocompleteRank,
     sampleTitles,
     timestamp: Date.now(),
+    scorecard,
     searchVolumeEvidence: {
       confidence: volAnalysis.evidenceConfidence,
       basis: volAnalysis.evidenceBasis,

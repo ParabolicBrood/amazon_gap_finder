@@ -121,7 +121,75 @@ export interface FilterState {
   quickWinsOnly?: boolean;
 }
 
-export type ActiveTab = 'relevancy-gap' | 'autopilot-hunter' | 'xray-ppc' | 'explorer' | 'auditor' | 'calculator' | 'watchlist' | 'settings';
+export type ActiveTab = 'relevancy-gap' | 'autopilot-hunter' | 'xray-ppc' | 'revenue-funnel' | 'validation-workflow' | 'explorer' | 'auditor' | 'calculator' | 'watchlist' | 'monitoring-alerts' | 'settings';
+
+export type MonitorTargetType = 'keyword' | 'asin' | 'opportunity';
+export type RefreshSchedule = 'hourly' | 'daily' | 'weekly' | 'manual';
+export type DataSource = 'Keepa API' | 'SP-API' | 'Amazon Live SERP Snapshot' | 'Helium 10' | 'Simulated Live Feed';
+
+export interface MonitorThresholds {
+  priceChangePercent: number; // e.g., 5 (%)
+  reviewVelocityDelta: number; // e.g., 5 new reviews/day
+  ratingDrop: number; // e.g., 0.3 stars
+  sponsoredDensityMax: number; // e.g., 40 (%)
+  titleGapMin: number; // e.g., 50 (%)
+  minConfidence: number; // e.g., 70 (%)
+  alertOnStockout: boolean;
+  alertOnNewTopBrand: boolean;
+}
+
+export interface ProductMonitorConfig {
+  id: string;
+  name: string;
+  targetType: MonitorTargetType;
+  targetValue: string; // keyword, ASIN, or opportunity ID
+  marketplace: string;
+  dataSource: DataSource;
+  refreshSchedule: RefreshSchedule;
+  thresholds: MonitorThresholds;
+  enabled: boolean;
+  lastCheckedTimestamp?: number;
+  lastState?: {
+    price?: number;
+    rating?: number;
+    reviewCount?: number;
+    topBrand?: string;
+    sponsoredDensity?: number;
+    titleGapPercent?: number;
+    confidence?: number;
+    isStockout?: boolean;
+  };
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface MonitorAlertEvent {
+  id: string;
+  monitorId: string;
+  monitorName: string;
+  targetValue: string;
+  alertType: 'PRICE_CHANGE' | 'REVIEW_VELOCITY' | 'RATING_DROP' | 'NEW_TOP_BRAND' | 'SPONSORED_DENSITY' | 'TITLE_GAP_SHIFT' | 'CONFIDENCE_DROP' | 'STOCKOUT_AVAILABILITY';
+  severity: 'info' | 'warning' | 'critical';
+  title: string;
+  message: string;
+  evidenceSource: string;
+  confidencePercent: number;
+  dataFreshnessTimestamp: number;
+  previousValue: any;
+  currentValue: any;
+  status: 'active' | 'acknowledged' | 'resolved' | 'dismissed';
+  createdAt: number;
+  webhookDispatched: boolean;
+  emailSent: boolean;
+}
+
+export interface EmailAlertConfig {
+  enabled: boolean;
+  recipientEmail: string;
+  smtpProvider: 'none' | 'sendgrid' | 'ses' | 'smtp';
+  minSeverity: 'info' | 'warning' | 'critical';
+  lastDispatchedAt?: number;
+}
 
 export type WebhookPlatform = 'discord' | 'slack' | 'zapier' | 'make' | 'custom_http';
 
@@ -221,6 +289,7 @@ export interface BlueOceanKeywordResult {
     sfrTier: string;
     top3ClickShareEst: number; // Estimated % of clicks captured by top 3 ASINs (ABA standard)
   };
+  scorecard?: import('./services/viabilityScorecardEngine').ViabilityScorecardResult;
 }
 
 export interface BlueOceanEngineConfig {
@@ -284,3 +353,49 @@ export interface AutoPilotSessionStats {
   remainingSeconds: number;
   status: 'idle' | 'running' | 'paused' | 'completed' | 'stopped';
 }
+
+export type WorkspaceRole = 'owner' | 'admin' | 'editor' | 'viewer';
+
+export interface Workspace {
+  id: string;
+  name: string;
+  slug: string;
+  ownerId: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface WorkspaceMembership {
+  id: string;
+  workspaceId: string;
+  userId: string;
+  email: string;
+  role: WorkspaceRole;
+  joinedAt: number;
+}
+
+export interface WorkspaceComment {
+  id: string;
+  workspaceId: string;
+  targetId: string;
+  targetType: 'niche' | 'monitor' | 'validation';
+  authorId: string;
+  authorName: string;
+  content: string;
+  mentions?: string[];
+  assignedToUserId?: string;
+  createdAt: number;
+}
+
+export interface AuditLogEvent {
+  id: string;
+  workspaceId: string;
+  userId: string;
+  userEmail: string;
+  action: 'SCORE_CHANGE' | 'ASSUMPTION_CHANGE' | 'IMPORT' | 'VALIDATION_STATUS_CHANGE' | 'LAUNCH_DECISION' | 'REJECT_DECISION';
+  details: string;
+  previousValue?: any;
+  newValue?: any;
+  timestamp: number;
+}
+

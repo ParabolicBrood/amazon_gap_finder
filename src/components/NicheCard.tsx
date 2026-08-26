@@ -9,7 +9,8 @@ import {
   DollarSign, 
   BarChart3, 
   Layers,
-  Sparkles
+  Sparkles,
+  ShieldCheck
 } from "lucide-react";
 import { NicheOpportunity } from "../types";
 import { sanitizeDisplayText, formatCurrency } from "../utils/sanitizeText";
@@ -21,6 +22,7 @@ interface NicheCardProps {
   isBookmarked: boolean;
   onOpenCalculator: (niche: NicheOpportunity, e: React.MouseEvent) => void;
   onInspectXRay?: (niche: NicheOpportunity, e: React.MouseEvent) => void;
+  onOpenEvidenceLedger?: (niche: NicheOpportunity, e: React.MouseEvent) => void;
   isSelectedForCompare: boolean;
   onToggleCompare: (id: string) => void;
   index?: number;
@@ -33,6 +35,7 @@ export const NicheCard: React.FC<NicheCardProps> = ({
   isBookmarked,
   onOpenCalculator,
   onInspectXRay,
+  onOpenEvidenceLedger,
   isSelectedForCompare,
   onToggleCompare,
   index = 0,
@@ -60,7 +63,18 @@ export const NicheCard: React.FC<NicheCardProps> = ({
     return "text-amber-950 bg-amber-200 border-neutral-900";
   };
 
+  const getCompetitionDensityStyle = (level: string, reviews: number) => {
+    if (level === 'Very Low' || level === 'Low' || reviews < 150) {
+      return { label: 'Low Competition', className: 'bg-emerald-100 text-emerald-900 border-emerald-300' };
+    }
+    if (level === 'Moderate' || (reviews >= 150 && reviews <= 350)) {
+      return { label: 'Moderate Comp', className: 'bg-amber-100 text-amber-900 border-amber-300' };
+    }
+    return { label: 'High Density', className: 'bg-rose-100 text-rose-900 border-rose-300' };
+  };
+
   const topFlaw = niche.reviewFlaws[0];
+  const compStyle = getCompetitionDensityStyle(niche.competitionLevel, niche.avgReviewsTop10);
 
   return (
     <div className="relative overflow-hidden rounded-3xl">
@@ -110,6 +124,12 @@ export const NicheCard: React.FC<NicheCardProps> = ({
               </span>
               <span className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full border-2 ${getGapBadgeClass(niche.gapType)}`}>
                 {niche.gapType}
+              </span>
+              <span 
+                className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full border-2 ${compStyle.className}`}
+                title={`Competition Density: ${niche.competitionLevel} (${niche.avgReviewsTop10} avg reviews)`}
+              >
+                {compStyle.label}
               </span>
             </div>
 
@@ -226,13 +246,20 @@ export const NicheCard: React.FC<NicheCardProps> = ({
               </button>
             )}
 
-            <button
-              id={`fba-calc-quick-btn-${niche.id}`}
-              onClick={(e) => onOpenCalculator(niche, e)}
-              className="px-2.5 py-1.5 text-[11px] font-black uppercase text-neutral-800 hover:text-neutral-950 bg-white hover:bg-neutral-200 border-2 border-neutral-900 rounded-xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all"
-            >
-              Calc
-            </button>
+            {onOpenEvidenceLedger && (
+              <button
+                id={`evidence-btn-${niche.id}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onOpenEvidenceLedger(niche, e);
+                }}
+                className="px-2 py-1.5 text-[11px] font-black uppercase text-amber-950 bg-amber-200 hover:bg-amber-300 border-2 border-neutral-900 rounded-xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all flex items-center gap-1"
+                title="Inspect Evidence Ledger & Provenance Audit"
+              >
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span className="hidden xl:inline">Evidence</span>
+              </button>
+            )}
             
             <button
               id={`inspect-dossier-btn-${niche.id}`}

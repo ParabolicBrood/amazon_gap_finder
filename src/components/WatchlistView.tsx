@@ -11,7 +11,8 @@ import {
   FileSpreadsheet,
   FileText,
   FileJson,
-  Upload
+  Upload,
+  ShieldCheck
 } from "lucide-react";
 import { NicheOpportunity } from "../types";
 import { sanitizeDisplayText, formatCurrency, formatNumber, formatPercent } from "../utils/sanitizeText";
@@ -23,6 +24,7 @@ interface WatchlistViewProps {
   onUpdateNotes: (id: string, notes: string) => void;
   openExplorer: () => void;
   onInspectXRay?: (niche: NicheOpportunity) => void;
+  onOpenEvidenceLedger?: (niche: NicheOpportunity) => void;
   onImportWorkspace?: (data: { savedNiches: NicheOpportunity[]; nicheNotes: Record<string, string> }) => void;
 }
 
@@ -33,6 +35,7 @@ export const WatchlistView: React.FC<WatchlistViewProps> = ({
   onUpdateNotes,
   openExplorer,
   onInspectXRay,
+  onOpenEvidenceLedger,
   onImportWorkspace,
 }) => {
   const [editingNotesId, setEditingNotesId] = useState<string | null>(null);
@@ -388,14 +391,14 @@ export const WatchlistView: React.FC<WatchlistViewProps> = ({
 
             {/* Side Actions */}
             <div className="flex items-center gap-2 shrink-0 self-end md:self-center">
-              {onInspectXRay && (
+              {onOpenEvidenceLedger && (
                 <button
-                  onClick={() => onInspectXRay(niche)}
-                  title="Inspect Competitor X-Ray & PPC Matrix"
-                  className="px-3 py-2.5 rounded-2xl bg-indigo-50 hover:bg-indigo-600 hover:text-white text-indigo-950 text-xs font-black uppercase tracking-tight border-2 border-neutral-900 flex items-center gap-1.5 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5"
+                  onClick={() => onOpenEvidenceLedger(niche)}
+                  title="Inspect Evidence Ledger & Provenance Audit"
+                  className="px-3 py-2.5 rounded-2xl bg-amber-200 hover:bg-amber-300 text-amber-950 text-xs font-black uppercase tracking-tight border-2 border-neutral-900 flex items-center gap-1.5 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5"
                 >
-                  <BarChart3 className="w-3.5 h-3.5" />
-                  <span>X-Ray</span>
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <span>Evidence</span>
                 </button>
               )}
 
