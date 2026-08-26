@@ -11,8 +11,7 @@ describe('Viability Scorecard Engine (v3.0.0-scorecard)', () => {
       top3ReviewMoat: 450,
       reviewDefectCount: 4,
       isEvergreen: true,
-      searchVolumeConfidence: 'High',
-      sourceStream: 'observed-import'
+      searchVolumeConfidence: 'High'
     });
 
     expect(res.isComplete).toBe(true);

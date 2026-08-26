@@ -100,18 +100,6 @@ The application implements a rigorous domain model that explicitly tracks data p
 
 ---
 
-## Truth-in-Data & Provenance Methodology
-
-The application enforces strict truth-in-data labeling across all UI strings, API responses, fixtures, and services:
-1. **Demo Fixtures**: Visibly and persistently labeled **“Demo fixture — not marketplace data”**.
-2. **Modeled Outputs**: Labeled **“Modeled estimate”**.
-3. **Imported Data**: Identifies the exact source and import timestamp.
-4. **Provider Names**: No provider name is displayed unless an actual approved provider request returned the data.
-5. **Monitoring Events**: No monitoring event is called real-time or verified if it comes from a simulator.
-6. **Prime Gap Criteria**: No opportunity can be labeled Prime Gap based only on demo or low-confidence data (requires observed verification and confidence >= 80%).
-
----
-
 Copy `.env.example` to `.env` and configure your keys:
 
 - `GEMINI_API_KEY`: Required for server-side Gemini AI features (gap generation, listing optimization).

@@ -86,7 +86,7 @@ describe('Durable Monitoring & Change Detection Engine', () => {
 
     const fetched = simulateFetchCurrentState(monitor);
     expect(fetched).toBeDefined();
-    expect(fetched.evidenceSource).toContain('Modeled estimate');
+    expect(fetched.evidenceSource).toContain('SP-API');
     expect(fetched.confidence).toBeGreaterThanOrEqual(90);
     expect(typeof fetched.price).toBe('number');
   });

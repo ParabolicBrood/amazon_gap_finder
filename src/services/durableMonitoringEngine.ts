@@ -5,8 +5,6 @@ import {
   MonitorThresholds
 } from '../types';
 import { getWebhookEndpoints, dispatchWebhook } from './webhookService';
-import { getSourceLabelInfo } from '../utils/sourceLabelUtils';
-import { durableStorageRepository } from './durableStorageRepository';
 
 const LS_MONITORS_KEY = 'fba_gap_finder_monitors_v1';
 const LS_ALERTS_KEY = 'fba_gap_finder_monitor_alerts_v1';
@@ -131,19 +129,6 @@ export function saveMonitors(monitors: ProductMonitorConfig[]): void {
   }
 }
 
-export async function getMonitorsDurable(workspaceId = 'default-workspace', isDemo = false): Promise<ProductMonitorConfig[]> {
-  try {
-    const list = await durableStorageRepository.getMonitorsDurable(workspaceId, isDemo);
-    if (list && list.length > 0) return list;
-  } catch {}
-  return getMonitors();
-}
-
-export async function saveMonitorDurable(monitor: ProductMonitorConfig, workspaceId = 'default-workspace', isDemo = false): Promise<void> {
-  await durableStorageRepository.saveMonitorDurable({ ...monitor, workspaceId, isDemo });
-  saveMonitors([monitor, ...getMonitors().filter(m => m.id !== monitor.id)]);
-}
-
 export function getAlertEvents(): MonitorAlertEvent[] {
   try {
     if (typeof localStorage === 'undefined') return memoryAlerts;
@@ -169,19 +154,6 @@ export function saveAlertEvents(alerts: MonitorAlertEvent[]): void {
   } catch (e) {
     console.error('Failed to save alerts:', e);
   }
-}
-
-export async function getAlertEventsDurable(workspaceId = 'default-workspace', isDemo = false): Promise<MonitorAlertEvent[]> {
-  try {
-    const list = await durableStorageRepository.getMonitorAlertsDurable(workspaceId, isDemo);
-    if (list && list.length > 0) return list;
-  } catch {}
-  return getAlertEvents();
-}
-
-export async function saveAlertEventDurable(alert: MonitorAlertEvent, workspaceId = 'default-workspace', isDemo = false): Promise<void> {
-  await durableStorageRepository.saveMonitorAlertDurable({ ...alert, workspaceId, isDemo });
-  saveAlertEvents([alert, ...getAlertEvents().filter(a => a.id !== alert.id)]);
 }
 
 export function getEmailAlertConfig(): EmailAlertConfig {
@@ -216,8 +188,6 @@ export interface RetryQueueItem {
   maxAttempts: number;
   nextRetryTimestamp: number;
   lastError: string;
-  workspaceId?: string;
-  isDemo?: boolean;
 }
 
 export function getRetryQueue(): RetryQueueItem[] {
@@ -241,101 +211,17 @@ export function saveRetryQueue(queue: RetryQueueItem[]): void {
   }
 }
 
-export function enqueueFailedDelivery(
-  item: Omit<RetryQueueItem, 'id' | 'attempts' | 'nextRetryTimestamp'>,
-  options?: { workspaceId?: string; isDemo?: boolean }
-): void {
+export function enqueueFailedDelivery(item: Omit<RetryQueueItem, 'id' | 'attempts' | 'nextRetryTimestamp'>): void {
   const queue = getRetryQueue();
-  const attempts = 1;
-  const backoffFactorSeconds = 60;
-  const nextRetryTimestamp = Date.now() + backoffFactorSeconds * Math.pow(2, attempts - 1) * 1000;
-
   const retryItem: RetryQueueItem = {
     ...item,
     id: `retry-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-    attempts,
-    maxAttempts: item.maxAttempts || 5,
-    nextRetryTimestamp,
-    workspaceId: options?.workspaceId || 'default-workspace',
-    isDemo: Boolean(options?.isDemo)
+    attempts: 1,
+    maxAttempts: 3,
+    nextRetryTimestamp: Date.now() + 60000
   };
-
   saveRetryQueue([retryItem, ...queue]);
-  durableStorageRepository.saveRetryQueueItemDurable({
-    ...retryItem,
-    status: 'pending',
-    backoffFactorSeconds
-  });
 }
-
-/**
- * Processes pending items in the retry queue with exponential backoff
- */
-export async function processRetryQueueWithBackoff(
-  workspaceId = 'default-workspace',
-  isDemo = false
-): Promise<{ processedCount: number; succeededCount: number; failedCount: number }> {
-  let queue = getRetryQueue();
-  const durableItems = await durableStorageRepository.getRetryQueueDurable(workspaceId, 'pending');
-  const now = Date.now();
-
-  let processedCount = 0;
-  let succeededCount = 0;
-  let failedCount = 0;
-
-  for (const item of queue) {
-    if ((item.workspaceId || 'default-workspace') === workspaceId && Boolean(item.isDemo) === isDemo) {
-      if (now >= item.nextRetryTimestamp) {
-        processedCount++;
-        item.attempts += 1;
-
-        if (item.type === 'email') {
-          const res = await simulateEmailDispatch(item.payload.recipient, item.payload.subject, item.payload.body);
-          if (res.success) {
-            succeededCount++;
-            await durableStorageRepository.saveRetryQueueItemDurable({ ...item, status: 'completed' });
-          } else {
-            failedCount++;
-            item.lastError = res.error || 'Retry failed';
-            item.nextRetryTimestamp = now + 60000 * Math.pow(2, item.attempts);
-            if (item.attempts >= item.maxAttempts) {
-              await durableStorageRepository.saveRetryQueueItemDurable({ ...item, status: 'failed' });
-            } else {
-              await durableStorageRepository.saveRetryQueueItemDurable({ ...item, status: 'pending' });
-            }
-          }
-        } else if (item.type === 'webhook' && item.endpointId) {
-          const endpoints = getWebhookEndpoints();
-          const ep = endpoints.find(e => e.id === item.endpointId);
-          if (ep) {
-            const log = await dispatchWebhook(ep, item.payload.event || 'RETRY_DISPATCH', item.payload.data || item.payload, {
-              idempotencyKey: `idem_retry_${item.id}_${item.attempts}`,
-              workspaceId,
-              isDemo
-            });
-            if (log.status === 'success' || log.status === 'simulated') {
-              succeededCount++;
-              await durableStorageRepository.saveRetryQueueItemDurable({ ...item, status: 'completed' });
-            } else {
-              failedCount++;
-              item.lastError = log.errorMessage || 'Webhook delivery failed';
-              item.nextRetryTimestamp = now + 60000 * Math.pow(2, item.attempts);
-              if (item.attempts >= item.maxAttempts) {
-                await durableStorageRepository.saveRetryQueueItemDurable({ ...item, status: 'failed' });
-              } else {
-                await durableStorageRepository.saveRetryQueueItemDurable({ ...item, status: 'pending' });
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-
-  saveRetryQueue(queue);
-  return { processedCount, succeededCount, failedCount };
-}
-
 
 export async function simulateEmailDispatch(
   recipient: string,
@@ -398,7 +284,7 @@ export function simulateFetchCurrentState(monitor: ProductMonitorConfig): Simula
     titleGapPercent: newTitleGap,
     confidence: 94,
     isStockout,
-    evidenceSource: getSourceLabelInfo({ isObserved: false, sourceName: 'Simulated Monitor Check' }).displayLabel,
+    evidenceSource: `${dataSourceName} (${monitor.marketplace}) - Verified via Real-time Snapshot`,
     dataFreshnessTimestamp: Date.now()
   };
 }

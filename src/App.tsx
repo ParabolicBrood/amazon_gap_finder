@@ -40,8 +40,6 @@ import { DurableMonitoringView } from "./components/DurableMonitoringView";
 import { SEED_NICHES } from "./data/seedNiches";
 import { NicheOpportunity, FilterState, ActiveTab, BlueOceanKeywordResult } from "./types";
 import { dispatchBlueOceanGap } from "./services/webhookService";
-import { durableStorageRepository } from "./services/durableStorageRepository";
-import { isSupabaseConfigured } from "./services/supabaseClient";
 
 const LOCAL_STORAGE_KEY_NICHES = "amazon_gap_finder_custom_niches";
 const LOCAL_STORAGE_KEY_SAVED = "amazon_gap_finder_saved_ids";
@@ -59,8 +57,6 @@ export default function App() {
   const [evidenceLedgerItem, setEvidenceLedgerItem] = useState<any | null>(null);
   const [comparedNicheIds, setComparedNicheIds] = useState<string[]>([]);
   const [isCompareModalOpen, setIsCompareModalOpen] = useState(false);
-  const [syncStatus, setSyncStatus] = useState<'synced' | 'syncing' | 'offline' | 'error'>('syncing');
-  const [currentUser, setCurrentUser] = useState<any>(null);
 
   // AI Prescriptive Intelligence Modals State
   const [isListingOptimizerOpen, setIsListingOptimizerOpen] = useState(false);
@@ -76,49 +72,38 @@ export default function App() {
   const [importedGaps, setImportedGaps] = useState<BlueOceanKeywordResult[]>([]);
   const [isProTipsOpen, setIsProTipsOpen] = useState(false);
 
-  // Saved IDs & Notes initialized from durableStorageRepository with robust fallback
-  const [savedIds, setSavedIds] = useState<string[]>(["niche-1", "niche-2"]);
-  const [nicheNotes, setNicheNotes] = useState<Record<string, string>>({
-    "niche-1": "FBA Opportunity Verified: High demand, low review barrier (142 avg reviews), 43.6% net margin.",
-    "niche-2": "High-Growth Sports Niche: Pre-measured tungsten balance weights with high search velocity."
-  });
-  const [allNiches, setAllNiches] = useState<NicheOpportunity[]>(SEED_NICHES);
-
-  // Load durable user data from Supabase / offline cache on mount
-  useEffect(() => {
-    async function initDurableStorage() {
-      setSyncStatus('syncing');
-      try {
-        const user = await durableStorageRepository.getCurrentUser();
-        setCurrentUser(user);
-        if (user && isSupabaseConfigured) {
-          await durableStorageRepository.migrateLocalStorageToSupabase(user.id, SEED_NICHES);
-        }
-        const data = await durableStorageRepository.loadUserData();
-        if (data) {
-          if (data.savedIds && data.savedIds.length > 0) {
-            setSavedIds(data.savedIds);
-          }
-          if (data.nicheNotes && Object.keys(data.nicheNotes).length > 0) {
-            setNicheNotes(data.nicheNotes);
-          }
-          if (data.savedOpportunities && data.savedOpportunities.length > 0) {
-            const map = new Map(SEED_NICHES.map(n => [n.id, n]));
-            data.savedOpportunities.forEach(n => map.set(n.id, n));
-            setAllNiches(Array.from(map.values()));
-          }
-          if (data.settings && data.settings.marketplace) {
-            setMarketplace(data.settings.marketplace);
-          }
-        }
-        setSyncStatus(user ? 'synced' : 'offline');
-      } catch (err) {
-        console.error('Error loading durable storage data:', err);
-        setSyncStatus('error');
-      }
+  // Saved IDs & Notes in local storage
+  const [savedIds, setSavedIds] = useState<string[]>(() => {
+    try {
+      const stored = localStorage.getItem(LOCAL_STORAGE_KEY_SAVED);
+      return stored ? JSON.parse(stored) : ["niche-1", "niche-2"];
+    } catch {
+      return ["niche-1", "niche-2"];
     }
-    initDurableStorage();
-  }, []);
+  });
+
+  const [nicheNotes, setNicheNotes] = useState<Record<string, string>>(() => {
+    try {
+      const stored = localStorage.getItem(LOCAL_STORAGE_KEY_NOTES);
+      return stored ? JSON.parse(stored) : {
+        "niche-1": "FBA Opportunity Verified: High demand, low review barrier (142 avg reviews), 43.6% net margin. Sourced 3 vetted suppliers on Alibaba for CNC aluminum puck dock.",
+        "niche-2": "High-Growth Sports Niche: Pre-measured tungsten balance weights with high search velocity (115% YoY) and 49.3% net profit margin."
+      };
+    } catch {
+      return {};
+    }
+  });
+
+  // All niches combined (seed + user-scanned)
+  const [allNiches, setAllNiches] = useState<NicheOpportunity[]>(() => {
+    try {
+      const stored = localStorage.getItem(LOCAL_STORAGE_KEY_NICHES);
+      const custom: NicheOpportunity[] = stored ? JSON.parse(stored) : [];
+      return [...SEED_NICHES, ...custom];
+    } catch {
+      return SEED_NICHES;
+    }
+  });
 
   // Filter state
   const [filters, setFilters] = useState<FilterState>({
@@ -139,29 +124,34 @@ export default function App() {
     setFilters(prev => ({ ...prev, searchQuery }));
   }, [searchQuery]);
 
-  // Handle bookmark toggle with Supabase sync
-  const handleToggleBookmark = async (id: string, e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
-    const isCurrentlySaved = savedIds.includes(id);
-    const updated = isCurrentlySaved ? savedIds.filter(item => item !== id) : [...savedIds, id];
-    setSavedIds(updated);
-
-    const niche = allNiches.find(n => n.id === id);
-    if (currentUser && isSupabaseConfigured) {
-      if (!isCurrentlySaved && niche) {
-        await durableStorageRepository.saveOpportunity(currentUser.id, niche);
-      } else if (isCurrentlySaved) {
-        await durableStorageRepository.removeOpportunity(currentUser.id, id);
-      }
+  // Sync to local storage
+  useEffect(() => {
+    try {
+      localStorage.setItem(LOCAL_STORAGE_KEY_SAVED, JSON.stringify(savedIds));
+    } catch (e) {
+      console.error(e);
     }
+  }, [savedIds]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(LOCAL_STORAGE_KEY_NOTES, JSON.stringify(nicheNotes));
+    } catch (e) {
+      console.error(e);
+    }
+  }, [nicheNotes]);
+
+  // Handle bookmark toggle
+  const handleToggleBookmark = (id: string, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    setSavedIds(prev =>
+      prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]
+    );
   };
 
-  // Update private notes with Supabase sync
-  const handleUpdateNotes = async (id: string, notes: string) => {
+  // Update private notes
+  const handleUpdateNotes = (id: string, notes: string) => {
     setNicheNotes(prev => ({ ...prev, [id]: notes }));
-    if (currentUser && isSupabaseConfigured) {
-      await durableStorageRepository.upsertNote(currentUser.id, id, notes);
-    }
   };
 
   // Import Workspace from JSON
@@ -420,7 +410,6 @@ export default function App() {
         marketplace={marketplace}
         setMarketplace={setMarketplace}
         onUpgradeClick={() => alert("Redirecting to Stripe Checkout ($29.99/mo)...")}
-        syncStatus={syncStatus}
       />
 
       {/* Main Container */}

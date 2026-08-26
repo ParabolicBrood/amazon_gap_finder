@@ -1,6 +1,6 @@
 import { NicheOpportunity } from "../types";
 
-const baseSeedNiches: NicheOpportunity[] = [
+export const SEED_NICHES: NicheOpportunity[] = [
   {
     id: "niche-1",
     title: "Magnetic Puck Screen Holder & Drying Dock",
@@ -618,9 +618,3 @@ const baseSeedNiches: NicheOpportunity[] = [
     },
   },
 ];
-
-export const SEED_NICHES: NicheOpportunity[] = baseSeedNiches.map(n => ({
-  ...n,
-  isDemoFixture: true,
-  isObserved: false
-}));
