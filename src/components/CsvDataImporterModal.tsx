@@ -86,7 +86,7 @@ export const CsvDataImporterModal: React.FC<CsvDataImporterModalProps> = ({
     else if (name.toLowerCase().includes('jungle')) setSourceType('Jungle Scout');
     
     // Parse preliminary
-    const existingMap = new Map<string, any>();
+    const existingMap = new Map<string, { keyword: string }>();
     existingKeywords.forEach(k => existingMap.set(k.toLowerCase(), { keyword: k }));
 
     const res = parseAndScoreCsvKeywordsAdvanced(
@@ -168,7 +168,7 @@ bamboo matcha scoop,8200,340`;
 
   const handleRunValidationAndPreview = () => {
     if (!rawFileContent) return;
-    const existingMap = new Map<string, any>();
+    const existingMap = new Map<string, { keyword: string }>();
     existingKeywords.forEach(k => existingMap.set(k.toLowerCase(), { keyword: k }));
 
     const res = parseAndScoreCsvKeywordsAdvanced(
