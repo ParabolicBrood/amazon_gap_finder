@@ -8,6 +8,7 @@ import stealth from "puppeteer-extra-plugin-stealth";
 import { proxyManager } from "./src/services/proxyManager";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { saveWebhookEndpointDurable } from "./src/services/webhookService";
 
 dotenv.config();
 
@@ -144,6 +145,25 @@ const autocompleteQuerySchema = z.object({
   alias: z.string().max(50).default("aps"),
 });
 
+const createWebhookSchema = z.object({
+  name: z.string().min(1, "Name is required").max(100),
+  url: z.string().url("Invalid webhook URL").max(500),
+  platform: z.enum(["discord", "slack", "zapier", "make", "custom"]).default("custom"),
+  enabled: z.boolean().default(true),
+  events: z.object({
+    blueOceanGapFound: z.boolean().default(true),
+    autoPilotPrimeGap: z.boolean().default(true),
+    xrayHighRevenueOpportunity: z.boolean().default(false),
+    stockoutRiskAlert: z.boolean().default(false),
+  }).optional(),
+  minViabilityThreshold: z.number().min(0).max(100).optional(),
+  minGapThreshold: z.number().min(0).max(100).optional(),
+  minVolumeThreshold: z.number().min(0).optional(),
+  secretHeader: z.string().max(200).optional(),
+  workspaceId: z.string().max(100).optional(),
+  isDemo: z.boolean().optional(),
+});
+
 function validateBody(schema: z.ZodSchema) {
   return (req: Request, res: Response, next: NextFunction) => {
     const result = schema.safeParse(req.body);
@@ -174,10 +194,42 @@ function validateQuery(schema: z.ZodSchema) {
   };
 }
 
-// Supabase client for credit consumption
+// Supabase client for credit consumption and auth
 const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '';
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
 const serverSupabase = (supabaseUrl && supabaseServiceKey) ? createClient(supabaseUrl, supabaseServiceKey) : null;
+
+export async function authenticateUser(req: Request, res: Response, next: NextFunction) {
+  const authHeader = req.headers.authorization;
+  const userIdHeader = req.headers['x-user-id'] as string;
+
+  if (process.env.NODE_ENV === 'test' && req.headers['x-test-auth'] === 'authenticated') {
+    (req as any).user = { id: userIdHeader || 'test-user-id' };
+    return next();
+  }
+
+  let user: any = null;
+
+  if (serverSupabase && authHeader && authHeader.startsWith('Bearer ')) {
+    const token = authHeader.substring(7);
+    const { data: userData, error } = await serverSupabase.auth.getUser(token);
+    if (userData?.user && !error) {
+      user = userData.user;
+    }
+  } else if (!serverSupabase && (authHeader || userIdHeader)) {
+    user = { id: userIdHeader || 'demo-user-id' };
+  }
+
+  if (!user) {
+    return res.status(401).json({
+      success: false,
+      error: 'Authentication required. Missing or invalid authorization token.'
+    });
+  }
+
+  (req as any).user = user;
+  next();
+}
 
 async function checkAndConsumeCredit(req: Request, res: Response): Promise<boolean> {
   if (!serverSupabase) {
@@ -719,6 +771,40 @@ Return a structured JSON object.`;
   // AI Listing Optimizer Endpoint
   app.post("/api/generate-listing", (req, res) => {
     return res.json({ success: true, synthesized: true, source: "deterministic-math-engine" });
+  });
+
+  // Webhook Creation Endpoint (Authenticated)
+  app.post("/api/webhooks", authenticateUser, validateBody(createWebhookSchema), async (req, res) => {
+    try {
+      const workspaceId = req.body.workspaceId || "default-workspace";
+      const isDemo = Boolean(req.body.isDemo);
+
+      const endpoint = await saveWebhookEndpointDurable({
+        name: req.body.name,
+        url: req.body.url,
+        platform: req.body.platform,
+        enabled: req.body.enabled,
+        events: req.body.events,
+        minViabilityThreshold: req.body.minViabilityThreshold,
+        minGapThreshold: req.body.minGapThreshold,
+        minVolumeThreshold: req.body.minVolumeThreshold,
+        secretHeader: req.body.secretHeader,
+        workspaceId,
+        isDemo,
+      });
+
+      return res.status(201).json({
+        success: true,
+        data: endpoint,
+        message: "Webhook endpoint successfully registered."
+      });
+    } catch (error: any) {
+      console.error("Error creating webhook endpoint:", error);
+      return res.status(500).json({
+        success: false,
+        error: error?.message || "Failed to create webhook endpoint."
+      });
+    }
   });
 
   // Competitor Review Defect Miner Endpoint with Validation, Credit Check, 72h Caching & Rate Limiting
