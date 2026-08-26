@@ -12,8 +12,7 @@ import {
   getAuditLogs,
   logAuditEvent,
   checkPermission,
-  resetWorkspaceMemory,
-  setActiveWorkspaceId
+  resetWorkspaceMemory
 } from '../../src/services/workspaceService';
 
 describe('Workspace & Team Collaboration Engine', () => {
