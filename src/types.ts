@@ -118,6 +118,7 @@ export interface FilterState {
   minNotTitlePercent?: number;
   searchQuery: string;
   sortBy: 'score' | 'margin' | 'volume' | 'competition' | 'revenue' | 'velocity';
+  quickWinsOnly?: boolean;
 }
 
 export type ActiveTab = 'relevancy-gap' | 'autopilot-hunter' | 'xray-ppc' | 'explorer' | 'auditor' | 'calculator' | 'watchlist' | 'settings';

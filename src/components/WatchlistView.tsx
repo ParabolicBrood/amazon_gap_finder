@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import { 
   Bookmark, 
   Download, 
@@ -9,7 +9,9 @@ import {
   DollarSign, 
   BarChart3,
   FileSpreadsheet,
-  FileText
+  FileText,
+  FileJson,
+  Upload
 } from "lucide-react";
 import { NicheOpportunity } from "../types";
 import { sanitizeDisplayText, formatCurrency, formatNumber, formatPercent } from "../utils/sanitizeText";
@@ -21,6 +23,7 @@ interface WatchlistViewProps {
   onUpdateNotes: (id: string, notes: string) => void;
   openExplorer: () => void;
   onInspectXRay?: (niche: NicheOpportunity) => void;
+  onImportWorkspace?: (data: { savedNiches: NicheOpportunity[]; nicheNotes: Record<string, string> }) => void;
 }
 
 export const WatchlistView: React.FC<WatchlistViewProps> = ({
@@ -30,9 +33,11 @@ export const WatchlistView: React.FC<WatchlistViewProps> = ({
   onUpdateNotes,
   openExplorer,
   onInspectXRay,
+  onImportWorkspace,
 }) => {
   const [editingNotesId, setEditingNotesId] = useState<string | null>(null);
   const [tempNotes, setTempNotes] = useState<string>("");
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const avgScore = savedNiches.length > 0
     ? Math.round(savedNiches.reduce((acc, n) => acc + n.opportunityScore, 0) / savedNiches.length)
@@ -130,9 +135,68 @@ export const WatchlistView: React.FC<WatchlistViewProps> = ({
     document.body.removeChild(link);
   };
 
+  // Export Workspace to JSON
+  const exportToJSON = () => {
+    if (savedNiches.length === 0) return;
+    const exportData = {
+      version: "1.0",
+      exportDate: new Date().toISOString(),
+      savedNiches: savedNiches,
+      nicheNotes: savedNiches.reduce((acc, n) => {
+        if (n.notes) acc[n.id] = n.notes;
+        return acc;
+      }, {} as Record<string, string>)
+    };
+    const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `amazon-gap-finder-workspace-${new Date().toISOString().slice(0,10)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  // Import Workspace from JSON
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const content = event.target?.result as string;
+        const parsed = JSON.parse(content);
+        if (parsed && Array.isArray(parsed.savedNiches)) {
+          if (onImportWorkspace) {
+            onImportWorkspace({
+              savedNiches: parsed.savedNiches,
+              nicheNotes: parsed.nicheNotes || {}
+            });
+          }
+        } else {
+          alert("Invalid workspace JSON format. Missing savedNiches array.");
+        }
+      } catch (err) {
+        console.error(err);
+        alert("Failed to parse JSON file.");
+      }
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+    };
+    reader.readAsText(file);
+  };
+
   if (savedNiches.length === 0) {
     return (
       <div className="max-w-3xl mx-auto py-12 px-6 text-center bg-white border-2 border-neutral-900 rounded-3xl shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] space-y-4">
+        <input 
+          type="file" 
+          ref={fileInputRef} 
+          accept=".json" 
+          onChange={handleFileChange} 
+          className="hidden" 
+        />
         <div className="w-16 h-16 rounded-2xl bg-amber-400 text-neutral-950 mx-auto flex items-center justify-center font-black border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
           <Bookmark className="w-8 h-8" />
         </div>
@@ -142,13 +206,21 @@ export const WatchlistView: React.FC<WatchlistViewProps> = ({
             Save promising low-competition niche opportunities from the database or AI scanner to track notes, calculate custom margins, and export complete supplier dossiers.
           </p>
         </div>
-        <div>
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
           <button
             id="empty-watchlist-explore-btn"
             onClick={openExplorer}
             className="px-6 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-neutral-950 font-black uppercase tracking-tight text-xs border-2 border-neutral-900 transition-all inline-flex items-center gap-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5"
           >
             <span>Explore Niche Database &rarr;</span>
+          </button>
+          <button
+            id="empty-watchlist-import-btn"
+            onClick={() => fileInputRef.current?.click()}
+            className="px-6 py-3 rounded-2xl bg-white hover:bg-neutral-50 text-neutral-900 font-black uppercase tracking-tight text-xs border-2 border-neutral-900 transition-all inline-flex items-center gap-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5"
+          >
+            <Upload className="w-4 h-4 text-indigo-600" />
+            <span>Import Workspace JSON</span>
           </button>
         </div>
       </div>
@@ -157,6 +229,13 @@ export const WatchlistView: React.FC<WatchlistViewProps> = ({
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
+      <input 
+        type="file" 
+        ref={fileInputRef} 
+        accept=".json" 
+        onChange={handleFileChange} 
+        className="hidden" 
+      />
       
       {/* Portfolio Overview Strip */}
       <div className="bg-white border-2 border-neutral-900 rounded-3xl p-6 sm:p-8 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
@@ -169,23 +248,41 @@ export const WatchlistView: React.FC<WatchlistViewProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
             id="export-csv-btn"
             onClick={exportToCSV}
-            className="px-4 py-2.5 rounded-2xl bg-neutral-100 hover:bg-neutral-200 text-neutral-900 text-xs font-black uppercase tracking-tight border-2 border-neutral-900 flex items-center gap-2 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5"
+            className="px-3.5 py-2.5 rounded-2xl bg-neutral-100 hover:bg-neutral-200 text-neutral-900 text-xs font-black uppercase tracking-tight border-2 border-neutral-900 flex items-center gap-2 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5"
           >
             <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
-            <span>Export CSV</span>
+            <span>CSV</span>
+          </button>
+
+          <button
+            id="export-json-btn"
+            onClick={exportToJSON}
+            className="px-3.5 py-2.5 rounded-2xl bg-indigo-50 hover:bg-indigo-100 text-neutral-900 text-xs font-black uppercase tracking-tight border-2 border-neutral-900 flex items-center gap-2 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5"
+          >
+            <FileJson className="w-4 h-4 text-indigo-600" />
+            <span>Export JSON</span>
+          </button>
+
+          <button
+            id="import-json-btn"
+            onClick={() => fileInputRef.current?.click()}
+            className="px-3.5 py-2.5 rounded-2xl bg-white hover:bg-neutral-50 text-neutral-900 text-xs font-black uppercase tracking-tight border-2 border-neutral-900 flex items-center gap-2 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5"
+          >
+            <Upload className="w-4 h-4 text-neutral-700" />
+            <span>Import JSON</span>
           </button>
 
           <button
             id="export-markdown-btn"
             onClick={exportToMarkdown}
-            className="px-4 py-2.5 rounded-2xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-black uppercase tracking-tight border-2 border-neutral-900 flex items-center gap-2 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5"
+            className="px-3.5 py-2.5 rounded-2xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-black uppercase tracking-tight border-2 border-neutral-900 flex items-center gap-2 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5"
           >
             <FileText className="w-4 h-4 text-amber-400" />
-            <span>Export Dossier (MD)</span>
+            <span>Dossier (MD)</span>
           </button>
         </div>
       </div>

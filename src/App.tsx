@@ -11,7 +11,8 @@ import {
   Bookmark,
   Scale,
   Plus,
-  Crosshair
+  Crosshair,
+  Lightbulb
 } from "lucide-react";
 import { Navbar } from "./components/Navbar";
 import { MobileBottomNavbar } from "./components/MobileBottomNavbar";
@@ -31,6 +32,7 @@ import { ListingOptimizerModal } from "./components/ListingOptimizerModal";
 import { ReviewDefectMinerModal } from "./components/ReviewDefectMinerModal";
 import { AlibabaRfqModal } from "./components/AlibabaRfqModal";
 import { CsvDataImporterModal } from "./components/CsvDataImporterModal";
+import { ProTipsDrawer } from "./components/ProTipsDrawer";
 import { SEED_NICHES } from "./data/seedNiches";
 import { NicheOpportunity, FilterState, ActiveTab, BlueOceanKeywordResult } from "./types";
 import { dispatchBlueOceanGap } from "./services/webhookService";
@@ -62,6 +64,7 @@ export default function App() {
 
   const [isCsvImporterOpen, setIsCsvImporterOpen] = useState(false);
   const [importedGaps, setImportedGaps] = useState<BlueOceanKeywordResult[]>([]);
+  const [isProTipsOpen, setIsProTipsOpen] = useState(false);
 
   // Saved IDs & Notes in local storage
   const [savedIds, setSavedIds] = useState<string[]>(() => {
@@ -77,8 +80,8 @@ export default function App() {
     try {
       const stored = localStorage.getItem(LOCAL_STORAGE_KEY_NOTES);
       return stored ? JSON.parse(stored) : {
-        "niche-1": "Contacted 2 CNC aluminum suppliers on Alibaba. Target $4.20 FOB with walnut insert.",
-        "niche-2": "High priority: check non-toxic tungsten certification for US market."
+        "niche-1": "FBA Opportunity Verified: High demand, low review barrier (142 avg reviews), 43.6% net margin. Sourced 3 vetted suppliers on Alibaba for CNC aluminum puck dock.",
+        "niche-2": "High-Growth Sports Niche: Pre-measured tungsten balance weights with high search velocity (115% YoY) and 49.3% net profit margin."
       };
     } catch {
       return {};
@@ -143,6 +146,35 @@ export default function App() {
   // Update private notes
   const handleUpdateNotes = (id: string, notes: string) => {
     setNicheNotes(prev => ({ ...prev, [id]: notes }));
+  };
+
+  // Import Workspace from JSON
+  const handleImportWorkspace = (data: { savedNiches: NicheOpportunity[]; nicheNotes: Record<string, string> }) => {
+    try {
+      const newNichesMap = new Map(allNiches.map(n => [n.id, n]));
+      data.savedNiches.forEach(n => {
+        newNichesMap.set(n.id, n);
+      });
+      const updatedAllNiches: NicheOpportunity[] = Array.from(newNichesMap.values()) as NicheOpportunity[];
+      setAllNiches(updatedAllNiches);
+      try {
+        const customOnly = updatedAllNiches.filter((n: NicheOpportunity) => !SEED_NICHES.some(s => s.id === n.id));
+        localStorage.setItem(LOCAL_STORAGE_KEY_NICHES, JSON.stringify(customOnly));
+      } catch (e) {
+        console.error(e);
+      }
+
+      const importedSavedIds = data.savedNiches.map(n => n.id);
+      setSavedIds(importedSavedIds);
+
+      if (data.nicheNotes) {
+        setNicheNotes(prev => ({ ...prev, ...data.nicheNotes }));
+      }
+      alert(`Successfully imported workspace with ${importedSavedIds.length} FBA opportunities!`);
+    } catch (e) {
+      console.error(e);
+      alert("Error importing workspace JSON data.");
+    }
   };
 
   // Handle newly discovered AI niches
@@ -300,6 +332,12 @@ export default function App() {
       // Max Reviews
       if (filters.maxReviews < 1000 && n.avgReviewsTop10 > filters.maxReviews) {
         return false;
+      }
+      // Quick Wins filter: <100 reviews and >40% profit margin
+      if (filters.quickWinsOnly) {
+        if (n.avgReviewsTop10 >= 100 || n.unitEconomics.netProfitMargin <= 40) {
+          return false;
+        }
       }
       // Launch Difficulty Tier
       if (filters.launchDifficultyTier && filters.launchDifficultyTier !== "All Tiers") {
@@ -467,6 +505,13 @@ export default function App() {
                     <Crosshair className="w-3.5 h-3.5 text-amber-400" />
                     <span>ASIN Teardown</span>
                   </button>
+                  <button
+                    onClick={() => setIsProTipsOpen(true)}
+                    className="px-4 py-2 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/20 flex items-center gap-1.5 transition-colors"
+                  >
+                    <Lightbulb className="w-3.5 h-3.5 text-amber-400" />
+                    <span>FBA Pro-Tips</span>
+                  </button>
                 </div>
               </div>
 
@@ -514,10 +559,11 @@ export default function App() {
             {/* Opportunities Bento Grid */}
             {filteredNiches.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {filteredNiches.map((niche) => (
+                {filteredNiches.map((niche, index) => (
                   <NicheCard
                     key={niche.id}
                     niche={niche}
+                    index={index}
                     onSelect={(n) => setSelectedNiche(n)}
                     onToggleBookmark={handleToggleBookmark}
                     isBookmarked={savedIds.includes(niche.id)}
@@ -577,6 +623,7 @@ export default function App() {
               setXrayCategory(n.category);
               setActiveTab('xray-ppc');
             }}
+            onImportWorkspace={handleImportWorkspace}
           />
         )}
 
@@ -699,6 +746,12 @@ export default function App() {
           setImportedGaps(imported);
           setActiveTab('relevancy-gap');
         }}
+      />
+
+      {/* Pro-Tips Playbook Drawer */}
+      <ProTipsDrawer
+        isOpen={isProTipsOpen}
+        onClose={() => setIsProTipsOpen(false)}
       />
 
       {/* Footer */}

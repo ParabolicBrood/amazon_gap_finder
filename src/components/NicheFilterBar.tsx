@@ -1,5 +1,5 @@
 import React from "react";
-import { Filter, SlidersHorizontal, RotateCcw, TrendingUp, Sparkles } from "lucide-react";
+import { Filter, SlidersHorizontal, RotateCcw, TrendingUp, Sparkles, Zap } from "lucide-react";
 import { FilterState } from "../types";
 
 interface NicheFilterBarProps {
@@ -59,6 +59,7 @@ export const NicheFilterBar: React.FC<NicheFilterBarProps> = ({
       launchDifficultyTier: "All Tiers",
       searchQuery: "",
       sortBy: "score",
+      quickWinsOnly: false,
     });
   };
 
@@ -69,6 +70,7 @@ export const NicheFilterBar: React.FC<NicheFilterBarProps> = ({
     filters.minMargin > 0 ||
     filters.minSearchVolume > 0 ||
     filters.maxReviews < 1000 ||
+    Boolean(filters.quickWinsOnly) ||
     (filters.minEstRevenue && filters.minEstRevenue > 0) ||
     (filters.launchDifficultyTier && filters.launchDifficultyTier !== "All Tiers") ||
     filters.sortBy !== "score" ||
@@ -76,6 +78,31 @@ export const NicheFilterBar: React.FC<NicheFilterBarProps> = ({
 
   return (
     <div className="bg-white rounded-3xl border-2 border-neutral-900 p-5 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] mb-8 space-y-4">
+      {/* Quick Wins Beginner Shortcut Toggle Bar */}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b-2 border-neutral-900/10">
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <span className="text-[10px] font-black text-neutral-500 uppercase tracking-widest flex items-center gap-1">
+            <Zap className="w-3.5 h-3.5 text-amber-500 fill-amber-400" /> Beginner Shortcut:
+          </span>
+          <button
+            id="filter-quick-wins-toggle"
+            onClick={() => setFilters(prev => ({ ...prev, quickWinsOnly: !prev.quickWinsOnly }))}
+            className={`px-4 py-2 rounded-2xl text-xs font-black uppercase tracking-tight transition-all flex items-center gap-2 border-2 ${
+              filters.quickWinsOnly
+                ? "bg-amber-400 text-neutral-950 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] scale-[1.02]"
+                : "bg-amber-50 hover:bg-amber-100 text-amber-950 border-amber-300 shadow-[1px_1px_0px_0px_rgba(0,0,0,0.3)]"
+            }`}
+          >
+            <Zap className={`w-3.5 h-3.5 ${filters.quickWinsOnly ? "fill-neutral-950" : "text-amber-600"}`} />
+            <span>⚡ Quick Wins (&lt;100 Reviews &amp; &gt;40% Margin)</span>
+            {filters.quickWinsOnly && <span className="w-2 h-2 rounded-full bg-neutral-950 animate-pulse ml-1" />}
+          </button>
+        </div>
+        <span className="text-[11px] font-bold text-neutral-600">
+          Instantly highlights most accessible entry points with lowest review barriers.
+        </span>
+      </div>
+
       {/* Category Pills Slider */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin">
         <span className="text-[10px] font-black text-neutral-500 uppercase tracking-widest shrink-0 mr-1 flex items-center gap-1">
