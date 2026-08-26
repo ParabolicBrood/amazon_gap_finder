@@ -7,8 +7,7 @@ import {
   DataSourceClassification, 
   ConfidenceTier, 
   MetricProvenance, 
-  EstimateUncertainty, 
-  ProvenancedMetric 
+  EstimateUncertainty
 } from "../types/provenance.types";
 import { evaluateLinguisticValidity, evaluateCommercialIntent } from "./blueOceanMethodEngine";
 

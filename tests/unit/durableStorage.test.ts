@@ -1,5 +1,5 @@
 // tests/unit/durableStorage.test.ts
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import { durableStorageRepository } from "../../src/services/durableStorageRepository";
 import { SEED_NICHES } from "../../src/data/seedNiches";
 

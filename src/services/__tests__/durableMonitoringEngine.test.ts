@@ -2,8 +2,6 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import {
   getMonitors,
   saveMonitors,
-  getAlertEvents,
-  saveAlertEvents,
   evaluateSingleMonitor,
   simulateFetchCurrentState,
   enqueueFailedDelivery,
