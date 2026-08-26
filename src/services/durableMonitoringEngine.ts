@@ -129,6 +129,40 @@ export function saveMonitors(monitors: ProductMonitorConfig[]): void {
   }
 }
 
+export function saveMonitorDurable(monitor: Partial<ProductMonitorConfig> & { name: string; targetValue: string }): ProductMonitorConfig {
+  const current = getMonitors();
+  const id = monitor.id || `mon-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
+  const now = Date.now();
+
+  const newMonitor: ProductMonitorConfig = {
+    id,
+    name: monitor.name,
+    targetType: monitor.targetType || 'keyword',
+    targetValue: monitor.targetValue,
+    marketplace: monitor.marketplace || 'US',
+    dataSource: monitor.dataSource || 'Keepa API',
+    refreshSchedule: monitor.refreshSchedule || 'daily',
+    thresholds: monitor.thresholds || DEFAULT_THRESHOLDS,
+    enabled: monitor.enabled !== undefined ? monitor.enabled : true,
+    lastCheckedTimestamp: monitor.lastCheckedTimestamp || now,
+    lastState: monitor.lastState,
+    createdAt: monitor.createdAt || now,
+    updatedAt: now
+  };
+
+  const existingIndex = current.findIndex(m => m.id === id);
+  let updatedMonitors: ProductMonitorConfig[];
+  if (existingIndex >= 0) {
+    updatedMonitors = [...current];
+    updatedMonitors[existingIndex] = newMonitor;
+  } else {
+    updatedMonitors = [newMonitor, ...current];
+  }
+
+  saveMonitors(updatedMonitors);
+  return newMonitor;
+}
+
 export function getAlertEvents(): MonitorAlertEvent[] {
   try {
     if (typeof localStorage === 'undefined') return memoryAlerts;
