@@ -217,6 +217,32 @@ async function checkAndConsumeCredit(req: Request, res: Response): Promise<boole
   }
 }
 
+export async function authenticateUser(req: Request, res: Response, next: NextFunction) {
+  if (!serverSupabase) {
+    return next();
+  }
+
+  const authHeader = req.headers.authorization;
+
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    const token = authHeader.substring(7);
+    try {
+      const { data: { user }, error } = await serverSupabase.auth.getUser(token);
+      if (user && !error) {
+        (req as any).user = user;
+        return next();
+      }
+    } catch (err) {
+      console.warn("Authentication token verification failed:", err);
+    }
+  }
+
+  return res.status(401).json({
+    success: false,
+    error: "Authentication required. Please provide a valid Authorization Bearer token."
+  });
+}
+
 function getGeminiClient(): GoogleGenAI | null {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
@@ -907,6 +933,30 @@ Return JSON.`;
         try { await browser.close(); } catch {}
       }
       return res.json({ success: false, suggestions: [], prefix: String(req.query.q || ""), live: false });
+    }
+  });
+
+  // Durable Product Monitor Creation Endpoint (Authenticated)
+  app.post("/api/monitors", authenticateUser, async (req, res) => {
+    try {
+      const { saveMonitorDurable } = await import("./src/services/durableMonitoringEngine");
+      const workspaceId = req.body.workspaceId || "default-workspace";
+      const isDemo = Boolean(req.body.isDemo);
+
+      const monitorData = req.body.monitor || req.body;
+      const savedMonitor = saveMonitorDurable(monitorData);
+
+      return res.json({
+        success: true,
+        data: savedMonitor,
+        workspaceId,
+        isDemo
+      });
+    } catch (error: any) {
+      return res.status(500).json({
+        success: false,
+        error: error?.message || "Failed to create monitor"
+      });
     }
   });
 
