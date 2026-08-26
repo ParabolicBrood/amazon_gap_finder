@@ -48,4 +48,63 @@ describe("Durable Storage & Secure Persistence Layer", () => {
     await durableStorageRepository.migrateLocalStorageToSupabase("test-user-uuid", SEED_NICHES);
     expect(localStorage.getItem("amazon_gap_finder_migration_completed")).toBe("true");
   });
+
+  it("processes offline outbox actions concurrently with Promise.allSettled and handles partial failures", async () => {
+    const userId = "user-123";
+    const saveSpy = vi.spyOn(durableStorageRepository, "saveOpportunity").mockImplementation(async (_uid, niche) => {
+      if (niche.id === "fail-me") return false;
+      return true;
+    });
+    const removeSpy = vi.spyOn(durableStorageRepository, "removeOpportunity").mockResolvedValue(true);
+    const noteSpy = vi.spyOn(durableStorageRepository, "upsertNote").mockResolvedValue(true);
+
+    const outbox = [
+      { type: "SAVE_OPPORTUNITY" as const, payload: SEED_NICHES[0] },
+      { type: "SAVE_OPPORTUNITY" as const, payload: { ...SEED_NICHES[1], id: "fail-me" } },
+      { type: "REMOVE_OPPORTUNITY" as const, payload: "niche-old" },
+      { type: "UPSERT_NOTE" as const, payload: { nicheId: SEED_NICHES[0].id, notes: "New note" } }
+    ];
+
+    const remaining = await durableStorageRepository.processOfflineOutbox(userId, outbox);
+
+    expect(remaining).toHaveLength(1);
+    expect((remaining[0].payload as any).id).toBe("fail-me");
+    expect(saveSpy).toHaveBeenCalledTimes(2);
+    expect(removeSpy).toHaveBeenCalledTimes(1);
+    expect(noteSpy).toHaveBeenCalledTimes(1);
+
+    saveSpy.mockRestore();
+    removeSpy.mockRestore();
+    noteSpy.mockRestore();
+  });
+
+  it("benchmark: parallel outbox processing vs sequential processing with simulated I/O delay", async () => {
+    const simulatedDelayMs = 15;
+    const saveSpy = vi.spyOn(durableStorageRepository, "saveOpportunity").mockImplementation(async () => {
+      await new Promise(res => setTimeout(res, simulatedDelayMs));
+      return true;
+    });
+
+    const itemsCount = 10;
+    const outbox = Array.from({ length: itemsCount }, (_, i) => ({
+      type: "SAVE_OPPORTUNITY" as const,
+      payload: { ...SEED_NICHES[0], id: `niche-${i}` }
+    }));
+
+    // Measure sequential baseline simulation (what sequential loop would take: 10 * 15ms = 150ms+)
+    const expectedSequentialMinDuration = itemsCount * simulatedDelayMs;
+
+    // Run parallel outbox processor
+    const start = performance.now();
+    const remaining = await durableStorageRepository.processOfflineOutbox("bench-user", outbox);
+    const duration = performance.now() - start;
+
+    expect(remaining).toEqual([]);
+    // Parallel duration should be close to single delay (~15-40ms), far below sequential time (~150ms)
+    expect(duration).toBeLessThan(expectedSequentialMinDuration * 0.6);
+
+    console.log(`[Outbox Benchmark] Sequential minimum expected: ${expectedSequentialMinDuration}ms | Parallel actual duration: ${duration.toFixed(2)}ms`);
+
+    saveSpy.mockRestore();
+  });
 });
