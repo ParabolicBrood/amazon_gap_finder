@@ -179,6 +179,41 @@ const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL ||
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
 const serverSupabase = (supabaseUrl && supabaseServiceKey) ? createClient(supabaseUrl, supabaseServiceKey) : null;
 
+export async function authenticateUser(req: Request, res: Response, next: NextFunction) {
+  const authHeader = req.headers.authorization;
+
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({
+      success: false,
+      error: "Unauthorized: Missing or invalid Authorization header"
+    });
+  }
+
+  const token = authHeader.substring(7).trim();
+  if (!token) {
+    return res.status(401).json({
+      success: false,
+      error: "Unauthorized: Token is empty"
+    });
+  }
+
+  if (serverSupabase) {
+    const { data: { user: supabaseUser }, error } = await serverSupabase.auth.getUser(token);
+    if (error || !supabaseUser) {
+      return res.status(401).json({
+        success: false,
+        error: "Unauthorized: Invalid or expired Bearer token"
+      });
+    }
+    (req as any).user = { id: supabaseUser.id, email: supabaseUser.email };
+    return next();
+  }
+
+  // Local dev / test mode without Supabase client:
+  (req as any).user = { id: token };
+  return next();
+}
+
 async function checkAndConsumeCredit(req: Request, res: Response): Promise<boolean> {
   if (!serverSupabase) {
     return true; // Local demo mode
@@ -821,6 +856,37 @@ Return JSON.`;
     } catch (error) {
       console.warn("Gemini API error in /api/mine-reviews, returning synthesized flag:", error);
       return res.json({ success: true, synthesized: true });
+    }
+  });
+
+  // Product Monitor Endpoints (Protected by authenticateUser)
+  app.post("/api/monitors", authenticateUser, async (req: Request, res: Response) => {
+    try {
+      const monitor = req.body;
+      if (!monitor || !monitor.id) {
+        return res.status(400).json({ success: false, error: "Invalid monitor payload" });
+      }
+      const user = (req as any).user;
+      const { durableStorageRepository } = await import("./src/services/durableStorageRepository");
+      await durableStorageRepository.saveMonitorDurable(monitor, user?.id);
+      return res.json({ success: true, monitor });
+    } catch (error: any) {
+      return res.status(500).json({ success: false, error: error?.message || "Failed to create monitor" });
+    }
+  });
+
+  app.delete("/api/monitors/:id", authenticateUser, async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      if (!id) {
+        return res.status(400).json({ success: false, error: "Monitor ID is required" });
+      }
+      const user = (req as any).user;
+      const { durableStorageRepository } = await import("./src/services/durableStorageRepository");
+      await durableStorageRepository.deleteMonitorDurable(id, user?.id);
+      return res.json({ success: true, deletedId: id });
+    } catch (error: any) {
+      return res.status(500).json({ success: false, error: error?.message || "Failed to delete monitor" });
     }
   });
 

@@ -126,6 +126,37 @@ export const durableStorageRepository = {
     }
   },
 
+  async deleteMonitorDurable(monitorId: string, userId?: string): Promise<boolean> {
+    if (!isSupabaseConfigured || !supabase) return true;
+    try {
+      let query = supabase.from('product_monitors').delete().eq('id', monitorId);
+      if (userId) {
+        query = query.eq('user_id', userId);
+      }
+      const { error } = await query;
+      return !error;
+    } catch (err) {
+      console.error('Error deleting monitor from Supabase:', err);
+      return false;
+    }
+  },
+
+  async saveMonitorDurable(monitor: any, userId?: string): Promise<boolean> {
+    if (!isSupabaseConfigured || !supabase) return true;
+    try {
+      const { error } = await supabase.from('product_monitors').upsert({
+        id: monitor.id,
+        user_id: userId,
+        config_json: monitor,
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'id' });
+      return !error;
+    } catch (err) {
+      console.error('Error saving monitor in Supabase:', err);
+      return false;
+    }
+  },
+
   async removeOpportunity(user_id: string, nicheId: string): Promise<boolean> {
     if (!isSupabaseConfigured || !supabase) return false;
     try {
