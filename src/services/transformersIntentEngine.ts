@@ -32,7 +32,7 @@ export interface ClassifiedListingIntent {
 export const KNOWN_FORM_FACTORS = [
   'powder', 'capsule', 'capsules', 'gummy', 'gummies', 'drops', 'liquid',
   'tea', 'kit', 'strap', 'stand', 'holder', 'tincture', 'tablets', 'tablet',
-  'chews', 'patch', 'cream', 'serum', 'spray', 'oil', 'gel'
+  'chews', 'patch', 'cream', 'serum', 'spray', 'oil', 'gel', 'soap', 'bar'
 ];
 
 // Attribute Taxonomy
