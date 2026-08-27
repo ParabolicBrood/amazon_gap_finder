@@ -16,10 +16,27 @@ import {
 import { auditCompetitorAI } from "../services/api";
 import { CompetitorAudit } from "../types";
 import { EvidenceLedgerModal } from "./EvidenceLedgerModal";
+import { ALL_DEPARTMENTS, autoDetectCategory } from "../utils/categoryDetector";
 
 export const ASINReverseAuditor: React.FC = () => {
   const [inputQuery, setInputQuery] = useState("");
   const [category, setCategory] = useState("Home & Kitchen");
+  const [userSelectedCategory, setUserSelectedCategory] = useState(false);
+
+  const handleInputChange = (val: string) => {
+    setInputQuery(val);
+    if (!userSelectedCategory && val.trim()) {
+      const detected = autoDetectCategory(val, category);
+      if (detected !== category) {
+        setCategory(detected);
+      }
+    }
+  };
+
+  const handleCategoryChange = (val: string) => {
+    setCategory(val);
+    setUserSelectedCategory(true);
+  };
   const [isLoading, setIsLoading] = useState(false);
   const [auditResult, setAuditResult] = useState<CompetitorAudit | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -33,9 +50,14 @@ export const ASINReverseAuditor: React.FC = () => {
     setErrorMessage(null);
 
     try {
+      const detectedCat = autoDetectCategory(inputQuery, category);
+      const finalCategory = userSelectedCategory ? category : detectedCat;
+      if (!userSelectedCategory) {
+        setCategory(finalCategory);
+      }
       const result = await auditCompetitorAI({
         asinOrTitle: inputQuery,
-        category,
+        category: finalCategory,
       });
       setAuditResult(result);
     } catch (err: any) {
@@ -48,6 +70,7 @@ export const ASINReverseAuditor: React.FC = () => {
   const loadSampleAudit = (sample: string, cat: string) => {
     setInputQuery(sample);
     setCategory(cat);
+    setUserSelectedCategory(true);
   };
 
   return (
@@ -77,7 +100,7 @@ export const ASINReverseAuditor: React.FC = () => {
                 id="asin-auditor-input"
                 type="text"
                 value={inputQuery}
-                onChange={(e) => setInputQuery(e.target.value)}
+                onChange={(e) => handleInputChange(e.target.value)}
                 placeholder="Enter ASIN (e.g. B08XYZ1234) or competitor product name..."
                 required
                 disabled={isLoading}
@@ -89,18 +112,13 @@ export const ASINReverseAuditor: React.FC = () => {
               <select
                 id="asin-auditor-category"
                 value={category}
-                onChange={(e) => setCategory(e.target.value)}
+                onChange={(e) => handleCategoryChange(e.target.value)}
                 disabled={isLoading}
                 className="w-full py-3 px-3 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-2xl text-neutral-900 dark:text-slate-100 font-bold focus:ring-0 outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none cursor-pointer"
               >
-                <option value="Home & Kitchen">Home & Kitchen</option>
-                <option value="Sports & Outdoors">Sports & Outdoors</option>
-                <option value="Kitchen & Dining">Kitchen & Dining</option>
-                <option value="Office Products">Office Products</option>
-                <option value="Beauty & Personal Care">Beauty & Personal Care</option>
-                <option value="Tools & Home Improvement">Tools & Home Improvement</option>
-                <option value="Baby Products">Baby Products</option>
-                <option value="Musical Instruments">Musical Instruments</option>
+                {ALL_DEPARTMENTS.map((dept) => (
+                  <option key={dept} value={dept}>{dept}</option>
+                ))}
               </select>
             </div>
 
@@ -129,24 +147,31 @@ export const ASINReverseAuditor: React.FC = () => {
             <span className="font-bold text-neutral-900 dark:text-white">Try sample ASINs:</span>
             <button
               type="button"
+              onClick={() => loadSampleAudit("Organic Matcha Green Tea Powder (Unsweetened)", "Grocery & Gourmet Food")}
+              className="px-3 py-1 rounded-xl bg-neutral-100 dark:bg-slate-800 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-neutral-900 dark:text-slate-100 font-bold border border-neutral-900 dark:border-slate-700 transition-colors shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+            >
+              Matcha Powder
+            </button>
+            <button
+              type="button"
+              onClick={() => loadSampleAudit("Grass-Fed Electrolyte Powder Hydration Packets", "Health & Household")}
+              className="px-3 py-1 rounded-xl bg-neutral-100 dark:bg-slate-800 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-neutral-900 dark:text-slate-100 font-bold border border-neutral-900 dark:border-slate-700 transition-colors shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+            >
+              Electrolyte Powder
+            </button>
+            <button
+              type="button"
+              onClick={() => loadSampleAudit("Freeze-Dried Salmon Dog Treats (High Protein)", "Pet Supplies")}
+              className="px-3 py-1 rounded-xl bg-neutral-100 dark:bg-slate-800 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-neutral-900 dark:text-slate-100 font-bold border border-neutral-900 dark:border-slate-700 transition-colors shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+            >
+              Salmon Dog Treats
+            </button>
+            <button
+              type="button"
               onClick={() => loadSampleAudit("Plastic Espresso Puck Screen Stand (Top Seller)", "Home & Kitchen")}
               className="px-3 py-1 rounded-xl bg-neutral-100 dark:bg-slate-800 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-neutral-900 dark:text-slate-100 font-bold border border-neutral-900 dark:border-slate-700 transition-colors shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
             >
               Espresso Stand
-            </button>
-            <button
-              type="button"
-              onClick={() => loadSampleAudit("Lead Golf Tape for Pickleball Paddles", "Sports & Outdoors")}
-              className="px-3 py-1 rounded-xl bg-neutral-100 dark:bg-slate-800 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-neutral-900 dark:text-slate-100 font-bold border border-neutral-900 dark:border-slate-700 transition-colors shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
-            >
-              Paddle Lead Tape
-            </button>
-            <button
-              type="button"
-              onClick={() => loadSampleAudit("Adhesive Desk Cable Channel Spine", "Office Products")}
-              className="px-3 py-1 rounded-xl bg-neutral-100 dark:bg-slate-800 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-neutral-900 dark:text-slate-100 font-bold border border-neutral-900 dark:border-slate-700 transition-colors shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
-            >
-              Desk Cable Raceway
             </button>
           </div>
         </form>

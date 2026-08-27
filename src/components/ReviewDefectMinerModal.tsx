@@ -18,6 +18,7 @@ import {
   ReviewTeardownReport,
   generateReviewTeardownAnalysis
 } from "../services/reviewDefectMiningEngine";
+import { ALL_DEPARTMENTS, autoDetectCategory } from "../utils/categoryDetector";
 
 interface ReviewDefectMinerModalProps {
   isOpen: boolean;
@@ -38,6 +39,8 @@ export const ReviewDefectMinerModal: React.FC<ReviewDefectMinerModalProps> = ({
   onOpenListingOptimizer
 }) => {
   const [productQuery, setProductQuery] = useState(targetProductOrAsin);
+  const [selectedCategory, setSelectedCategory] = useState(category);
+  const [userSelectedCategory, setUserSelectedCategory] = useState(false);
   const [report, setReport] = useState<ReviewTeardownReport | null>(null);
   const [loading, setLoading] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -45,19 +48,44 @@ export const ReviewDefectMinerModal: React.FC<ReviewDefectMinerModalProps> = ({
 
   useEffect(() => {
     if (isOpen) {
+      setProductQuery(targetProductOrAsin);
+      if (!userSelectedCategory) {
+        const detected = autoDetectCategory(targetProductOrAsin, category);
+        setSelectedCategory(detected);
+      } else {
+        setSelectedCategory(category);
+      }
       handleAnalyzeReviews();
     }
   }, [isOpen, targetProductOrAsin]);
 
+  const handleQueryChange = (val: string) => {
+    setProductQuery(val);
+    if (!userSelectedCategory && val.trim()) {
+      const detected = autoDetectCategory(val, selectedCategory);
+      setSelectedCategory(detected);
+    }
+  };
+
+  const handleCategorySelect = (val: string) => {
+    setSelectedCategory(val);
+    setUserSelectedCategory(true);
+  };
+
   const handleAnalyzeReviews = async () => {
     setLoading(true);
+    const finalCat = userSelectedCategory ? selectedCategory : autoDetectCategory(productQuery, selectedCategory);
+    if (!userSelectedCategory) {
+      setSelectedCategory(finalCat);
+    }
+
     try {
       const response = await fetch("/api/mine-reviews", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           targetProductOrAsin: productQuery,
-          category,
+          category: finalCat,
           materials: ["6061 Anodized Aluminum", "Food-Grade Silicone", "Reinforced Polycarbonate"]
         })
       });
@@ -75,7 +103,7 @@ export const ReviewDefectMinerModal: React.FC<ReviewDefectMinerModalProps> = ({
     }
 
     // Algorithmic fall-back
-    const algorithmicReport = generateReviewTeardownAnalysis(productQuery, category);
+    const algorithmicReport = generateReviewTeardownAnalysis(productQuery, finalCat);
     setReport(algorithmicReport);
     setLoading(false);
   };
@@ -121,18 +149,28 @@ export const ReviewDefectMinerModal: React.FC<ReviewDefectMinerModalProps> = ({
 
         {/* Search & Teardown Bar */}
         <div className="p-4 bg-neutral-100 dark:bg-slate-950 border-b-2 border-neutral-900 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex-1 min-w-[280px] flex items-center gap-2">
+          <div className="flex-1 min-w-[280px] flex flex-col sm:flex-row items-center gap-2">
             <input
               type="text"
               value={productQuery}
-              onChange={e => setProductQuery(e.target.value)}
-              className="w-full text-xs font-bold px-3.5 py-2.5 bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-700 text-neutral-900 dark:text-slate-100 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+              onChange={e => handleQueryChange(e.target.value)}
+              className="w-full text-xs font-bold px-3.5 py-2.5 bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-700 text-neutral-900 dark:text-slate-100 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none rounded-xl"
               placeholder="Enter ASIN or competitor product title to teardown..."
             />
+            <select
+              value={selectedCategory}
+              onChange={e => handleCategorySelect(e.target.value)}
+              disabled={loading}
+              className="w-full sm:w-48 py-2.5 px-3 text-xs bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-700 text-neutral-900 dark:text-slate-100 font-bold focus:ring-0 outline-none rounded-xl cursor-pointer"
+            >
+              {ALL_DEPARTMENTS.map(dept => (
+                <option key={dept} value={dept}>{dept}</option>
+              ))}
+            </select>
             <button
               onClick={handleAnalyzeReviews}
-              disabled={loading}
-              className="px-4 py-2.5 bg-neutral-900 dark:bg-slate-800 text-white rounded-xl text-xs font-black hover:bg-neutral-800 dark:hover:bg-slate-700 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none flex items-center gap-1.5 shrink-0 disabled:opacity-50"
+              disabled={loading || !productQuery.trim()}
+              className="w-full sm:w-auto px-4 py-2.5 bg-neutral-900 dark:bg-slate-800 text-white rounded-xl text-xs font-black hover:bg-neutral-800 dark:hover:bg-slate-700 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-50"
             >
               {loading ? <RefreshCw className="w-3.5 h-3.5 animate-spin text-amber-400" /> : <Flame className="w-3.5 h-3.5 text-amber-400" />}
               <span>Extract Flaws</span>

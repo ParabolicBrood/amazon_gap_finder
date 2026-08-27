@@ -157,8 +157,53 @@ function generateFallbackNiches(query: string, category?: string): NicheOpportun
 }
 
 function generateFallbackAudit(asinOrTitle: string, category?: string): CompetitorAudit {
+  const target = asinOrTitle || "Generic Market Leader ASIN: B08XYZ1234";
+  const cat = category || "Home & Kitchen";
+
+  const isFoodOrPowder = /grocery|food|gourmet|powder|protein|coffee|tea|supplement|health|household/i.test(cat) ||
+    /powder|matcha|protein|collagen|creatine|electrolyte|coffee|supplement/i.test(target);
+
+  if (isFoodOrPowder) {
+    return {
+      targetProduct: target,
+      estimatedMonthlySales: 4200,
+      vulnerabilityScore: 88,
+      weaknesses: [
+        {
+          area: "Powder Clumping & Poor Cold-Water Dissolution",
+          evidence: "48% of 1-star reviews state: 'Leaves chalky clumps at the bottom of shaker cup even after 60s of vigorous shaking.'",
+          exploitStrategy: "Use 200-mesh ultra-fine cold-milled micronization instantized with 0.5% organic sunflower lecithin for 100% 5-second dissolution.",
+        },
+        {
+          area: "Messy Powder Digging & Broken Foil Seal",
+          evidence: "28% of reviews complain: 'Scoop buried at the bottom under 2 lbs of powder; foil seal burst in transit.'",
+          exploitStrategy: "Engineered tub lid with inner snap-in scoop retention notch and high-frequency induction foil seal.",
+        },
+        {
+          area: "Opaque Ingredients & Lack of Purity Verification",
+          evidence: "14% of customers note: 'No third-party testing certification anywhere on bottle or listing.'",
+          exploitStrategy: "Display ISO-17025 heavy-metal and pesticide purity lab COA QR code badge directly on main listing photo.",
+        },
+      ],
+      listingGaps: [
+        "Missing 15-second cold-water solubility test video demonstration",
+        "No ISO-17025 third-party heavy-metal & purity lab testing badge on hero images",
+        "Lacks visual recipe infographics & serving suggestion slide for mobile",
+        "Missing Subscribe & Save tier breakdown & recurring subscription comparison in A+ Content",
+      ],
+      recommendedBundlingOrImprovement: "200-Mesh Instantized Formula + Top-Lock Clean Scoop Lid + Free Recipe Infographic Guide",
+      targetPriceToDisrupt: 28.99,
+      estimatedBreakEvenPpc: 0.85,
+      unfairAdvantageAngles: [
+        "Launch with 20% Subscribe & Save discount + 15% first-order coupon to lock in recurring monthly buyers",
+        "Highlight '100% Dissolvable in 5 Seconds' and 'ISO-17025 Lab Tested' directly in main hero image badges",
+        "Target high-converting search intent keywords where competitor suffers from poor review ratings",
+      ],
+    };
+  }
+
   return {
-    targetProduct: asinOrTitle || "Generic Market Leader ASIN: B08XYZ1234",
+    targetProduct: target,
     estimatedMonthlySales: 1850,
     vulnerabilityScore: 84,
     weaknesses: [
