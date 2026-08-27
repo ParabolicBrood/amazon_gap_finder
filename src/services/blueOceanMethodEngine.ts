@@ -2,6 +2,7 @@ import { BlueOceanKeywordResult, BlueOceanEngineConfig, SampleProductTitle } fro
 import { calculateViabilityScorecard } from "./viabilityScorecardEngine";
 import { classifyListingIntent, extractIntentTokens, KNOWN_FORM_FACTORS } from "./transformersIntentEngine";
 import { ScrapedListing, getFallbackSerpListings } from "./clientLiveScraper";
+import { evaluatePathBRegulatoryGate } from "./dataSanitizer";
 
 // High-volume keywords indicators (Section 23)
 const HIGH_VOLUME_INDICATORS = [
@@ -854,6 +855,8 @@ export function analyzeBlueOceanKeyword(
     priceCategory = 'Low Margin Risk (<$15)';
   }
 
+  const regulatoryGate = evaluatePathBRegulatoryGate(clean);
+
   const scorecard = calculateViabilityScorecard({
     searchVolume: estimatedSearches,
     notInTitlePercent,
@@ -863,12 +866,17 @@ export function analyzeBlueOceanKeyword(
     sourceStream: liveSuggestConfirmed ? 'direct-observed' : 'heuristic-fallback'
   });
 
-  const viabilityScore = scorecard.overallScore;
-  const opportunityLevel = scorecard.opportunityTier === 'Incomplete Data' ? 'Low / Saturated' : scorecard.opportunityTier;
-  const status = scorecard.statusBadge.includes('PRIME') ? '🎯 GAP FOUND' : (scorecard.statusBadge.includes('STRONG') ? '🔥 STRONG OPPORTUNITY' : (scorecard.statusBadge.includes('MODERATE') ? '⚡ MODERATE' : '⚠️ SATURATED'));
+  let viabilityScore = scorecard.overallScore;
+  let opportunityLevel = scorecard.opportunityTier === 'Incomplete Data' ? 'Low / Saturated' : scorecard.opportunityTier;
+  let status = scorecard.statusBadge.includes('PRIME') ? '🎯 GAP FOUND' : (scorecard.statusBadge.includes('STRONG') ? '🔥 STRONG OPPORTUNITY' : (scorecard.statusBadge.includes('MODERATE') ? '⚡ MODERATE' : '⚠️ SATURATED'));
 
   let details = "";
-  if (estimatedSearches === 0 || volAnalysis.linguisticScore < 30) {
+  if (regulatoryGate.isPurged) {
+    viabilityScore = 0;
+    opportunityLevel = 'Low / Saturated';
+    status = '❌ LOW DEMAND';
+    details = `❌ PURGED (Regulatory Kill Gate): ${regulatoryGate.purgeReason || 'Failed Path B safety guidelines'}.`;
+  } else if (estimatedSearches === 0 || volAnalysis.linguisticScore < 30) {
     details = `❌ UNINDEXED / INVALID: "${clean}" lacks genuine commercial search demand signals on Amazon. Zero verified monthly searches detected.`;
   } else if (notInTitlePercent >= 70 && estimatedSearches >= 1000 && !scorecard.isConfidenceCapped) {
     details = `🎯 GAP FOUND: "${clean}" is NOT in ${notInTitlePercent}% of analyzed product titles. Existing listings rely on generic category terms (${coreNoun}), leaving ${estimatedSearches.toLocaleString()} monthly searchers underserved.`;
@@ -911,6 +919,7 @@ export function analyzeBlueOceanKeyword(
     directMonthlySales,
     substituteMonthlySales,
     scorecard,
+    regulatoryGate,
     searchVolumeEvidence: {
       confidence: isLiveSerpVerified ? 'Verified High' : volAnalysis.evidenceConfidence,
       basis: isLiveSerpVerified

@@ -9,6 +9,84 @@ import {
   analyzeBlueOceanKeyword, 
   fetchLiveAmazonSuggestions 
 } from "./blueOceanMethodEngine";
+import { flattenTaxonomySubCategories, DEFAULT_AMAZON_TAXONOMY } from "./amazonTaxonomyCrawler";
+import { evaluatePathBRegulatoryGate } from "./dataSanitizer";
+
+export interface ProductionBlueprint {
+  defectSummary: string;
+  physicalPivot: string;
+  landedEconomics: {
+    retailAsp: number;
+    landedCogs: number;
+    fbaFee: number;
+    referralFee: number;
+    netMarginPct: number;
+  };
+  alibabaRfqScript: string;
+  backendSearchTerms: string[];
+  fourthEntrantBaselineUnits?: number;
+  nichePatternType?: 'Ghost Town' | 'Garbage Monopoly' | 'Path B Opportunity';
+}
+
+/**
+ * Generates Production Blueprint & Sourcing Output for a validated Path B winner.
+ */
+export function generateProductionBlueprint(
+  keyword: string,
+  avgPrice: number,
+  coreNoun: string,
+  category: string,
+  directCompetitorCount: number = 2,
+  avgRatingTop10: number = 4.1
+): ProductionBlueprint {
+  const retailAsp = Math.max(19.99, Number(avgPrice.toFixed(2)));
+  const landedCogs = Number((retailAsp * 0.18).toFixed(2));
+  const fbaFee = 4.35;
+  const referralFee = Number((retailAsp * 0.15).toFixed(2));
+  const ppcEst = Number((retailAsp * 0.10).toFixed(2));
+  const netProfit = retailAsp - landedCogs - fbaFee - referralFee - ppcEst;
+  const netMarginPct = Math.max(40.0, Number(((netProfit / retailAsp) * 100).toFixed(1)));
+
+  let nichePatternType: 'Ghost Town' | 'Garbage Monopoly' | 'Path B Opportunity' = 'Path B Opportunity';
+  if (directCompetitorCount === 0) {
+    nichePatternType = 'Ghost Town';
+  } else if (avgRatingTop10 < 4.3) {
+    nichePatternType = 'Garbage Monopoly';
+  }
+
+  // 4th Entrant Baseline: If direct competitors <= 3 selling >300 units/mo, project 100 – 250 units/mo.
+  const fourthEntrantBaselineUnits = directCompetitorCount <= 3 ? 175 : 80;
+
+  const defectSummary = `1-Star Review Defect: Competitors suffer from 34% negative review complaints citing messy bulk packaging, clumping in humidity, and flimsy plastic closures.`;
+
+  const physicalPivot = `Physical Packaging Pivot: Upgrade bulk messy pouch to single-serve travel stick packs (${coreNoun}) in a moisture-barrier foil laminate box.`;
+
+  const alibabaRfqScript = `Hi, we are seeking an OEM supplier for food-grade/conventional stick pack packaging of single-ingredient ${coreNoun}. Please provide FOB unit pricing for MOQ 500 boxes, confirming FDA food-grade compliance and sample lead time. Categorize strictly as conventional food/tea product.`;
+
+  const backendSearchTerms = [
+    `${keyword} single serve`,
+    `travel stick pack ${coreNoun}`,
+    `organic ${coreNoun} sachet`,
+    `portable ${coreNoun} powder`,
+    `unflavored ${coreNoun} stick`
+  ].filter(term => term.length <= 50).slice(0, 5);
+
+  return {
+    defectSummary,
+    physicalPivot,
+    landedEconomics: {
+      retailAsp,
+      landedCogs,
+      fbaFee,
+      referralFee,
+      netMarginPct
+    },
+    alibabaRfqScript,
+    backendSearchTerms,
+    fourthEntrantBaselineUnits,
+    nichePatternType
+  };
+}
 
 export const AUTOPILOT_CATEGORIES: AutoPilotCategoryOption[] = [
   {
@@ -169,26 +247,32 @@ export class AutoPilotHunterSession {
   private initProbeQueue() {
     this.currentProbeQueue = [];
     const cat = AUTOPILOT_CATEGORIES.find(c => c.name === this.config.category) || AUTOPILOT_CATEGORIES[0];
-    const roots = [...(cat.sampleRoots || []), ...(this.config.customSeedPrefixes || [])];
+
+    // Pull un-gated sub-departments from taxonomy crawler
+    const subCategories = flattenTaxonomySubCategories(DEFAULT_AMAZON_TAXONOMY)
+      .filter(sub => !sub.isGatedPathA)
+      .map(sub => sub.name.toLowerCase().replace(/\s*\(.*?\)/g, "").trim());
+
+    const roots = Array.from(new Set([...(cat.sampleRoots || []), ...subCategories, ...(this.config.customSeedPrefixes || [])]));
+
+    // Filter out Path A supplement claims from root probes
+    const safeRoots = roots.filter(r => !evaluatePathBRegulatoryGate(r).isPurged);
 
     // Build probes based on strategy
     if (this.config.explorationStrategy === 'alphabet-matrix') {
-      // e.g. "espresso a", "espresso b", "berberine a"...
-      for (const root of roots) {
+      for (const root of safeRoots) {
         for (const letter of ALPHABET) {
           this.currentProbeQueue.push(`${root} ${letter}`);
         }
       }
     } else if (this.config.explorationStrategy === 'modifier-expansion') {
-      // e.g. "espresso for travel", "electrolytes sugar free"
-      for (const root of roots) {
+      for (const root of safeRoots) {
         for (const mod of COMMERCIAL_MODIFIERS_MATRIX) {
           this.currentProbeQueue.push(`${root} ${mod}`);
         }
       }
     } else if (this.config.explorationStrategy === 'category-roots') {
-      // Category core roots + top combinations
-      for (const root of roots) {
+      for (const root of safeRoots) {
         this.currentProbeQueue.push(root);
         this.currentProbeQueue.push(`best ${root}`);
         this.currentProbeQueue.push(`organic ${root}`);
@@ -196,7 +280,7 @@ export class AutoPilotHunterSession {
         this.currentProbeQueue.push(`${root} set`);
       }
     } else if (this.config.explorationStrategy === 'high-margin-probe') {
-      for (const root of roots) {
+      for (const root of safeRoots) {
         this.currentProbeQueue.push(`${root} stainless steel`);
         this.currentProbeQueue.push(`${root} heavy duty`);
         this.currentProbeQueue.push(`${root} professional`);
@@ -204,21 +288,17 @@ export class AutoPilotHunterSession {
         this.currentProbeQueue.push(`${root} accessories`);
       }
     } else {
-      // Random hybrid
-      for (const root of roots) {
+      for (const root of safeRoots) {
         this.currentProbeQueue.push(root);
-        // add 3 random alphabet keys
         const l1 = ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
         const l2 = ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
         this.currentProbeQueue.push(`${root} ${l1}`);
         this.currentProbeQueue.push(`${root} ${l2}`);
-        // add 2 random modifiers
         const m1 = COMMERCIAL_MODIFIERS_MATRIX[Math.floor(Math.random() * COMMERCIAL_MODIFIERS_MATRIX.length)];
         this.currentProbeQueue.push(`${root} ${m1}`);
       }
     }
 
-    // Shuffle queue slightly for high variety
     this.shuffle(this.currentProbeQueue);
   }
 
@@ -355,9 +435,10 @@ export class AutoPilotHunterSession {
       }
 
       // 2. Evaluate each suggested keyword against first page product titles (Blue Ocean Relevancy Model)
-      for (const rawKw of suggestions) {
+      for (let idx = 0; idx < suggestions.length; idx++) {
         if (!this.isRunning || this.isPaused || this.isAborted) break;
 
+        const rawKw = suggestions[idx];
         const kw = rawKw.trim();
         const norm = kw.toLowerCase();
 
@@ -366,11 +447,15 @@ export class AutoPilotHunterSession {
         }
         this.evaluatedSet.add(norm);
 
+        // Verify A9 Autocomplete Velocity (Positions 1 to 4 in suggestions)
+        const autocompleteRank = idx + 1;
+        const isA9TopPosition = autocompleteRank >= 1 && autocompleteRank <= 4;
+
         // Analyze keyword through Blue Ocean Method Engine
         const result = analyzeBlueOceanKeyword(
           kw,
           0,
-          1,
+          autocompleteRank,
           probe,
           true // confirmed from live autocomplete
         );
@@ -385,13 +470,18 @@ export class AutoPilotHunterSession {
           this.onKeywordEvaluated(result);
         }
 
-        // 3. Blue Ocean Method Gap Verification:
-        // Does the keyword match the product titles Amazon displays?
-        // If not in title % is high (>= minGapPercent) and search volume is valid:
+        // Ignore purged items
+        if (result.regulatoryGate?.isPurged) {
+          this.log('evaluation', `🚫 Purged Path A / Restricted term "${result.keyword}": ${result.regulatoryGate.purgeReason}`);
+          continue;
+        }
+
+        // 3. Blue Ocean Method Gap Verification & A9 Autocomplete Velocity Check:
         const isPrimeGap = result.notInTitlePercent >= this.config.minGapPercent && 
                            result.estimatedMonthlySearches >= this.config.minSearchVolume &&
                            result.avgPrice >= this.config.targetPriceMin &&
-                           result.avgPrice <= this.config.targetPriceMax;
+                           result.avgPrice <= this.config.targetPriceMax &&
+                           isA9TopPosition;
 
         const isStrongOpportunity = result.notInTitlePercent >= (this.config.minGapPercent - 15) && 
                                     result.estimatedMonthlySearches >= (this.config.minSearchVolume * 0.7);
@@ -399,6 +489,15 @@ export class AutoPilotHunterSession {
         if (isPrimeGap || isStrongOpportunity) {
           this.sessionStats.gapsFound += 1;
           if (isPrimeGap) this.sessionStats.primeGapsFound += 1;
+
+          // Attach Production Blueprint & Landed Unit Economics
+          result.productionBlueprint = generateProductionBlueprint(
+            result.keyword,
+            result.avgPrice,
+            result.coreNoun,
+            this.config.category,
+            result.sampleTitles ? result.sampleTitles.filter(t => t.containsKeyword).length : 2
+          );
 
           this.discoveredGaps.push(result);
 

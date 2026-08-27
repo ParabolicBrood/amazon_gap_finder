@@ -6,6 +6,7 @@ import { GoogleGenAI, Type } from "@google/genai";
 import { chromium } from "playwright-extra";
 import stealth from "puppeteer-extra-plugin-stealth";
 import { proxyManager } from "./src/services/proxyManager";
+import { DEFAULT_AMAZON_TAXONOMY, parseAmazonDirectoryHtml } from "./src/services/amazonTaxonomyCrawler";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
@@ -714,6 +715,48 @@ Return a structured JSON object.`;
       competitorAuditCache.set(cacheKey, fallbackAudit);
       return res.json({ success: true, data: fallbackAudit, synthesized: true });
     }
+  });
+
+  // Live Amazon Taxonomy Extraction Endpoint
+  app.get("/api/amazon/taxonomy", async (req: Request, res: Response) => {
+    const tld = String(req.query.tld || "com").toLowerCase();
+
+    try {
+      const siteDirUrl = `https://www.amazon.${tld}/gp/site-directory`;
+      const userAgent = getRandomUserAgent();
+      const fetchRes = await fetch(siteDirUrl, {
+        headers: {
+          "User-Agent": userAgent,
+          "Accept-Language": "en-US,en;q=0.9",
+          "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+        },
+        signal: AbortSignal.timeout(4000)
+      });
+
+      if (fetchRes.ok) {
+        const html = await fetchRes.text();
+        const extracted = parseAmazonDirectoryHtml(html, tld);
+        if (extracted && extracted.length > 0) {
+          return res.json({
+            success: true,
+            tld,
+            live: true,
+            taxonomy: extracted,
+            timestamp: new Date().toISOString()
+          });
+        }
+      }
+    } catch (err) {
+      // Graceful fallback to default taxonomy tree
+    }
+
+    return res.json({
+      success: true,
+      tld,
+      live: false,
+      taxonomy: DEFAULT_AMAZON_TAXONOMY,
+      timestamp: new Date().toISOString()
+    });
   });
 
   // AI Listing Optimizer Endpoint
