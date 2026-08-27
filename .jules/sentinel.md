@@ -1,0 +1,4 @@
+## 2025-05-18 - Client Header Override Bypasses Token-Based Credit Check
+**Vulnerability:** The server `checkAndConsumeCredit` middleware read an unverified `x-user-id` HTTP header from request headers and used it directly as `userId` for Supabase credit RPC calls before validating Bearer JWT authentication tokens.
+**Learning:** Accepting untrusted client-supplied identity headers (like `X-User-Id`) alongside Bearer authentication allows malicious clients to spoof user identity and trigger credit consumption / quota exhaustion against other users without valid credentials.
+**Prevention:** Always extract user identity solely from server-validated JWT tokens (`serverSupabase.auth.getUser(token)`). Never allow client-controlled HTTP headers to override authenticated session identity for entitlement checks or database RPCs.

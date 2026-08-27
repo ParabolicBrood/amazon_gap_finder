@@ -184,11 +184,12 @@ async function checkAndConsumeCredit(req: Request, res: Response): Promise<boole
     return true; // Local demo mode
   }
 
+  // SECURITY: Extract and verify user identity exclusively from the authenticated Supabase Bearer token.
+  // Never trust client-supplied headers like 'x-user-id' to prevent user impersonation and credit exhaustion attacks.
   const authHeader = req.headers.authorization;
-  const userIdHeader = req.headers['x-user-id'] as string;
 
-  let userId = userIdHeader;
-  if (!userId && authHeader && authHeader.startsWith('Bearer ')) {
+  let userId: string | undefined;
+  if (authHeader && authHeader.startsWith('Bearer ')) {
     const token = authHeader.substring(7);
     const { data: { user }, error } = await serverSupabase.auth.getUser(token);
     if (user && !error) {
