@@ -22,8 +22,14 @@ export interface CompetitorXRayItem {
   estimatedDailySalesUnits: number;
   estimatedMonthlyRevenue: number;
   isFBA: boolean;
+  isSponsored?: boolean;
   listingQualityScore: number; // 0 - 10 (LQS)
   imagesCount: number;
+  hasVideo: boolean;
+  hasAplusContent: boolean;
+  bulletPointsCount: number;
+  hasShortBullets: boolean;
+  assetGaps: string[];
   dimensionsInches: { length: number; width: number; height: number };
   weightLbs: number;
   sizeTier: 'Small Standard' | 'Large Standard (12oz)' | 'Large Standard (1.5lb)' | 'Large Standard (2lb)' | 'Small Oversize';
@@ -97,6 +103,18 @@ export interface XRayAnalysisResult {
   avgRating: number;
   avgReviewVelocityWeekly: number;
   brandConcentrationTop3Percent: number;
+  serpSlotDensity: {
+    organicCount: number;
+    sponsoredCount: number;
+    organicRatioPct: number;
+    sponsoredRatioPct: number;
+  };
+  assetGapSummary: {
+    missingVideoPct: number;
+    lessThan6ImagesPct: number;
+    shortBulletsPct: number;
+    missingAplusPct: number;
+  };
   items: CompetitorXRayItem[];
   bsrFormulaDescription: string;
   ppcSummary: {
