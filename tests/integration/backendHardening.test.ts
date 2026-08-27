@@ -74,4 +74,98 @@ describe("Backend Hardening & Security Integration Tests", () => {
     expect(res.body.fromCache).toBe(true);
     expect(res.body.data.targetProduct).toBe("Cached ASIN");
   });
+
+  describe("Amazon Live SERP Scraper /api/scrape/live-serp", () => {
+    it("returns 400 Bad Request when keyword/q parameter is missing", async () => {
+      const res = await request(app)
+        .get("/api/scrape/live-serp");
+
+      expect(res.status).toBe(400);
+      expect(res.body.success).toBe(false);
+      expect(res.body.error).toBe("Keyword is required");
+    });
+
+    it("handles live SERP block/rate-limit error gracefully with AMAZON_BLOCKED status", async () => {
+      // Mock global fetch to simulate Amazon 503 block
+      const originalFetch = global.fetch;
+      global.fetch = (async () => {
+        return new Response("<html><body>Service Unavailable</body></html>", {
+          status: 503,
+          statusText: "Service Unavailable"
+        });
+      }) as any;
+
+      try {
+        const res = await request(app)
+          .get("/api/scrape/live-serp?keyword=berberine");
+
+        expect(res.status).toBe(503);
+        expect(res.body.success).toBe(false);
+        expect(res.body.error).toBe("AMAZON_BLOCKED");
+        expect(res.body.message).toBe("Amazon rate-limited the live request. Switch to CSV import or retry shortly.");
+      } finally {
+        global.fetch = originalFetch;
+      }
+    });
+
+    it("handles CAPTCHA response with AMAZON_BLOCKED status", async () => {
+      const originalFetch = global.fetch;
+      global.fetch = (async () => {
+        return new Response("<html><body>Type the characters you see in the image below to continue</body></html>", {
+          status: 200,
+          statusText: "OK"
+        });
+      }) as any;
+
+      try {
+        const res = await request(app)
+          .get("/api/scrape/live-serp?q=tea");
+
+        expect(res.status).toBe(503);
+        expect(res.body.success).toBe(false);
+        expect(res.body.error).toBe("AMAZON_BLOCKED");
+        expect(res.body.message).toBe("Amazon rate-limited the live request. Switch to CSV import or retry shortly.");
+      } finally {
+        global.fetch = originalFetch;
+      }
+    });
+
+    it("parses valid Amazon SERP HTML correctly", async () => {
+      const mockSerpHtml = `
+        <div data-component-type="s-search-result" data-asin="B08TEST001">
+          <h2><a href="#"><span>Organic Berberine Supplement 1200mg</span></a></h2>
+          <span class="a-price"><span class="a-offscreen">$24.99</span></span>
+          <span aria-label="4.7 out of 5 stars">4.7 out of 5 stars</span>
+          <span class="a-size-base s-underline-text">3,850</span>
+          <span>10K+ bought in past month</span>
+        </div>
+      `;
+
+      const originalFetch = global.fetch;
+      global.fetch = (async () => {
+        return new Response(mockSerpHtml, {
+          status: 200,
+          statusText: "OK"
+        });
+      }) as any;
+
+      try {
+        const res = await request(app)
+          .post("/api/scrape/live-serp")
+          .send({ keyword: "berberine", marketplace: "US" });
+
+        expect(res.status).toBe(200);
+        expect(res.body.success).toBe(true);
+        expect(res.body.listings).toHaveLength(1);
+        expect(res.body.listings[0].asin).toBe("B08TEST001");
+        expect(res.body.listings[0].title).toBe("Organic Berberine Supplement 1200mg");
+        expect(res.body.listings[0].price).toBe(24.99);
+        expect(res.body.listings[0].rating).toBe(4.7);
+        expect(res.body.listings[0].reviewCount).toBe(3850);
+        expect(res.body.listings[0].boughtPastMonth).toBe(10000);
+      } finally {
+        global.fetch = originalFetch;
+      }
+    });
+  });
 });

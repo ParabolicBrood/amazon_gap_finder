@@ -8,6 +8,7 @@ import stealth from "puppeteer-extra-plugin-stealth";
 import { proxyManager } from "./src/services/proxyManager";
 import { DEFAULT_AMAZON_TAXONOMY, parseAmazonDirectoryHtml } from "./src/services/amazonTaxonomyCrawler";
 import { generateCategoryAwareAudit, generateReviewTeardownAnalysis } from "./src/services/reviewDefectMiningEngine";
+import { parseAmazonSerpHtml, DEFAULT_BROWSER_HEADERS } from "./src/services/clientLiveScraper";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
@@ -144,6 +145,14 @@ const autocompleteQuerySchema = z.object({
   q: z.string().max(100).optional(),
   marketplace: z.enum(["US", "UK", "DE", "CA"]).default("US"),
   alias: z.string().max(50).default("aps"),
+});
+
+const liveSerpSchema = z.object({
+  keyword: z.string().max(200).optional(),
+  q: z.string().max(200).optional(),
+  marketplace: z.enum(["US", "UK", "DE", "CA", "JP"]).default("US"),
+  categoryAlias: z.string().max(50).optional(),
+  alias: z.string().max(50).optional(),
 });
 
 function validateBody(schema: z.ZodSchema) {
@@ -843,6 +852,80 @@ Return JSON.`;
       return res.json({ success: true, data: fallbackReport, synthesized: true });
     }
   });
+
+  // Backend Amazon Live SERP Scraper Endpoint
+  const handleLiveSerpScrape = async (req: Request, res: Response) => {
+    const query = String(req.query.keyword || req.query.q || req.body.keyword || req.body.q || "").trim();
+    const marketplace = String(req.query.marketplace || req.body.marketplace || "US").toUpperCase();
+    const rawAlias = String(req.query.categoryAlias || req.query.alias || req.body.categoryAlias || req.body.alias || "aps").trim();
+    const categoryAlias = (rawAlias !== "aps" && !rawAlias.startsWith("i=")) ? `i=${rawAlias}` : rawAlias;
+
+    if (!query) {
+      return res.status(400).json({
+        success: false,
+        error: "Keyword is required",
+        listings: []
+      });
+    }
+
+    const tldMap: Record<string, string> = {
+      US: "com",
+      UK: "co.uk",
+      DE: "de",
+      CA: "ca",
+      JP: "co.jp"
+    };
+    const tld = tldMap[marketplace] || "com";
+    const targetUrl = `https://www.amazon.${tld}/s?k=${encodeURIComponent(query)}&i=${encodeURIComponent(categoryAlias)}`;
+
+    try {
+      const response = await fetch(targetUrl, {
+        method: "GET",
+        headers: DEFAULT_BROWSER_HEADERS,
+        signal: AbortSignal.timeout(8000)
+      });
+
+      if (response.status === 503 || response.status === 429 || response.status === 403) {
+        return res.status(503).json({
+          success: false,
+          error: "AMAZON_BLOCKED",
+          message: "Amazon rate-limited the live request. Switch to CSV import or retry shortly."
+        });
+      }
+
+      const html = await response.text();
+
+      // Check for Amazon block / captcha signatures in HTML
+      const isBlocked = /validateCaptcha|captcha|robot check|enter the characters you see below|type the characters you see in the image|server busy/i.test(html);
+      if (isBlocked) {
+        return res.status(503).json({
+          success: false,
+          error: "AMAZON_BLOCKED",
+          message: "Amazon rate-limited the live request. Switch to CSV import or retry shortly."
+        });
+      }
+
+      const listings = parseAmazonSerpHtml(html);
+
+      return res.json({
+        success: true,
+        listings,
+        query,
+        marketplace,
+        categoryAlias,
+        timestamp: Date.now()
+      });
+    } catch (err: any) {
+      return res.status(503).json({
+        success: false,
+        error: "AMAZON_BLOCKED",
+        message: "Amazon rate-limited the live request. Switch to CSV import or retry shortly."
+      });
+    }
+  };
+
+  app.get("/api/scrape/live-serp", handleLiveSerpScrape);
+  app.post("/api/scrape/live-serp", handleLiveSerpScrape);
 
   // Real Amazon Live Autocomplete Proxy with Validation & Separate Rate Limiter (60 calls/min)
   app.get("/api/amazon-autocomplete", createAiRateLimiter(60), validateQuery(autocompleteQuerySchema), async (req, res) => {
