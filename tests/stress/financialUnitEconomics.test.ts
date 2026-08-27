@@ -18,9 +18,9 @@ describe("Financial & Unit Economics Precision", () => {
       expect(fee1001.fee).toBe(0.80);
 
       const fee20 = calculateCategoryReferralFee(20.00, "Grocery & Gourmet Food");
-      // 8% of 10.00 ($0.80) + 15% of 10.00 ($1.50) = $2.30
-      expect(fee20.fee).toBe(2.30);
-      expect(fee20.effectivePct).toBe(11.5);
+      // 8% of $15.00 ($1.20) + 15% of $5.00 ($0.75) = $1.95
+      expect(fee20.fee).toBe(1.95);
+      expect(fee20.effectivePct).toBe(9.75);
 
       const cheapItem = calculateCategoryReferralFee(1.50, "Grocery & Gourmet Food");
       expect(cheapItem.fee).toBe(0.30); // minimum $0.30 floor

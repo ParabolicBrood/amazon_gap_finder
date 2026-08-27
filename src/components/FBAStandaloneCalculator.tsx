@@ -178,12 +178,29 @@ export const FBAStandaloneCalculator: React.FC = () => {
             </span>
           </div>
 
-          {/* Product & Pricing */}
+          {/* Marketplace & Pricing */}
           <div className="space-y-3">
-            <h4 className="text-xs font-black text-neutral-900 dark:text-white uppercase">1. Pricing & Discounts</h4>
-            <div className="grid grid-cols-2 gap-3">
+            <h4 className="text-xs font-black text-neutral-900 dark:text-white uppercase">1. Marketplace & Pricing</h4>
+            <div className="grid grid-cols-3 gap-3">
               <div>
-                <label className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300">Retail Price ($)</label>
+                <label className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300">Marketplace</label>
+                <select
+                  value={assumptions.marketplace}
+                  onChange={(e) => {
+                    const mkt = e.target.value;
+                    const curr = mkt === 'UK' ? 'GBP' : mkt === 'DE' ? 'EUR' : mkt === 'CA' ? 'CAD' : 'USD';
+                    setAssumptions({ ...assumptions, marketplace: mkt, currency: curr });
+                  }}
+                  className="w-full px-3 py-2 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100"
+                >
+                  <option value="US">Amazon US ($)</option>
+                  <option value="UK">Amazon UK (£)</option>
+                  <option value="DE">Amazon DE (€)</option>
+                  <option value="CA">Amazon CA (C$)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300">Retail Price ({assumptions.currency})</label>
                 <input
                   type="number"
                   step="0.5"
@@ -252,12 +269,41 @@ export const FBAStandaloneCalculator: React.FC = () => {
             </div>
           </div>
 
-          {/* Freight & Logistics */}
+          {/* Freight, Dimensions & Storage */}
           <div className="space-y-3">
-            <h4 className="text-xs font-black text-neutral-900 dark:text-white uppercase">3. Freight, Weight & Tariffs</h4>
+            <h4 className="text-xs font-black text-neutral-900 dark:text-white uppercase">3. Freight, Dimensions & Storage</h4>
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <label className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300">Weight (lbs)</label>
+                <label className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300">L x W x H (in)</label>
+                <div className="flex gap-1">
+                  <input
+                    type="number"
+                    step="0.5"
+                    placeholder="L"
+                    value={assumptions.dimensions.length}
+                    onChange={(e) => setAssumptions({ ...assumptions, dimensions: { ...assumptions.dimensions, length: Number(e.target.value) } })}
+                    className="w-1/3 px-1.5 py-2 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-center text-neutral-900 dark:text-slate-100"
+                  />
+                  <input
+                    type="number"
+                    step="0.5"
+                    placeholder="W"
+                    value={assumptions.dimensions.width}
+                    onChange={(e) => setAssumptions({ ...assumptions, dimensions: { ...assumptions.dimensions, width: Number(e.target.value) } })}
+                    className="w-1/3 px-1.5 py-2 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-center text-neutral-900 dark:text-slate-100"
+                  />
+                  <input
+                    type="number"
+                    step="0.5"
+                    placeholder="H"
+                    value={assumptions.dimensions.height}
+                    onChange={(e) => setAssumptions({ ...assumptions, dimensions: { ...assumptions.dimensions, height: Number(e.target.value) } })}
+                    className="w-1/3 px-1.5 py-2 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-center text-neutral-900 dark:text-slate-100"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300">Actual Weight (lbs)</label>
                 <input
                   type="number"
                   step="0.05"
@@ -266,6 +312,19 @@ export const FBAStandaloneCalculator: React.FC = () => {
                   className="w-full px-3 py-2 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100"
                 />
               </div>
+              <div>
+                <label className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300">Storage Season</label>
+                <select
+                  value={assumptions.isPeakStorageSeason ? 'peak' : 'standard'}
+                  onChange={(e) => setAssumptions({ ...assumptions, isPeakStorageSeason: e.target.value === 'peak' })}
+                  className="w-full px-3 py-2 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100"
+                >
+                  <option value="standard">Standard (Jan-Sep)</option>
+                  <option value="peak">Peak (Oct-Dec)</option>
+                </select>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300">Freight Rate ($/lb)</label>
                 <input
@@ -404,8 +463,19 @@ export const FBAStandaloneCalculator: React.FC = () => {
                   <strong className="text-neutral-900 dark:text-white">${activeScenario.logisticsTotal.toFixed(2)}</strong>
                 </div>
                 <div className="flex justify-between p-2 bg-neutral-50 dark:bg-slate-950 rounded-xl border border-neutral-200 dark:border-slate-800">
-                  <span className="text-neutral-700 dark:text-slate-300">Amazon Referral (15%) &amp; FBA Pick/Pack</span>
-                  <strong className="text-neutral-900 dark:text-white">${activeScenario.amazonFeesTotal.toFixed(2)}</strong>
+                  <span className="text-neutral-700 dark:text-slate-300">Amazon Referral Fee</span>
+                  <strong className="text-neutral-900 dark:text-white">${activeScenario.referralFeeAmount.toFixed(2)}</strong>
+                </div>
+                <div className="flex justify-between p-2 bg-neutral-50 dark:bg-slate-950 rounded-xl border border-neutral-200 dark:border-slate-800">
+                  <div className="flex flex-col">
+                    <span className="text-neutral-700 dark:text-slate-300">FBA Pick &amp; Pack ({activeScenario.sizeTierName})</span>
+                    <span className="text-[10px] text-neutral-500 dark:text-slate-400">Dim Wt: {activeScenario.dimWeightLbs} lbs | Billable Wt: {activeScenario.billableWeightLbs} lbs</span>
+                  </div>
+                  <strong className="text-neutral-900 dark:text-white">${activeScenario.fbaFulfillmentFeeAmount.toFixed(2)}</strong>
+                </div>
+                <div className="flex justify-between p-2 bg-neutral-50 dark:bg-slate-950 rounded-xl border border-neutral-200 dark:border-slate-800">
+                  <span className="text-neutral-700 dark:text-slate-300">Monthly FBA Storage Fee</span>
+                  <strong className="text-neutral-900 dark:text-white">${activeScenario.storageFeeAmount.toFixed(2)}</strong>
                 </div>
                 <div className="flex justify-between p-2 bg-neutral-50 dark:bg-slate-950 rounded-xl border border-neutral-200 dark:border-slate-800">
                   <span className="text-neutral-700 dark:text-slate-300">PPC Advertising Acquisition Cost</span>
