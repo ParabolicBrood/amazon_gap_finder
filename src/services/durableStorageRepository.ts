@@ -10,6 +10,20 @@ const LS_KEYS = {
   MIGRATION_DONE: 'amazon_gap_finder_migration_completed'
 };
 
+const inMemoryFallbackStore: Record<string, string> = {};
+
+export function safeLocalStorage() {
+  if (typeof localStorage !== 'undefined') {
+    return localStorage;
+  }
+  return {
+    getItem: (key: string) => inMemoryFallbackStore[key] || null,
+    setItem: (key: string, value: string) => { inMemoryFallbackStore[key] = value; },
+    removeItem: (key: string) => { delete inMemoryFallbackStore[key]; },
+    clear: () => { Object.keys(inMemoryFallbackStore).forEach(k => delete inMemoryFallbackStore[k]); }
+  };
+}
+
 export interface DurableUserData {
   savedIds: string[];
   nicheNotes: Record<string, string>;
@@ -36,10 +50,11 @@ export const durableStorageRepository = {
 
     if (!user || !supabase) {
       // Fallback to localStorage
+      const storage = safeLocalStorage();
       return {
         savedIds: (() => {
           try {
-            const stored = localStorage.getItem(LS_KEYS.SAVED_IDS);
+            const stored = storage.getItem(LS_KEYS.SAVED_IDS);
             return stored ? JSON.parse(stored) : ["niche-1", "niche-2"];
           } catch {
             return ["niche-1", "niche-2"];
@@ -47,7 +62,7 @@ export const durableStorageRepository = {
         })(),
         nicheNotes: (() => {
           try {
-            const stored = localStorage.getItem(LS_KEYS.NOTES);
+            const stored = storage.getItem(LS_KEYS.NOTES);
             return stored ? JSON.parse(stored) : {
               "niche-1": "FBA Opportunity Verified: High demand, low review barrier, 43.6% net margin.",
               "niche-2": "High-Growth Sports Niche: Pre-measured tungsten balance weights."
@@ -58,7 +73,7 @@ export const durableStorageRepository = {
         })(),
         customNiches: (() => {
           try {
-            const stored = localStorage.getItem(LS_KEYS.CUSTOM_NICHES);
+            const stored = storage.getItem(LS_KEYS.CUSTOM_NICHES);
             return stored ? JSON.parse(stored) : [];
           } catch {
             return [];
@@ -66,7 +81,7 @@ export const durableStorageRepository = {
         })(),
         settings: (() => {
           try {
-            const stored = localStorage.getItem(LS_KEYS.SETTINGS);
+            const stored = storage.getItem(LS_KEYS.SETTINGS);
             return stored ? JSON.parse(stored) : { marketplace: 'US', theme: 'light' };
           } catch {
             return { marketplace: 'US', theme: 'light' };
@@ -212,17 +227,18 @@ export const durableStorageRepository = {
   async migrateLocalStorageToSupabase(user_id: string, allNiches: NicheOpportunity[]): Promise<void> {
     if (!isSupabaseConfigured || !supabase) return;
     
-    const migrationDone = localStorage.getItem(LS_KEYS.MIGRATION_DONE);
+    const storage = safeLocalStorage();
+    const migrationDone = storage.getItem(LS_KEYS.MIGRATION_DONE);
     if (migrationDone === 'true') return;
 
     try {
-      const savedIdsStr = localStorage.getItem(LS_KEYS.SAVED_IDS);
+      const savedIdsStr = storage.getItem(LS_KEYS.SAVED_IDS);
       const savedIds: string[] = savedIdsStr ? JSON.parse(savedIdsStr) : [];
       
-      const notesStr = localStorage.getItem(LS_KEYS.NOTES);
+      const notesStr = storage.getItem(LS_KEYS.NOTES);
       const nicheNotes: Record<string, string> = notesStr ? JSON.parse(notesStr) : {};
 
-      const settingsStr = localStorage.getItem(LS_KEYS.SETTINGS);
+      const settingsStr = storage.getItem(LS_KEYS.SETTINGS);
       const settings = settingsStr ? JSON.parse(settingsStr) : null;
 
       const promises: Promise<boolean>[] = [];
@@ -247,9 +263,7 @@ export const durableStorageRepository = {
         promises.push(this.updateSettings(user_id, settings));
       }
 
-      await Promise.allSettled(promises);
-
-      localStorage.setItem(LS_KEYS.MIGRATION_DONE, 'true');
+      storage.setItem(LS_KEYS.MIGRATION_DONE, 'true');
       console.info('Successfully completed one-time localStorage migration to Supabase.');
     } catch (err) {
       console.error('Error during localStorage migration to Supabase:', err);
