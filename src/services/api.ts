@@ -1,5 +1,6 @@
 import { NicheOpportunity, CompetitorAudit } from "../types";
 import { SEED_NICHES } from "../data/seedNiches";
+import { generateCategoryAwareAudit } from "./reviewDefectMiningEngine";
 
 export async function scanNicheAI(params: {
   query: string;
@@ -157,40 +158,5 @@ function generateFallbackNiches(query: string, category?: string): NicheOpportun
 }
 
 function generateFallbackAudit(asinOrTitle: string, category?: string): CompetitorAudit {
-  return {
-    targetProduct: asinOrTitle || "Generic Market Leader ASIN: B08XYZ1234",
-    estimatedMonthlySales: 1850,
-    vulnerabilityScore: 84,
-    weaknesses: [
-      {
-        area: "Flimsy Joint & Material Fatigue",
-        evidence: "38% of 1-star reviews cite the hinge snapping after 3-5 weeks of normal use.",
-        exploitStrategy: "Replace cheap molded hollow plastic hinges with solid zinc-alloy pinned pivot joints.",
-      },
-      {
-        area: "Terrible Sizing & Sizing Confusion",
-        evidence: "Customers complain that standard dimensions are 0.5 inches too tight for modern gear.",
-        exploitStrategy: "Re-engineer with 20% expanded internal capacity and laser-engraved sizing matrix.",
-      },
-      {
-        area: "Outdated 2018 Listing Assets",
-        evidence: "Competitor has only 4 low-res studio photos, no lifestyle video, and no infographic breakdown.",
-        exploitStrategy: "Launch with 7 high-contrast 3D render infographics, 45s product video, and premium Brand Story.",
-      },
-    ],
-    listingGaps: [
-      "No mobile-optimized comparison chart in A+ Content",
-      "Missing dimensions infographic causing 14% sizing returns",
-      "Title keyword stuffing without highlighting core problem-solving benefit",
-      "Zero unboxing video showcasing build quality",
-    ],
-    recommendedBundlingOrImprovement: "Bundle with a silicone protective sleeve and quick-clean microfiber cloth at a $4.00 price premium.",
-    targetPriceToDisrupt: 29.99,
-    estimatedBreakEvenPpc: 0.72,
-    unfairAdvantageAngles: [
-      "Target their frustrated customers using Sponsored Product Ads on their exact ASIN page",
-      "Highlight 'Heavy-Duty Zinc Hinge Guarantee' directly in the main hero image badge",
-      "Capture the $28 - $35 premium quality sweet spot where buyers happily pay +$5 for durability",
-    ],
-  };
+  return generateCategoryAwareAudit(asinOrTitle, category);
 }

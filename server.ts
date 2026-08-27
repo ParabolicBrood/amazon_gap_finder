@@ -7,6 +7,7 @@ import { chromium } from "playwright-extra";
 import stealth from "puppeteer-extra-plugin-stealth";
 import { proxyManager } from "./src/services/proxyManager";
 import { DEFAULT_AMAZON_TAXONOMY, parseAmazonDirectoryHtml } from "./src/services/amazonTaxonomyCrawler";
+import { generateCategoryAwareAudit, generateReviewTeardownAnalysis } from "./src/services/reviewDefectMiningEngine";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
@@ -428,43 +429,7 @@ function synthesizeNichesFallback(query: string, category?: string, targetPrice?
 }
 
 function synthesizeAuditFallback(asinOrTitle: string, category?: string) {
-  const target = asinOrTitle.trim() || "Incumbent Best Seller";
-  return {
-    targetProduct: target,
-    estimatedMonthlySales: 3400,
-    vulnerabilityScore: 82,
-    weaknesses: [
-      {
-        area: "Material Durability & Weld Points",
-        evidence: "18% of 1-star reviews state: 'Snapped at the connection point after just two weeks of use.'",
-        exploitStrategy: "Upgrade connection joint to a single solid forged piece with reinforced gussets and lifetime warranty."
-      },
-      {
-        area: "Poor Accessory Inclusions",
-        evidence: "Customers complain that essential setup wrench or protective sleeve is not included in the retail box.",
-        exploitStrategy: "Bundle high-torque stainless tool and water-resistant custom storage pouch at no extra unit cost."
-      },
-      {
-        area: "Outdated Visual Brand & Packaging",
-        evidence: "Arrives in a generic brown cardboard box with unbranded plastic wrap.",
-        exploitStrategy: "Design premium matte black magnetic gift box packaging with high-end unboxing presentation to justify 15% higher price."
-      }
-    ],
-    listingGaps: [
-      "No 3D exploded view rendering showing internal reinforcement",
-      "Missing short-form 15-second product demonstration video",
-      "Infographics are blurry on mobile devices (under 1000px resolution)",
-      "A+ Content lacks comparison chart against cheap alternatives"
-    ],
-    recommendedBundlingOrImprovement: "Solid-cast titanium alloy version + premium EVA molded zippered travel case + replacement consumable pack.",
-    targetPriceToDisrupt: 34.99,
-    estimatedBreakEvenPpc: 1.15,
-    unfairAdvantageAngles: [
-      "Target high-converting long-tail keywords where competitor has zero title relevance",
-      "Launch with 20% Subscribe & Save discount to capture recurring revenue",
-      "Highlight 5-year replacement guarantee on main hero image badge"
-    ]
-  };
+  return generateCategoryAwareAudit(asinOrTitle, category);
 }
 
 export function createExpressApp(): express.Application {
@@ -636,12 +601,18 @@ Return a JSON array of 3 distinct niche opportunity objects adhering strictly to
     }
   });
 
-  // Competitor ASIN Reverse Gap Audit Endpoint with Validation, Credit Check, 72h Caching & Rate Limiting
-  app.post("/api/audit-competitor", createAiRateLimiter(30), validateBody(auditCompetitorSchema), async (req, res) => {
+  // Competitor ASIN Reverse Gap Audit & Teardown Endpoint Handler
+  const handleCompetitorAudit = async (req: Request, res: Response) => {
     if (!await checkAndConsumeCredit(req, res)) return;
 
-    const { asinOrTitle, category } = req.body;
-    const cacheKey = `audit:${String(asinOrTitle || "unknown").toLowerCase().trim()}:${String(category || "all").toLowerCase()}`;
+    const asinOrTitle = String(req.body.asinOrTitle || req.body.asin || req.body.targetProductOrAsin || "").trim();
+    const category = String(req.body.category || "").trim();
+
+    if (!asinOrTitle) {
+      return res.status(400).json({ success: false, error: "ASIN or Title is required" });
+    }
+
+    const cacheKey = `audit:${asinOrTitle.toLowerCase()}:${String(category || "all").toLowerCase()}`;
 
     const cachedAudit = competitorAuditCache.get(cacheKey);
     if (cachedAudit) {
@@ -650,7 +621,7 @@ Return a JSON array of 3 distinct niche opportunity objects adhering strictly to
 
     const ai = getGeminiClient();
     if (!ai) {
-      const fallbackAudit = synthesizeAuditFallback(asinOrTitle, category);
+      const fallbackAudit = generateCategoryAwareAudit(asinOrTitle, category);
       competitorAuditCache.set(cacheKey, fallbackAudit);
       return res.json({ success: true, data: fallbackAudit, synthesized: true });
     }
@@ -659,27 +630,27 @@ Return a JSON array of 3 distinct niche opportunity objects adhering strictly to
       const prompt = `Perform a comprehensive Competitor Vulnerability and Amazon Marketplace Gap teardown for product/ASIN: "${asinOrTitle}" in category "${category || 'General'}".
 Analyze common listing flaws, negative review pain points, weak packaging, overpriced points, and formulate the exact product differentiation strategy to outrank and take market share from this incumbent.
 
-Return a structured JSON object.`;
+Return a structured JSON object adhering strictly to the schema.`;
 
       const jsonText = await generateWithModelFallback(ai, {
         prompt,
         config: {
-          systemInstruction: "You are an aggressive Amazon FBA brand strategist dissecting competitor vulnerabilities to launch killer differentiated products.",
+          systemInstruction: "You are a senior Amazon FBA product teardown specialist analyzing competitor vulnerabilities across all departments (Grocery, Health & Household, Beauty, Pet, Hardware, etc.). Tailor all weaknesses, listing gaps, and differentiation strategies specifically to the product's category and materials.",
           responseMimeType: "application/json",
           responseSchema: {
             type: Type.OBJECT,
             properties: {
               targetProduct: { type: Type.STRING },
               estimatedMonthlySales: { type: Type.NUMBER },
-              vulnerabilityScore: { type: Type.NUMBER, description: "0-100 score where 100 means extremely vulnerable to better competitors" },
+              vulnerabilityScore: { type: Type.NUMBER, description: "0-100 score where 100 means extremely vulnerable" },
               weaknesses: {
                 type: Type.ARRAY,
                 items: {
                   type: Type.OBJECT,
                   properties: {
-                    area: { type: Type.STRING, description: "e.g., 'Material Durability', 'Poor Instruction Manual', 'Missing Key Accessory'" },
-                    evidence: { type: Type.STRING, description: "Review quotes or customer sentiment" },
-                    exploitStrategy: { type: Type.STRING, description: "How you can beat them" },
+                    area: { type: Type.STRING },
+                    evidence: { type: Type.STRING },
+                    exploitStrategy: { type: Type.STRING },
                   },
                   required: ["area", "evidence", "exploitStrategy"],
                 },
@@ -687,7 +658,6 @@ Return a structured JSON object.`;
               listingGaps: {
                 type: Type.ARRAY,
                 items: { type: Type.STRING },
-                description: "e.g., 'No 3D render', 'Weak mobile hero image', 'Missing video demonstration'",
               },
               recommendedBundlingOrImprovement: { type: Type.STRING },
               targetPriceToDisrupt: { type: Type.NUMBER },
@@ -710,12 +680,15 @@ Return a structured JSON object.`;
       competitorAuditCache.set(cacheKey, auditData);
       return res.json({ success: true, data: auditData });
     } catch (error) {
-      console.warn("Gemini API error in /api/audit-competitor, returning synthesized fallback:", error);
-      const fallbackAudit = synthesizeAuditFallback(asinOrTitle, category);
+      console.warn("Gemini API error in competitor audit, returning synthesized fallback:", error);
+      const fallbackAudit = generateCategoryAwareAudit(asinOrTitle, category);
       competitorAuditCache.set(cacheKey, fallbackAudit);
       return res.json({ success: true, data: fallbackAudit, synthesized: true });
     }
-  });
+  };
+
+  app.post("/api/audit-competitor", createAiRateLimiter(30), validateBody(auditCompetitorSchema), handleCompetitorAudit);
+  app.post("/api/asin/teardown", createAiRateLimiter(30), handleCompetitorAudit);
 
   // Live Amazon Taxonomy Extraction Endpoint
   app.get("/api/amazon/taxonomy", async (req: Request, res: Response) => {
@@ -778,20 +751,22 @@ Return a structured JSON object.`;
 
     const ai = getGeminiClient();
     if (!ai) {
-      return res.json({ success: true, synthesized: true });
+      const fallbackReport = generateReviewTeardownAnalysis(targetProductOrAsin, category, materials);
+      reviewTeardownCache.set(cacheKey, fallbackReport);
+      return res.json({ success: true, data: fallbackReport, synthesized: true });
     }
 
     try {
       const prompt = `Conduct a rigorous Amazon Review Defect & Sentiment Teardown for product: "${targetProductOrAsin}" in category "${category || 'General'}".
 Extract the top 4 recurring 1-star and 2-star customer complaints, star-impact penalties, root-cause engineering flaws, and physical manufacturing solution blueprints to fix them.
-Materials: ${materials?.join(', ') || 'Aluminum / Polymer'}.
+Materials: ${materials?.join(', ') || 'High grade packaging & materials'}.
 
 Return JSON.`;
 
       const jsonText = await generateWithModelFallback(ai, {
         prompt,
         config: {
-          systemInstruction: "You are a senior hardware product engineer and Amazon FBA teardown specialist analyzing customer review failure modes.",
+          systemInstruction: "You are a senior Amazon FBA product teardown specialist and quality assurance engineer analyzing customer review failure modes across all departments (Food/Grocery, Health, Beauty, Hardware, Pet, etc.). Focus on category-specific flaw modes, packaging failures, and manufacturing fixes.",
           responseMimeType: "application/json",
           responseSchema: {
             type: Type.OBJECT,
@@ -862,8 +837,10 @@ Return JSON.`;
       reviewTeardownCache.set(cacheKey, minedData);
       return res.json({ success: true, data: minedData });
     } catch (error) {
-      console.warn("Gemini API error in /api/mine-reviews, returning synthesized flag:", error);
-      return res.json({ success: true, synthesized: true });
+      console.warn("Gemini API error in /api/mine-reviews, returning synthesized fallback:", error);
+      const fallbackReport = generateReviewTeardownAnalysis(targetProductOrAsin, category, materials);
+      reviewTeardownCache.set(cacheKey, fallbackReport);
+      return res.json({ success: true, data: fallbackReport, synthesized: true });
     }
   });
 

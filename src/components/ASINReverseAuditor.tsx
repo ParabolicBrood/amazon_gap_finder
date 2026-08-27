@@ -93,14 +93,14 @@ export const ASINReverseAuditor: React.FC = () => {
                 disabled={isLoading}
                 className="w-full py-3 px-3 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-2xl text-neutral-900 dark:text-slate-100 font-bold focus:ring-0 outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none cursor-pointer"
               >
+                <option value="Grocery & Gourmet Food">Grocery & Gourmet Food</option>
+                <option value="Health & Household">Health & Household</option>
+                <option value="Beauty & Personal Care">Beauty & Personal Care</option>
                 <option value="Home & Kitchen">Home & Kitchen</option>
                 <option value="Sports & Outdoors">Sports & Outdoors</option>
-                <option value="Kitchen & Dining">Kitchen & Dining</option>
-                <option value="Office Products">Office Products</option>
-                <option value="Beauty & Personal Care">Beauty & Personal Care</option>
+                <option value="Pet Supplies">Pet Supplies</option>
                 <option value="Tools & Home Improvement">Tools & Home Improvement</option>
-                <option value="Baby Products">Baby Products</option>
-                <option value="Musical Instruments">Musical Instruments</option>
+                <option value="Industrial & Scientific">Industrial & Scientific</option>
               </select>
             </div>
 
@@ -129,6 +129,13 @@ export const ASINReverseAuditor: React.FC = () => {
             <span className="font-bold text-neutral-900 dark:text-white">Try sample ASINs:</span>
             <button
               type="button"
+              onClick={() => loadSampleAudit("B0FGWMX6R6 Organic Matcha Green Tea Powder 100g", "Grocery & Gourmet Food")}
+              className="px-3 py-1 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 hover:bg-emerald-200 text-emerald-950 dark:text-emerald-200 font-bold border border-neutral-900 dark:border-emerald-700 transition-colors shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+            >
+              Matcha Powder (B0FGWMX6R6)
+            </button>
+            <button
+              type="button"
               onClick={() => loadSampleAudit("Plastic Espresso Puck Screen Stand (Top Seller)", "Home & Kitchen")}
               className="px-3 py-1 rounded-xl bg-neutral-100 dark:bg-slate-800 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-neutral-900 dark:text-slate-100 font-bold border border-neutral-900 dark:border-slate-700 transition-colors shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
             >
@@ -140,13 +147,6 @@ export const ASINReverseAuditor: React.FC = () => {
               className="px-3 py-1 rounded-xl bg-neutral-100 dark:bg-slate-800 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-neutral-900 dark:text-slate-100 font-bold border border-neutral-900 dark:border-slate-700 transition-colors shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
             >
               Paddle Lead Tape
-            </button>
-            <button
-              type="button"
-              onClick={() => loadSampleAudit("Adhesive Desk Cable Channel Spine", "Office Products")}
-              className="px-3 py-1 rounded-xl bg-neutral-100 dark:bg-slate-800 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-neutral-900 dark:text-slate-100 font-bold border border-neutral-900 dark:border-slate-700 transition-colors shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
-            >
-              Desk Cable Raceway
             </button>
           </div>
         </form>
