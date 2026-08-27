@@ -31,6 +31,12 @@ export interface DurableUserData {
   settings: Record<string, any>;
 }
 
+export type OutboxAction =
+  | { type: 'SAVE_OPPORTUNITY'; payload: NicheOpportunity }
+  | { type: 'REMOVE_OPPORTUNITY'; payload: string }
+  | { type: 'UPSERT_NOTE'; payload: { nicheId: string; notes: string } }
+  | { type: 'UPDATE_SETTINGS'; payload: Record<string, any> };
+
 export const durableStorageRepository = {
   async getCurrentUser() {
     if (!isSupabaseConfigured || !supabase) return null;
@@ -187,6 +193,36 @@ export const durableStorageRepository = {
     }
   },
 
+  async processOfflineOutbox(user_id: string, outbox: OutboxAction[]): Promise<OutboxAction[]> {
+    if (!outbox || outbox.length === 0) return [];
+
+    const results = await Promise.allSettled(
+      outbox.map(async (act) => {
+        let success = false;
+        if (act.type === 'SAVE_OPPORTUNITY') {
+          success = await this.saveOpportunity(user_id, act.payload);
+        } else if (act.type === 'REMOVE_OPPORTUNITY') {
+          success = await this.removeOpportunity(user_id, act.payload);
+        } else if (act.type === 'UPSERT_NOTE') {
+          const { nicheId, notes } = act.payload;
+          success = await this.upsertNote(user_id, nicheId, notes);
+        } else if (act.type === 'UPDATE_SETTINGS') {
+          success = await this.updateSettings(user_id, act.payload);
+        }
+        return success;
+      })
+    );
+
+    const remaining: OutboxAction[] = [];
+    results.forEach((res, index) => {
+      if (res.status !== 'fulfilled' || !res.value) {
+        remaining.push(outbox[index]);
+      }
+    });
+
+    return remaining;
+  },
+
   // Safe one-time localStorage migration path that does not duplicate records
   async migrateLocalStorageToSupabase(user_id: string, allNiches: NicheOpportunity[]): Promise<void> {
     if (!isSupabaseConfigured || !supabase) return;
@@ -205,24 +241,26 @@ export const durableStorageRepository = {
       const settingsStr = storage.getItem(LS_KEYS.SETTINGS);
       const settings = settingsStr ? JSON.parse(settingsStr) : null;
 
+      const promises: Promise<boolean>[] = [];
+
       // Migrate saved opportunities
       for (const id of savedIds) {
         const match = allNiches.find(n => n.id === id);
         if (match) {
-          await this.saveOpportunity(user_id, match);
+          promises.push(this.saveOpportunity(user_id, match));
         }
       }
 
       // Migrate notes
       for (const [nicheId, notes] of Object.entries(nicheNotes)) {
         if (notes) {
-          await this.upsertNote(user_id, nicheId, notes);
+          promises.push(this.upsertNote(user_id, nicheId, notes));
         }
       }
 
       // Migrate settings if present
       if (settings) {
-        await this.updateSettings(user_id, settings);
+        promises.push(this.updateSettings(user_id, settings));
       }
 
       storage.setItem(LS_KEYS.MIGRATION_DONE, 'true');
