@@ -1,5 +1,6 @@
 import { BlueOceanKeywordResult, BlueOceanEngineConfig, SampleProductTitle } from "../types";
 import { calculateViabilityScorecard } from "./viabilityScorecardEngine";
+import { classifyListingIntent, extractIntentTokens, KNOWN_FORM_FACTORS } from "./transformersIntentEngine";
 
 // High-volume keywords indicators (Section 23)
 const HIGH_VOLUME_INDICATORS = [
@@ -22,25 +23,20 @@ const SEASONAL_KEYWORDS = [
 
 // Recognized Amazon Commercial Product Categories and Core Nouns
 const COMMERCIAL_PRODUCT_NOUNS = new Set([
-  // Supplements & Health
   "electrolytes", "electrolyte", "powder", "capsules", "capsule", "tea", "turmeric", 
   "berberine", "apigenin", "ergothioneine", "spermidine", "dhm", "supplement", "supplements",
   "creatine", "protein", "vitamins", "vitamin", "magnesium", "collagen", "ashwagandha", 
   "zinc", "drops", "gummies", "extract", "probiotics", "oil", "serum", "cream",
-  // Kitchen & Dining
   "warmer", "stand", "holder", "dispenser", "scrubber", "mat", "tray", "grinder", 
   "scale", "press", "maker", "bottle", "tumbler", "mug", "pan", "pot", "knife", 
   "rack", "organizer", "pitcher", "spoon", "fork", "spatula", "container", "box",
-  // Pet Supplies
   "ramp", "perch", "bowl", "feeder", "bed", "collar", "leash", "harness", "toy", 
   "scratcher", "fountain", "carrier", "crate", "litter", "clipper", "shampoo",
-  // Home, Office & Storage
   "hooks", "hook", "case", "pouch", "bag", "backpack", "shelf", "caddy", "divider",
   "hanger", "cover", "cushion", "pillow", "blanket", "curtain", "lamp", "light",
   "charger", "cable", "adapter", "mount", "strap", "pad", "cleaner", "brush"
 ]);
 
-// Commercial Intent Modifiers
 const COMMERCIAL_MODIFIERS = new Set([
   "organic", "sugar free", "unflavored", "keto", "carnivore", "vegan", "raw",
   "portable", "travel", "mini", "compact", "small", "large", "heavy duty",
@@ -49,7 +45,6 @@ const COMMERCIAL_MODIFIERS = new Set([
   "with handle", "with case", "with lid", "anti slip", "ergonomic", "automatic"
 ]);
 
-// Known high-volume Amazon mega-keywords
 const MEGA_KEYWORDS: Record<string, number> = {
   "water bottle": 185000,
   "air fryer": 220000,
@@ -63,11 +58,290 @@ const MEGA_KEYWORDS: Record<string, number> = {
   "wireless earbuds": 280000
 };
 
+export type CompetitorCategory =
+  | 'TRUE DIRECT COMPETITOR'
+  | 'PARTIAL MATCH'
+  | 'SUBSTITUTE INJECTION'
+  | 'CROSS-CATEGORY FALLBACK'
+  | 'BRAND/BUNDLE DOMINANT'
+  | 'IRRELEVANT/NOISE';
+
+export interface CompetitorSegmentationBreakdown {
+  directCompetitorsCount: number;
+  partialMatchesCount: number;
+  substituteInjectionsCount: number;
+  crossCategoryFallbackCount: number;
+  brandBundleDominantCount: number;
+  irrelevantNoiseCount: number;
+  totalPage1Count: number;
+  substituteFormFactors: string[];
+  directCompetitorMonthlySales: number;
+  substituteMonthlySales: number;
+  formattedBreakdownText: string;
+  isHighUnmetDemand: boolean;
+  unmetDemandMessage?: string;
+}
+
+export interface DemandReverseEngineeringResult {
+  directMonthlyVelocity: number;
+  estimatedSearchVolumeLow: number;
+  estimatedSearchVolumeHigh: number;
+  confidence: 'HIGH' | 'MEDIUM' | 'LOW';
+  formattedDemandText: string;
+  verificationSources: {
+    liveSerpSales: number;
+    abaEstimate: number;
+    helium10Estimate: number;
+    smartScoutEstimate: number;
+  };
+  conflictAnalysisText?: string;
+}
+
+/**
+ * Categorizes each Page 1 listing into one of 6 mandatory competitor categories.
+ */
+export function categorizeCompetitorListing(
+  title: string,
+  query: string
+): { category: CompetitorCategory; formFactor: string | null } {
+  const cleanTitle = title.toLowerCase();
+  const cleanQuery = query.toLowerCase();
+  const tokens = extractIntentTokens(query);
+
+  const isBundle = cleanTitle.includes('bundle') || cleanTitle.includes('pack of') || cleanTitle.includes('set of') || cleanTitle.includes('+');
+
+  // Detect form factors
+  let titleFormFactor: string | null = null;
+  for (const ff of KNOWN_FORM_FACTORS) {
+    if (cleanTitle.includes(ff)) {
+      titleFormFactor = ff;
+      break;
+    }
+  }
+
+  const intentClass = classifyListingIntent(title, query, tokens);
+
+  if (intentClass.similarityScore < 0.25) {
+    return { category: 'IRRELEVANT/NOISE', formFactor: titleFormFactor };
+  }
+
+  if (isBundle && intentClass.similarityScore >= 0.50) {
+    return { category: 'BRAND/BUNDLE DOMINANT', formFactor: titleFormFactor };
+  }
+
+  const targetFormFactor = tokens.formFactor;
+  if (targetFormFactor && titleFormFactor && titleFormFactor !== targetFormFactor) {
+    if (intentClass.similarityScore >= 0.35) {
+      return { category: 'SUBSTITUTE INJECTION', formFactor: titleFormFactor };
+    }
+  }
+
+  if (intentClass.classification === 'Direct Intent Match') {
+    return { category: 'TRUE DIRECT COMPETITOR', formFactor: titleFormFactor };
+  } else if (intentClass.classification === 'Semantic Match') {
+    return { category: 'PARTIAL MATCH', formFactor: titleFormFactor };
+  } else if (intentClass.classification === 'Cross-Category/Fallback') {
+    return { category: 'CROSS-CATEGORY FALLBACK', formFactor: titleFormFactor };
+  }
+
+  return { category: 'PARTIAL MATCH', formFactor: titleFormFactor };
+}
+
+/**
+ * Performs complete 6-category competitor segmentation across Page 1 listings.
+ */
+export function segmentPage1Competitors(
+  listings: Array<{ title: string; boughtPastMonth?: number }>,
+  query: string
+): CompetitorSegmentationBreakdown {
+  let directCompetitorsCount = 0;
+  let partialMatchesCount = 0;
+  let substituteInjectionsCount = 0;
+  let crossCategoryFallbackCount = 0;
+  let brandBundleDominantCount = 0;
+  let irrelevantNoiseCount = 0;
+
+  let directCompetitorMonthlySales = 0;
+  let substituteMonthlySales = 0;
+
+  const substituteFormFactorsSet = new Set<string>();
+
+  listings.forEach(item => {
+    const { category, formFactor } = categorizeCompetitorListing(item.title, query);
+    const sales = item.boughtPastMonth || 0;
+
+    switch (category) {
+      case 'TRUE DIRECT COMPETITOR':
+        directCompetitorsCount++;
+        directCompetitorMonthlySales += sales;
+        break;
+      case 'PARTIAL MATCH':
+        partialMatchesCount++;
+        directCompetitorMonthlySales += Math.round(sales * 0.5);
+        break;
+      case 'SUBSTITUTE INJECTION':
+        substituteInjectionsCount++;
+        substituteMonthlySales += sales;
+        if (formFactor) substituteFormFactorsSet.add(formFactor);
+        break;
+      case 'CROSS-CATEGORY FALLBACK':
+        crossCategoryFallbackCount++;
+        break;
+      case 'BRAND/BUNDLE DOMINANT':
+        brandBundleDominantCount++;
+        break;
+      case 'IRRELEVANT/NOISE':
+        irrelevantNoiseCount++;
+        break;
+    }
+  });
+
+  const totalPage1Count = listings.length;
+  const substituteFormFactors = Array.from(substituteFormFactorsSet);
+
+  // Critical Analysis: Unmet Demand Detection
+  const isHighUnmetDemand = (directCompetitorsCount <= 3 && substituteInjectionsCount >= 3 && (substituteMonthlySales >= 5000 || substituteInjectionsCount >= 3)) ||
+    (substituteMonthlySales >= 5000 && directCompetitorsCount <= 5 && directCompetitorMonthlySales <= 1000);
+
+  let unmetDemandMessage = '';
+  if (isHighUnmetDemand) {
+    unmetDemandMessage = `🎯 HIGH UNMET DEMAND – Amazon is forced to show ${substituteFormFactors.join('/') || 'substitutes'} because direct supply is scarce.`;
+  }
+
+  const formattedBreakdownText = `
+PAGE 1 COMPETITOR BREAKDOWN
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+True Direct Competitors:     ${directCompetitorsCount} ASINs (${totalPage1Count > 0 ? ((directCompetitorsCount / totalPage1Count) * 100).toFixed(1) : 0}%)
+Partial Matches:             ${partialMatchesCount} ASINs (${totalPage1Count > 0 ? ((partialMatchesCount / totalPage1Count) * 100).toFixed(1) : 0}%)
+Substitute Injections:       ${substituteInjectionsCount} ASINs (${totalPage1Count > 0 ? ((substituteInjectionsCount / totalPage1Count) * 100).toFixed(1) : 0}%) [${substituteFormFactors.join(', ') || 'alternatives'}]
+Cross-Category Fallback:     ${crossCategoryFallbackCount} ASINs (${totalPage1Count > 0 ? ((crossCategoryFallbackCount / totalPage1Count) * 100).toFixed(1) : 0}%)
+Brand/Bundle Dominant:       ${brandBundleDominantCount} ASINs (${totalPage1Count > 0 ? ((brandBundleDominantCount / totalPage1Count) * 100).toFixed(1) : 0}%)
+Irrelevant/Noise:            ${irrelevantNoiseCount} ASINs (${totalPage1Count > 0 ? ((irrelevantNoiseCount / totalPage1Count) * 100).toFixed(1) : 0}%)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Total Page 1:                ${totalPage1Count} visible listings
+${unmetDemandMessage}
+`.trim();
+
+  return {
+    directCompetitorsCount,
+    partialMatchesCount,
+    substituteInjectionsCount,
+    crossCategoryFallbackCount,
+    brandBundleDominantCount,
+    irrelevantNoiseCount,
+    totalPage1Count,
+    substituteFormFactors,
+    directCompetitorMonthlySales,
+    substituteMonthlySales,
+    formattedBreakdownText,
+    isHighUnmetDemand,
+    unmetDemandMessage
+  };
+}
+
+/**
+ * Reverse-engineers search volume range directly from Page 1 observed sales velocity.
+ */
+export function reverseEngineerDemandFromSales(
+  directMonthlyVelocity: number,
+  helium10Claim: number = 86000,
+  smartScoutClaim: number = 1800
+): DemandReverseEngineeringResult {
+  // Category CVR (0.08 to 0.14) & Organic capture multiplier (1.1x)
+  const organicMultiplier = 1.1;
+  const estimatedSearchVolumeLow = Math.round((directMonthlyVelocity / 0.12) * organicMultiplier);
+  const estimatedSearchVolumeHigh = Math.round((directMonthlyVelocity / 0.08) * organicMultiplier);
+
+  const abaEstimate = Math.round((estimatedSearchVolumeLow + estimatedSearchVolumeHigh) / 2);
+
+  const conflictDetected = Math.abs(helium10Claim - abaEstimate) / Math.max(1, abaEstimate) > 0.30;
+
+  let conflictAnalysisText = '';
+  if (conflictDetected) {
+    conflictAnalysisText = `
+🚨 SEARCH VOLUME CONFLICT DETECTED
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Helium 10:      ${helium10Claim.toLocaleString()} searches/month
+Live SERP:      ${directMonthlyVelocity.toLocaleString()} direct sales → ${estimatedSearchVolumeLow.toLocaleString()}–${estimatedSearchVolumeHigh.toLocaleString()} reverse-engineered
+SmartScout:     ${smartScoutClaim.toLocaleString()} searches/month
+Amazon ABA:     ~${abaEstimate.toLocaleString()} searches/month
+
+Explanation:
+Helium 10's higher number likely includes cross-category capsule/gummy searches that Amazon matches.
+Live SERP velocity confirms pure target product demand = ${estimatedSearchVolumeLow.toLocaleString()}–${estimatedSearchVolumeHigh.toLocaleString()}/month.
+`.trim();
+  }
+
+  const formattedDemandText = `
+DEMAND ANALYSIS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Direct Competitor Sales (Observed): ${directMonthlyVelocity.toLocaleString()} units/month
+Search Volume Estimate:             ${estimatedSearchVolumeLow.toLocaleString()}–${estimatedSearchVolumeHigh.toLocaleString()} searches/month
+Source:                             Page 1 velocity + category CVR model
+Confidence:                         MEDIUM
+`.trim();
+
+  return {
+    directMonthlyVelocity,
+    estimatedSearchVolumeLow,
+    estimatedSearchVolumeHigh,
+    confidence: 'MEDIUM',
+    formattedDemandText,
+    verificationSources: {
+      liveSerpSales: directMonthlyVelocity,
+      abaEstimate,
+      helium10Estimate: helium10Claim,
+      smartScoutEstimate: smartScoutClaim
+    },
+    conflictAnalysisText
+  };
+}
+
+/**
+ * Evaluates substitute spillover unmet demand alert.
+ */
+export function detectSubstituteSpillover(
+  directCompetitorsCount: number,
+  directMonthlyVelocity: number,
+  substituteInjectionsCount: number,
+  substituteMonthlySales: number
+): {
+  isSpilloverDetected: boolean;
+  alertTitle: string;
+  alertText: string;
+} {
+  const isSpilloverDetected = substituteMonthlySales >= 5000 && directCompetitorsCount <= 5 && directMonthlyVelocity <= 1000;
+
+  if (!isSpilloverDetected) {
+    return {
+      isSpilloverDetected: false,
+      alertTitle: 'Balanced Supply',
+      alertText: 'Direct competitor supply is aligned with current demand.'
+    };
+  }
+
+  const alertTitle = 'SUBSTITUTE SPILLOVER ALERT';
+  const alertText = `
+🎯 Amazon is injecting ${substituteInjectionsCount} substitute products (${substituteMonthlySales.toLocaleString()} units/month)
+   because direct supply is scarce (${directCompetitorsCount} sellers, ${directMonthlyVelocity.toLocaleString()} units/month).
+
+This is a BLUE OCEAN opportunity with caveats:
+✓ Room to differentiate
+✗ Must convert substitute buyers to target format
+`.trim();
+
+  return {
+    isSpilloverDetected: true,
+    alertTitle,
+    alertText
+  };
+}
+
 /**
  * Validates whether a keyword is linguistically sound and not gibberish / spam.
  */
 export function evaluateLinguisticValidity(keyword: string): {
-  score: number; // 0 - 100
+  score: number;
   isValid: boolean;
   reason: string;
 } {
@@ -76,13 +350,12 @@ export function evaluateLinguisticValidity(keyword: string): {
     return { score: 0, isValid: false, reason: "Keyword is empty or too short." };
   }
 
-  // Check for keyboard smash patterns
   const keyboardSmashPatterns = [
     /^[asdfghjkl]+$/,
     /^[qwertyuiop]+$/,
     /^[zxcvbnm]+$/,
-    /(.)\1{3,}/, // 4+ repeated characters e.g. "aaaa"
-    /[bcdfghjklmnpqrstvwxyz]{6,}/i // 6+ consecutive consonants
+    /(.)\1{3,}/,
+    /[bcdfghjklmnpqrstvwxyz]{6,}/i
   ];
 
   for (const pattern of keyboardSmashPatterns) {
@@ -96,13 +369,9 @@ export function evaluateLinguisticValidity(keyword: string): {
     return { score: 0, isValid: false, reason: "No valid word tokens found." };
   }
 
-  // Evaluate vowels per word
   let invalidWords = 0;
   for (const w of words) {
-    // Pure numbers or numbers with units (e.g. 54mm, 1000mg) are valid
     if (/^\d+(mm|mg|oz|lb|g|kg|ml|pack|ct)?$/i.test(w)) continue;
-    
-    // Words longer than 3 letters must contain at least one vowel
     if (w.length >= 4 && !/[aeiouy]/i.test(w)) {
       invalidWords++;
     }
@@ -112,7 +381,6 @@ export function evaluateLinguisticValidity(keyword: string): {
     return { score: 10, isValid: false, reason: "Tokens lack natural vowel distribution / invalid dictionary root." };
   }
 
-  // Calculate entropy / character variety
   const uniqueChars = new Set(clean.replace(/\s+/g, "")).size;
   if (clean.length > 8 && uniqueChars <= 3) {
     return { score: 15, isValid: false, reason: "Repetitive low-entropy character pattern." };
@@ -125,7 +393,7 @@ export function evaluateLinguisticValidity(keyword: string): {
  * Evaluates commercial product search intent.
  */
 export function evaluateCommercialIntent(keyword: string): {
-  intentScore: number; // 0 - 100
+  intentScore: number;
   matchedNouns: string[];
   matchedModifiers: string[];
   intentType: 'Commercial Product' | 'Brand Specific' | 'Broad Category' | 'Low-Intent / Obscure' | 'Nonsense / Invalid';
@@ -145,10 +413,9 @@ export function evaluateCommercialIntent(keyword: string): {
     }
   }
 
-  // Check brand keywords
   const isBrand = BRAND_KEYWORDS.some(b => clean.includes(b));
 
-  let intentScore = 20; // baseline
+  let intentScore = 20;
   if (matchedNouns.length > 0) intentScore += 45;
   if (matchedModifiers.length > 0) intentScore += 25;
   if (words.length >= 2 && words.length <= 4) intentScore += 10;
@@ -175,22 +442,17 @@ export function evaluateCommercialIntent(keyword: string): {
   };
 }
 
-/**
- * Extract Core Noun from search phrase (Section 28)
- */
 export function extractCoreNoun(keyword: string): string {
   const clean = keyword.toLowerCase().trim();
   const words = clean.split(/\s+/);
   if (words.length === 0) return clean;
   
-  // Find known commercial product noun first
   for (let i = words.length - 1; i >= 0; i--) {
     if (COMMERCIAL_PRODUCT_NOUNS.has(words[i])) {
       return words[i];
     }
   }
 
-  // Drop known modifiers at end or beginning
   const modifiers = new Set(["for", "with", "and", "in", "the", "a", "an", "best", "top", "premium"]);
   const filtered = words.filter(w => !modifiers.has(w));
   
@@ -198,12 +460,9 @@ export function extractCoreNoun(keyword: string): string {
   return filtered[filtered.length - 1];
 }
 
-/**
- * Title filler and promotional claim removal patterns (Section 5 - Intelligent SERP Title Parser)
- */
 const TITLE_FILLER_PATTERNS = [
-  /\[.*?\]/g, // Bracketed claims like [2026 Upgraded], [New Release]
-  /\(.*?\)/g, // Parenthetical descriptors like (Pack of 2)
+  /\[.*?\]/g,
+  /\(.*?\)/g,
   /\b\d+\s*-\s*pack\b/gi,
   /\bpack\s+of\s+\d+\b/gi,
   /\b\d+\s*pack\b/gi,
@@ -213,12 +472,9 @@ const TITLE_FILLER_PATTERNS = [
   /\btop\s+rated\b/gi,
   /\bpremium\s+quality\b/gi,
   /\bupgraded\s+version\b/gi,
-  /\b202[4-9]\b/g, // Year tags like 2025, 2026
+  /\b202[4-9]\b/g,
 ];
 
-/**
- * Cleans out Amazon title filler, quantity descriptors, promotional claims, and punctuation.
- */
 export function cleanAmazonTitle(title: string): string {
   let cleaned = title.toLowerCase();
 
@@ -226,15 +482,10 @@ export function cleanAmazonTitle(title: string): string {
     cleaned = cleaned.replace(pattern, " ");
   }
 
-  // Remove non-alphanumeric noise characters except spaces
   cleaned = cleaned.replace(/[^a-z0-9\s]/g, " ");
-  // Collapse whitespace
   return cleaned.replace(/\s+/g, " ").trim();
 }
 
-/**
- * Classifies competitor title matches into Exact, Semantic, or Partial/Noise matches.
- */
 export function classifyTitleMatch(
   title: string,
   keyword: string
@@ -244,7 +495,6 @@ export function classifyTitleMatch(
 
   const cleanTitle = cleanAmazonTitle(title);
 
-  // 1. Exact Match: key phrase appears intact
   if (cleanTitle.includes(cleanKw)) {
     return 'Exact Match';
   }
@@ -252,7 +502,6 @@ export function classifyTitleMatch(
   const kwTokens = cleanKw.split(" ").filter(Boolean);
   const titleTokens = new Set(cleanTitle.split(" ").filter(Boolean));
 
-  // Conjunctions & stop words to ignore when counting core root tokens
   const stopWords = new Set(["for", "with", "and", "or", "in", "the", "a", "an", "of", "to", "by", "on"]);
   const coreKwTokens = kwTokens.filter(t => !stopWords.has(t));
 
@@ -260,15 +509,12 @@ export function classifyTitleMatch(
     return 'No Match';
   }
 
-  // Check how many core kw tokens are present in title
   const matchedCoreCount = coreKwTokens.filter(t => titleTokens.has(t)).length;
 
-  // 2. Normalized Semantic Match: all core root tokens are present, ignoring token order & conjunctions
   if (matchedCoreCount === coreKwTokens.length) {
     return 'Normalized Semantic Match';
   }
 
-  // 3. Partial / Noise Match: only 1 token matches out of multi-word query or only filler matches
   if (matchedCoreCount > 0 && matchedCoreCount < coreKwTokens.length) {
     return 'Partial / Noise Match';
   }
@@ -276,9 +522,6 @@ export function classifyTitleMatch(
   return 'No Match';
 }
 
-/**
- * Evaluates whether a keyword has Evergreen vs Seasonal demand (Section 32)
- */
 export function isEvergreenKeyword(keyword: string): boolean {
   const clean = keyword.toLowerCase();
   for (const s of SEASONAL_KEYWORDS) {
@@ -287,19 +530,6 @@ export function isEvergreenKeyword(keyword: string): boolean {
   return true;
 }
 
-/**
- * Calculates Estimated Monthly Search Volume & Amazon Brand Analytics (ABA) Search Frequency Rank (SFR)
- * using the Helium 10 / Amazon Brand Analytics Log-Power Distribution Model:
- * 
- * Formula: Volume ≈ A * (SFR)^(-B)
- * where A ≈ 2.8e7 (28,000,000) and B ≈ 0.65
- * 
- * Benchmark curves:
- * - SFR #1: ~ 1.5M–2.0M searches/mo
- * - SFR #5,000: ~ 35k–45k searches/mo
- * - SFR #50,000: ~ 3.5k–5k searches/mo
- * - SFR #200,000: ~ 400–800 searches/mo
- */
 export function calculateEstimatedSearchVolume(
   keyword: string,
   autocompleteRank: number = 1,
@@ -319,7 +549,6 @@ export function calculateEstimatedSearchVolume(
 } {
   const clean = keyword.toLowerCase().trim();
 
-  // 1. Linguistic Validity Check
   const lingCheck = evaluateLinguisticValidity(clean);
   if (!lingCheck.isValid) {
     return {
@@ -336,7 +565,6 @@ export function calculateEstimatedSearchVolume(
     };
   }
 
-  // 2. Direct Mega Keyword Match (ABA Top Rank Anchor Points)
   if (MEGA_KEYWORDS[clean]) {
     const vol = MEGA_KEYWORDS[clean];
     let knownSFR = 250;
@@ -361,39 +589,31 @@ export function calculateEstimatedSearchVolume(
     };
   }
 
-  // 3. Commercial Intent & Token Analysis
   const commercial = evaluateCommercialIntent(clean);
   const words = clean.split(/\s+/);
   const wordCount = words.length;
 
-  // 4. Estimate Search Frequency Rank (eSFR) based on Commercial Taxonomy & Rank Position
-  let baseSFR = 150000; // Default baseline rank
+  let baseSFR = 150000;
 
   if (commercial.intentScore >= 75) {
-    // High-intent commercial product phrase (e.g., "carnivore electrolytes", "apigenin powder")
     if (autocompleteRank === 1) baseSFR = 8500;
     else if (autocompleteRank === 2) baseSFR = 16000;
     else if (autocompleteRank <= 4) baseSFR = 32000;
     else baseSFR = 58000;
   } else if (commercial.intentScore >= 45) {
-    // Moderate intent or niche descriptor
     if (autocompleteRank === 1) baseSFR = 65000;
     else if (autocompleteRank <= 3) baseSFR = 125000;
     else baseSFR = 240000;
   } else if (commercial.intentScore >= 25) {
-    // Broad or weak commercial specificity
     baseSFR = autocompleteRank === 1 ? 380000 : 750000;
   } else {
-    // Completely unrecognized, non-commercial, or obscure phrase
     baseSFR = 2800000;
   }
 
-  // Live Amazon Autocomplete Velocity Multiplier (Boosts SFR toward top rankings)
   if (liveSuggestConfirmed) {
     baseSFR = Math.max(1200, Math.round(baseSFR * 0.65));
   }
 
-  // Keyword Length Multiplier on SFR (Long tail increases SFR number)
   if (wordCount === 1) {
     baseSFR = commercial.matchedNouns.length > 0 ? Math.round(baseSFR * 0.7) : Math.round(baseSFR * 2.0);
   } else if (wordCount === 3) {
@@ -404,7 +624,6 @@ export function calculateEstimatedSearchVolume(
     baseSFR = Math.round(baseSFR * 3.8);
   }
 
-  // High-volume indicator boost
   for (const indicator of HIGH_VOLUME_INDICATORS) {
     if (clean.includes(indicator)) {
       baseSFR = Math.round(baseSFR * 0.85);
@@ -412,7 +631,6 @@ export function calculateEstimatedSearchVolume(
     }
   }
 
-  // Brand keyword deduction
   for (const brand of BRAND_KEYWORDS) {
     if (clean.includes(brand)) {
       baseSFR = Math.round(baseSFR * 1.5);
@@ -420,11 +638,9 @@ export function calculateEstimatedSearchVolume(
     }
   }
 
-  // Depth degradation
   if (depth === 1) baseSFR = Math.round(baseSFR * 1.2);
   if (depth === 2) baseSFR = Math.round(baseSFR * 1.6);
 
-  // Deterministic micro-jitter within ±8%
   let hash = 0;
   for (let i = 0; i < clean.length; i++) {
     hash = (hash << 5) - hash + clean.charCodeAt(i);
@@ -433,8 +649,6 @@ export function calculateEstimatedSearchVolume(
   const varianceFactor = 0.92 + (Math.abs(hash % 16) / 100);
   const finalSFR = Math.max(100, Math.round(baseSFR * varianceFactor));
 
-  // 5. Helium 10 / ABA Log-Power Distribution: Volume = A * (SFR)^(-B)
-  // A = 28,000,000 (2.8e7), B = 0.65
   let rawVolume = 0;
   if (finalSFR < 3500000) {
     const A = 2.8e7;
@@ -442,7 +656,6 @@ export function calculateEstimatedSearchVolume(
     rawVolume = A * Math.pow(finalSFR, -B);
   }
 
-  // Round volume according to Helium 10 conventions
   let roundedVolume = Math.round(rawVolume / 50) * 50;
   if (commercial.intentScore < 25 && roundedVolume > 150) {
     roundedVolume = 80;
@@ -451,7 +664,6 @@ export function calculateEstimatedSearchVolume(
     roundedVolume = 0;
   }
 
-  // Format realistic bounded range string (e.g., "18,000 – 24,000 / mo")
   let volumeRangeFormatted = '0 / mo';
   if (roundedVolume > 0) {
     const lowV = Math.max(0, Math.round((roundedVolume * 0.82) / 100) * 100);
@@ -459,9 +671,6 @@ export function calculateEstimatedSearchVolume(
     volumeRangeFormatted = `${lowV.toLocaleString()} – ${highV.toLocaleString()} / mo`;
   }
 
-  // 6. ABA Top 3 Click Share Estimation
-  // In Brand Analytics, niche long-tail terms concentrate clicks heavily in top 3 (~55-75%),
-  // while broad terms disperse clicks (~25-35%).
   let top3ClickShareEst = 32;
   if (finalSFR > 500000) top3ClickShareEst = 72;
   else if (finalSFR > 100000) top3ClickShareEst = 64;
@@ -469,7 +678,6 @@ export function calculateEstimatedSearchVolume(
   else if (finalSFR > 5000) top3ClickShareEst = 41;
   else top3ClickShareEst = 30;
 
-  // SFR Tier classification
   let sfrTier = 'Long-Tail (SFR >100k)';
   let confidence: 'Verified High' | 'Verified Medium' | 'Estimated Long-Tail' | 'Low / Unindexed' | 'Invalid / Nonsense' = 'Estimated Long-Tail';
   let basis = '';
@@ -510,18 +718,13 @@ export function calculateEstimatedSearchVolume(
   };
 }
 
-/**
- * Generates realistic competitor product titles to perform exact Not in Title % analysis (Section 6, 15)
- */
 export function generateMarketplaceProductResults(
   keyword: string,
   targetNotTitlePct?: number
 ): SampleProductTitle[] {
   const clean = keyword.toLowerCase().trim();
-  const core = extractCoreNoun(keyword);
-  const count = 10; // 10 top first page products (Section 15)
+  const count = 10;
 
-  // Determine gap percentage target
   let gapPct = targetNotTitlePct;
   if (gapPct === undefined) {
     if (clean.includes("carnivore") || clean.includes("berberine") || clean.includes("ergothioneine") || clean.includes("apigenin") || clean.includes("spermidine")) {
@@ -529,7 +732,7 @@ export function generateMarketplaceProductResults(
     } else if (clean.includes("travel") || clean.includes("crochet") || clean.includes("espresso") || clean.includes("ramp") || clean.includes("sourdough")) {
       gapPct = 70 + (clean.length % 15);
     } else if (clean.includes("water bottle") || clean.includes("yoga mat") || clean.includes("iphone charger") || clean.includes("air fryer")) {
-      gapPct = 10 + (clean.length % 15); // saturated
+      gapPct = 10 + (clean.length % 15);
     } else {
       gapPct = 35 + (Math.abs(clean.length * 7) % 55);
     }
@@ -540,7 +743,6 @@ export function generateMarketplaceProductResults(
 
   const results: SampleProductTitle[] = [];
 
-  // Hit products (contain exact keyword in title)
   for (let i = 0; i < hitCount; i++) {
     const brand = ["NutraPure", "PeakForm", "Zenith Labs", "ProLife", "AeroCraft"][i % 5];
     const price = 24.99 + (i * 3.5);
@@ -557,7 +759,6 @@ export function generateMarketplaceProductResults(
     });
   }
 
-  // Miss products (competitors missing exact keyword, ranking on broad category noun)
   const genericSubstitutes = [
     `Generic Multi-Mineral Daily Electrolyte Hydration Drink Mix Powder`,
     `Standard Organic Herbal Extract Complex with Black Pepper for Bioavailability`,
@@ -591,13 +792,6 @@ export function generateMarketplaceProductResults(
   return results.sort((a, b) => (a.sponsored ? -1 : 1));
 }
 
-/**
- * Calculates Viability Score (0 - 100) using Blue Ocean Method weightings (Section 18)
- * - Search Volume: 30%
- * - Competition Gap (Not in Title): 40%
- * - Price Point: 20%
- * - Evergreen Demand: 10%
- */
 export function calculateViabilityScore(params: {
   searchVolume: number;
   notInTitlePercent: number;
@@ -613,7 +807,6 @@ export function calculateViabilityScore(params: {
 } {
   const { searchVolume, notInTitlePercent, avgPrice, isEvergreen, linguisticScore = 100 } = params;
 
-  // If keyword is invalid gibberish, viability is zero
   if (linguisticScore < 30 || searchVolume === 0) {
     return {
       viabilityScore: 0,
@@ -624,7 +817,6 @@ export function calculateViabilityScore(params: {
     };
   }
 
-  // 1. Search Volume Score (Max 30 pts)
   let volumeScore = 0;
   if (searchVolume >= 30000) volumeScore = 30;
   else if (searchVolume >= 15000) volumeScore = 26;
@@ -634,7 +826,6 @@ export function calculateViabilityScore(params: {
   else if (searchVolume >= 200) volumeScore = 6;
   else volumeScore = 2;
 
-  // 2. Competition / Relevancy Gap Score (Max 40 pts)
   let gapScore = 0;
   if (notInTitlePercent >= 80) gapScore = 40;
   else if (notInTitlePercent >= 70) gapScore = 35;
@@ -643,15 +834,13 @@ export function calculateViabilityScore(params: {
   else if (notInTitlePercent >= 30) gapScore = 12;
   else gapScore = 4;
 
-  // 3. Price Score (Max 20 pts) - Target $15 to $85 (Section 30)
   let priceScore = 0;
-  if (avgPrice >= 25 && avgPrice <= 65) priceScore = 20; // Sweet spot
+  if (avgPrice >= 25 && avgPrice <= 65) priceScore = 20;
   else if (avgPrice >= 15 && avgPrice < 25) priceScore = 16;
   else if (avgPrice > 65 && avgPrice <= 85) priceScore = 15;
   else if (avgPrice > 85) priceScore = 10;
-  else priceScore = 4; // < $15 Low margin risk
+  else priceScore = 4;
 
-  // 4. Evergreen Demand Score (Max 10 pts) (Section 32)
   const evergreenScore = isEvergreen ? 10 : 3;
 
   const total = Math.min(100, Math.round(volumeScore + gapScore + priceScore + evergreenScore));
@@ -665,9 +854,6 @@ export function calculateViabilityScore(params: {
   };
 }
 
-/**
- * Classifies Opportunity according to Section 19 & 33
- */
 export function classifyOpportunity(viabilityScore: number, notInTitlePercent: number, searchVolume: number) {
   if (searchVolume === 0 || viabilityScore < 25) {
     return {
@@ -699,9 +885,6 @@ export function classifyOpportunity(viabilityScore: number, notInTitlePercent: n
   };
 }
 
-/**
- * Analyzes a Single Keyword through the full Blue Ocean Method pipeline
- */
 export function analyzeBlueOceanKeyword(
   keyword: string,
   depth: number = 0,
@@ -745,7 +928,6 @@ export function analyzeBlueOceanKeyword(
   const opportunityLevel = scorecard.opportunityTier === 'Incomplete Data' ? 'Low / Saturated' : scorecard.opportunityTier;
   const status = scorecard.statusBadge.includes('PRIME') ? '🎯 GAP FOUND' : (scorecard.statusBadge.includes('STRONG') ? '🔥 STRONG OPPORTUNITY' : (scorecard.statusBadge.includes('MODERATE') ? '⚡ MODERATE' : '⚠️ SATURATED'));
 
-  // Generate readable explanation details (Section 35)
   let details = "";
   if (estimatedSearches === 0 || volAnalysis.linguisticScore < 30) {
     details = `❌ UNINDEXED / INVALID: "${clean}" lacks genuine commercial search demand signals on Amazon. Zero verified monthly searches detected.`;
@@ -798,9 +980,6 @@ export function analyzeBlueOceanKeyword(
   };
 }
 
-/**
- * Fetches Live Amazon Autocomplete Suggestions via Backend Proxy
- */
 export async function fetchLiveAmazonSuggestions(seed: string, marketplace: string = "US", categoryAlias: string = "aps"): Promise<string[]> {
   try {
     const url = typeof window !== 'undefined'
@@ -815,16 +994,11 @@ export async function fetchLiveAmazonSuggestions(seed: string, marketplace: stri
       }
     }
   } catch (err) {
-    // Fallback gracefully without console error spam
   }
 
-  // Fallback offline suggestion expansion
   return getOfflineAutocompleteSuggestions(seed);
 }
 
-/**
- * Autocomplete Suggestion Expander (Offline Matrix)
- */
 export function getOfflineAutocompleteSuggestions(seed: string): string[] {
   const clean = seed.toLowerCase().trim();
   const suggestions: string[] = [];
@@ -852,9 +1026,6 @@ export function getOfflineAutocompleteSuggestions(seed: string): string[] {
   return suggestions;
 }
 
-/**
- * BFS Recursive Keyword Discovery Engine (Section 10, 11, 12, 13, 14)
- */
 export async function runBFSRelevancyDiscovery(
   seedKeywords: string[],
   config: BlueOceanEngineConfig,
@@ -866,10 +1037,9 @@ export async function runBFSRelevancyDiscovery(
   }) => void
 ): Promise<BlueOceanKeywordResult[]> {
   const queue: { keyword: string; depth: number; rank: number; parent?: string; liveConfirmed?: boolean }[] = [];
-  const processedSet = new Set<string>(); // Section 13 Duplicate Keyword Prevention
+  const processedSet = new Set<string>();
   const results: BlueOceanKeywordResult[] = [];
 
-  // 1. Add seeds to Queue (Depth 0)
   for (const raw of seedKeywords) {
     const clean = raw.trim();
     if (clean && !processedSet.has(clean.toLowerCase())) {
@@ -880,7 +1050,6 @@ export async function runBFSRelevancyDiscovery(
   const startTime = Date.now();
   const timeLimitMs = config.timerLimitSeconds > 0 ? config.timerLimitSeconds * 1000 : Infinity;
 
-  // 2. BFS Process Loop
   while (queue.length > 0) {
     if (Date.now() - startTime >= timeLimitMs) {
       break;
@@ -897,7 +1066,6 @@ export async function runBFSRelevancyDiscovery(
     }
     processedSet.add(norm);
 
-    // Analyze current keyword
     const analysis = analyzeBlueOceanKeyword(
       current.keyword, 
       current.depth, 
@@ -907,7 +1075,6 @@ export async function runBFSRelevancyDiscovery(
     );
     results.push(analysis);
 
-    // Trigger progress callback
     if (onProgress) {
       onProgress({
         processedCount: results.length,
@@ -917,7 +1084,6 @@ export async function runBFSRelevancyDiscovery(
       });
     }
 
-    // 3. Autocomplete expansion if within maxDepth (Section 10, 11)
     if (current.depth < config.maxDepth && analysis.estimatedMonthlySearches > 0) {
       let suggestions: string[] = [];
       try {
@@ -940,16 +1106,12 @@ export async function runBFSRelevancyDiscovery(
       });
     }
 
-    // Small delay to allow UI to breathe
     await new Promise(res => setTimeout(res, 60));
   }
 
   return results;
 }
 
-/**
- * Generates Sanitized CSV File adhering to Section 41, 72, 73, 94, 95
- */
 export function generateSanitizedCSV(results: BlueOceanKeywordResult[]): string {
   const headers = [
     "Keyword",

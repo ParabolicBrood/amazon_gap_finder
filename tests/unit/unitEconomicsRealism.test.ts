@@ -1,10 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { evaluateScenario, UnitEconomicsAssumptions } from "../../src/services/unitEconomicsEngine";
+import { evaluateScenario, calculateCategoryReferralFee, calculateFbaPickPackFee, validateLandedCogsGuardrail, UnitEconomicsAssumptions } from "../../src/services/unitEconomicsEngine";
 
 describe("Unit Economics Realism & Sanity Bounds", () => {
   const baseAssumptions: UnitEconomicsAssumptions = {
     productTitle: "Test FBA Product",
-    category: "Home & Kitchen",
+    category: "Health & Household",
     marketplace: "US",
     currency: "USD",
     retailPrice: 34.99,
@@ -19,11 +19,10 @@ describe("Unit Economics Realism & Sanity Bounds", () => {
     inboundShippingRatePerLb: 1.20,
     dutyTariffPct: 5,
     inboundPlacementFee: 0.30,
-    referralFeePct: 15,
     monthlyStorageFeePerUnit: 0.15,
     removalDisposalBufferPerUnit: 0.10,
-    returnRatePct: 3,
-    returnProcessingCost: 1.00,
+    returnRatePct: 2.5,
+    returnProcessingCost: 0.50,
     targetPpcCpc: 0.85,
     targetConversionRatePct: 12,
     targetTacosPct: 12,
@@ -35,9 +34,35 @@ describe("Unit Economics Realism & Sanity Bounds", () => {
     confidence: "High"
   };
 
-  it("evaluates base scenario margins within realistic bounds (15% - 45%)", () => {
+  it("calculates Grocery & Health/Household tiered referral fee accurately", () => {
+    const { fee, effectivePct } = calculateCategoryReferralFee(25.00, 'Health & Household');
+    expect(fee).toBe(3.05);
+    expect(effectivePct).toBe(12.2);
+
+    const sub10 = calculateCategoryReferralFee(8.00, 'Grocery');
+    expect(sub10.fee).toBe(0.64);
+  });
+
+  it("calculates weight-based FBA fulfillment fees accurately", () => {
+    const small = calculateFbaPickPackFee(0.8, { length: 8, width: 6, height: 2 });
+    expect(small.fee).toBe(3.86);
+
+    const large = calculateFbaPickPackFee(2.5, { length: 12, width: 8, height: 4 });
+    expect(large.fee).toBe(5.40);
+  });
+
+  it("validates landed COGS guardrail (18%–35% of ASP)", () => {
+    const normal = validateLandedCogsGuardrail(8.00, 34.00);
+    expect(normal.isWithinGuardrail).toBe(true);
+
+    const highCogs = validateLandedCogsGuardrail(18.00, 34.00);
+    expect(highCogs.isWithinGuardrail).toBe(false);
+    expect(highCogs.warningMessage).toContain('outside typical 18%–35% range');
+  });
+
+  it("evaluates base scenario margins within realistic bounds (18% - 45%)", () => {
     const res = evaluateScenario(baseAssumptions, "base");
-    expect(res.marginPct).toBeGreaterThanOrEqual(15);
+    expect(res.marginPct).toBeGreaterThanOrEqual(18);
     expect(res.marginPct).toBeLessThanOrEqual(55);
     expect(res.marginViabilityStatus).toBe("Healthy");
   });
@@ -64,17 +89,6 @@ describe("Unit Economics Realism & Sanity Bounds", () => {
     const res = evaluateScenario(extremeAssumptions, "optimistic");
     expect(res.roiPct).toBeLessThanOrEqual(250);
     expect(res.isRoiAnomalous).toBe(true);
-  });
-
-  it("applies 8% referral fee for sub-$10 items automatically when default isn't specified", () => {
-    const cheapAssumptions = {
-      ...baseAssumptions,
-      retailPrice: 8.99,
-      referralFeePct: 0
-    };
-    const res = evaluateScenario(cheapAssumptions, "base");
-    // Referral fee on $8.99 at 8% = $0.72 approx
-    expect(res.amazonFeesTotal).toBeGreaterThan(0);
   });
 
   it("flags negative or ultra-low margins as High Risk / Unviable", () => {

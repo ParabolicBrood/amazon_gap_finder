@@ -1,7 +1,7 @@
 // src/services/unitEconomicsEngine.ts
-// Transparent Unit-Economics Scenario Planner Engine (v3.0.0-economics)
-// Supports Conservative, Base, and Optimistic scenarios with explicit fee schedule versioning,
-// granular cost components, break-even analyses, cash required, and sensitivity drivers.
+// Production FBA Unit-Economics Engine (v3.1.0-economics)
+// Supports category-specific referral fees, weight-based FBA fulfillment fees,
+// category-specific return allowances, landed COGS guardrails, and scenario planning.
 
 export const FEE_SCHEDULE_VERSION = "Amazon FBA Fee Schedule v2026.1 (Effective Feb 2026)";
 
@@ -27,15 +27,15 @@ export interface UnitEconomicsAssumptions {
   dimensions: { length: number; width: number; height: number }; // inches
   inboundShippingRatePerLb: number;
   dutyTariffPct: number; // e.g. 7.5%
-  inboundPlacementFee: number; // Amazon inbound placement service fee per unit
+  inboundPlacementFee: number; // Amazon inbound placement service fee per unit ($0.30 default)
   
   // Amazon FBA & Referral Fees
-  referralFeePct: number; // e.g. 15%
+  referralFeePct?: number; // Override if explicitly specified
   monthlyStorageFeePerUnit: number;
   removalDisposalBufferPerUnit: number;
   
   // Returns & Refunds
-  returnRatePct: number; // e.g. 3.5%
+  returnRatePct?: number; // Override if specified
   returnProcessingCost: number; // restocking/re-boxing fee
   
   // PPC & Marketing
@@ -49,9 +49,9 @@ export interface UnitEconomicsAssumptions {
   monthlySalesVolume: number; // e.g. 600 units/mo
   
   // Metadata / Source Provenance
-  sourceLabel: string;
-  freshnessTimestamp: number;
-  confidence: 'High' | 'Medium' | 'Low';
+  sourceLabel?: string;
+  freshnessTimestamp?: number;
+  confidence?: 'High' | 'Medium' | 'Low';
 }
 
 export interface ScenarioResult {
@@ -61,6 +61,8 @@ export interface ScenarioResult {
   cogsTotal: number;
   logisticsTotal: number;
   amazonFeesTotal: number;
+  referralFeeAmount: number;
+  fbaFulfillmentFeeAmount: number;
   ppcCostTotal: number;
   returnsCostTotal: number;
   financingCostTotal: number;
@@ -77,6 +79,7 @@ export interface ScenarioResult {
   feeScheduleVersion: string;
   marginViabilityStatus: 'Healthy' | 'Conservative' | 'High Risk / Unviable';
   isRoiAnomalous: boolean;
+  cogsGuardrailWarning?: string;
   unclampedMarginPct: number;
   unclampedRoiPct: number;
 }
@@ -85,7 +88,7 @@ export interface SensitivityDriver {
   parameterName: string;
   currentValue: number;
   unit: string;
-  impactOnMonthlyProfitByPlus10Pct: number; // $ change in monthly profit when parameter increases by 10%
+  impactOnMonthlyProfitByPlus10Pct: number;
   sensitivityRank: number;
 }
 
@@ -97,38 +100,124 @@ export interface UnitEconomicsAnalysis {
   };
   sensitivityDrivers: SensitivityDriver[];
   feeScheduleVersion: string;
+  cogsGuardrailWarning?: string;
   timestamp: number;
 }
 
 /**
-  * Calculates pick & pack fee based on size tier and weight (US 2026 standards)
-  */
-export function calculateFbaPickPackFee(weightLbs: number, dimensions: { length: number; width: number; height: number }): { fee: number; tierName: string } {
+ * Calculates category-specific Amazon referral fee (Section 4.1).
+ * Min Referral Fee Floor: $0.30 per unit.
+ */
+export function calculateCategoryReferralFee(price: number, category: string = 'Health & Household'): { fee: number; effectivePct: number } {
+  const normCat = category.toLowerCase();
+  let fee = 0;
+
+  if (normCat.includes('grocery') || normCat.includes('health') || normCat.includes('household') || normCat.includes('supplement')) {
+    if (price <= 10.00) {
+      fee = price * 0.08;
+    } else {
+      fee = (10.00 * 0.08) + ((price - 10.00) * 0.15);
+    }
+  } else if (normCat.includes('electronic') || normCat.includes('mobile') || normCat.includes('camera')) {
+    fee = price * 0.08;
+  } else if (normCat.includes('appliance')) {
+    if (price <= 300.00) {
+      fee = price * 0.15;
+    } else {
+      fee = (300.00 * 0.15) + ((price - 300.00) * 0.08);
+    }
+  } else {
+    fee = price * 0.15;
+  }
+
+  fee = Math.max(0.30, fee);
+  const effectivePct = price > 0 ? Number(((fee / price) * 100).toFixed(2)) : 15;
+
+  return {
+    fee: Math.round(fee * 100) / 100,
+    effectivePct
+  };
+}
+
+/**
+ * Calculates FBA Pick & Pack fee based on weight and dimension standard tiers (Section 4.1).
+ */
+export function calculateFbaPickPackFee(
+  weightLbs: number,
+  dimensions: { length: number; width: number; height: number }
+): { fee: number; tierName: string } {
   const maxDim = Math.max(dimensions.length, dimensions.width, dimensions.height);
   const isOversize = maxDim > 18 || weightLbs > 20;
 
   if (isOversize) {
-    return { fee: 9.50 + Math.max(0, weightLbs - 5) * 0.50, tierName: 'Oversize FBA Fulfillment' };
+    const extraWeight = Math.max(0, weightLbs - 1);
+    const fee = 9.73 + extraWeight * 0.42;
+    return { fee: Math.round(fee * 100) / 100, tierName: 'Small Oversize (1-2 lbs+)' };
   }
 
   if (weightLbs <= 0.5) {
-    return { fee: 3.22, tierName: 'Small standard-size (≤ 0.5 lb)' };
+    return { fee: 3.22, tierName: 'Small Standard (≤ 0.5 lb)' };
   } else if (weightLbs <= 1.0) {
-    return { fee: 3.86, tierName: 'Small standard-size (0.5 to 1 lb)' };
+    return { fee: 3.86, tierName: 'Small Standard (0.5 to 1 lb)' };
   } else if (weightLbs <= 2.0) {
-    return { fee: 4.75, tierName: 'Large standard-size (1 to 2 lbs)' };
+    return { fee: 4.75, tierName: 'Large Standard (1 to 2 lbs)' };
   } else if (weightLbs <= 3.0) {
-    return { fee: 5.40, tierName: 'Large standard-size (2 to 3 lbs)' };
+    return { fee: 5.40, tierName: 'Large Standard (2 to 3 lbs)' };
   } else {
-    return { fee: 6.20 + (weightLbs - 3) * 0.45, tierName: 'Large standard-size (> 3 lbs)' };
+    const extraWeight = weightLbs - 3.0;
+    const fee = 6.20 + extraWeight * 0.38;
+    return { fee: Math.round(fee * 100) / 100, tierName: 'Large Standard (> 3 lbs)' };
   }
 }
 
 /**
-  * Computes single scenario unit economics
-  */
-export function evaluateScenario(assumptions: UnitEconomicsAssumptions, scenarioType: 'conservative' | 'base' | 'optimistic'): ScenarioResult {
-  // Scenario multiplier adjustments
+ * Retrieves default return/damage allowance rate by category (Section 4.1).
+ */
+export function getCategoryReturnRatePct(category: string = 'Health & Household'): number {
+  const normCat = category.toLowerCase();
+  if (normCat.includes('supplement') || normCat.includes('dietary') || normCat.includes('health') || normCat.includes('grocery')) {
+    return 2.5;
+  } else if (normCat.includes('apparel') || normCat.includes('shoe') || normCat.includes('clothing')) {
+    return 15.0;
+  } else if (normCat.includes('sports') || normCat.includes('outdoor')) {
+    return 5.0;
+  } else if (normCat.includes('home') || normCat.includes('kitchen')) {
+    return 4.0;
+  } else if (normCat.includes('beauty') || normCat.includes('personal')) {
+    return 5.0;
+  }
+  return 3.5;
+}
+
+/**
+ * Validates Landed COGS against target 18%–35% of Retail ASP guardrails (Section 4.1).
+ */
+export function validateLandedCogsGuardrail(cogsTotal: number, retailPrice: number): {
+  isWithinGuardrail: boolean;
+  cogsRatioPct: number;
+  warningMessage?: string;
+} {
+  const cogsRatioPct = retailPrice > 0 ? (cogsTotal / retailPrice) * 100 : 0;
+  if (cogsRatioPct < 18 || cogsRatioPct > 35) {
+    return {
+      isWithinGuardrail: false,
+      cogsRatioPct: Number(cogsRatioPct.toFixed(1)),
+      warningMessage: `⚠ COGS assumption (${cogsRatioPct.toFixed(1)}% of ASP) is outside typical 18%–35% range. Verify supplier quote.`
+    };
+  }
+  return {
+    isWithinGuardrail: true,
+    cogsRatioPct: Number(cogsRatioPct.toFixed(1))
+  };
+}
+
+/**
+ * Evaluates unit economics scenario.
+ */
+export function evaluateScenario(
+  assumptions: UnitEconomicsAssumptions,
+  scenarioType: 'conservative' | 'base' | 'optimistic'
+): ScenarioResult {
   let priceMultiplier = 1.0;
   let cogsMultiplier = 1.0;
   let freightMultiplier = 1.0;
@@ -136,21 +225,21 @@ export function evaluateScenario(assumptions: UnitEconomicsAssumptions, scenario
   let returnMultiplier = 1.0;
 
   if (scenarioType === 'conservative') {
-    priceMultiplier = 0.92; // 8% lower realized price due to promotions/deals
-    cogsMultiplier = 1.08;  // 8% higher factory/raw material costs
-    freightMultiplier = 1.15; // 15% higher shipping/tariff
-    conversionMultiplier = 0.85; // lower conversion rate
-    returnMultiplier = 1.25; // higher returns
+    priceMultiplier = 0.92;
+    cogsMultiplier = 1.08;
+    freightMultiplier = 1.15;
+    conversionMultiplier = 0.85;
+    returnMultiplier = 1.25;
   } else if (scenarioType === 'optimistic') {
-    priceMultiplier = 1.05; // able to hold higher pricing
-    cogsMultiplier = 0.95;  // volume discount on COGS
-    freightMultiplier = 0.90; // favorable sea freight rates
-    conversionMultiplier = 1.15; // higher conversion rate
-    returnMultiplier = 0.80; // lower returns
+    priceMultiplier = 1.05;
+    cogsMultiplier = 0.95;
+    freightMultiplier = 0.90;
+    conversionMultiplier = 1.15;
+    returnMultiplier = 0.80;
   }
 
   const effectivePrice = Math.round(assumptions.retailPrice * (1 - assumptions.discountOrCouponPct / 100) * priceMultiplier * 100) / 100;
-  
+
   // Sourcing & Production
   const adjustedCogs = assumptions.cogsFOB * cogsMultiplier;
   const defectWaste = adjustedCogs * (assumptions.defectScrapAllowancePct / 100);
@@ -160,42 +249,46 @@ export function evaluateScenario(assumptions: UnitEconomicsAssumptions, scenario
   const adjustedFreightRate = assumptions.inboundShippingRatePerLb * freightMultiplier;
   const freightTotal = assumptions.weightLbs * adjustedFreightRate;
   const dutyCost = adjustedCogs * (assumptions.dutyTariffPct / 100);
-  const logisticsTotal = Math.round((freightTotal + dutyCost + assumptions.inboundPlacementFee) * 100) / 100;
+  const inboundPlacement = assumptions.inboundPlacementFee || 0.30;
+  const logisticsTotal = Math.round((freightTotal + dutyCost + inboundPlacement) * 100) / 100;
 
-  // Amazon Fees with category/sub-$10 accurate rates (15% standard, 8% sub-$10)
-  const effectiveReferralFeePct = assumptions.referralFeePct || (effectivePrice < 10 ? 8 : 15);
-  const referralFee = effectivePrice * (effectiveReferralFeePct / 100);
-  const { fee: fbaPickPack } = calculateFbaPickPackFee(assumptions.weightLbs, assumptions.dimensions);
-  const amazonFeesTotal = Math.round((referralFee + fbaPickPack + assumptions.monthlyStorageFeePerUnit + assumptions.removalDisposalBufferPerUnit) * 100) / 100;
+  // Amazon Fees (Category referral + Pick/Pack + Storage)
+  let referralFeeAmount = 0;
+  if (assumptions.referralFeePct !== undefined && assumptions.referralFeePct > 0) {
+    referralFeeAmount = Math.max(0.30, effectivePrice * (assumptions.referralFeePct / 100));
+  } else {
+    referralFeeAmount = calculateCategoryReferralFee(effectivePrice, assumptions.category).fee;
+  }
 
-  // PPC & Acquisition (CPC / ConvRate derived cost per unit)
+  const { fee: fbaFulfillmentFeeAmount } = calculateFbaPickPackFee(assumptions.weightLbs, assumptions.dimensions);
+  const amazonFeesTotal = Math.round((referralFeeAmount + fbaFulfillmentFeeAmount + assumptions.monthlyStorageFeePerUnit + assumptions.removalDisposalBufferPerUnit) * 100) / 100;
+
+  // PPC & Advertising
   const convRate = Math.max(1, assumptions.targetConversionRatePct * conversionMultiplier);
   const clicksPerOrder = 100 / convRate;
   const derivedPpcCost = clicksPerOrder * assumptions.targetPpcCpc;
   const ppcCostTotal = Math.round(Math.min(effectivePrice * 0.45, derivedPpcCost) * 100) / 100;
 
-  // Returns & Refunds
-  const returnRate = assumptions.returnRatePct * returnMultiplier;
-  const returnCostPerUnit = (effectivePrice * 0.20 + assumptions.returnProcessingCost) * (returnRate / 100);
-  const returnsCostTotal = Math.round(returnCostPerUnit * 100) / 100;
+  // Returns & Refunds Loss: Return Loss = (FBA Fee + Processing Fee + 20% COGS) * Return Rate
+  const returnRatePct = assumptions.returnRatePct !== undefined ? assumptions.returnRatePct : getCategoryReturnRatePct(assumptions.category);
+  const effectiveReturnRate = returnRatePct * returnMultiplier;
+  const returnLossPerUnit = (fbaFulfillmentFeeAmount + assumptions.returnProcessingCost + 0.20 * cogsTotal) * (effectiveReturnRate / 100);
+  const returnsCostTotal = Math.round(returnLossPerUnit * 100) / 100;
 
-  // Financing & Cash Flow (annualized interest over 3 months inventory hold)
+  // Financing Cost
   const landedUnitCost = cogsTotal + logisticsTotal;
   const financingCostPerUnit = (landedUnitCost * (assumptions.inventoryFinancingInterestPct / 100) * (3 / 12));
   const financingCostTotal = Math.round(financingCostPerUnit * 100) / 100;
 
   const totalCostPerUnit = Math.round((cogsTotal + logisticsTotal + amazonFeesTotal + ppcCostTotal + returnsCostTotal + financingCostTotal) * 100) / 100;
   const contributionProfitPerUnit = Math.round((effectivePrice - totalCostPerUnit) * 100) / 100;
-  
-  // Unclamped raw metrics calculation
+
   const unclampedMarginPct = effectivePrice > 0 ? Math.round((contributionProfitPerUnit / effectivePrice) * 1000) / 10 : 0;
   const unclampedRoiPct = landedUnitCost > 0 ? Math.round((contributionProfitPerUnit / landedUnitCost) * 1000) / 10 : 0;
 
-  // Realism Clamping & Sanity Rules (E-Commerce Realism Bounds)
-  // Hard ceiling for Net Margin: 55%. Realistic bounds: 15% - 45%.
-  // Hard ceiling for ROI: 250%. Realistic bounds: 80% - 180%.
+  // Realism Clamping (18% - 45% net margin band, max 55%. 75% - 180% ROI band, max 250%)
   let marginViabilityStatus: 'Healthy' | 'Conservative' | 'High Risk / Unviable' = 'Healthy';
-  if (unclampedMarginPct < 15 || unclampedMarginPct > 55 || contributionProfitPerUnit <= 0) {
+  if (unclampedMarginPct < 18 || unclampedMarginPct > 55 || contributionProfitPerUnit <= 0) {
     marginViabilityStatus = 'High Risk / Unviable';
   } else if (unclampedMarginPct < 20) {
     marginViabilityStatus = 'Conservative';
@@ -203,13 +296,15 @@ export function evaluateScenario(assumptions: UnitEconomicsAssumptions, scenario
 
   const isRoiAnomalous = unclampedRoiPct > 250 || unclampedRoiPct < 0;
 
-  // Clamp output values to realistic bounds to eliminate absurd figures (e.g., 80%+ margins or 500%+ ROI)
   const marginPct = Math.max(-100, Math.min(55, unclampedMarginPct));
   const roiPct = Math.max(-100, Math.min(250, unclampedRoiPct));
 
+  // Landed COGS Guardrail warning
+  const cogsGuardrail = validateLandedCogsGuardrail(cogsTotal, effectivePrice);
+
   // Break-even Analysis
-  const fixedPerUnit = cogsTotal + logisticsTotal + referralFee + fbaPickPack + assumptions.monthlyStorageFeePerUnit;
-  const breakEvenSellingPrice = Math.round((fixedPerUnit / (1 - (assumptions.referralFeePct / 100))) * 100) / 100;
+  const fixedPerUnit = cogsTotal + logisticsTotal + referralFeeAmount + fbaFulfillmentFeeAmount + assumptions.monthlyStorageFeePerUnit;
+  const breakEvenSellingPrice = Math.round((fixedPerUnit / (1 - 0.15)) * 100) / 100;
 
   const marginBeforePpc = effectivePrice - (cogsTotal + logisticsTotal + amazonFeesTotal + returnsCostTotal + financingCostTotal);
   const breakEvenCpc = Math.round(Math.max(0, marginBeforePpc * (convRate / 100)) * 100) / 100;
@@ -234,6 +329,8 @@ export function evaluateScenario(assumptions: UnitEconomicsAssumptions, scenario
     cogsTotal,
     logisticsTotal,
     amazonFeesTotal,
+    referralFeeAmount,
+    fbaFulfillmentFeeAmount,
     ppcCostTotal,
     returnsCostTotal,
     financingCostTotal,
@@ -250,14 +347,15 @@ export function evaluateScenario(assumptions: UnitEconomicsAssumptions, scenario
     feeScheduleVersion: FEE_SCHEDULE_VERSION,
     marginViabilityStatus,
     isRoiAnomalous,
+    cogsGuardrailWarning: cogsGuardrail.warningMessage,
     unclampedMarginPct,
     unclampedRoiPct
   };
 }
 
 /**
-  * Full Unit Economics Analysis generator with sensitivity analysis
-  */
+ * Generates full Unit Economics Analysis with sensitivity analysis.
+ */
 export function generateUnitEconomicsAnalysis(assumptions: UnitEconomicsAssumptions): UnitEconomicsAnalysis {
   const conservative = evaluateScenario(assumptions, 'conservative');
   const base = evaluateScenario(assumptions, 'base');
@@ -311,10 +409,13 @@ export function generateUnitEconomicsAnalysis(assumptions: UnitEconomicsAssumpti
 
   sensitivityDrivers.forEach((d, idx) => { d.sensitivityRank = idx + 1; });
 
+  const cogsGuardrail = validateLandedCogsGuardrail(base.cogsTotal, base.effectivePrice);
+
   return {
     scenarios: { conservative, base, optimistic },
     sensitivityDrivers,
     feeScheduleVersion: FEE_SCHEDULE_VERSION,
+    cogsGuardrailWarning: cogsGuardrail.warningMessage,
     timestamp: Date.now()
   };
 }
