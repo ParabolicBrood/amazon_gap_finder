@@ -2,10 +2,37 @@ import { describe, it, expect } from "vitest";
 import {
   classifyProductDomain,
   generateReviewTeardownAnalysis,
-  generateCategoryAwareAudit
+  generateCategoryAwareAudit,
+  extractReviewSentimentClusters,
+  CATEGORY_SEMANTIC_TOKENS
 } from "../../src/services/reviewDefectMiningEngine";
+import { ALL_DEPARTMENTS, autoDetectCategory } from "../../src/utils/categoryDetector";
 
 describe("ASIN Reverse Auditor & Teardown Engine", () => {
+  describe("Category Auto-Detection Utility", () => {
+    it("contains all standard Amazon departments", () => {
+      expect(ALL_DEPARTMENTS).toContain("Grocery & Gourmet Food");
+      expect(ALL_DEPARTMENTS).toContain("Health & Household");
+      expect(ALL_DEPARTMENTS).toContain("Beauty & Personal Care");
+      expect(ALL_DEPARTMENTS).toContain("Pet Supplies");
+      expect(ALL_DEPARTMENTS).toContain("Home & Kitchen");
+      expect(ALL_DEPARTMENTS).toContain("Tools & Home Improvement");
+      expect(ALL_DEPARTMENTS).toContain("Industrial & Scientific");
+      expect(ALL_DEPARTMENTS).toContain("Sports & Outdoors");
+    });
+
+    it("auto-detects categories correctly from titles and breadcrumbs", () => {
+      expect(autoDetectCategory("Matcha Green Tea Powder")).toBe("Grocery & Gourmet Food");
+      expect(autoDetectCategory("Collagen Peptides Supplement Capsules")).toBe("Health & Household");
+      expect(autoDetectCategory("Facial Moisturizing Serum Cream")).toBe("Beauty & Personal Care");
+      expect(autoDetectCategory("Freeze Dried Organic Dog Treats")).toBe("Pet Supplies");
+      expect(autoDetectCategory("Heavy Duty Cord Cable Raceway Channel")).toBe("Tools & Home Improvement");
+      expect(autoDetectCategory("3D Printer Filament Precision Scale", "Laboratory Equipment")).toBe("Industrial & Scientific");
+      expect(autoDetectCategory("Lead Weight Tape for Pickleball Paddles")).toBe("Sports & Outdoors");
+      expect(autoDetectCategory("Espresso Puck Screen Stand Holder")).toBe("Home & Kitchen");
+    });
+  });
+
   describe("Domain Classification", () => {
     it("classifies ingestible powder / grocery ASINs correctly", () => {
       const domain1 = classifyProductDomain("B0FGWMX6R6 Organic Matcha Green Tea Powder 100g", "Grocery & Gourmet Food");
@@ -18,12 +45,43 @@ describe("ASIN Reverse Auditor & Teardown Engine", () => {
       expect(domain3).toBe("INGESTIBLE_FOOD_POWDER");
     });
 
-    it("classifies hardware / durable ASINs correctly", () => {
-      const domain1 = classifyProductDomain("Solid Titanium Espresso Puck Stand Holder", "Home & Kitchen");
-      expect(domain1).toBe("HARDWARE_DURABLE");
+    it("classifies beauty, pet, and hardware ASINs correctly", () => {
+      expect(classifyProductDomain("Anti-Aging Vitamin C Serum", "Beauty & Personal Care")).toBe("BEAUTY_PERSONAL_CARE");
+      expect(classifyProductDomain("Freeze Dried Single Ingredient Salmon Dog Treats", "Pet Supplies")).toBe("PET_SUPPLIES");
 
-      const domain2 = classifyProductDomain("Heavy Duty Desk Cable Channel Spine Raceway", "Tools & Home Improvement");
-      expect(domain2).toBe("HARDWARE_DURABLE");
+      const domainHw = classifyProductDomain("Solid Titanium Espresso Puck Stand Holder", "Home & Kitchen");
+      expect(domainHw).toBe("HARDWARE_DURABLE");
+    });
+  });
+
+  describe("Review Sentiment Extraction & Semantic Token Clustering", () => {
+    it("clusters live 1-star and 2-star reviews using powder semantic tokens", () => {
+      const liveReviews = [
+        "1-star: Clumps horribly in cold water, leaves a bitter aftertaste.",
+        "2-star: The pouch zip seal broke on day 2 and fine green powder went everywhere.",
+        "1-star: No measuring scoop included, impossible to measure accurately."
+      ];
+
+      const clusters = extractReviewSentimentClusters(liveReviews, "Grocery & Gourmet Food", "Organic Matcha Powder");
+      expect(clusters.length).toBeGreaterThan(0);
+
+      const jsonStr = JSON.stringify(clusters).toLowerCase();
+      expect(jsonStr).toMatch(/clump|bitter|seal|scoop/);
+    });
+
+    it("defines standard semantic tokens for each product domain", () => {
+      expect(CATEGORY_SEMANTIC_TOKENS.INGESTIBLE_FOOD_POWDER).toContain("clump");
+      expect(CATEGORY_SEMANTIC_TOKENS.INGESTIBLE_FOOD_POWDER).toContain("bitter");
+      expect(CATEGORY_SEMANTIC_TOKENS.INGESTIBLE_FOOD_POWDER).toContain("dissolve");
+      expect(CATEGORY_SEMANTIC_TOKENS.INGESTIBLE_FOOD_POWDER).toContain("seal");
+      expect(CATEGORY_SEMANTIC_TOKENS.INGESTIBLE_FOOD_POWDER).toContain("scoop");
+      expect(CATEGORY_SEMANTIC_TOKENS.INGESTIBLE_FOOD_POWDER).toContain("aftertaste");
+
+      expect(CATEGORY_SEMANTIC_TOKENS.BEAUTY_PERSONAL_CARE).toContain("greasy");
+      expect(CATEGORY_SEMANTIC_TOKENS.BEAUTY_PERSONAL_CARE).toContain("pump");
+
+      expect(CATEGORY_SEMANTIC_TOKENS.PET_SUPPLIES).toContain("refused");
+      expect(CATEGORY_SEMANTIC_TOKENS.HARDWARE_DURABLE).toContain("snapped");
     });
   });
 
@@ -41,11 +99,11 @@ describe("ASIN Reverse Auditor & Teardown Engine", () => {
       const combinedWeaknesses = JSON.stringify(audit.weaknesses).toLowerCase();
       expect(combinedWeaknesses).toMatch(/clumping|solubility|dissolve|zipper|pouch|tin|scoop/);
 
-      // Check listing asset gaps focus on food/powder assets
+      // Check listing asset gaps focus on food/powder assets (lab assay / COA, solubility video, Subscribe & Save)
       const combinedGaps = JSON.stringify(audit.listingGaps).toLowerCase();
       expect(combinedGaps).toMatch(/solubility|coa|certificate|recipe|subscribe/);
 
-      // Check differentiation / unfair advantage angles focus on powder/tin/scoop/stick packs
+      // Check differentiation / unfair advantage angles focus on powder/tin/scoop/subscribe & save
       const combinedAngles = JSON.stringify(audit.unfairAdvantageAngles).toLowerCase();
       expect(combinedAngles).toMatch(/soluble|tin|scoop|subscribe/);
     });

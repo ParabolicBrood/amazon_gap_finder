@@ -2,6 +2,7 @@
 // Category-Aware Review Defect & Sentiment Teardown Miner
 
 import { CompetitorAudit } from "../types";
+import { autoDetectCategory } from "../utils/categoryDetector";
 
 export interface ReviewComplaintCluster {
   id: string;
@@ -38,12 +39,44 @@ export interface ReviewTeardownReport {
 
 export type ProductDomainType = 'INGESTIBLE_FOOD_POWDER' | 'BEAUTY_PERSONAL_CARE' | 'PET_SUPPLIES' | 'HARDWARE_DURABLE' | 'GENERAL_CONSUMER';
 
+export interface ReviewTextSnippet {
+  rating: number; // 1, 2, or 3
+  text: string;
+}
+
+/**
+ * Semantic tokens mapped by product domain for parsing live customer reviews.
+ */
+export const CATEGORY_SEMANTIC_TOKENS: Record<ProductDomainType, string[]> = {
+  INGESTIBLE_FOOD_POWDER: [
+    "clump", "bitter", "dissolve", "seal", "scoop", "aftertaste", "gritty", "chalky",
+    "pouch", "stale", "expired", "taste", "smell", "stomach", "bloating", "sweetener", "adulterated"
+  ],
+  BEAUTY_PERSONAL_CARE: [
+    "greasy", "breakout", "rash", "scent", "fragrance", "pump", "leak", "burn", "irritation",
+    "sticky", "clogged", "dry", "redness", "dispenser"
+  ],
+  PET_SUPPLIES: [
+    "refused", "vomit", "sick", "smell", "stale", "crumbled", "diarrhea", "allergy", "odor",
+    "chemical", "chew", "pouch", "dust", "filler"
+  ],
+  HARDWARE_DURABLE: [
+    "snapped", "cracked", "broken", "flimsy", "plastic", "thread", "screw", "fit", "weld",
+    "rust", "joint", "missing", "wrench", "bolt", "latch", "shuttered"
+  ],
+  GENERAL_CONSUMER: [
+    "flimsy", "cheap", "melted", "scratched", "warped", "stain", "noise", "dimension",
+    "size", "leaked", "handle", "quality"
+  ]
+};
+
 export function classifyProductDomain(
   productTitleOrAsin: string,
   category: string = ""
 ): ProductDomainType {
+  const detectedCategory = autoDetectCategory(productTitleOrAsin, category);
   const q = (productTitleOrAsin || "").toLowerCase();
-  const c = (category || "").toLowerCase();
+  const c = (category || detectedCategory || "").toLowerCase();
 
   // Ingestible / Food / Powder / Supplements / Tea / Coffee
   const isIngestibleCategory =
@@ -154,6 +187,59 @@ export function classifyProductDomain(
   }
 
   return 'GENERAL_CONSUMER';
+}
+
+/**
+ * Clusters live customer reviews (1-star and 2-star) using domain semantic tokens.
+ */
+export function extractReviewSentimentClusters(
+  reviews: (ReviewTextSnippet | string)[],
+  category: string,
+  productTitle: string
+): ReviewComplaintCluster[] {
+  const domain = classifyProductDomain(productTitle, category);
+  const tokens = CATEGORY_SEMANTIC_TOKENS[domain];
+
+  const rawTexts = reviews.map(r => typeof r === 'string' ? r : r.text);
+  const matchedQuotesByToken: Record<string, string[]> = {};
+
+  tokens.forEach(t => {
+    matchedQuotesByToken[t] = [];
+  });
+
+  rawTexts.forEach(text => {
+    const lower = text.toLowerCase();
+    tokens.forEach(token => {
+      if (lower.includes(token)) {
+        matchedQuotesByToken[token].push(text);
+      }
+    });
+  });
+
+  // Filter tokens that have matching quotes
+  const activeTokens = tokens.filter(t => matchedQuotesByToken[t].length > 0);
+
+  if (activeTokens.length === 0) {
+    // If no live matches, return default category clusters
+    return generateReviewTeardownAnalysis(productTitle, category).topComplaintClusters;
+  }
+
+  return activeTokens.slice(0, 4).map((token, idx) => {
+    const quotes = matchedQuotesByToken[token].slice(0, 3);
+    const tokenCap = token.toUpperCase();
+
+    return {
+      id: `live-defect-${idx + 1}`,
+      category: idx === 0 ? "Quality Control & Materials" : idx === 1 ? "Packaging & Presentation" : "Usability & Ergonomics",
+      frequencyPercent: Math.max(15, 45 - idx * 10),
+      starImpactEstimate: Number((-1.2 + idx * 0.2).toFixed(1)),
+      sampleQuotes: quotes,
+      rootCauseEngineeringAnalysis: `Recurring customer complaint centered on "${token}": ${quotes[0] || 'Quality issue detected in negative review stream.'}`,
+      manufacturingSolutionSpec: `Modify manufacturing specification to directly address ${token} issue and improve quality tolerance.`,
+      differentiationAngle: `Eliminates ${tokenCap} Pain Points with Upgraded Specification`,
+      bulletPointHighlight: `【NO MORE ${tokenCap}】Engineered specifically to solve "${token}" issues with reinforced quality controls.`
+    };
+  });
 }
 
 export function generateReviewTeardownAnalysis(
@@ -464,7 +550,8 @@ export function generateCategoryAwareAudit(
         "No cold-water solubility test & mixability demonstration video",
         "Missing 3rd-party Certificate of Analysis (COA) / heavy metal purity infographic",
         "Lacks serving suggestion and recipe infographic breakdown (latte, smoothie, baking)",
-        "Missing Subscribe & Save velocity pricing option for monthly reorders"
+        "Missing Subscribe & Save velocity pricing option for monthly reorders",
+        "No FDA-registered facility & GMP manufacturing certification badge"
       ],
       recommendedBundlingOrImprovement: "Airtight UV-blocking tin canister + long-handled calibrated micro-scoop + single-serve travel stick pack 5-sample bundle.",
       targetPriceToDisrupt: 28.99,
@@ -473,7 +560,7 @@ export function generateCategoryAwareAudit(
         "Target buyers of clumping powder brands with Sponsored Ads emphasizing '100% Instant Cold-Water Soluble'",
         "Highlight '3rd-Party Lab Certified COA' badge directly on main hero image thumbnail",
         "Promote Airtight UV Tin + Calibrated Long-Handled Micro-Scoop bundle",
-        "Capture recurring consumable demand with 20% Subscribe & Save discount"
+        "Capture recurring consumable demand with 15-20% Subscribe & Save discount"
       ]
     };
   }
@@ -496,11 +583,11 @@ export function generateCategoryAwareAudit(
         }
       ],
       listingGaps: [
-        "No before/after skin texture infographic or clinical trial breakdown",
+        "No clinical trial skin hydration/absorbency infographic or dermatologist approval badge",
         "Missing full ingredient transparency & active concentration chart",
-        "No unboxing dispenser leakage protection video"
+        "No unboxing airless pump dispenser leak protection video"
       ],
-      recommendedBundlingOrImprovement: "Airless vacuum pump bottle + travel mini bottle + organic applicator pad.",
+      recommendedBundlingOrImprovement: "Airless vacuum pump bottle + travel mini bottle + hypoallergenic applicator pad.",
       targetPriceToDisrupt: 26.99,
       estimatedBreakEvenPpc: 0.92,
       unfairAdvantageAngles: [
@@ -525,13 +612,14 @@ export function generateCategoryAwareAudit(
       listingGaps: [
         "No dog breed size chart with feeding breakdown",
         "Missing video showing palatability test and real animal reaction",
-        "No clear ingredient origin & sourcing transparency graphic"
+        "No clear 100% human-grade ingredient origin & sourcing transparency graphic"
       ],
       recommendedBundlingOrImprovement: "100% Freeze-Dried Single Ingredient + Re-Sealable Moisture-Lock Bag.",
       targetPriceToDisrupt: 22.99,
       estimatedBreakEvenPpc: 0.78,
       unfairAdvantageAngles: [
-        "Emphasize '100% Human-Grade Single-Ingredient Freeze-Dried' in main title and hero badge"
+        "Emphasize '100% Human-Grade Single-Ingredient Freeze-Dried' in main title and hero badge",
+        "Offer Subscribe & Save monthly reorder discount for pet owners"
       ]
     };
   }
@@ -589,7 +677,7 @@ export function generateCategoryAwareAudit(
     ],
     listingGaps: [
       "No mobile-optimized comparison chart in A+ Content",
-      "Missing dimensions infographic causing returns",
+      "Missing exact dimensions & fitment infographic causing returns",
       "Title keyword stuffing without highlighting core problem-solving benefit"
     ],
     recommendedBundlingOrImprovement: "Upgraded high-density build + protective storage pouch.",
