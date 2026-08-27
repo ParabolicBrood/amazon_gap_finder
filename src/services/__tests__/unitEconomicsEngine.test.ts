@@ -103,4 +103,21 @@ describe('Transparent Unit-Economics Scenario Planner Engine', () => {
     expect(Math.abs(analysis.sensitivityDrivers[0].impactOnMonthlyProfitByPlus10Pct))
       .toBeGreaterThanOrEqual(Math.abs(analysis.sensitivityDrivers[4].impactOnMonthlyProfitByPlus10Pct));
   });
+
+  it('6. Calculates volumetric weight and UK/DE/CA marketplace fulfillment & peak storage fees', () => {
+    const ukAssumptions: UnitEconomicsAssumptions = {
+      ...sampleAssumptions,
+      marketplace: 'UK',
+      currency: 'GBP',
+      dimensions: { length: 15, width: 10, height: 6 }, // Dim weight = 15*10*6 / 139 = 6.47 lbs
+      weightLbs: 2.0,
+      isPeakStorageSeason: true
+    };
+
+    const res = evaluateScenario(ukAssumptions, 'base');
+    expect(res.dimWeightLbs).toBe(6.47);
+    expect(res.billableWeightLbs).toBe(6.47);
+    expect(res.sizeTierName).toContain('UK');
+    expect(res.storageFeeAmount).toBeGreaterThan(0);
+  });
 });

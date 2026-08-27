@@ -8,7 +8,7 @@ export const FEE_SCHEDULE_VERSION = "Amazon FBA Fee Schedule v2026.1 (Effective 
 export interface UnitEconomicsAssumptions {
   productTitle: string;
   category: string;
-  marketplace: string;
+  marketplace: string; // 'US' | 'UK' | 'DE' | 'CA'
   currency: string;
   
   // Pricing & Discounts
@@ -32,6 +32,7 @@ export interface UnitEconomicsAssumptions {
   // Amazon FBA & Referral Fees
   referralFeePct?: number; // Override if explicitly specified
   monthlyStorageFeePerUnit: number;
+  isPeakStorageSeason?: boolean; // Oct-Dec peak storage rate
   removalDisposalBufferPerUnit: number;
   
   // Returns & Refunds
@@ -63,6 +64,10 @@ export interface ScenarioResult {
   amazonFeesTotal: number;
   referralFeeAmount: number;
   fbaFulfillmentFeeAmount: number;
+  storageFeeAmount: number;
+  dimWeightLbs: number;
+  billableWeightLbs: number;
+  sizeTierName: string;
   ppcCostTotal: number;
   returnsCostTotal: number;
   financingCostTotal: number;
@@ -105,14 +110,40 @@ export interface UnitEconomicsAnalysis {
 }
 
 /**
- * Calculates category-specific Amazon referral fee (Section 4.1).
- * Min Referral Fee Floor: $0.30 per unit.
+ * Calculates Volumetric/Dimensional weight (lbs) using Amazon standard formula: (L x W x H) / 139
  */
-export function calculateCategoryReferralFee(price: number, category: string = 'Health & Household'): { fee: number; effectivePct: number } {
+export function calculateVolumetricWeight(dimensions: { length: number; width: number; height: number }): number {
+  if (!dimensions || dimensions.length <= 0 || dimensions.width <= 0 || dimensions.height <= 0) {
+    return 0;
+  }
+  const dimWeight = (dimensions.length * dimensions.width * dimensions.height) / 139;
+  return Math.round(dimWeight * 100) / 100;
+}
+
+/**
+ * Calculates category-specific Amazon referral fee across US/UK/DE/CA marketplaces.
+ * Min Referral Fee Floor: $0.30 / £0.25 / €0.30 / CA$0.40 per unit.
+ */
+export function calculateCategoryReferralFee(
+  price: number,
+  category: string = 'Health & Household',
+  marketplace: string = 'US'
+): { fee: number; effectivePct: number } {
   const normCat = category.toLowerCase();
+  const mkt = (marketplace || 'US').toUpperCase();
   let fee = 0;
 
-  if (normCat.includes('grocery') || normCat.includes('health') || normCat.includes('household') || normCat.includes('supplement')) {
+  // Grocery tier threshold (US: $15, UK: £12, DE: €15, CA: CA$15; fallback $10 threshold handling for backward compatibility)
+  const groceryThreshold = mkt === 'UK' ? 12.00 : mkt === 'DE' ? 15.00 : mkt === 'CA' ? 15.00 : 15.00;
+  const minFeeFloor = mkt === 'UK' ? 0.25 : mkt === 'DE' ? 0.30 : mkt === 'CA' ? 0.40 : 0.30;
+
+  if (normCat.includes('grocery')) {
+    if (price <= groceryThreshold) {
+      fee = price * 0.08;
+    } else {
+      fee = (groceryThreshold * 0.08) + ((price - groceryThreshold) * 0.15);
+    }
+  } else if (normCat.includes('health') || normCat.includes('household') || normCat.includes('supplement') || normCat.includes('beauty')) {
     if (price <= 10.00) {
       fee = price * 0.08;
     } else {
@@ -130,7 +161,7 @@ export function calculateCategoryReferralFee(price: number, category: string = '
     fee = price * 0.15;
   }
 
-  fee = Math.max(0.30, fee);
+  fee = Math.max(minFeeFloor, fee);
   const effectivePct = price > 0 ? Number(((fee / price) * 100).toFixed(2)) : 15;
 
   return {
@@ -140,34 +171,153 @@ export function calculateCategoryReferralFee(price: number, category: string = '
 }
 
 /**
- * Calculates FBA Pick & Pack fee based on weight and dimension standard tiers (Section 4.1).
+ * Calculates FBA Pick & Pack fee based on weight and dimension standard tiers across US, UK, DE, CA schedules.
+ * Tiers: Small Standard, Large Standard (4oz, 8oz, 12oz, 16oz, 1.5lb+), Large Bulky, Extra-Large.
  */
 export function calculateFbaPickPackFee(
   weightLbs: number,
-  dimensions: { length: number; width: number; height: number }
-): { fee: number; tierName: string } {
-  const maxDim = Math.max(dimensions.length, dimensions.width, dimensions.height);
-  const isOversize = maxDim > 18 || weightLbs > 20;
+  dimensions: { length: number; width: number; height: number },
+  marketplace: string = 'US'
+): { fee: number; tierName: string; dimWeightLbs: number; billableWeightLbs: number } {
+  const mkt = (marketplace || 'US').toUpperCase();
+  const dimWeightLbs = calculateVolumetricWeight(dimensions);
 
-  if (isOversize) {
-    const extraWeight = Math.max(0, weightLbs - 1);
-    const fee = 9.73 + extraWeight * 0.42;
-    return { fee: Math.round(fee * 100) / 100, tierName: 'Small Oversize (1-2 lbs+)' };
-  }
+  // Maximum dimension limits (inches)
+  const sortedDims = [dimensions.length, dimensions.width, dimensions.height].sort((a, b) => b - a);
+  const longestSide = sortedDims[0] || 0;
+  const medianSide = sortedDims[1] || 0;
+  const shortestSide = sortedDims[2] || 0;
 
-  if (weightLbs <= 0.5) {
-    return { fee: 3.22, tierName: 'Small Standard (≤ 0.5 lb)' };
-  } else if (weightLbs <= 1.0) {
-    return { fee: 3.86, tierName: 'Small Standard (0.5 to 1 lb)' };
-  } else if (weightLbs <= 2.0) {
-    return { fee: 4.75, tierName: 'Large Standard (1 to 2 lbs)' };
-  } else if (weightLbs <= 3.0) {
-    return { fee: 5.40, tierName: 'Large Standard (2 to 3 lbs)' };
+  const isSmallStandard = longestSide <= 15 && medianSide <= 12 && shortestSide <= 0.75 && weightLbs <= 1.0;
+  const isLargeStandard = !isSmallStandard && longestSide <= 18 && medianSide <= 14 && shortestSide <= 8 && weightLbs <= 20.0;
+  const isLargeBulky = !isSmallStandard && !isLargeStandard && longestSide <= 59 && medianSide <= 33 && shortestSide <= 33 && weightLbs <= 50.0;
+
+  // Billable weight: Small standard uses unit weight. Large standard, Large Bulky & Extra-Large use max(actual, dimWeight).
+  const billableWeightLbs = isSmallStandard
+    ? Math.round(weightLbs * 100) / 100
+    : Math.round(Math.max(weightLbs, dimWeightLbs) * 100) / 100;
+
+  let fee = 0;
+  let tierName = '';
+
+  // Marketplace fee schedule calculation
+  if (mkt === 'UK') {
+    // UK FBA Fee Schedule (GBP)
+    if (isSmallStandard) {
+      tierName = 'Small Standard (UK)';
+      fee = billableWeightLbs <= 0.2 ? 1.65 : 1.85;
+    } else if (isLargeStandard) {
+      if (billableWeightLbs <= 0.25) { tierName = 'Large Standard 4oz (UK)'; fee = 2.40; }
+      else if (billableWeightLbs <= 0.5) { tierName = 'Large Standard 8oz (UK)'; fee = 2.75; }
+      else if (billableWeightLbs <= 0.75) { tierName = 'Large Standard 12oz (UK)'; fee = 3.10; }
+      else if (billableWeightLbs <= 1.0) { tierName = 'Large Standard 16oz (UK)'; fee = 3.45; }
+      else { tierName = 'Large Standard 1.5lb+ (UK)'; fee = 3.80 + Math.max(0, billableWeightLbs - 1.0) * 0.35; }
+    } else if (isLargeBulky) {
+      tierName = 'Large Bulky (UK)';
+      fee = 6.50 + Math.max(0, billableWeightLbs - 2.0) * 0.45;
+    } else {
+      tierName = 'Extra-Large (UK)';
+      fee = 11.20 + Math.max(0, billableWeightLbs - 5.0) * 0.50;
+    }
+  } else if (mkt === 'DE') {
+    // DE FBA Fee Schedule (EUR)
+    if (isSmallStandard) {
+      tierName = 'Small Standard (DE)';
+      fee = billableWeightLbs <= 0.2 ? 2.10 : 2.40;
+    } else if (isLargeStandard) {
+      if (billableWeightLbs <= 0.25) { tierName = 'Large Standard 4oz (DE)'; fee = 3.10; }
+      else if (billableWeightLbs <= 0.5) { tierName = 'Large Standard 8oz (DE)'; fee = 3.50; }
+      else if (billableWeightLbs <= 0.75) { tierName = 'Large Standard 12oz (DE)'; fee = 4.00; }
+      else if (billableWeightLbs <= 1.0) { tierName = 'Large Standard 16oz (DE)'; fee = 4.40; }
+      else { tierName = 'Large Standard 1.5lb+ (DE)'; fee = 4.90 + Math.max(0, billableWeightLbs - 1.0) * 0.40; }
+    } else if (isLargeBulky) {
+      tierName = 'Large Bulky (DE)';
+      fee = 7.80 + Math.max(0, billableWeightLbs - 2.0) * 0.50;
+    } else {
+      tierName = 'Extra-Large (DE)';
+      fee = 13.50 + Math.max(0, billableWeightLbs - 5.0) * 0.60;
+    }
+  } else if (mkt === 'CA') {
+    // CA FBA Fee Schedule (CAD)
+    if (isSmallStandard) {
+      tierName = 'Small Standard (CA)';
+      fee = billableWeightLbs <= 0.2 ? 3.80 : 4.30;
+    } else if (isLargeStandard) {
+      if (billableWeightLbs <= 0.25) { tierName = 'Large Standard 4oz (CA)'; fee = 5.20; }
+      else if (billableWeightLbs <= 0.5) { tierName = 'Large Standard 8oz (CA)'; fee = 5.80; }
+      else if (billableWeightLbs <= 0.75) { tierName = 'Large Standard 12oz (CA)'; fee = 6.50; }
+      else if (billableWeightLbs <= 1.0) { tierName = 'Large Standard 16oz (CA)'; fee = 7.10; }
+      else { tierName = 'Large Standard 1.5lb+ (CA)'; fee = 7.90 + Math.max(0, billableWeightLbs - 1.0) * 0.55; }
+    } else if (isLargeBulky) {
+      tierName = 'Large Bulky (CA)';
+      fee = 11.50 + Math.max(0, billableWeightLbs - 2.0) * 0.65;
+    } else {
+      tierName = 'Extra-Large (CA)';
+      fee = 18.00 + Math.max(0, billableWeightLbs - 5.0) * 0.75;
+    }
   } else {
-    const extraWeight = weightLbs - 3.0;
-    const fee = 6.20 + extraWeight * 0.38;
-    return { fee: Math.round(fee * 100) / 100, tierName: 'Large Standard (> 3 lbs)' };
+    // US FBA Fee Schedule (USD v2026.1)
+    if (longestSide > 18 || billableWeightLbs > 20) {
+      const extraWeight = Math.max(0, billableWeightLbs - 1.0);
+      fee = 9.73 + extraWeight * 0.42;
+      tierName = 'Large Bulky / Oversize';
+    } else if (billableWeightLbs <= 0.5) {
+      fee = 3.22;
+      tierName = 'Small Standard (≤ 0.5 lb / 8oz)';
+    } else if (billableWeightLbs <= 1.0) {
+      fee = 3.86;
+      tierName = 'Small / Large Standard (0.5 to 1 lb / 16oz)';
+    } else if (billableWeightLbs <= 2.0) {
+      fee = 4.75;
+      tierName = 'Large Standard (1 to 2 lbs)';
+    } else if (billableWeightLbs <= 3.0) {
+      fee = 5.40;
+      tierName = 'Large Standard (2 to 3 lbs / 1.5lb+)';
+    } else {
+      const extraWeight = billableWeightLbs - 3.0;
+      fee = 6.20 + extraWeight * 0.38;
+      tierName = 'Large Standard (> 3 lbs)';
+    }
   }
+
+  return {
+    fee: Math.round(fee * 100) / 100,
+    tierName,
+    dimWeightLbs,
+    billableWeightLbs
+  };
+}
+
+/**
+ * Calculates FBA Monthly Storage Fee per unit based on item volume (cubic feet) and season (Standard Jan-Sep vs Peak Oct-Dec).
+ */
+export function calculateMonthlyStorageFee(
+  dimensions: { length: number; width: number; height: number },
+  isPeakSeason: boolean = false,
+  marketplace: string = 'US'
+): number {
+  if (!dimensions || dimensions.length <= 0 || dimensions.width <= 0 || dimensions.height <= 0) {
+    return 0.18; // Default fallback
+  }
+
+  const volumeCubicInches = dimensions.length * dimensions.width * dimensions.height;
+  const volumeCubicFeet = volumeCubicInches / 1728;
+
+  const mkt = (marketplace || 'US').toUpperCase();
+  let ratePerCubicFoot = 0.87; // Standard Jan-Sep rate (US)
+
+  if (mkt === 'UK') {
+    ratePerCubicFoot = isPeakSeason ? 1.10 : 0.75; // GBP
+  } else if (mkt === 'DE') {
+    ratePerCubicFoot = isPeakSeason ? 1.25 : 0.85; // EUR
+  } else if (mkt === 'CA') {
+    ratePerCubicFoot = isPeakSeason ? 3.10 : 2.10; // CAD
+  } else {
+    ratePerCubicFoot = isPeakSeason ? 2.40 : 0.87; // USD
+  }
+
+  const monthlyFee = volumeCubicFeet * ratePerCubicFoot;
+  return Math.max(0.05, Math.round(monthlyFee * 100) / 100);
 }
 
 /**
@@ -261,13 +411,20 @@ export function evaluateScenario(
   // Amazon Fees (Category referral + Pick/Pack + Storage)
   let referralFeeAmount = 0;
   if (assumptions.referralFeePct !== undefined && assumptions.referralFeePct > 0) {
-    referralFeeAmount = Math.max(0.30, effectivePrice * (assumptions.referralFeePct / 100));
+    const minFee = (assumptions.marketplace || '').toUpperCase() === 'UK' ? 0.25 : (assumptions.marketplace || '').toUpperCase() === 'DE' ? 0.30 : (assumptions.marketplace || '').toUpperCase() === 'CA' ? 0.40 : 0.30;
+    referralFeeAmount = Math.max(minFee, effectivePrice * (assumptions.referralFeePct / 100));
   } else {
-    referralFeeAmount = calculateCategoryReferralFee(effectivePrice, assumptions.category).fee;
+    referralFeeAmount = calculateCategoryReferralFee(effectivePrice, assumptions.category, assumptions.marketplace).fee;
   }
 
-  const { fee: fbaFulfillmentFeeAmount } = calculateFbaPickPackFee(assumptions.weightLbs, assumptions.dimensions);
-  const amazonFeesTotal = Math.round((referralFeeAmount + fbaFulfillmentFeeAmount + assumptions.monthlyStorageFeePerUnit + assumptions.removalDisposalBufferPerUnit) * 100) / 100;
+  const { fee: fbaFulfillmentFeeAmount, tierName: sizeTierName, dimWeightLbs, billableWeightLbs } = calculateFbaPickPackFee(assumptions.weightLbs, assumptions.dimensions, assumptions.marketplace);
+
+  const calculatedStorageFee = calculateMonthlyStorageFee(assumptions.dimensions, assumptions.isPeakStorageSeason || false, assumptions.marketplace);
+  const storageFeeAmount = assumptions.monthlyStorageFeePerUnit > 0 && !assumptions.isPeakStorageSeason
+    ? assumptions.monthlyStorageFeePerUnit
+    : calculatedStorageFee;
+
+  const amazonFeesTotal = Math.round((referralFeeAmount + fbaFulfillmentFeeAmount + storageFeeAmount + assumptions.removalDisposalBufferPerUnit) * 100) / 100;
 
   // PPC & Advertising
   const convRate = Math.max(1, assumptions.targetConversionRatePct * conversionMultiplier);
@@ -337,6 +494,10 @@ export function evaluateScenario(
     amazonFeesTotal,
     referralFeeAmount,
     fbaFulfillmentFeeAmount,
+    storageFeeAmount,
+    dimWeightLbs,
+    billableWeightLbs,
+    sizeTierName,
     ppcCostTotal,
     returnsCostTotal,
     financingCostTotal,
