@@ -1,29 +1,45 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { 
   Crosshair, 
   Search, 
   Loader2, 
   AlertTriangle, 
   CheckCircle2, 
-  TrendingUp, 
   ShieldAlert, 
   Sparkles, 
-  ArrowRight,
-  Layers,
-  DollarSign,
-  ShieldCheck
+  ShieldCheck,
+  Zap
 } from "lucide-react";
 import { auditCompetitorAI } from "../services/api";
 import { CompetitorAudit } from "../types";
 import { EvidenceLedgerModal } from "./EvidenceLedgerModal";
+import { ALL_DEPARTMENTS, autoDetectCategory } from "../utils/categoryDetector";
 
 export const ASINReverseAuditor: React.FC = () => {
   const [inputQuery, setInputQuery] = useState("");
-  const [category, setCategory] = useState("Home & Kitchen");
+  const [category, setCategory] = useState<string>("Home & Kitchen");
+  const [isCategoryUserSelected, setIsCategoryUserSelected] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [auditResult, setAuditResult] = useState<CompetitorAudit | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isEvidenceModalOpen, setIsEvidenceModalOpen] = useState(false);
+
+  // Auto-detect department from title/query unless manually selected
+  useEffect(() => {
+    if (inputQuery.trim() && !isCategoryUserSelected) {
+      const detected = autoDetectCategory(inputQuery);
+      setCategory(detected);
+    }
+  }, [inputQuery, isCategoryUserSelected]);
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setInputQuery(e.target.value);
+  };
+
+  const handleCategoryChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    setCategory(e.target.value);
+    setIsCategoryUserSelected(true);
+  };
 
   const handleAudit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -48,6 +64,7 @@ export const ASINReverseAuditor: React.FC = () => {
   const loadSampleAudit = (sample: string, cat: string) => {
     setInputQuery(sample);
     setCategory(cat);
+    setIsCategoryUserSelected(true);
   };
 
   return (
@@ -72,35 +89,36 @@ export const ASINReverseAuditor: React.FC = () => {
         {/* Input Form */}
         <form onSubmit={handleAudit} className="mt-6 space-y-4">
           <div className="flex flex-col sm:flex-row gap-3">
-            <div className="flex-1">
+            <div className="flex-1 relative">
               <input
                 id="asin-auditor-input"
                 type="text"
                 value={inputQuery}
-                onChange={(e) => setInputQuery(e.target.value)}
+                onChange={handleInputChange}
                 placeholder="Enter ASIN (e.g. B08XYZ1234) or competitor product name..."
                 required
                 disabled={isLoading}
                 className="w-full px-4 py-3 text-sm bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-2xl text-neutral-900 dark:text-slate-100 placeholder:text-neutral-500 dark:placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:ring-0 outline-none transition-all font-bold shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
               />
+              {inputQuery.trim() && !isCategoryUserSelected && (
+                <div className="absolute right-3 top-3.5 flex items-center gap-1 text-[10px] font-black uppercase text-amber-600 dark:text-amber-400 bg-amber-100 dark:bg-amber-950/80 px-2 py-0.5 rounded-md border border-amber-300 dark:border-amber-800 pointer-events-none">
+                  <Zap className="w-3 h-3" />
+                  <span>Auto-Detected Category</span>
+                </div>
+              )}
             </div>
 
-            <div className="sm:w-48">
+            <div className="sm:w-56">
               <select
                 id="asin-auditor-category"
                 value={category}
-                onChange={(e) => setCategory(e.target.value)}
+                onChange={handleCategoryChange}
                 disabled={isLoading}
                 className="w-full py-3 px-3 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-2xl text-neutral-900 dark:text-slate-100 font-bold focus:ring-0 outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none cursor-pointer"
               >
-                <option value="Grocery & Gourmet Food">Grocery & Gourmet Food</option>
-                <option value="Health & Household">Health & Household</option>
-                <option value="Beauty & Personal Care">Beauty & Personal Care</option>
-                <option value="Home & Kitchen">Home & Kitchen</option>
-                <option value="Sports & Outdoors">Sports & Outdoors</option>
-                <option value="Pet Supplies">Pet Supplies</option>
-                <option value="Tools & Home Improvement">Tools & Home Improvement</option>
-                <option value="Industrial & Scientific">Industrial & Scientific</option>
+                {ALL_DEPARTMENTS.map(dept => (
+                  <option key={dept} value={dept}>{dept}</option>
+                ))}
               </select>
             </div>
 
@@ -165,9 +183,14 @@ export const ASINReverseAuditor: React.FC = () => {
           {/* Top Score Banner */}
           <div className="bg-neutral-900 dark:bg-slate-950 text-white rounded-3xl p-6 sm:p-8 border-2 border-neutral-900 dark:border-slate-800 shadow-[4px_4px_0px_0px_rgba(0,0,0,0.3)] dark:shadow-none flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="space-y-1.5">
-              <span className="text-[10px] font-black uppercase tracking-widest text-amber-400 bg-neutral-800 dark:bg-slate-800 px-2.5 py-0.5 rounded-full border border-neutral-700 dark:border-slate-700">
-                Target Competitor Teardown
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-black uppercase tracking-widest text-amber-400 bg-neutral-800 dark:bg-slate-800 px-2.5 py-0.5 rounded-full border border-neutral-700 dark:border-slate-700">
+                  Target Competitor Teardown
+                </span>
+                <span className="text-[10px] font-black uppercase tracking-widest text-emerald-400 bg-emerald-950 px-2.5 py-0.5 rounded-full border border-emerald-800">
+                  {category}
+                </span>
+              </div>
               <h3 className="text-xl sm:text-2xl font-black">{auditResult.targetProduct}</h3>
               <p className="text-xs text-neutral-300 dark:text-slate-300 font-medium">
                 Est. Monthly Sales Volume: ~{auditResult.estimatedMonthlySales?.toLocaleString()} units/mo

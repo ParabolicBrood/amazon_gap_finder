@@ -5,19 +5,15 @@ import {
   Flame,
   Wrench,
   Sparkles,
-  Copy,
-  Check,
-  Star,
-  Layers,
   ArrowRight,
   RefreshCw,
-  Sliders,
-  DollarSign
+  Zap
 } from "lucide-react";
 import {
   ReviewTeardownReport,
   generateReviewTeardownAnalysis
 } from "../services/reviewDefectMiningEngine";
+import { ALL_DEPARTMENTS, autoDetectCategory } from "../utils/categoryDetector";
 
 interface ReviewDefectMinerModalProps {
   isOpen: boolean;
@@ -34,30 +30,44 @@ export const ReviewDefectMinerModal: React.FC<ReviewDefectMinerModalProps> = ({
   isOpen,
   onClose,
   targetProductOrAsin = "Top 10 Competitor Best Sellers",
-  category = "Home & Kitchen",
+  category: initialCategory,
   onOpenListingOptimizer
 }) => {
   const [productQuery, setProductQuery] = useState(targetProductOrAsin);
+  const [selectedCategory, setSelectedCategory] = useState(initialCategory || autoDetectCategory(targetProductOrAsin));
+  const [isCategoryUserSelected, setIsCategoryUserSelected] = useState(false);
   const [report, setReport] = useState<ReviewTeardownReport | null>(null);
   const [loading, setLoading] = useState(false);
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'clusters' | 'wishlist' | 'blueprint'>('clusters');
 
   useEffect(() => {
     if (isOpen) {
-      handleAnalyzeReviews();
+      const initialCat = initialCategory || autoDetectCategory(targetProductOrAsin);
+      setSelectedCategory(initialCat);
+      setProductQuery(targetProductOrAsin);
+      handleAnalyzeReviews(targetProductOrAsin, initialCat);
     }
-  }, [isOpen, targetProductOrAsin]);
+  }, [isOpen, targetProductOrAsin, initialCategory]);
 
-  const handleAnalyzeReviews = async () => {
+  useEffect(() => {
+    if (productQuery.trim() && !isCategoryUserSelected) {
+      const detected = autoDetectCategory(productQuery);
+      setSelectedCategory(detected);
+    }
+  }, [productQuery, isCategoryUserSelected]);
+
+  const handleAnalyzeReviews = async (overrideQuery?: string, overrideCategory?: string) => {
+    const q = overrideQuery ?? productQuery;
+    const cat = overrideCategory ?? selectedCategory;
+
     setLoading(true);
     try {
       const response = await fetch("/api/mine-reviews", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          targetProductOrAsin: productQuery,
-          category,
+          targetProductOrAsin: q,
+          category: cat,
           materials: ["6061 Anodized Aluminum", "Food-Grade Silicone", "Reinforced Polycarbonate"]
         })
       });
@@ -75,15 +85,9 @@ export const ReviewDefectMinerModal: React.FC<ReviewDefectMinerModalProps> = ({
     }
 
     // Algorithmic fall-back
-    const algorithmicReport = generateReviewTeardownAnalysis(productQuery, category);
+    const algorithmicReport = generateReviewTeardownAnalysis(q, cat);
     setReport(algorithmicReport);
     setLoading(false);
-  };
-
-  const copyToClipboard = (text: string, key: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedKey(key);
-    setTimeout(() => setCopiedKey(null), 2000);
   };
 
   if (!isOpen) return null;
@@ -104,6 +108,9 @@ export const ReviewDefectMinerModal: React.FC<ReviewDefectMinerModalProps> = ({
                 <span className="px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 border border-red-500/40 text-[10px] font-black uppercase tracking-wider">
                   Product Teardown
                 </span>
+                <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-black uppercase tracking-wider">
+                  {selectedCategory}
+                </span>
               </div>
               <p className="text-xs text-neutral-300 dark:text-slate-400 mt-0.5">
                 Mines recurring 1-to-3 star customer complaints across top competitors to engineer 4.8+ star market-disrupting product modifications.
@@ -119,20 +126,38 @@ export const ReviewDefectMinerModal: React.FC<ReviewDefectMinerModalProps> = ({
           </button>
         </div>
 
-        {/* Search & Teardown Bar */}
+        {/* Search & Department Bar */}
         <div className="p-4 bg-neutral-100 dark:bg-slate-950 border-b-2 border-neutral-900 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex-1 min-w-[280px] flex items-center gap-2">
-            <input
-              type="text"
-              value={productQuery}
-              onChange={e => setProductQuery(e.target.value)}
-              className="w-full text-xs font-bold px-3.5 py-2.5 bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-700 text-neutral-900 dark:text-slate-100 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
-              placeholder="Enter ASIN or competitor product title to teardown..."
-            />
+          <div className="flex-1 min-w-[280px] flex flex-col sm:flex-row items-center gap-2">
+            <div className="flex-1 w-full relative">
+              <input
+                type="text"
+                value={productQuery}
+                onChange={e => setProductQuery(e.target.value)}
+                className="w-full text-xs font-bold px-3.5 py-2.5 bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-700 text-neutral-900 dark:text-slate-100 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+                placeholder="Enter ASIN or competitor product title to teardown..."
+              />
+            </div>
+
+            <div className="w-full sm:w-48 shrink-0">
+              <select
+                value={selectedCategory}
+                onChange={e => {
+                  setSelectedCategory(e.target.value);
+                  setIsCategoryUserSelected(true);
+                }}
+                className="w-full text-xs font-bold px-3 py-2.5 bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-700 text-neutral-900 dark:text-slate-100 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none cursor-pointer"
+              >
+                {ALL_DEPARTMENTS.map(dept => (
+                  <option key={dept} value={dept}>{dept}</option>
+                ))}
+              </select>
+            </div>
+
             <button
-              onClick={handleAnalyzeReviews}
+              onClick={() => handleAnalyzeReviews()}
               disabled={loading}
-              className="px-4 py-2.5 bg-neutral-900 dark:bg-slate-800 text-white rounded-xl text-xs font-black hover:bg-neutral-800 dark:hover:bg-slate-700 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none flex items-center gap-1.5 shrink-0 disabled:opacity-50"
+              className="w-full sm:w-auto px-4 py-2.5 bg-neutral-900 dark:bg-slate-800 text-white rounded-xl text-xs font-black hover:bg-neutral-800 dark:hover:bg-slate-700 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-50"
             >
               {loading ? <RefreshCw className="w-3.5 h-3.5 animate-spin text-amber-400" /> : <Flame className="w-3.5 h-3.5 text-amber-400" />}
               <span>Extract Flaws</span>
@@ -183,7 +208,7 @@ export const ReviewDefectMinerModal: React.FC<ReviewDefectMinerModalProps> = ({
 
               <div className="p-3.5 bg-white border-2 border-neutral-900 rounded-xl shadow-[3px_3px_0px_0px_rgba(0,0,0,1)]">
                 <span className="text-[10px] text-neutral-500 uppercase font-black tracking-wider">Top Failure Category</span>
-                <p className="text-sm font-black text-neutral-900 mt-1 truncate">{report.topComplaintClusters[0]?.category || 'Mechanical'}</p>
+                <p className="text-sm font-black text-neutral-900 mt-1 truncate">{report.topComplaintClusters[0]?.category || 'Quality Control'}</p>
                 <span className="text-[10px] text-emerald-700 font-bold">Fixable with OEM tooling</span>
               </div>
             </div>
@@ -302,7 +327,7 @@ export const ReviewDefectMinerModal: React.FC<ReviewDefectMinerModalProps> = ({
                 <div className="p-4 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-900 space-y-1">
                   <span className="font-bold block">Summary Recommendation for Product Launch:</span>
                   <p className="leading-relaxed">
-                    By investing an estimated <strong>+$0.80 to +$1.40</strong> per unit in reinforced CNC metal joints and custom EVA packaging, you eliminate 70%+ of negative competitor reviews, allowing you to price at a <strong>15-20% premium</strong> with an organic 4.7+ star review trajectory.
+                    By investing an estimated <strong>+$0.80 to +$1.40</strong> per unit in category-optimized manufacturing upgrades and custom packaging, you eliminate 70%+ of negative competitor reviews, allowing you to price at a 15-20% premium with an organic 4.7+ star review trajectory.
                   </p>
                 </div>
               </div>
