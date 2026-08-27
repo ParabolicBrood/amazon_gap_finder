@@ -289,6 +289,11 @@ export interface BlueOceanKeywordResult {
     sfrTier: string;
     top3ClickShareEst: number; // Estimated % of clicks captured by top 3 ASINs (ABA standard)
   };
+  dataSourceBadge?: '[LIVE SERP VERIFIED]' | '[AUTOCOMPLETE SUGGESTION]';
+  isLiveSerpVerified?: boolean;
+  substituteSpillover?: boolean;
+  directMonthlySales?: number;
+  substituteMonthlySales?: number;
   scorecard?: import('./services/viabilityScorecardEngine').ViabilityScorecardResult;
 }
 

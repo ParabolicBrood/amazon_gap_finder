@@ -116,9 +116,7 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
       analyzeBlueOceanKeyword("carnivore electrolytes", 0, 1),
       analyzeBlueOceanKeyword("berberine tea", 0, 1),
       analyzeBlueOceanKeyword("organic turmeric", 0, 1),
-      analyzeBlueOceanKeyword("apigenin powder", 0, 1),
-      analyzeBlueOceanKeyword("carnivore electrolytes powder", 1, 1, "carnivore electrolytes"),
-      analyzeBlueOceanKeyword("berberine tea bags organic", 1, 2, "berberine tea"),
+      analyzeBlueOceanKeyword("apigenin powder", 0, 1)
     ];
   });
 
@@ -622,6 +620,7 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
             <thead>
               <tr className="border-b-2 border-neutral-900 text-[11px] font-black uppercase tracking-wider text-neutral-900 bg-neutral-100">
                 <th className="p-3.5">Keyword</th>
+                <th className="p-3.5 text-center">Data Source</th>
                 <th className="p-3.5 text-center">Viability</th>
                 <th className="p-3.5 text-right">Est. Searches / SFR (H10 &amp; ABA)</th>
                 <th className="p-3.5 text-center">Not in Title %</th>
@@ -636,7 +635,7 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
             <tbody className="divide-y-2 divide-neutral-100">
               {filteredResults.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="p-8 text-center text-neutral-500 font-bold">
+                  <td colSpan={11} className="p-8 text-center text-neutral-500 font-bold">
                     No keyword results match current filters. Click &quot;Run Blue Ocean Relevancy Discovery&quot; to begin.
                   </td>
                 </tr>
@@ -668,6 +667,26 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
                           <div className="text-[10px] text-neutral-500 font-semibold mt-0.5">
                             ↳ via &quot;{sanitizeDisplayText(item.parentKeyword)}&quot;
                           </div>
+                        )}
+                        {item.substituteSpillover && (
+                          <div className="mt-1">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-purple-100 text-purple-900 border border-purple-300" title="Substitute sales (capsules/gummies) outnumber direct sales by >5x">
+                              ⚡ Substitute Spillover (&gt;5x)
+                            </span>
+                          </div>
+                        )}
+                      </td>
+
+                      {/* Data Source Badge */}
+                      <td className="p-3.5 text-center shrink-0">
+                        {item.isLiveSerpVerified || item.dataSourceBadge === '[LIVE SERP VERIFIED]' ? (
+                          <span className="inline-block px-2 py-1 rounded-xl text-[10px] font-black bg-emerald-100 text-emerald-900 border border-emerald-300 shadow-sm" title="Search volume calculated from actual bought in past month units">
+                            [LIVE SERP VERIFIED]
+                          </span>
+                        ) : (
+                          <span className="inline-block px-2 py-1 rounded-xl text-[10px] font-black bg-blue-100 text-blue-900 border border-blue-300 shadow-sm" title="Verified Amazon search suggestion with calibrated long-tail volume">
+                            [AUTOCOMPLETE SUGGESTION]
+                          </span>
                         )}
                       </td>
 
