@@ -123,7 +123,7 @@ export const ExecutiveDecisionBentoGrid: React.FC<ExecutiveDecisionBentoGridProp
         {/* ================================================== */}
         {/* CARD 1: Search Demand & Intent Gap (Spans 2 cols on lg) */}
         {/* ================================================== */}
-        <div className="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xl flex flex-col justify-between relative overflow-hidden group hover:border-slate-700 transition-all">
+        <div className="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xl flex flex-col justify-between relative overflow-hidden group hover:border-slate-300 dark:hover:border-slate-700 transition-all">
           <div className="space-y-4 relative z-10">
             {/* Header / Badges */}
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -148,17 +148,17 @@ export const ExecutiveDecisionBentoGrid: React.FC<ExecutiveDecisionBentoGridProp
 
             {/* Main Metric: Search Volume Range */}
             <div>
-              <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Monthly Buyer Search Volume Range
               </div>
-              <div className="text-3xl sm:text-4xl font-black text-white tracking-tight mt-1 flex items-baseline gap-2">
+              <div className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white tracking-tight mt-1 flex items-baseline gap-2">
                 <span>{searchMin.toLocaleString()} - {searchMax.toLocaleString()}</span>
-                <span className="text-xs font-bold text-indigo-400 font-mono">/ month</span>
+                <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400 font-mono">/ month</span>
               </div>
             </div>
 
             {/* Core Signal: Title Gap Index */}
-            <div className="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-2">
+            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 space-y-2">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-bold text-amber-300 flex items-center gap-1.5">
                   <Sparkles className="w-4 h-4 text-amber-400" />
@@ -220,7 +220,7 @@ export const ExecutiveDecisionBentoGrid: React.FC<ExecutiveDecisionBentoGridProp
         {/* ================================================== */}
         {/* CARD 2: Net Profit & Unit Economics Viability */}
         {/* ================================================== */}
-        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xl flex flex-col justify-between group hover:border-slate-700 transition-all">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xl flex flex-col justify-between group hover:border-slate-300 dark:hover:border-slate-700 transition-all">
           <div className="space-y-4">
             {/* Header / Tooltip for TACoS & Fee Breakdown */}
             <div className="flex items-center justify-between">
@@ -240,11 +240,11 @@ export const ExecutiveDecisionBentoGrid: React.FC<ExecutiveDecisionBentoGridProp
 
             {/* Primary Metric: Net Margin % */}
             <div>
-              <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Landed Net Margin %
               </div>
               <div className="flex items-center gap-3 mt-1">
-                <div className="text-3xl sm:text-4xl font-black text-white tracking-tight">
+                <div className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white tracking-tight">
                   {scenarioMargin}%
                 </div>
                 <span className={`px-2.5 py-1 rounded-full border text-xs font-bold flex items-center gap-1.5 ${marginStyle.bg}`}>
@@ -255,7 +255,7 @@ export const ExecutiveDecisionBentoGrid: React.FC<ExecutiveDecisionBentoGridProp
             </div>
 
             {/* Secondary Signals */}
-            <div className="grid grid-cols-2 gap-2 p-3 rounded-2xl bg-slate-950/70 border border-slate-800 text-xs">
+            <div className="grid grid-cols-2 gap-2 p-3 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 text-xs">
               <div>
                 <span className="text-[10px] font-bold text-slate-400 uppercase">Est Net Profit / Unit</span>
                 <div className="font-mono font-black text-emerald-400 text-base sm:text-lg">
@@ -325,7 +325,7 @@ export const ExecutiveDecisionBentoGrid: React.FC<ExecutiveDecisionBentoGridProp
         {/* ================================================== */}
         {/* CARD 3: Competitive Moat & SERP Density */}
         {/* ================================================== */}
-        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xl flex flex-col justify-between group hover:border-slate-700 transition-all">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xl flex flex-col justify-between group hover:border-slate-300 dark:hover:border-slate-700 transition-all">
           <div className="space-y-4">
             {/* Header & Tooltip for BSR & Review Moat */}
             <div className="flex items-center justify-between">
@@ -345,10 +345,10 @@ export const ExecutiveDecisionBentoGrid: React.FC<ExecutiveDecisionBentoGridProp
 
             {/* Primary Metric: Top 10 Avg Reviews */}
             <div>
-              <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Top 10 Avg Review Barrier
               </div>
-              <div className="text-3xl sm:text-4xl font-black text-white tracking-tight mt-1">
+              <div className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white tracking-tight mt-1">
                 {avgReviews} <span className="text-xs font-bold text-slate-400 uppercase">avg revs</span>
               </div>
             </div>
@@ -361,7 +361,7 @@ export const ExecutiveDecisionBentoGrid: React.FC<ExecutiveDecisionBentoGridProp
             </div>
 
             {/* Secondary Signals: Sponsored Density & ASP Price Range */}
-            <div className="space-y-2 p-3 rounded-2xl bg-slate-950/70 border border-slate-800 text-xs">
+            <div className="space-y-2 p-3 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 text-xs">
               <div className="flex justify-between items-center">
                 <span className="text-slate-400 font-medium">Sponsored Ad Density:</span>
                 <span className="font-mono font-bold text-amber-400">{sponsoredAdDensity}% SERP Slots</span>
@@ -390,7 +390,7 @@ export const ExecutiveDecisionBentoGrid: React.FC<ExecutiveDecisionBentoGridProp
         {/* ================================================== */}
         {/* CARD 4: Launch Gatekeeper & Decision Status */}
         {/* ================================================== */}
-        <div className="lg:col-span-2 bg-slate-950 border-2 border-indigo-500/40 rounded-3xl p-5 sm:p-6 shadow-2xl flex flex-col justify-between relative overflow-hidden group hover:border-indigo-500 transition-all">
+        <div className="lg:col-span-2 bg-slate-100 dark:bg-slate-950 border-2 border-indigo-500/40 rounded-3xl p-5 sm:p-6 shadow-2xl flex flex-col justify-between relative overflow-hidden group hover:border-indigo-500 transition-all">
           <div className="space-y-4 relative z-10">
             {/* Header / Gatekeeper Status */}
             <div className="flex flex-wrap items-center justify-between gap-2">
