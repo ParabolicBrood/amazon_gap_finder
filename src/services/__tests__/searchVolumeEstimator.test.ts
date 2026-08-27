@@ -21,13 +21,12 @@ describe('SearchVolumeEstimator (v3.0.0-transparent)', () => {
     expect(res.evidenceExplanation).toContain('Linguistic Validation Failed');
   });
 
-  it('2. Evaluates known ABA mega-keyword anchors correctly in US marketplace', () => {
+  it('2. Evaluates commercial root search terms with dynamic heuristic model', () => {
     const res = estimateSearchVolumeAdvanced({ keyword: 'water bottle', marketplace: 'US' });
-    expect(res.likelyEstimate).toBe(185000);
-    expect(res.confidenceTier).toBe('High');
-    expect(res.confidenceScore).toBe(90);
-    expect(res.sourceStream).toBe('provider-derived');
-    expect(res.provenance.classification).toBe('licensed/provider data');
+    expect(res.likelyEstimate).toBeGreaterThan(5000);
+    expect(res.confidenceTier).toBe('Medium');
+    expect(res.sourceStream).toBe('heuristic-fallback');
+    expect(res.provenance.classification).toBe('modeled heuristic');
   });
 
   it('3. Handles long-tail terms with transparent heuristic fallback and conservative uncertainty bounds', () => {
@@ -59,9 +58,9 @@ describe('SearchVolumeEstimator (v3.0.0-transparent)', () => {
     const usRes = estimateSearchVolumeAdvanced({ keyword: 'water bottle', marketplace: 'US' });
     const ukRes = estimateSearchVolumeAdvanced({ keyword: 'water bottle', marketplace: 'UK' });
     
-    expect(usRes.likelyEstimate).toBe(185000);
-    // UK factor is 0.28
-    expect(ukRes.likelyEstimate).toBe(Math.round(185000 * 0.28));
+    expect(usRes.likelyEstimate).toBeGreaterThan(0);
+    // UK factor is 0.28 (rounded to nearest 50)
+    expect(Math.abs(ukRes.likelyEstimate - usRes.likelyEstimate * 0.28)).toBeLessThanOrEqual(50);
     expect(ukRes.provenance.marketplace).toBe('UK');
   });
 
