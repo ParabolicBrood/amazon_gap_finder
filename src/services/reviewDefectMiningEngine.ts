@@ -82,7 +82,11 @@ export function classifyProductDomain(
     q.includes("organics") ||
     q.includes("ingestible") ||
     q.includes("electrolytes") ||
-    q.includes("probiotic");
+    q.includes("probiotic") ||
+    q.includes("gluta") ||
+    q.includes("berberine") ||
+    q.includes("hibiscus") ||
+    q.includes("glutathione");
 
   if (isIngestibleCategory || isIngestibleKeyword) {
     return 'INGESTIBLE_FOOD_POWDER';
@@ -177,13 +181,13 @@ export function generateReviewTeardownAnalysis(
         starImpactEstimate: -1.2,
         sampleQuotes: [
           "Clumps into bitter chalky balls when whisked in cold water or milk.",
-          "Doesn't dissolve properly, leaves a gritty residue at the bottom of the glass.",
-          "Tastes bitter and unrefined compared to premium ceremonial grade powders."
+          "Tastes extremely bitter and unrefined compared to balanced blends.",
+          "Leaves a gritty residue and severe aftertaste."
         ],
-        rootCauseEngineeringAnalysis: "Incumbent uses low-grade coarse particle size milling without freeze-drying, causing hydrophobic clumping and poor cold-liquid solubility.",
-        manufacturingSolutionSpec: "Upgrade raw material to ultra-fine 1000-mesh freeze-dried micro-powder with instant cold-water dispersion technology.",
-        differentiationAngle: "100% Freeze-Dried Instant Soluble & Zero-Clump Formula",
-        bulletPointHighlight: "【INSTANT SOLUBILITY & ZERO CLUMPING】Freeze-dried micro-milled powder dissolves instantly in cold water, milk, or smoothies with zero grit or clumping."
+        rootCauseEngineeringAnalysis: "Coarse particle milling and lack of natural flavor balancers cause harsh bitterness, hydrophobic clumping, and poor solubility.",
+        manufacturingSolutionSpec: "Formulate ultra-fine 1000-mesh freeze-dried micro-powder with natural monk fruit balance for zero clumping and smooth taste.",
+        differentiationAngle: "Monk Fruit Balanced & Instant Cold-Water Soluble Formula",
+        bulletPointHighlight: "【INSTANT SOLUBILITY & BALANCED TASTE】Micro-milled freeze-dried formula with monk fruit balance dissolves instantly in cold water with zero bitter chalky residue."
       },
       {
         id: "defect-2",
@@ -191,14 +195,14 @@ export function generateReviewTeardownAnalysis(
         frequencyPercent: 28,
         starImpactEstimate: -0.7,
         sampleQuotes: [
-          "The pouch zip-lock got filled with powder on day 1 and broke, now it's stale.",
-          "Bag arrived unsealed and spilled fine green powder all over the Amazon box.",
-          "Flimsy pouch allows air and humidity in, causing the powder to harden into a solid brick."
+          "Sachet seam failed spilling powder all over the package.",
+          "Plastic tea bags leach microplastics into hot tea.",
+          "Flimsy zipper pouch clogs and lets humidity harden the powder into a solid brick."
         ],
-        rootCauseEngineeringAnalysis: "Cheap press-to-close plastic zipper pouch traps fine powder particles in tracks, preventing an airtight seal and exposing content to humidity.",
-        manufacturingSolutionSpec: "Package inside an airtight UV-blocking metal tin canister with double silicone inner gasket seal and induction tamper-evident foil cover.",
-        differentiationAngle: "Airtight UV-Blocking Tin Canister with Dual Moisture Seal",
-        bulletPointHighlight: "【AIRTIGHT UV-BLOCKING TIN】Housed in a durable UV-shielded metal tin with double silicone gasket seal to keep powder fresh, aromatic, and clump-free."
+        rootCauseEngineeringAnalysis: "Low-grade heat seals and microplastic-leaching mesh tea bags cause contamination, stale powder, and microplastic exposure.",
+        manufacturingSolutionSpec: "Transition to plastic-free biodegradable corn-fiber tea sachets and nitrogen-flushed foil stick packs in rigid outer packaging.",
+        differentiationAngle: "Plastic-Free Corn-Fiber Sachets & Nitrogen-Flushed Foil Stick Packs",
+        bulletPointHighlight: "【PLASTIC-FREE CORN-FIBER & NITROGEN SEALED】Microplastic-free corn-fiber sachets and nitrogen-flushed foil stick packs preserve botanical potency."
       },
       {
         id: "defect-3",
@@ -206,14 +210,14 @@ export function generateReviewTeardownAnalysis(
         frequencyPercent: 18,
         starImpactEstimate: -0.5,
         sampleQuotes: [
-          "No measuring scoop included in the bag, had to guess the serving size.",
-          "The plastic scoop handle was so short my knuckles got covered in powder trying to reach the bottom.",
-          "Scoop measurement is inaccurate compared to a digital scale."
+          "No measuring scoop included, impossible to measure micro-doses.",
+          "Scoop handle is too short and gets powder all over hands.",
+          "Scoop measurement varies wildly between servings."
         ],
-        rootCauseEngineeringAnalysis: "Competitor omits scoop or includes generic short 30mm plastic spoon that buries at the bottom of the pouch.",
-        manufacturingSolutionSpec: "Include a 150mm long-handled calibrated micro-dosing scoop that clips directly to the tin lid interior.",
-        differentiationAngle: "Long-Handled Calibrated Micro-Scoop Included",
-        bulletPointHighlight: "【LONG-HANDLED CALIBRATED MICRO-SCOOP】Includes a long-handled calibrated micro-scoop that clips under the lid so your hands stay clean."
+        rootCauseEngineeringAnalysis: "Omits calibrated measuring tools or uses short scoops that bury in powder tubs.",
+        manufacturingSolutionSpec: "Provide single-serve stick packs or long-handled dual-ended micro-dosing scoops.",
+        differentiationAngle: "Single-Serve Stick Packs & Micro-Scoop Precision",
+        bulletPointHighlight: "【SINGLE-SERVE CONVENIENCE & MICRO-SCOOP】Pre-portioned stick packs and long-handled calibrated scoop eliminate mess and guesswork."
       },
       {
         id: "defect-4",
@@ -348,7 +352,7 @@ export function generateReviewTeardownAnalysis(
       { priority: 1, title: "Freeze-Dried Single Ingredient", action: "Eliminate palatability complaints with 100% pure human-grade freeze-drying.", roiImpact: 'Critical' }
     ];
   } else if (domain === 'HARDWARE_DURABLE') {
-    const mat1 = (materials && materials[0]) || "6061 Anodized Aluminum";
+    const mat1 = (materials && materials[0]) || "Reinforced Alloy Steel";
     clusters = [
       {
         id: "defect-1",
@@ -356,14 +360,14 @@ export function generateReviewTeardownAnalysis(
         frequencyPercent: 44,
         starImpactEstimate: -1.2,
         sampleQuotes: [
-          "Snapped right at the joint after only 3 weeks of daily use.",
-          "Weak fastener point cracked under normal pressure.",
-          "Waste of money, mechanical part gave out with zero impact."
+          "Snapped right at the weld joint after only 3 weeks of daily use.",
+          "Weak fastener threads stripped under normal pressure.",
+          "Material fatigue caused joint failure with zero impact."
         ],
-        rootCauseEngineeringAnalysis: "Incumbent uses cheap low-density injection molded ABS plastic at primary stress junction without internal support ribs.",
-        manufacturingSolutionSpec: `Upgrade junction to CNC-machined ${mat1} with 2.5mm reinforced rib wall thickness and stainless steel pin hardware.`,
-        differentiationAngle: "Zero-Crack CNC Metal Architecture",
-        bulletPointHighlight: "【PATENTED REINFORCED METAL JOINT】Upgraded to solid aerospace aluminum so it will never crack or snap under pressure."
+        rootCauseEngineeringAnalysis: "Incumbent uses cheap low-density molded plastic or weak spot welds at primary stress junctions without internal support ribs.",
+        manufacturingSolutionSpec: `Upgrade junction to full-circumference gusset-welded ${mat1} with hardened steel fasteners.`,
+        differentiationAngle: "Reinforced Heavy-Duty Weld Architecture",
+        bulletPointHighlight: "【REINFORCED HEAVY-DUTY WELD JOINT】Upgraded to reinforced steel structural welds so it will never crack or snap under pressure."
       },
       {
         id: "defect-2",
@@ -545,17 +549,17 @@ export function generateCategoryAwareAudit(
         {
           area: "Material Durability & Weld Points",
           evidence: "18% of 1-star reviews state: 'Snapped at the connection point after just two weeks of use.'",
-          exploitStrategy: "Upgrade connection joint to a single solid forged piece with reinforced gussets and lifetime warranty."
+          exploitStrategy: "Upgrade connection joint to a gusset-welded structural steel piece with lifetime warranty."
         },
         {
           area: "Poor Accessory Inclusions",
-          evidence: "Customers complain that essential setup wrench or protective sleeve is not included in the retail box.",
-          exploitStrategy: "Bundle high-torque setup tool and water-resistant custom storage pouch at no extra unit cost."
+          evidence: "Customers complain that essential setup hex keys or protective sleeve is not included in the retail box.",
+          exploitStrategy: "Bundle high-torque precision hex keys and custom storage pouch at no extra unit cost."
         },
         {
           area: "Outdated Visual Brand & Packaging",
           evidence: "Arrives in a generic brown cardboard box with unbranded plastic wrap.",
-          exploitStrategy: "Design premium matte black magnetic gift box packaging with high-end unboxing presentation."
+          exploitStrategy: "Design premium matte black gift box packaging with high-end unboxing presentation."
         }
       ],
       listingGaps: [
@@ -564,13 +568,13 @@ export function generateCategoryAwareAudit(
         "Zero installation or assembly demonstration video",
         "A+ Content lacks comparison chart against cheap alternatives"
       ],
-      recommendedBundlingOrImprovement: "Reinforced CNC 6061 metal version + high-torque setup tools + shockproof EVA case.",
+      recommendedBundlingOrImprovement: "Reinforced welded steel version + precision hex key setup tools + protective case.",
       targetPriceToDisrupt: 34.99,
       estimatedBreakEvenPpc: 1.15,
       unfairAdvantageAngles: [
         "Target high-converting long-tail keywords where competitor has zero title relevance",
         "Highlight 5-year replacement guarantee on main hero image badge",
-        "Include high-torque setup key and anti-vibration hardware in retail package"
+        "Include precision hex key tools and anti-vibration hardware in retail package"
       ]
     };
   }

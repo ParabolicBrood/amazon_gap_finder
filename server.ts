@@ -277,87 +277,93 @@ function synthesizeNichesFallback(query: string, category?: string, targetPrice?
   const basePrice = targetPrice && targetPrice.includes("$") ? parseFloat(targetPrice.replace(/[^0-9.]/g, "")) || 34.99 : 34.99;
   const now = Date.now();
 
+  const isIngestible = /apigenin|berberine|glutathione|gluta|tea|powder|extract|electrolytes|supplement|capsule|gummy|vitamin|botanical|adaptogen|creatine|protein|collagen|matcha|herbal|tincture|drops|probiotic|magnesium|nootropic|mushroom|hibiscus/i.test(q) || /grocery|food|health|household|supplement/i.test(cat);
+
+  if (isIngestible) {
+    return [
+      {
+        id: `ai-niche-${now}-1`,
+        title: `${q.charAt(0).toUpperCase() + q.slice(1)} (Single-Serve Stick Packs / Pure Freeze-Dried Micro-Dose Pouch)`,
+        category: cat.includes("Grocery") || cat.includes("Health") ? cat : "Health & Household",
+        subCategory: "Vitamins & Dietary Supplements",
+        opportunityScore: 94,
+        gapType: "Formula & Format Innovation Gap",
+        summary: `High buyer dissatisfaction over tub humidity clumping, poor solubility, and broken seals in top listings for "${q}". High potential for single-serve stickpack format pivot.`,
+        monthlySearchVolume: 38400,
+        searchTrendPercentage: 54,
+        avgMonthlyRevenue: 52000,
+        avgSellingPrice: basePrice,
+        avgReviewsTop10: 165,
+        avgRatingTop10: 3.8,
+        brandDominancePercent: 18,
+        competitionLevel: "Low",
+        unitEconomics: {
+          sellingPrice: basePrice,
+          cogsFOB: Number((basePrice * 0.17).toFixed(2)),
+          shippingDDP: Number((basePrice * 0.06).toFixed(2)),
+          fbaReferralFee: Number((basePrice * 0.15).toFixed(2)),
+          fbaFulfillmentFee: 4.35,
+          estimatedPpcCostPerSale: Number((basePrice * 0.12).toFixed(2)),
+          netProfitPerUnit: Number((basePrice * 0.44).toFixed(2)),
+          netProfitMargin: 44.2,
+          roiPercentage: 188,
+          fbaSizeTier: "Small Standard",
+          packageWeightLbs: 0.45,
+        },
+        reviewFlaws: [
+          {
+            flaw: "Chalky texture, poor water solubility, and humidity clumping in tub",
+            percentageOfComplaints: 42,
+            solutionBlueprint: "Ultra-fine micronization with moisture-barrier single-dose nitrogen-flushed sachets."
+          },
+          {
+            flaw: "Broken bag seals on delivery causing powder spills and contamination",
+            percentageOfComplaints: 28,
+            solutionBlueprint: "Induction-sealed foil stick packs inside rigid protective outer packaging."
+          },
+          {
+            flaw: "Instruction manual is unclear with unverified active potency",
+            percentageOfComplaints: 18,
+            solutionBlueprint: "Provide QR code linking to third-party lab assay reports and clear dosage guide."
+          }
+        ],
+        sourcingSpecs: {
+          targetFobPrice: `$${(basePrice * 0.17).toFixed(2)} - $${(basePrice * 0.22).toFixed(2)} / unit`,
+          suggestedMoq: 500,
+          primaryMaterials: ["Micro-encapsulated Botanical Powder", "Food-Grade Aluminum Foil Sachet", "Monk Fruit Extract"],
+          leadTimeDays: 22,
+          supplierSearchKeywords: [
+            `${q} cGMP manufacturer`,
+            "OEM single serve stick pack powder packaging factory"
+          ],
+          qualityChecklist: [
+            "HPLC lab assay third-party heavy metal test certificate",
+            "Microbiological purity testing (zero E. coli / Salmonella)",
+            "Moisture content assay (< 3.0% RH)"
+          ]
+        },
+        topKeywords: [
+          { keyword: `${q.toLowerCase()} stick packs`, searchVolume: 18500, cpcBid: 0.85, competitionRating: "Low" },
+          { keyword: `pure ${q.toLowerCase()} sachet`, searchVolume: 11200, cpcBid: 1.10, competitionRating: "Medium" },
+          { keyword: `portable ${q.toLowerCase()} pouch`, searchVolume: 8700, cpcBid: 0.72, competitionRating: "Low" }
+        ],
+        launchStrategy: {
+          optimizedTitle: `${q.toUpperCase()} Pure Micronized Powder - Single-Serve Moisture-Barrier Stick Packs`,
+          bulletPoints: [
+            "SINGLE-SERVE STICK PACKS: Eliminates tub humidity clumping and messy measuring scoops with pre-measured sachets.",
+            "ULTRA-FINE MICRONIZATION: Micronized formulation dissolves instantly in water without chalky residue.",
+            "THIRD-PARTY LAB TESTED: Every batch certified by cGMP US labs for purity, potency, and zero heavy metals."
+          ],
+          differentiationAngle: "First single-serve stick-pack format with instant cold-water solubility and third-party lab verification.",
+          initialReviewTarget: 35
+        }
+      }
+    ];
+  }
+
   return [
     {
       id: `ai-niche-${now}-1`,
-      title: `${q.charAt(0).toUpperCase() + q.slice(1)} with Anti-Fatigue Quick-Release Grip`,
-      category: cat,
-      subCategory: "Specialty Tools & Everyday Carry",
-      opportunityScore: 94,
-      gapType: "Feature Gap",
-      summary: `Existing top 10 listings for "${q}" suffer from 22% 1-star reviews citing flimsy plastic latches and poor heat resistance. Adding CNC-milled aluminum reinforcement and modular magnetic docking creates an instant 4.6+ star market leader.`,
-      monthlySearchVolume: 38400,
-      searchTrendPercentage: 54,
-      avgMonthlyRevenue: 52000,
-      avgSellingPrice: basePrice,
-      avgReviewsTop10: 165,
-      avgRatingTop10: 3.8,
-      brandDominancePercent: 18,
-      competitionLevel: "Low",
-      unitEconomics: {
-        sellingPrice: basePrice,
-        cogsFOB: Number((basePrice * 0.17).toFixed(2)),
-        shippingDDP: Number((basePrice * 0.06).toFixed(2)),
-        fbaReferralFee: Number((basePrice * 0.15).toFixed(2)),
-        fbaFulfillmentFee: 4.35,
-        estimatedPpcCostPerSale: Number((basePrice * 0.12).toFixed(2)),
-        netProfitPerUnit: Number((basePrice * 0.44).toFixed(2)),
-        netProfitMargin: 44.2,
-        roiPercentage: 188,
-        fbaSizeTier: "Large standard-size",
-        packageWeightLbs: 0.95,
-      },
-      reviewFlaws: [
-        {
-          flaw: "Locking mechanism snaps after 3 weeks of daily use",
-          percentageOfComplaints: 42,
-          solutionBlueprint: "Replace injection molded ABS clip with 6061 aircraft grade anodized aluminum latch."
-        },
-        {
-          flaw: "Lack of travel pouch or protective storage cap",
-          percentageOfComplaints: 28,
-          solutionBlueprint: "Include custom-fitted EVA hard-shell zippered travel case with moisture-resistant interior."
-        },
-        {
-          flaw: "Instruction manual is unclear with broken English translation",
-          percentageOfComplaints: 18,
-          solutionBlueprint: "Provide full-color QR code video quick-start tutorial and bilingual printed manual."
-        }
-      ],
-      sourcingSpecs: {
-        targetFobPrice: `$${(basePrice * 0.17).toFixed(2)} - $${(basePrice * 0.22).toFixed(2)} / unit`,
-        suggestedMoq: 500,
-        primaryMaterials: ["Anodized Aluminum", "BPA-Free Silicone", "EVA Foam"],
-        leadTimeDays: 22,
-        supplierSearchKeywords: [
-          `${q} OEM manufacturer`,
-          "Precision CNC aluminum accessories factory",
-          "Custom silicone molding Ningbo"
-        ],
-        qualityChecklist: [
-          "10,000-cycle stress test on quick-release hinges",
-          "Food-grade & BPA-free material test reports (FDA compliant)",
-          "Drop test from 1.5m onto concrete with zero cosmetic defect"
-        ]
-      },
-      topKeywords: [
-        { keyword: `${q.toLowerCase()} for daily use`, searchVolume: 18500, cpcBid: 0.85, competitionRating: "Low" },
-        { keyword: `best ${q.toLowerCase()} heavy duty`, searchVolume: 11200, cpcBid: 1.10, competitionRating: "Medium" },
-        { keyword: `portable ${q.toLowerCase()} with case`, searchVolume: 8700, cpcBid: 0.72, competitionRating: "Low" }
-      ],
-      launchStrategy: {
-        optimizedTitle: `Upgraded ${q} - Reinforced Aviation Aluminum Quick-Release with Protective Travel Case`,
-        bulletPoints: [
-          "PATENT-PENDING ZERO-CRACK LATCH: Upgraded from fragile plastic to CNC-machined 6061 aluminum alloy.",
-          "PREMIUM TRAVEL READY: Includes shockproof custom EVA case and micro-fiber cleaning cloth.",
-          "ERGONOMIC DUAL-TEXTURE GRIP: Non-slip textured silicone ensures precision handling without hand fatigue."
-        ],
-        differentiationAngle: "High-durability metal reinforcement solving the #1 failure mode of the current market leader.",
-        initialReviewTarget: 35
-      }
-    },
-    {
-      id: `ai-niche-${now}-2`,
       title: `Compact Modular ${q.charAt(0).toUpperCase() + q.slice(1)} Kit for Small Spaces`,
       category: cat,
       subCategory: "Space Saving & Organization",

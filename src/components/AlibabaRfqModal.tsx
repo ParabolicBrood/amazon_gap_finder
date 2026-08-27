@@ -38,7 +38,7 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
   onClose,
   initialParams
 }) => {
-  const [productTitle, setProductTitle] = useState(initialParams?.productTitle || "Upgraded Ergonomic Aluminum Handle Grip");
+  const [productTitle, setProductTitle] = useState(initialParams?.productTitle || "Upgraded Ergonomic Soft-Grip Handle");
   const [category, setCategory] = useState(initialParams?.category || "Sports & Outdoors");
   const [retailPrice, setRetailPrice] = useState(initialParams?.retailPrice || 34.99);
   const [targetFobPrice, setTargetFobPrice] = useState(initialParams?.targetFobPrice || 5.80);
@@ -48,7 +48,7 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
   const [unitW, setUnitW] = useState(12);
   const [unitH, setUnitH] = useState(6);
   const [unitKg, setUnitKg] = useState(0.42);
-  const [materials, setMaterials] = useState(initialParams?.materials?.join(', ') || '6061 Aerospace Aluminum, Food-Grade Silicone');
+  const [materials, setMaterials] = useState(initialParams?.materials?.join(', ') || 'Food-Grade Silicone, Stainless Steel');
 
   const [rfqPackage, setRfqPackage] = useState<SupplierRfqPackage | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -71,9 +71,9 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
       unitWeightKg: unitKg,
       primaryMaterials: materials.split(',').map(m => m.trim()).filter(Boolean),
       customFeatures: [
-        "Reinforced 6061 metal joint to prevent crack failures",
-        "Laser micro-etched anti-fatigue silicone grip",
-        "Custom fitted EVA hard-shell zippered travel case inclusion"
+        "Reinforced load-bearing joint to prevent stress fractures",
+        "Laser micro-etched non-slip silicone grip",
+        "Custom fitted protective zippered travel case inclusion"
       ],
       packagingType
     });

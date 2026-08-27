@@ -42,7 +42,7 @@ export const ListingOptimizerModal: React.FC<ListingOptimizerModalProps> = ({
   const [coreKeyword, setCoreKeyword] = useState(initialInput?.coreKeyword || "silicone grip");
   const [category, setCategory] = useState(initialInput?.category || "Sports & Outdoors");
   const [brandName, setBrandName] = useState("AURA");
-  const [materials, setMaterials] = useState(initialInput?.materials?.join(", ") || "6061 Aerospace Aluminum, Food-Grade Silicone");
+  const [materials, setMaterials] = useState(initialInput?.materials?.join(", ") || "Food-Grade Silicone, Stainless Steel");
   const [gapKeywordsText, setGapKeywordsText] = useState(
     initialInput?.gapKeywords?.join("\n") || 
     "anti fatigue handle\nheavy duty replacement grip\nslip resistant tool sleeve\nquick release aluminum latch\nportable carry case"
@@ -204,7 +204,7 @@ export const ListingOptimizerModal: React.FC<ListingOptimizerModalProps> = ({
                   value={materials}
                   onChange={e => setMaterials(e.target.value)}
                   className="w-full text-xs font-medium px-3 py-2 border-2 border-neutral-300 dark:border-slate-700 rounded-lg bg-neutral-50 dark:bg-slate-950 text-neutral-900 dark:text-slate-100 focus:border-neutral-900 dark:focus:border-slate-500 focus:outline-none"
-                  placeholder="e.g. 6061 Aluminum, Silicone"
+                  placeholder="e.g. Stainless Steel, Silicone"
                 />
               </div>
 

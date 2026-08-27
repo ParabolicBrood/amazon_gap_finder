@@ -151,7 +151,7 @@ export function buildOptimizedListing(input: ListingOptimizationInput): Generate
   const brand = input.brandName || "AURA";
   const core = input.coreKeyword.trim();
   const titleCore = core.charAt(0).toUpperCase() + core.slice(1);
-  const primaryMaterial = input.materials?.[0] || "6061 Aerospace Aluminum";
+  const primaryMaterial = input.materials?.[0] || "Stainless Steel";
   const topGaps = input.gapKeywords.slice(0, 5);
 
   // Formulate high-relevance title (under 200 chars, mobile optimized in first 80)
@@ -222,7 +222,7 @@ export function buildOptimizedListing(input: ListingOptimizationInput): Generate
     {
       moduleType: "Standard Technical Specs & 3D Cutaway",
       headline: "Precision CNC Engineering Breakdown",
-      description: "3D exploded render highlighting the internal reinforcement ribs and anti-fatigue contour."
+      description: "3D exploded render highlighting the internal reinforcement ribs and ergonomic contour."
     },
     {
       moduleType: "Four Image Highlight Quad",

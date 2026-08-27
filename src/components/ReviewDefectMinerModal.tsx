@@ -58,7 +58,7 @@ export const ReviewDefectMinerModal: React.FC<ReviewDefectMinerModalProps> = ({
         body: JSON.stringify({
           targetProductOrAsin: productQuery,
           category,
-          materials: ["6061 Anodized Aluminum", "Food-Grade Silicone", "Reinforced Polycarbonate"]
+          materials: ["Stainless Steel", "Food-Grade Silicone", "Reinforced Polycarbonate"]
         })
       });
 
