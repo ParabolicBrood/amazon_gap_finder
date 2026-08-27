@@ -19,9 +19,13 @@ export const EconomicsDrawer: React.FC<EconomicsDrawerProps> = ({
   initialCogsFob = 6.30,
   initialShippingDdp = 2.80,
 }) => {
-  const [sellingPrice, setSellingPrice] = useState<number>(initialSellingPrice);
-  const [cogsFob, setCogsFob] = useState<number>(initialCogsFob);
-  const [shippingDdp, setShippingDdp] = useState<number>(initialShippingDdp);
+  const normSellingPrice = initialSellingPrice > 200 ? initialSellingPrice / 100 : initialSellingPrice;
+  const normCogsFob = initialCogsFob > 200 ? initialCogsFob / 100 : initialCogsFob;
+  const normShippingDdp = initialShippingDdp > 200 ? initialShippingDdp / 100 : initialShippingDdp;
+
+  const [sellingPrice, setSellingPrice] = useState<number>(normSellingPrice);
+  const [cogsFob, setCogsFob] = useState<number>(normCogsFob);
+  const [shippingDdp, setShippingDdp] = useState<number>(normShippingDdp);
   const [ppcAdSpend, setPpcAdSpend] = useState<number>(3.15);
   const [scenario, setScenario] = useState<"conservative" | "base" | "optimistic">("base");
 

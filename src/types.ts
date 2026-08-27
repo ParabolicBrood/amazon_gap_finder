@@ -2,7 +2,9 @@ export type GapType =
   | 'Feature Gap' 
   | 'Audience Gap' 
   | 'Price Gap' 
-  | 'Listing Quality Gap';
+  | 'Listing Quality Gap'
+  | 'Formula & Format Innovation Gap'
+  | 'Material & Build Quality Gap';
 
 export type CompetitionLevel = 
   | 'Very Low' 
