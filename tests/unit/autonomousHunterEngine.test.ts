@@ -153,7 +153,7 @@ describe("AutoPilot Hunter Engine & Dynamic Alias Binding", () => {
 
     it("populates discovered gaps when live autocomplete returns valid suggestions", async () => {
       const fetchSpy = vi.spyOn(blueOceanModule, "fetchLiveAmazonSuggestions").mockResolvedValue([
-        "organic matcha powder stick pack",
+        "organic matcha powder travel stick pack",
         "matcha powder travel sachet"
       ]);
 
