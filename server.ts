@@ -488,9 +488,11 @@ export function createExpressApp(): express.Application {
     next();
   });
 
-  // Health check endpoint
-  app.get("/api/health", (_req, res) => {
-    res.json({ status: "ok", timestamp: new Date().toISOString() });
+  // Health check & System Diagnostic endpoint
+  app.get("/api/health", async (_req, res) => {
+    const { runSystemHealthCheck } = await import("./src/services/systemHealthCheck");
+    const report = await runSystemHealthCheck();
+    res.json({ status: "ok", timestamp: new Date().toISOString(), diagnostic: report });
   });
 
   // AI Niche Scan Endpoint with Validation, Credit Check, 24h Caching & Rate Limiting
@@ -895,9 +897,13 @@ Return JSON.`;
       const data = JSON.parse(text);
       const suggestions: string[] = [];
       if (data && Array.isArray(data.suggestions)) {
+        const { sanitizeText } = await import("./src/services/dataSanitizer");
         for (const item of data.suggestions) {
           if (item && item.value && typeof item.value === "string") {
-            suggestions.push(item.value);
+            const cleanSuggestion = sanitizeText(item.value);
+            if (cleanSuggestion) {
+              suggestions.push(cleanSuggestion);
+            }
           }
         }
       }
@@ -942,8 +948,18 @@ export async function startServer() {
     });
   }
 
-  app.listen(PORT, "0.0.0.0", () => {
+  app.listen(PORT, "0.0.0.0", async () => {
     console.log(`Amazon Gap Finder Server running on http://0.0.0.0:${PORT}`);
+    try {
+      const { runSystemHealthCheck } = await import("./src/services/systemHealthCheck");
+      const healthReport = await runSystemHealthCheck();
+      console.log(`[Startup Self-Test] Status: ${healthReport.status} (${healthReport.passedChecks} checks passed, ${healthReport.failedChecks.length} failed)`);
+      if (healthReport.failedChecks.length > 0) {
+        console.warn(`[Startup Self-Test Warnings]`, healthReport.failedChecks);
+      }
+    } catch (err) {
+      console.error("[Startup Self-Test Error]", err);
+    }
   });
 }
 

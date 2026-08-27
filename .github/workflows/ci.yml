@@ -27,7 +27,7 @@ jobs:
         run: npm run typecheck
 
       - name: Run unit and integration tests
-        run: npm test
+        run: npm test -- --run
 
       - name: Build production application
         run: npm run build
