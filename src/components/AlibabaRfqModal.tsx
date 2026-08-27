@@ -38,17 +38,21 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
   onClose,
   initialParams
 }) => {
-  const [productTitle, setProductTitle] = useState(initialParams?.productTitle || "Upgraded Ergonomic Aluminum Handle Grip");
-  const [category, setCategory] = useState(initialParams?.category || "Sports & Outdoors");
-  const [retailPrice, setRetailPrice] = useState(initialParams?.retailPrice || 34.99);
-  const [targetFobPrice, setTargetFobPrice] = useState(initialParams?.targetFobPrice || 5.80);
+  const defaultCategory = initialParams?.category || "Sports & Outdoors";
+  const catLower = defaultCategory.toLowerCase();
+  const isIngestibleCat = catLower.includes("grocery") || catLower.includes("health") || catLower.includes("food") || catLower.includes("supplement");
+
+  const [productTitle, setProductTitle] = useState(initialParams?.productTitle || (isIngestibleCat ? "Organic Botanical Extract Stick Packs" : "Upgraded Ergonomic Organizer"));
+  const [category, setCategory] = useState(defaultCategory);
+  const [retailPrice, setRetailPrice] = useState(initialParams?.retailPrice || (isIngestibleCat ? 28.99 : 34.99));
+  const [targetFobPrice, setTargetFobPrice] = useState(initialParams?.targetFobPrice || (isIngestibleCat ? 4.10 : 5.80));
   const [moq, setMoq] = useState(1000);
-  const [packagingType, setPackagingType] = useState<SupplierRfqParams['packagingType']>('Custom Color Gift Box + EVA');
+  const [packagingType, setPackagingType] = useState<SupplierRfqParams['packagingType']>(isIngestibleCat ? 'Foldable Matte Box' : 'Foldable Matte Box');
   const [unitL, setUnitL] = useState(18);
   const [unitW, setUnitW] = useState(12);
   const [unitH, setUnitH] = useState(6);
-  const [unitKg, setUnitKg] = useState(0.42);
-  const [materials, setMaterials] = useState(initialParams?.materials?.join(', ') || '6061 Aerospace Aluminum, Food-Grade Silicone');
+  const [unitKg, setUnitKg] = useState(isIngestibleCat ? 0.25 : 0.42);
+  const [materials, setMaterials] = useState(initialParams?.materials?.join(', ') || (isIngestibleCat ? 'Nitrogen-Flushed Foil, Biodegradable PLA Mesh' : 'Reinforced Polymer, Food-Grade Silicone'));
 
   const [rfqPackage, setRfqPackage] = useState<SupplierRfqPackage | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -61,6 +65,19 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
   }, [isOpen, productTitle, retailPrice, targetFobPrice, moq, packagingType, unitL, unitW, unitH, unitKg, materials]);
 
   const calculateRfq = () => {
+    const isIngestibleItem = isIngestibleCat || productTitle.toLowerCase().includes("tea") || productTitle.toLowerCase().includes("powder") || productTitle.toLowerCase().includes("extract");
+    const customFeatures = isIngestibleItem
+      ? [
+          "Nitrogen-flushed single-serve foil stick pack packaging",
+          "200-mesh particle micro-milling for instant cold solubility",
+          "Includes batch third-party ISO laboratory COA report"
+        ]
+      : [
+          "Reinforced structural joint to prevent crack failures",
+          "Micro-etched non-slip ergonomic matte grip",
+          "Custom protective storage packaging inclusion"
+        ];
+
     const pkg = generateSupplierRfqPackage({
       productTitle,
       category,
@@ -70,11 +87,7 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
       unitDimensionsCm: { length: unitL, width: unitW, height: unitH },
       unitWeightKg: unitKg,
       primaryMaterials: materials.split(',').map(m => m.trim()).filter(Boolean),
-      customFeatures: [
-        "Reinforced 6061 metal joint to prevent crack failures",
-        "Laser micro-etched anti-fatigue silicone grip",
-        "Custom fitted EVA hard-shell zippered travel case inclusion"
-      ],
+      customFeatures,
       packagingType
     });
     setRfqPackage(pkg);

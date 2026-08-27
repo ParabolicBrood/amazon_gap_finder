@@ -1,6 +1,8 @@
 // src/services/listingOptimizerEngine.ts
 // Mathematical 249-byte backend search term sanitizer, Title Formula, and Bullet Point Builder
 
+import { isIngestibleQuery } from "../utils/sanitizeText";
+
 export interface ListingOptimizationInput {
   productTitle: string;
   coreKeyword: string;
@@ -151,57 +153,139 @@ export function buildOptimizedListing(input: ListingOptimizationInput): Generate
   const brand = input.brandName || "AURA";
   const core = input.coreKeyword.trim();
   const titleCore = core.charAt(0).toUpperCase() + core.slice(1);
-  const primaryMaterial = input.materials?.[0] || "6061 Aerospace Aluminum";
+  const isIngestible = isIngestibleQuery(input.productTitle || core, input.category);
+  const primaryMaterial = input.materials?.[0] || (isIngestible ? "Nitrogen-Flushed Foil Packaging" : "Reinforced Polymer");
   const topGaps = input.gapKeywords.slice(0, 5);
 
-  // Formulate high-relevance title (under 200 chars, mobile optimized in first 80)
-  const modifier1 = topGaps[0] ? topGaps[0].replace(core, '').trim() : "Upgraded";
-  const modifier2 = topGaps[1] ? topGaps[1].replace(core, '').trim() : "Reinforced";
+  let title = "";
+  let bullets = [];
+  let suggestedAplusModules = [];
 
-  let title = `${brand} ${titleCore} - ${modifier1 ? modifier1.charAt(0).toUpperCase() + modifier1.slice(1) : 'Heavy Duty'} with ${primaryMaterial}`;
-  if (modifier2 && title.length + modifier2.length + 15 < 195) {
-    title += ` - ${modifier2.charAt(0).toUpperCase() + modifier2.slice(1)} & Ergonomic Design`;
-  }
-  if (input.targetAudience && title.length + input.targetAudience.length + 12 < 195) {
-    title += ` for ${input.targetAudience}`;
+  if (isIngestible) {
+    const modifier1 = topGaps[0] ? topGaps[0].replace(core, '').trim() : "Organic";
+    const modifier2 = topGaps[1] ? topGaps[1].replace(core, '').trim() : "Single-Serve";
+
+    title = `${brand} ${titleCore} - ${modifier1 ? modifier1.charAt(0).toUpperCase() + modifier1.slice(1) : 'Pure'} Stick Packs (30 Count) with ${primaryMaterial}`;
+    if (modifier2 && title.length + modifier2.length + 15 < 195) {
+      title += ` - ${modifier2.charAt(0).toUpperCase() + modifier2.slice(1)} & Cold-Water Soluble`;
+    }
+
+    bullets = [
+      {
+        heading: "INSTANT COLD-WATER DISSOLUTION",
+        body: "Micro-milled 200-mesh fine powder particle size dissolves completely in seconds without leaving chalky residue or unmixed clumps at the bottom of your cup.",
+        fullText: "【INSTANT COLD-WATER DISSOLUTION】Micro-milled 200-mesh fine powder particle size dissolves completely in seconds without leaving chalky residue or unmixed clumps at the bottom of your cup.",
+        targetedPainPoint: "46% of competitor 1-star reviews complain about severe clumping and chalky residue"
+      },
+      {
+        heading: "NITROGEN-FLUSHED FRESHNESS SEAL",
+        body: "Individually sealed single-serve travel stick packs use a triple-layer moisture barrier foil to lock out ambient humidity, guaranteeing maximum active potency and zero hardening.",
+        fullText: "【NITROGEN-FLUSHED FRESHNESS SEAL】Individually sealed single-serve travel stick packs use a triple-layer moisture barrier foil to lock out ambient humidity, guaranteeing maximum active potency and zero hardening.",
+        targetedPainPoint: "Bulk tubs harden into solid rocks within 2 weeks of ambient humidity exposure"
+      },
+      {
+        heading: "100% MICROPLASTIC-FREE PLANT FIBER",
+        body: "Sourced with zero synthetic petroleum plastics or harmful bleaching agents. Packaged in plant-derived biodegradable sachets for clean, worry-free daily consumption.",
+        fullText: "【100% MICROPLASTIC-FREE PLANT FIBER】Sourced with zero synthetic petroleum plastics or harmful bleaching agents. Packaged in plant-derived biodegradable sachets for clean, worry-free daily consumption.",
+        targetedPainPoint: "Petroleum plastic tea bags leach toxic microplastics when exposed to hot water"
+      },
+      {
+        heading: "SMOOTH ORGANIC FLAVOR BALANCING",
+        body: "Expertly formulated with subtle organic botanical notes to eliminate harsh bitterness while maintaining peak bioavailable purity for effortless daily drinking.",
+        fullText: "【SMOOTH ORGANIC FLAVOR BALANCING】Expertly formulated with subtle organic botanical notes to eliminate harsh bitterness while maintaining peak bioavailable purity for effortless daily drinking.",
+        targetedPainPoint: "Unbuffered generic extracts taste excessively bitter and metallic"
+      },
+      {
+        heading: "INDEPENDENT US LAB COA TESTED",
+        body: "Every single production batch undergoes strict third-party ISO laboratory verification for heavy metals, microbials, and active purity with instant QR code access.",
+        fullText: "【INDEPENDENT US LAB COA TESTED】Every single production batch undergoes strict third-party ISO laboratory verification for heavy metals, microbials, and active purity with instant QR code access.",
+        targetedPainPoint: "Foreign generic brands lack verified laboratory safety certificates"
+      }
+    ];
+
+    suggestedAplusModules = [
+      {
+        moduleType: "Standard Comparison Table",
+        headline: "How Our Formula Outperforms Bulk Tub Competitors",
+        description: "Feature 4 key comparison points: Nitrogen Stick Packs vs Bulk Tubs, 200-Mesh Micro-Milled vs Coarse Powder, Microplastic-Free Mesh vs Synthetic Bags, Third-Party COA QR vs Unverified."
+      },
+      {
+        moduleType: "Standard Technical Specs & Solubility Diagram",
+        headline: "200-Mesh Micro-Milling & Dissolution Science",
+        description: "Infographic breakdown demonstrating rapid 10-second cold water dissolution vs competitor clumping."
+      },
+      {
+        moduleType: "Four Image Highlight Quad",
+        headline: "Clean Daily Protocol & On-The-Go Convenience",
+        description: "Showcase morning routine, gym shaker bottle, travel packability, and office desk use-cases."
+      }
+    ];
+  } else {
+    const modifier1 = topGaps[0] ? topGaps[0].replace(core, '').trim() : "Upgraded";
+    const modifier2 = topGaps[1] ? topGaps[1].replace(core, '').trim() : "Reinforced";
+
+    title = `${brand} ${titleCore} - ${modifier1 ? modifier1.charAt(0).toUpperCase() + modifier1.slice(1) : 'Heavy Duty'} with ${primaryMaterial}`;
+    if (modifier2 && title.length + modifier2.length + 15 < 195) {
+      title += ` - ${modifier2.charAt(0).toUpperCase() + modifier2.slice(1)} & Ergonomic Design`;
+    }
+    if (input.targetAudience && title.length + input.targetAudience.length + 12 < 195) {
+      title += ` for ${input.targetAudience}`;
+    }
+
+    bullets = [
+      {
+        heading: "REINFORCED HEAVY-DUTY BUILD",
+        body: `Engineered with high-density ${primaryMaterial} to replace cheap brittle plastic parts that crack under pressure. Built for long-term continuous daily use with zero wobbling.`,
+        fullText: `【REINFORCED HEAVY-DUTY BUILD】Engineered with high-density ${primaryMaterial} to replace cheap brittle plastic parts that crack under pressure. Built for long-term continuous daily use with zero wobbling.`,
+        targetedPainPoint: "42% of 1-star reviews complain about brittle joint breakage"
+      },
+      {
+        heading: "TRUE LEAKPROOF & SECURE SEAL",
+        body: `Features dual food-grade silicone gaskets and precision locking channels. Keeps contents 100% dry and airtight even during rugged travel and high vibration.`,
+        fullText: `【TRUE LEAKPROOF & SECURE SEAL】Features dual food-grade silicone gaskets and precision locking channels. Keeps contents 100% dry and airtight even during rugged travel and high vibration.`,
+        targetedPainPoint: "Competitors suffer from liquid leaks during shipping"
+      },
+      {
+        heading: "ERGONOMIC ANTI-SLIP TEXTURED GRIP",
+        body: `Matte micro-textured grip eliminates hand fatigue during extended daily use. Perfectly balanced center of gravity fits comfortably in both small and large hands.`,
+        fullText: `【ERGONOMIC ANTI-SLIP TEXTURED GRIP】Matte micro-textured grip eliminates hand fatigue during extended daily use. Perfectly balanced center of gravity fits comfortably in both small and large hands.`,
+        targetedPainPoint: "Incumbents are slippery and uncomfortable to hold"
+      },
+      {
+        heading: "ALL-IN-ONE TRAVEL STORAGE BUNDLE",
+        body: `Comes complete with protective travel carrying pouch, cleaning accessory, and step-by-step visual instruction guide. Ready to gift or travel straight out of the box.`,
+        fullText: `【ALL-IN-ONE TRAVEL STORAGE BUNDLE】Comes complete with protective travel carrying pouch, cleaning accessory, and step-by-step visual instruction guide. Ready to gift or travel straight out of the box.`,
+        targetedPainPoint: "Competitors arrive in generic cardboard without storage"
+      },
+      {
+        heading: "LIFETIME REPLACEMENT GUARANTEE",
+        body: `Backed by our 100% US-based customer care. If any component ever fails or chips, we will replace it immediately with zero hassle.`,
+        fullText: `【LIFETIME REPLACEMENT GUARANTEE】Backed by our 100% US-based customer care. If any component ever fails or chips, we will replace it immediately with zero hassle.`,
+        targetedPainPoint: "Poor customer service and unresponsive foreign sellers"
+      }
+    ];
+
+    suggestedAplusModules = [
+      {
+        moduleType: "Standard Comparison Table",
+        headline: "How We Compare Against Generic Competitors",
+        description: "Feature 4 key comparison points: Reinforced Polymer vs Cheap ABS, Dual Silicone Gasket vs Single Seal, Travel Pouch Included vs Brown Box, Lifetime Guarantee."
+      },
+      {
+        moduleType: "Standard Technical Specs & Cutaway",
+        headline: "Precision Engineering & Material Breakdown",
+        description: "3D exploded render highlighting the internal reinforcement ribs and ergonomic non-slip grip contour."
+      },
+      {
+        moduleType: "Four Image Highlight Quad",
+        headline: "Versatility Across Every Environment",
+        description: "Showcase home, office, outdoor travel, and compact storage use-cases."
+      }
+    ];
   }
 
   // Mobile cut-off preview
   const mobileTitlePreview = title.slice(0, 80) + (title.length > 80 ? '...' : '');
-
-  // 5 Benefit-Driven Bullets targeting competitor review flaws
-  const bullets = [
-    {
-      heading: "SOLVES FRAGILE LATCH FAILURE",
-      body: `Engineered with solid CNC-machined ${primaryMaterial} to replace cheap plastic joints that snap under pressure. Designed for 10,000+ continuous cycles with zero wobbling.`,
-      fullText: `【SOLVES FRAGILE LATCH FAILURE】Engineered with solid CNC-machined ${primaryMaterial} to replace cheap plastic joints that snap under pressure. Designed for 10,000+ continuous cycles with zero wobbling.`,
-      targetedPainPoint: "42% of 1-star reviews complain about broken plastic latches"
-    },
-    {
-      heading: "TRUE LEAKPROOF & SECURE SEAL",
-      body: `Features dual food-grade silicone gaskets and precision locking channels. Keeps contents 100% dry and airtight even during rugged travel and high vibration.`,
-      fullText: `【TRUE LEAKPROOF & SECURE SEAL】Features dual food-grade silicone gaskets and precision locking channels. Keeps contents 100% dry and airtight even during rugged travel and high vibration.`,
-      targetedPainPoint: "Competitors suffer from liquid leaks during shipping"
-    },
-    {
-      heading: "ERGONOMIC ANTI-SLIP TEXTURED GRIP",
-      body: `Matte micro-textured grip eliminates hand fatigue during extended daily use. Perfectly balanced center of gravity fits comfortably in both small and large hands.`,
-      fullText: `【ERGONOMIC ANTI-SLIP TEXTURED GRIP】Matte micro-textured grip eliminates hand fatigue during extended daily use. Perfectly balanced center of gravity fits comfortably in both small and large hands.`,
-      targetedPainPoint: "Incumbents are slippery and uncomfortable to hold"
-    },
-    {
-      heading: "ALL-INCLUSIVE TRAVEL CASE & ACCESSORIES",
-      body: `Comes complete with custom-molded EVA protective zippered case, cleaning tool, and quick-start visual instruction guide. Ready to gift or travel straight out of the box.`,
-      fullText: `【ALL-INCLUSIVE TRAVEL CASE & ACCESSORIES】Comes complete with custom-molded EVA protective zippered case, cleaning tool, and quick-start visual instruction guide. Ready to gift or travel straight out of the box.`,
-      targetedPainPoint: "Competitors arrive in generic brown cardboard without storage"
-    },
-    {
-      heading: "LIFETIME REPLACEMENT GUARANTEE",
-      body: `Backed by our 100% US-based customer care. If any component ever fails or chips, we will replace it immediately with zero hassle.`,
-      fullText: `【LIFETIME REPLACEMENT GUARANTEE】Backed by our 100% US-based customer care. If any component ever fails or chips, we will replace it immediately with zero hassle.`,
-      targetedPainPoint: "Poor customer service and unresponsive foreign sellers"
-    }
-  ];
 
   const bulletTexts = bullets.map(b => b.fullText);
 
@@ -212,24 +296,6 @@ export function buildOptimizedListing(input: ListingOptimizationInput): Generate
     bulletTexts,
     249
   );
-
-  const suggestedAplusModules = [
-    {
-      moduleType: "Standard Comparison Table",
-      headline: "How We Compare Against Generic Competitors",
-      description: "Feature 4 key comparison points: Solid Metal vs Plastic, Dual Silicone Gasket vs Single Seal, EVA Hard Case Included vs Brown Box, Lifetime Guarantee."
-    },
-    {
-      moduleType: "Standard Technical Specs & 3D Cutaway",
-      headline: "Precision CNC Engineering Breakdown",
-      description: "3D exploded render highlighting the internal reinforcement ribs and anti-fatigue contour."
-    },
-    {
-      moduleType: "Four Image Highlight Quad",
-      headline: "Versatility Across Every Environment",
-      description: "Showcase home, office, outdoor travel, and compact storage use-cases."
-    }
-  ];
 
   return {
     title,

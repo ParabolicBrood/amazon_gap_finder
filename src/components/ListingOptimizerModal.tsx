@@ -38,14 +38,20 @@ export const ListingOptimizerModal: React.FC<ListingOptimizerModalProps> = ({
   onClose,
   initialInput
 }) => {
-  const [productTitle, setProductTitle] = useState(initialInput?.productTitle || initialInput?.coreKeyword || "Ergonomic Silicone Handle Grip");
-  const [coreKeyword, setCoreKeyword] = useState(initialInput?.coreKeyword || "silicone grip");
-  const [category, setCategory] = useState(initialInput?.category || "Sports & Outdoors");
+  const defaultCategory = initialInput?.category || "Sports & Outdoors";
+  const catLower = defaultCategory.toLowerCase();
+  const isIngestibleCat = catLower.includes("grocery") || catLower.includes("health") || catLower.includes("food") || catLower.includes("supplement");
+
+  const [productTitle, setProductTitle] = useState(initialInput?.productTitle || initialInput?.coreKeyword || (isIngestibleCat ? "Organic Botanical Extract Stick Packs" : "Ergonomic Specialty Organizer"));
+  const [coreKeyword, setCoreKeyword] = useState(initialInput?.coreKeyword || (isIngestibleCat ? "botanical extract stick packs" : "specialty organizer"));
+  const [category, setCategory] = useState(defaultCategory);
   const [brandName, setBrandName] = useState("AURA");
-  const [materials, setMaterials] = useState(initialInput?.materials?.join(", ") || "6061 Aerospace Aluminum, Food-Grade Silicone");
+  const [materials, setMaterials] = useState(initialInput?.materials?.join(", ") || (isIngestibleCat ? "Nitrogen-Flushed Foil Packaging, Organic Powder" : "Reinforced Polymer, Food-Grade Silicone"));
   const [gapKeywordsText, setGapKeywordsText] = useState(
     initialInput?.gapKeywords?.join("\n") || 
-    "anti fatigue handle\nheavy duty replacement grip\nslip resistant tool sleeve\nquick release aluminum latch\nportable carry case"
+    (isIngestibleCat
+      ? "single serve stick packs\norganic travel packets\ncold water soluble powder\nunflavored sachets\nportable travel pouch"
+      : "heavy duty replacement grip\nslip resistant tool sleeve\nportable storage case\nreinforced polymer frame\nergonomic handle")
   );
   const [isGenerating, setIsGenerating] = useState(false);
   const [listing, setListing] = useState<GeneratedListing | null>(null);

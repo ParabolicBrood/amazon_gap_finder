@@ -91,3 +91,40 @@ export function isInvalidOrGibberish(keyword?: string | null, linguisticScore?: 
 
   return false;
 }
+
+const INGESTIBLE_TOKENS = [
+  "tea", "powder", "extract", "drink mix", "capsule", "capsules", "supplement", "supplements",
+  "coffee", "botanical", "botanicals", "electrolyte", "electrolytes", "matcha", "turmeric",
+  "creatine", "collagen", "gummy", "gummies", "drops", "tablet", "tablets", "chews",
+  "tincture", "tinctures", "herb", "herbal", "drink", "beverage", "protein", "vitamin",
+  "vitamins", "berberine", "gluta", "glutathione", "apigenin", "spermidine", "ergothioneine",
+  "shilajit", "ashwagandha", "nootropic", "nootropics", "probiotic", "probiotics"
+];
+
+const INGESTIBLE_CATEGORIES = [
+  "grocery", "food", "health & household", "health & supplements", "hpc", "kitchen & dining"
+];
+
+/**
+ * Detects whether a query, product title, or category belongs to ingestibles/grocery/supplements.
+ */
+export function isIngestibleQuery(queryOrTitle?: string | null, category?: string | null): boolean {
+  const cleanTitle = (queryOrTitle || "").toLowerCase().trim();
+  const cleanCat = (category || "").toLowerCase().trim();
+
+  // Check category match first (excluding general kitchen hardware unless title has food tokens)
+  if (cleanCat.includes("grocery") || cleanCat.includes("health & household") || cleanCat.includes("health & supplements")) {
+    return true;
+  }
+
+  // Token matching on query / title
+  for (const token of INGESTIBLE_TOKENS) {
+    // Check if token exists as standalone word or token boundary
+    const regex = new RegExp(`\\b${token}\\b`, 'i');
+    if (regex.test(cleanTitle)) {
+      return true;
+    }
+  }
+
+  return false;
+}
