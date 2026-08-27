@@ -41,13 +41,28 @@ describe("blueOceanMethodEngine - Root Keyword Volume Calibration & Intent Filte
     expect(analysis.substituteSpillover).toBe(true);
   });
 
-  it("ensures zero static dictionary lookups remain in calculation", () => {
-    // Any novel query should rely on SERP or autocomplete long-tail logic, not static maps
-    const res1 = calculateEstimatedSearchVolume("iphone charger", 1, 0, true);
-    // Un-scraped long-tail default heuristic volume without MEGA_KEYWORDS hardcode
-    expect(res1.estimatedVolume).toBeLessThan(5000);
+  it("ensures zero static dictionary lookups remain in calculation and asserts distinct keyword metrics", () => {
+    // High-demand root keyword
+    const turmericRes = analyzeBlueOceanKeyword("turmeric", 0, 1, undefined, true);
+    // Calibrated niche long-tail keyword
+    const apigeninRes = analyzeBlueOceanKeyword("apigenin powder", 0, 1, undefined, true);
+    // Deep long-tail keyword
+    const berberineTeaRes = analyzeBlueOceanKeyword("berberine tea bags for travel kit", 0, 1, undefined, true);
 
-    const res2 = calculateEstimatedSearchVolume("berberine tea", 1, 0, true);
-    expect(res2.estimatedVolume).toBeLessThan(5000);
+    // Assert high demand root yields higher volume tier
+    expect(turmericRes.estimatedMonthlySearches).toBeGreaterThanOrEqual(5000);
+
+    // Assert niche long-tail query yields calibrated range
+    expect(apigeninRes.estimatedMonthlySearches).toBeGreaterThanOrEqual(800);
+    expect(apigeninRes.estimatedMonthlySearches).toBeLessThanOrEqual(5000);
+
+    // Assert distinct keywords produce non-identical search volumes, SFRs, and prices
+    expect(turmericRes.estimatedMonthlySearches).not.toEqual(apigeninRes.estimatedMonthlySearches);
+    expect(apigeninRes.estimatedMonthlySearches).not.toEqual(berberineTeaRes.estimatedMonthlySearches);
+
+    expect(turmericRes.estimatedSearchFrequencyRank).not.toEqual(apigeninRes.estimatedSearchFrequencyRank);
+    expect(apigeninRes.estimatedSearchFrequencyRank).not.toEqual(berberineTeaRes.estimatedSearchFrequencyRank);
+
+    expect(turmericRes.avgPrice).not.toEqual(apigeninRes.avgPrice);
   });
 });

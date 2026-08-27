@@ -111,7 +111,7 @@ describe("AutoPilot Hunter Engine & Dynamic Alias Binding", () => {
     });
   });
 
-  describe("Live Autocomplete Traversal & Empty Suggestion Discarding", () => {
+  describe("Live Autocomplete Traversal & Smart Fallback Discarding", () => {
     it("discards probes that return 0 live autocomplete suggestions without fake fallbacks", async () => {
       const fetchSpy = vi.spyOn(blueOceanModule, "fetchLiveAmazonSuggestions").mockResolvedValue([]);
 
@@ -151,7 +151,7 @@ describe("AutoPilot Hunter Engine & Dynamic Alias Binding", () => {
       fetchSpy.mockRestore();
     });
 
-    it("populates discovered gaps when live autocomplete returns valid suggestions", async () => {
+    it("populates discovered gaps when live autocomplete returns valid suggestions via primary or fallback", async () => {
       const fetchSpy = vi.spyOn(blueOceanModule, "fetchLiveAmazonSuggestions").mockResolvedValue([
         "organic matcha powder stick pack",
         "matcha powder travel sachet"
@@ -187,6 +187,35 @@ describe("AutoPilot Hunter Engine & Dynamic Alias Binding", () => {
       expect(discoveredGaps[0].category).toBe("Grocery & Gourmet Food");
 
       fetchSpy.mockRestore();
+    });
+
+    it("successfully falls back to alias=aps when department query returns 0 suggestions", async () => {
+      // Mock fetch global to simulate department alias returning [] and aps returning suggestions
+      const originalFetch = global.fetch;
+      global.fetch = vi.fn().mockImplementation((url: string) => {
+        if (url.includes("alias=grocery")) {
+          return Promise.resolve({
+            ok: true,
+            json: () => Promise.resolve({ success: true, suggestions: [] })
+          });
+        }
+        if (url.includes("alias=aps")) {
+          return Promise.resolve({
+            ok: true,
+            json: () => Promise.resolve({
+              success: true,
+              suggestions: ["extract green tea powder", "extract ginkgo biloba"]
+            })
+          });
+        }
+        return Promise.resolve({ ok: false });
+      }) as any;
+
+      const suggestions = await blueOceanModule.fetchLiveAmazonSuggestions("extract g", "US", "grocery");
+      expect(suggestions).toContain("extract green tea powder");
+      expect(suggestions.length).toBeGreaterThan(0);
+
+      global.fetch = originalFetch;
     });
   });
 });

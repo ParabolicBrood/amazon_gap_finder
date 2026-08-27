@@ -234,10 +234,21 @@ export const COMMERCIAL_MODIFIERS_MATRIX = [
   "organic", "travel", "portable", "magnetic", "stainless steel", "sugar free",
   "unflavored", "for beginners", "with case", "heavy duty", "cordless", "rechargeable",
   "compact", "mini", "set", "kit", "replacement", "accessories", "organizer",
-  "single serve", "ergonomic", "anti slip", "foldable", "multi use"
+  "single serve", "ergonomic", "anti slip", "foldable", "multi use", "instant",
+  "pure", "stick pack", "packets", "sachet", "powder with", "tea for"
 ];
 
 const ALPHABET = "abcdefghijklmnopqrstuvwxyz".split("");
+
+export const COMMERCIAL_PREFIXES = [
+  "organic", "instant", "sugar free", "pure", "single serve", "portable",
+  "travel", "heavy duty", "compact", "mini", "best", "unflavored"
+];
+
+export const COMMERCIAL_SUFFIXES = [
+  "for", "with", "packets", "stick pack", "kit", "set", "accessories",
+  "sugar free", "travel", "organizer", "replacement", "sachet"
+];
 
 export class AutoPilotHunterSession {
   private config: AutoPilotConfig;
@@ -296,11 +307,17 @@ export class AutoPilotHunterSession {
     // Filter out Path A supplement claims from root probes
     const safeRoots = roots.filter(r => !evaluatePathBRegulatoryGate(r).isPurged);
 
-    // Build probes based on strategy using clean natural phrases
+    // Build probes based on strategy using clean natural phrases and commercial root expansion
     if (this.config.explorationStrategy === 'alphabet-matrix') {
       for (const root of safeRoots) {
         for (const letter of ALPHABET) {
           this.currentProbeQueue.push(`${root} ${letter}`);
+        }
+        for (const prefix of COMMERCIAL_PREFIXES) {
+          this.currentProbeQueue.push(`${prefix} ${root}`);
+        }
+        for (const suffix of COMMERCIAL_SUFFIXES) {
+          this.currentProbeQueue.push(`${root} ${suffix}`);
         }
       }
     } else if (this.config.explorationStrategy === 'modifier-expansion') {
@@ -313,10 +330,18 @@ export class AutoPilotHunterSession {
     } else if (this.config.explorationStrategy === 'category-roots') {
       for (const root of safeRoots) {
         this.currentProbeQueue.push(root);
-        this.currentProbeQueue.push(`best ${root}`);
-        this.currentProbeQueue.push(`organic ${root}`);
-        this.currentProbeQueue.push(`${root} kit`);
-        this.currentProbeQueue.push(`${root} set`);
+        for (const prefix of COMMERCIAL_PREFIXES.slice(0, 5)) {
+          this.currentProbeQueue.push(`${prefix} ${root}`);
+        }
+        for (const suffix of COMMERCIAL_SUFFIXES.slice(0, 5)) {
+          this.currentProbeQueue.push(`${root} ${suffix}`);
+        }
+      }
+      for (const root of safeRoots) {
+        for (const mod of COMMERCIAL_MODIFIERS_MATRIX) {
+          this.currentProbeQueue.push(`${mod} ${root}`);
+          this.currentProbeQueue.push(`${root} ${mod}`);
+        }
       }
     } else if (this.config.explorationStrategy === 'high-margin-probe') {
       for (const root of safeRoots) {
