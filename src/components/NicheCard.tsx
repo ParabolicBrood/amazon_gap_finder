@@ -148,8 +148,9 @@ export const NicheCard: React.FC<NicheCardProps> = ({
               <button
                 id={`bookmark-btn-${niche.id}`}
                 onClick={(e) => onToggleBookmark(niche.id, e)}
+                aria-label={isBookmarked ? "Remove niche from watchlist" : "Save niche to watchlist"}
                 title={isBookmarked ? "Remove from saved" : "Save niche to watchlist"}
-                className={`p-1.5 rounded-xl border-2 border-neutral-900 transition-all ${
+                className={`p-1.5 rounded-xl border-2 border-neutral-900 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 ${
                   isBookmarked
                     ? "bg-amber-400 text-neutral-950 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
                     : "bg-white text-neutral-700 hover:text-neutral-950 hover:bg-neutral-100 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)]"
@@ -238,7 +239,8 @@ export const NicheCard: React.FC<NicheCardProps> = ({
               <button
                 id={`xray-quick-btn-${niche.id}`}
                 onClick={(e) => onInspectXRay(niche, e)}
-                className="px-2.5 py-1.5 text-[11px] font-black uppercase text-indigo-950 hover:text-white bg-indigo-100 hover:bg-indigo-600 border-2 border-neutral-900 rounded-xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all flex items-center gap-1"
+                aria-label="Inspect with competitor X-Ray and PPC Intelligence"
+                className="px-2.5 py-1.5 text-[11px] font-black uppercase text-indigo-950 hover:text-white bg-indigo-100 hover:bg-indigo-600 border-2 border-neutral-900 rounded-xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all flex items-center gap-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
                 title="Inspect with Competitor X-Ray & PPC Intelligence"
               >
                 <BarChart3 className="w-3 h-3 text-indigo-600 group-hover:text-white" />
@@ -253,7 +255,8 @@ export const NicheCard: React.FC<NicheCardProps> = ({
                   e.stopPropagation();
                   onOpenEvidenceLedger(niche, e);
                 }}
-                className="px-2 py-1.5 text-[11px] font-black uppercase text-amber-950 bg-amber-200 hover:bg-amber-300 border-2 border-neutral-900 rounded-xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all flex items-center gap-1"
+                aria-label="Inspect evidence ledger and provenance audit"
+                className="px-2 py-1.5 text-[11px] font-black uppercase text-amber-950 bg-amber-200 hover:bg-amber-300 border-2 border-neutral-900 rounded-xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all flex items-center gap-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
                 title="Inspect Evidence Ledger & Provenance Audit"
               >
                 <ShieldCheck className="w-3.5 h-3.5" />
@@ -263,7 +266,8 @@ export const NicheCard: React.FC<NicheCardProps> = ({
             
             <button
               id={`inspect-dossier-btn-${niche.id}`}
-              className="flex items-center gap-1 px-3 py-1.5 text-[11px] font-black uppercase text-white bg-neutral-900 hover:bg-neutral-800 border-2 border-neutral-900 rounded-xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all"
+              aria-label="Open niche dossier details"
+              className="flex items-center gap-1 px-3 py-1.5 text-[11px] font-black uppercase text-white bg-neutral-900 hover:bg-neutral-800 border-2 border-neutral-900 rounded-xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
             >
               <span>Dossier</span>
               <ArrowUpRight className="w-3 h-3 stroke-[2.5]" />
