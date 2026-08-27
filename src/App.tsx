@@ -14,8 +14,8 @@ import {
   Crosshair,
   Lightbulb
 } from "lucide-react";
-import { Navbar } from "./components/Navbar";
-import { MobileBottomNavbar } from "./components/MobileBottomNavbar";
+import { SidebarShell } from "./components/SidebarShell";
+import { ExecutiveDecisionBentoGrid } from "./components/ExecutiveDecisionBentoGrid";
 import { BlueOceanRelevancyGapView } from "./components/BlueOceanRelevancyGapView";
 import { NicheFilterBar } from "./components/NicheFilterBar";
 import { NicheCard } from "./components/NicheCard";
@@ -399,56 +399,60 @@ export default function App() {
   }, [allNiches, comparedNicheIds]);
 
   return (
-    <div className="min-h-screen bg-neutral-100 text-neutral-900 flex flex-col font-sans antialiased selection:bg-amber-300">
-      
-      {/* Top Navigation */}
-      <Navbar
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
-        watchlistCount={savedIds.length}
-        openAIGapScanner={() => setIsAIScannerOpen(true)}
-        searchQuery={searchQuery}
-        setSearchQuery={setSearchQuery}
-        marketplace={marketplace}
-        setMarketplace={setMarketplace}
-        onUpgradeClick={() => alert("Redirecting to Stripe Checkout ($29.99/mo)...")}
-      />
-
-      {/* Main Container */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <SidebarShell
+      activeTab={activeTab}
+      setActiveTab={setActiveTab}
+      watchlistCount={savedIds.length}
+      openAIGapScanner={() => setIsAIScannerOpen(true)}
+      searchQuery={searchQuery}
+      setSearchQuery={setSearchQuery}
+      marketplace={marketplace}
+      setMarketplace={setMarketplace}
+      onExportData={() => alert("Exporting Executive Intelligence Dossier...")}
+    >
+      <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-8">
         <React.Suspense fallback={
-          <div className="py-20 text-center font-bold text-neutral-500 animate-pulse">
+          <div className="py-20 text-center font-bold text-slate-400 animate-pulse">
             Loading Module...
           </div>
         }>
           {/* VIEW 0: BLUE OCEAN METHOD RELEVANCY GAP FINDER (PRIMARY ENGINE) */}
           {activeTab === 'relevancy-gap' && (
-            <BlueOceanRelevancyGapView
-              onOpenCalculatorWithPrice={(_kw, _price) => {
-                setActiveTab('calculator');
-              }}
-              onBookmarkKeyword={handleSaveBlueOceanGapToWatchlist}
-              onSwitchToAutoPilot={() => setActiveTab('autopilot-hunter')}
-              onInspectXRay={(kw, cat) => {
-                setXrayKeyword(kw);
-                setXrayCategory(cat || "Home & Kitchen");
-                setActiveTab('xray-ppc');
-              }}
-              onOpenListingOptimizer={(params) => {
-                setListingOptimizerParams(params);
-                setIsListingOptimizerOpen(true);
-              }}
-              onOpenReviewMiner={(params) => {
-                setReviewMinerParams(params);
-                setIsReviewMinerOpen(true);
-              }}
-              onOpenAlibabaRfq={(params) => {
-                setAlibabaRfqParams(params);
-                setIsAlibabaRfqOpen(true);
-              }}
-              onOpenCsvImporter={() => setIsCsvImporterOpen(true)}
-              externalImportedResults={importedGaps}
-            />
+            <div className="space-y-6">
+              {/* Executive Decision Bento Grid Overview */}
+              <ExecutiveDecisionBentoGrid
+                niche={selectedNiche || allNiches[0]}
+                onStartValidation={() => setActiveTab('validation-workflow')}
+                onGenerateReport={() => alert("Generating Executive Action Report...")}
+              />
+
+              <BlueOceanRelevancyGapView
+                onOpenCalculatorWithPrice={(_kw, _price) => {
+                  setActiveTab('calculator');
+                }}
+                onBookmarkKeyword={handleSaveBlueOceanGapToWatchlist}
+                onSwitchToAutoPilot={() => setActiveTab('autopilot-hunter')}
+                onInspectXRay={(kw, cat) => {
+                  setXrayKeyword(kw);
+                  setXrayCategory(cat || "Home & Kitchen");
+                  setActiveTab('xray-ppc');
+                }}
+                onOpenListingOptimizer={(params) => {
+                  setListingOptimizerParams(params);
+                  setIsListingOptimizerOpen(true);
+                }}
+                onOpenReviewMiner={(params) => {
+                  setReviewMinerParams(params);
+                  setIsReviewMinerOpen(true);
+                }}
+                onOpenAlibabaRfq={(params) => {
+                  setAlibabaRfqParams(params);
+                  setIsAlibabaRfqOpen(true);
+                }}
+                onOpenCsvImporter={() => setIsCsvImporterOpen(true)}
+                externalImportedResults={importedGaps}
+              />
+            </div>
           )}
 
           {/* VIEW 0.5: AUTONOMOUS AUTO-PILOT PRODUCT & RELEVANCY GAP HUNTER */}
@@ -484,211 +488,137 @@ export default function App() {
           {activeTab === 'revenue-funnel' && (
             <RevenueFunnelForecastView />
           )}
-        {activeTab === 'explorer' && (
-          <div className="space-y-8">
-            
-            {/* Bento Grid Showcase Header Section */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              
-              {/* Bento Card 1: Main Platform Mission (Spans 2 cols) */}
-              <div className="md:col-span-2 bg-neutral-900 text-white rounded-3xl border-2 border-neutral-900 p-6 sm:p-7 shadow-[4px_4px_0px_0px_rgba(0,0,0,0.3)] flex flex-col justify-between relative overflow-hidden">
-                <div className="space-y-3 relative z-10">
-                  <div className="flex items-center gap-2">
-                    <span className="px-2.5 py-0.5 rounded-full bg-amber-400 text-neutral-950 font-black text-[10px] uppercase tracking-wider border border-amber-300">
-                      Bento Niche Signal
-                    </span>
-                    <span className="text-xs text-neutral-300 flex items-center gap-1.5 font-bold">
-                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                      Amazon {marketplace} • Active Opportunity Index
-                    </span>
-                  </div>
-                  <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white leading-tight">
-                    Low-Competition, High-Margin FBA Gaps
-                  </h1>
-                  <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed font-normal max-w-xl">
-                    Mine critical 1-star customer complaints across top-ranking products, model complete landed unit economics ($20-$60 sweet spot), and execute private label blueprints before competitors notice.
-                  </p>
-                </div>
 
-                <div className="pt-4 mt-2 flex flex-wrap items-center gap-3 relative z-10">
+          {/* VIEW 1: DOSSIERS & BENTO GRID EXPLORER */}
+          {activeTab === 'explorer' && (
+            <div className="space-y-8">
+              {/* Executive Decision Bento Grid */}
+              <ExecutiveDecisionBentoGrid
+                niche={selectedNiche || allNiches[0]}
+                onStartValidation={() => setActiveTab('validation-workflow')}
+                onGenerateReport={() => alert("Generating Executive Action Report...")}
+              />
+
+              {/* Filters Bar */}
+              <NicheFilterBar
+                filters={filters}
+                setFilters={setFilters}
+                totalCount={allNiches.length}
+                filteredCount={filteredNiches.length}
+                openAIGapScanner={() => setIsAIScannerOpen(true)}
+              />
+
+              {/* Opportunities Bento Grid */}
+              {filteredNiches.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {filteredNiches.map((niche, index) => (
+                    <NicheCard
+                      key={niche.id}
+                      niche={niche}
+                      index={index}
+                      onSelect={(n) => setSelectedNiche(n)}
+                      onToggleBookmark={handleToggleBookmark}
+                      isBookmarked={savedIds.includes(niche.id)}
+                      onOpenCalculator={(n, e) => {
+                        e.stopPropagation();
+                        setSelectedNiche(n);
+                      }}
+                      onInspectXRay={(n, e) => {
+                        e.stopPropagation();
+                        setXrayKeyword(n.title.replace(/\s*\(.*?\)\s*/g, ''));
+                        setXrayCategory(n.category);
+                        setActiveTab('xray-ppc');
+                      }}
+                      onOpenEvidenceLedger={(n, e) => {
+                        e.stopPropagation();
+                        setEvidenceLedgerItem(n);
+                        setIsEvidenceLedgerOpen(true);
+                      }}
+                      isSelectedForCompare={comparedNicheIds.includes(niche.id)}
+                      onToggleCompare={handleToggleCompare}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div className="py-16 text-center bg-slate-900 border border-slate-800 rounded-3xl p-8 space-y-4">
+                  <div className="w-14 h-14 rounded-2xl bg-slate-800 border border-slate-700 text-slate-300 mx-auto flex items-center justify-center font-bold">
+                    <Search className="w-6 h-6" />
+                  </div>
+                  <h3 className="text-lg font-black text-white">No matching niche gaps found</h3>
+                  <p className="text-xs text-slate-400 max-w-sm mx-auto font-medium">
+                    Try adjusting the filter sliders or run a custom AI scan for your specific product keyword.
+                  </p>
                   <button
                     onClick={() => setIsAIScannerOpen(true)}
-                    className="px-4 py-2 rounded-2xl bg-amber-400 hover:bg-amber-300 text-neutral-950 font-black text-xs uppercase tracking-wide border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] flex items-center gap-1.5 active:translate-x-0.5 active:translate-y-0.5 transition-all"
+                    className="px-5 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black uppercase tracking-tight transition-all inline-flex items-center gap-1.5"
                   >
-                    <Sparkles className="w-3.5 h-3.5 text-neutral-950" />
-                    <span>Run AI Gap Discovery</span>
-                  </button>
-                  <button
-                    onClick={() => setActiveTab('auditor')}
-                    className="px-4 py-2 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/20 flex items-center gap-1.5 transition-colors"
-                  >
-                    <Crosshair className="w-3.5 h-3.5 text-amber-400" />
-                    <span>ASIN Teardown</span>
-                  </button>
-                  <button
-                    onClick={() => setIsProTipsOpen(true)}
-                    className="px-4 py-2 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/20 flex items-center gap-1.5 transition-colors"
-                  >
-                    <Lightbulb className="w-3.5 h-3.5 text-amber-400" />
-                    <span>FBA Pro-Tips</span>
+                    <Sparkles className="w-3.5 h-3.5 text-slate-950" />
+                    <span>Run AI Niche Discovery</span>
                   </button>
                 </div>
-              </div>
-
-              {/* Bento Card 2: Net Margin Sweet Spot */}
-              <div className="bg-indigo-100 text-indigo-950 rounded-3xl border-2 border-indigo-600 p-6 shadow-[4px_4px_0px_0px_rgba(79,70,229,1)] flex flex-col justify-between">
-                <div>
-                  <span className="text-[10px] uppercase font-black tracking-widest text-indigo-700 bg-indigo-200/80 px-2 py-0.5 rounded-full border border-indigo-300">
-                    Net Margin Benchmark
-                  </span>
-                  <div className="text-4xl sm:text-5xl font-black italic tracking-tighter text-indigo-900 mt-2">
-                    44.8%
-                  </div>
-                </div>
-                <p className="text-xs text-indigo-950 font-medium mt-3 leading-relaxed">
-                  Target FOB COGS &le; 22% of selling price to protect against PPC bid inflation.
-                </p>
-              </div>
-
-              {/* Bento Card 3: Low Review Ceiling */}
-              <div className="bg-orange-50 text-neutral-900 rounded-3xl border-2 border-orange-600 p-6 shadow-[4px_4px_0px_0px_rgba(234,88,12,1)] flex flex-col justify-between">
-                <div>
-                  <span className="text-[10px] uppercase font-black tracking-widest text-orange-800 bg-orange-200/80 px-2 py-0.5 rounded-full border border-orange-300">
-                    Review Barrier Ceiling
-                  </span>
-                  <div className="text-4xl sm:text-5xl font-black italic tracking-tighter text-orange-950 mt-2">
-                    145 <span className="text-sm font-bold uppercase not-italic text-orange-700">avg revs</span>
-                  </div>
-                </div>
-                <p className="text-xs text-neutral-800 font-medium mt-3 leading-relaxed">
-                  Low review moat allows high-velocity ranking within 30-45 days of launch.
-                </p>
-              </div>
-
+              )}
             </div>
+          )}
 
-            {/* Filters Bar */}
-            <NicheFilterBar
-              filters={filters}
-              setFilters={setFilters}
-              totalCount={allNiches.length}
-              filteredCount={filteredNiches.length}
-              openAIGapScanner={() => setIsAIScannerOpen(true)}
+          {/* VIEW 2: ASIN REVERSE AUDITOR */}
+          {activeTab === 'auditor' && <ASINReverseAuditor />}
+
+          {/* VIEW 3: FBA PROFIT SIMULATOR */}
+          {activeTab === 'calculator' && <FBAStandaloneCalculator />}
+
+          {/* VIEW 4: SAVED WATCHLIST */}
+          {activeTab === 'watchlist' && (
+            <WatchlistView
+              savedNiches={savedNiches}
+              onSelectNiche={(n) => setSelectedNiche(n)}
+              onRemoveBookmark={handleToggleBookmark}
+              onUpdateNotes={handleUpdateNotes}
+              openExplorer={() => setActiveTab('explorer')}
+              onInspectXRay={(n) => {
+                setXrayKeyword(n.title.replace(/\s*\(.*?\)\s*/g, ''));
+                setXrayCategory(n.category);
+                setActiveTab('xray-ppc');
+              }}
+              onOpenEvidenceLedger={(n) => {
+                setEvidenceLedgerItem(n);
+                setIsEvidenceLedgerOpen(true);
+              }}
+              onImportWorkspace={handleImportWorkspace}
             />
+          )}
 
-            {/* Opportunities Bento Grid */}
-            {filteredNiches.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {filteredNiches.map((niche, index) => (
-                  <NicheCard
-                    key={niche.id}
-                    niche={niche}
-                    index={index}
-                    onSelect={(n) => setSelectedNiche(n)}
-                    onToggleBookmark={handleToggleBookmark}
-                    isBookmarked={savedIds.includes(niche.id)}
-                    onOpenCalculator={(n, e) => {
-                      e.stopPropagation();
-                      setSelectedNiche(n);
-                    }}
-                    onInspectXRay={(n, e) => {
-                      e.stopPropagation();
-                      setXrayKeyword(n.title.replace(/\s*\(.*?\)\s*/g, ''));
-                      setXrayCategory(n.category);
-                      setActiveTab('xray-ppc');
-                    }}
-                    onOpenEvidenceLedger={(n, e) => {
-                      e.stopPropagation();
-                      setEvidenceLedgerItem(n);
-                      setIsEvidenceLedgerOpen(true);
-                    }}
-                    isSelectedForCompare={comparedNicheIds.includes(niche.id)}
-                    onToggleCompare={handleToggleCompare}
-                  />
-                ))}
-              </div>
-            ) : (
-              <div className="py-16 text-center bg-white border-2 border-neutral-900 rounded-3xl p-8 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] space-y-4">
-                <div className="w-14 h-14 rounded-2xl bg-neutral-100 border-2 border-neutral-900 text-neutral-900 mx-auto flex items-center justify-center font-bold shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
-                  <Search className="w-6 h-6" />
-                </div>
-                <h3 className="text-lg font-black text-neutral-900">No matching niche gaps found</h3>
-                <p className="text-xs text-neutral-600 max-w-sm mx-auto font-medium">
-                  Try adjusting the filter sliders or run a custom AI scan for your specific product keyword.
-                </p>
-                <button
-                  onClick={() => setIsAIScannerOpen(true)}
-                  className="px-5 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-neutral-950 text-xs font-black uppercase tracking-tight border-2 border-neutral-900 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] transition-all inline-flex items-center gap-1.5"
-                >
-                  <Sparkles className="w-3.5 h-3.5 text-neutral-950" />
-                  <span>Run AI Niche Discovery</span>
-                </button>
-              </div>
-            )}
+          {/* VIEW 5: SETTINGS & WEBHOOKS */}
+          {activeTab === 'settings' && (
+            <SettingsView
+              onBackToDiscovery={() => setActiveTab('relevancy-gap')}
+              onOpenListingOptimizer={(params) => {
+                setListingOptimizerParams(params);
+                setIsListingOptimizerOpen(true);
+              }}
+              onOpenReviewMiner={(params) => {
+                setReviewMinerParams(params);
+                setIsReviewMinerOpen(true);
+              }}
+              onOpenAlibabaRfq={(params) => {
+                setAlibabaRfqParams(params);
+                setIsAlibabaRfqOpen(true);
+              }}
+              onOpenCsvImporter={() => setIsCsvImporterOpen(true)}
+            />
+          )}
 
-          </div>
-        )}
-
-        {/* VIEW 2: ASIN REVERSE AUDITOR */}
-        {activeTab === 'auditor' && <ASINReverseAuditor />}
-
-        {/* VIEW 3: FBA PROFIT SIMULATOR */}
-        {activeTab === 'calculator' && <FBAStandaloneCalculator />}
-
-        {/* VIEW 4: SAVED WATCHLIST */}
-        {activeTab === 'watchlist' && (
-          <WatchlistView
-            savedNiches={savedNiches}
-            onSelectNiche={(n) => setSelectedNiche(n)}
-            onRemoveBookmark={handleToggleBookmark}
-            onUpdateNotes={handleUpdateNotes}
-            openExplorer={() => setActiveTab('explorer')}
-            onInspectXRay={(n) => {
-              setXrayKeyword(n.title.replace(/\s*\(.*?\)\s*/g, ''));
-              setXrayCategory(n.category);
-              setActiveTab('xray-ppc');
-            }}
-            onOpenEvidenceLedger={(n) => {
-              setEvidenceLedgerItem(n);
-              setIsEvidenceLedgerOpen(true);
-            }}
-            onImportWorkspace={handleImportWorkspace}
-          />
-        )}
-
-        {/* VIEW 5: SETTINGS & WEBHOOKS */}
-        {activeTab === 'settings' && (
-          <SettingsView
-            onBackToDiscovery={() => setActiveTab('relevancy-gap')}
-            onOpenListingOptimizer={(params) => {
-              setListingOptimizerParams(params);
-              setIsListingOptimizerOpen(true);
-            }}
-            onOpenReviewMiner={(params) => {
-              setReviewMinerParams(params);
-              setIsReviewMinerOpen(true);
-            }}
-            onOpenAlibabaRfq={(params) => {
-              setAlibabaRfqParams(params);
-              setIsAlibabaRfqOpen(true);
-            }}
-            onOpenCsvImporter={() => setIsCsvImporterOpen(true)}
-          />
-        )}
-
-        {/* VIEW 6: DURABLE MONITORING & ALERTS */}
-        {activeTab === 'monitoring-alerts' && (
-          <DurableMonitoringView
-            onOpenExplorer={() => setActiveTab('relevancy-gap')}
-          />
-        )}
+          {/* VIEW 6: DURABLE MONITORING & ALERTS */}
+          {activeTab === 'monitoring-alerts' && (
+            <DurableMonitoringView
+              onOpenExplorer={() => setActiveTab('relevancy-gap')}
+            />
+          )}
         </React.Suspense>
-
-      </main>
+      </div>
 
       {/* Floating Compare Drawer Bar when items are selected */}
       {comparedNicheIds.length > 0 && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-neutral-900 text-white px-6 py-3.5 rounded-full shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] border-2 border-neutral-900 flex items-center gap-4 animate-in slide-in-from-bottom-5">
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-slate-900 text-white px-6 py-3.5 rounded-full shadow-2xl border border-slate-700 flex items-center gap-4 animate-in slide-in-from-bottom-5">
           <div className="flex items-center gap-2 text-xs font-black uppercase tracking-tight">
             <Scale className="w-4 h-4 text-amber-400" />
             <span>{comparedNicheIds.length} Niches in Compare Basket</span>
@@ -698,13 +628,13 @@ export default function App() {
             <button
               id="open-compare-modal-btn"
               onClick={() => setIsCompareModalOpen(true)}
-              className="px-4 py-1.5 bg-amber-400 hover:bg-amber-300 text-neutral-950 text-xs font-black uppercase tracking-tight rounded-full border border-neutral-900 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+              className="px-4 py-1.5 bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black uppercase tracking-tight rounded-full transition-all"
             >
               Compare Matrix &rarr;
             </button>
             <button
               onClick={() => setComparedNicheIds([])}
-              className="text-xs text-neutral-400 hover:text-white font-bold uppercase text-[10px]"
+              className="text-xs text-slate-400 hover:text-white font-bold uppercase text-[10px]"
             >
               Clear
             </button>
@@ -816,25 +746,16 @@ export default function App() {
       )}
 
       {/* Footer */}
-      <footer className="border-t-2 border-neutral-900 bg-white py-8 mt-16 pb-24 md:pb-8">
-        <div className="max-w-7xl mx-auto px-4 text-center text-xs text-neutral-600 space-y-1 font-medium">
-          <p className="font-black text-neutral-900 text-sm">
-            AmazonGapFinder • Bento Grid Amazon FBA Intelligence
+      <footer className="border-t border-slate-800 bg-slate-900 py-8 mt-16 text-slate-400">
+        <div className="max-w-7xl mx-auto px-4 text-center text-xs space-y-1 font-medium">
+          <p className="font-black text-white text-sm">
+            AmazonGapFinder • Executive Decision Bento Grid Intelligence
           </p>
-          <p className="text-[11px] text-neutral-500">
-            Engineered for high-margin Private Label product researchers. Powered by Gemini AI.
+          <p className="text-[11px] text-slate-400">
+            Engineered for high-margin Private Label product researchers.
           </p>
         </div>
       </footer>
-
-      {/* Mobile Sticky Bottom Navigation */}
-      <MobileBottomNavbar
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
-        watchlistCount={savedIds.length}
-        openAIGapScanner={() => setIsAIScannerOpen(true)}
-      />
-
-    </div>
+    </SidebarShell>
   );
 }
