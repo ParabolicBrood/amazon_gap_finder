@@ -209,6 +209,8 @@ export interface WebhookEndpoint {
   minGapThreshold: number;
   minVolumeThreshold: number;
   secretHeader?: string;
+  workspaceId?: string;
+  isDemo?: boolean;
   createdAt: number;
 }
 

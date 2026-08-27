@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from "react";
-import { calculateViabilityScorecard, WEIGHTING_PROFILES, ScoringProfileName, ViabilityScorecardResult, ScorecardDimensionScore } from "../services/viabilityScorecardEngine";
+import { calculateViabilityScorecard, WEIGHTING_PROFILES, ScoringProfileName, ScorecardDimensionScore } from "../services/viabilityScorecardEngine";
 import { 
   Search, 
   Sparkles, 

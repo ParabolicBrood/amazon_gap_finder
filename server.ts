@@ -8,6 +8,8 @@ import stealth from "puppeteer-extra-plugin-stealth";
 import { proxyManager } from "./src/services/proxyManager";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { saveWebhookEndpointDurable } from "./src/services/webhookService";
+import { LicensedApiSERPProvider, calculateSERPGaps } from "./src/services/serpSnapshotEngine";
 
 dotenv.config();
 
@@ -144,6 +146,46 @@ const autocompleteQuerySchema = z.object({
   alias: z.string().max(50).default("aps"),
 });
 
+const createMonitorSchema = z.object({
+  name: z.string().min(1, "Name is required").max(100),
+  targetValue: z.string().min(1, "Target value is required").max(200),
+  marketplace: z.enum(["US", "UK", "DE", "CA"]).default("US"),
+  dataSource: z.string().max(100).optional(),
+  refreshSchedule: z.string().max(50).optional(),
+  thresholds: z.object({
+    priceChangePercent: z.number().optional(),
+    reviewVelocityDelta: z.number().optional(),
+    sponsoredDensityMax: z.number().optional(),
+    titleGapMinPercent: z.number().optional(),
+  }).optional(),
+  workspaceId: z.string().max(100).optional(),
+});
+
+const licensedSerpSchema = z.object({
+  keyword: z.string().min(1, "Keyword is required").max(200),
+  marketplace: z.enum(["US", "UK", "DE", "CA"]).default("US"),
+  category: z.string().max(100).optional(),
+});
+
+const createWebhookSchema = z.object({
+  name: z.string().min(1, "Name is required").max(100),
+  url: z.string().url("Invalid webhook URL").max(500),
+  platform: z.enum(["discord", "slack", "zapier", "make", "custom"]).default("custom"),
+  enabled: z.boolean().default(true),
+  events: z.object({
+    blueOceanGapFound: z.boolean().default(true),
+    autoPilotPrimeGap: z.boolean().default(true),
+    xrayHighRevenueOpportunity: z.boolean().default(false),
+    stockoutRiskAlert: z.boolean().default(false),
+  }).optional(),
+  minViabilityThreshold: z.number().min(0).max(100).optional(),
+  minGapThreshold: z.number().min(0).max(100).optional(),
+  minVolumeThreshold: z.number().min(0).optional(),
+  secretHeader: z.string().max(200).optional(),
+  workspaceId: z.string().max(100).optional(),
+  isDemo: z.boolean().optional(),
+});
+
 function validateBody(schema: z.ZodSchema) {
   return (req: Request, res: Response, next: NextFunction) => {
     const result = schema.safeParse(req.body);
@@ -178,6 +220,38 @@ function validateQuery(schema: z.ZodSchema) {
 const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '';
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
 const serverSupabase = (supabaseUrl && supabaseServiceKey) ? createClient(supabaseUrl, supabaseServiceKey) : null;
+
+export async function authenticateUser(req: Request, res: Response, next: NextFunction) {
+  const authHeader = req.headers.authorization;
+  const userIdHeader = req.headers['x-user-id'] as string;
+
+  if (process.env.NODE_ENV === 'test' && req.headers['x-test-auth'] === 'authenticated') {
+    (req as any).user = { id: userIdHeader || 'test-user-id' };
+    return next();
+  }
+
+  let user: any = null;
+
+  if (serverSupabase && authHeader && authHeader.startsWith('Bearer ')) {
+    const token = authHeader.substring(7);
+    const { data: userData, error } = await serverSupabase.auth.getUser(token);
+    if (userData?.user && !error) {
+      user = userData.user;
+    }
+  } else if (!serverSupabase && (authHeader || userIdHeader)) {
+    user = { id: userIdHeader || 'demo-user-id' };
+  }
+
+  if (!user) {
+    return res.status(401).json({
+      success: false,
+      error: 'Authentication required. Missing or invalid authorization token.'
+    });
+  }
+
+  (req as any).user = user;
+  next();
+}
 
 async function checkAndConsumeCredit(req: Request, res: Response): Promise<boolean> {
   if (!serverSupabase) {
@@ -719,6 +793,124 @@ Return a structured JSON object.`;
   // AI Listing Optimizer Endpoint
   app.post("/api/generate-listing", (req, res) => {
     return res.json({ success: true, synthesized: true, source: "deterministic-math-engine" });
+  });
+
+  // Monitors Endpoints (Authenticated)
+  app.get("/api/monitors", authenticateUser, async (req: Request, res: Response) => {
+    try {
+      const user = (req as any).user;
+      const { durableStorageRepository } = await import("./src/services/durableStorageRepository");
+      const monitors = await durableStorageRepository.loadMonitorsDurable(user?.id);
+      return res.json({ success: true, monitors });
+    } catch (error: any) {
+      return res.status(500).json({ success: false, error: error?.message || "Failed to load monitors" });
+    }
+  });
+
+  app.post("/api/monitors", authenticateUser, validateBody(createMonitorSchema), async (req: Request, res: Response) => {
+    try {
+      const user = (req as any).user;
+      const { durableStorageRepository } = await import("./src/services/durableStorageRepository");
+      const monitor = {
+        id: `mon-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+        name: req.body.name,
+        targetValue: req.body.targetValue,
+        marketplace: req.body.marketplace,
+        dataSource: req.body.dataSource,
+        refreshSchedule: req.body.refreshSchedule,
+        thresholds: req.body.thresholds,
+        workspaceId: req.body.workspaceId,
+        createdAt: Date.now(),
+        lastCheckedTimestamp: Date.now(),
+        enabled: true,
+      };
+      await durableStorageRepository.saveMonitorDurable(monitor, user?.id);
+      return res.status(201).json({ success: true, monitor });
+    } catch (error: any) {
+      return res.status(500).json({ success: false, error: error?.message || "Failed to create monitor" });
+    }
+  });
+
+  app.delete("/api/monitors/:id", authenticateUser, async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      if (!id) {
+        return res.status(400).json({ success: false, error: "Monitor ID is required" });
+      }
+      const user = (req as any).user;
+      const { durableStorageRepository } = await import("./src/services/durableStorageRepository");
+      await durableStorageRepository.deleteMonitorDurable(id, user?.id);
+      return res.json({ success: true, deletedId: id });
+    } catch (error: any) {
+      return res.status(500).json({ success: false, error: error?.message || "Failed to delete monitor" });
+    }
+  });
+
+  // Licensed Data Provider SERP Endpoint with Validation, Authentication, Rate Limiting & Credit Check
+  app.post(
+    "/api/licensed-provider/serp",
+    createAiRateLimiter(30),
+    authenticateUser,
+    validateBody(licensedSerpSchema),
+    async (req: Request, res: Response) => {
+      if (!await checkAndConsumeCredit(req, res)) return;
+
+      const { keyword, marketplace, category } = req.body;
+      const apiKey = process.env.LICENSED_DATA_PROVIDER_KEY || process.env.RAINFOREST_API_KEY || process.env.SERP_API_KEY;
+
+      const provider = new LicensedApiSERPProvider("Licensed Amazon Data API (Rainforest / Helium 10)", apiKey || undefined);
+      try {
+        const snapshot = await provider.fetchSnapshot(keyword, marketplace, category);
+        const gaps = calculateSERPGaps(snapshot);
+        return res.json({
+          success: true,
+          data: {
+            snapshot,
+            gaps
+          },
+          hasApiKey: Boolean(apiKey)
+        });
+      } catch (err: any) {
+        return res.status(500).json({
+          success: false,
+          error: err?.message || "Failed to fetch licensed SERP snapshot."
+        });
+      }
+    }
+  );
+
+  // Webhook Creation Endpoint (Authenticated)
+  app.post("/api/webhooks", authenticateUser, validateBody(createWebhookSchema), async (req, res) => {
+    try {
+      const workspaceId = req.body.workspaceId || "default-workspace";
+      const isDemo = Boolean(req.body.isDemo);
+
+      const endpoint = await saveWebhookEndpointDurable({
+        name: req.body.name,
+        url: req.body.url,
+        platform: req.body.platform,
+        enabled: req.body.enabled,
+        events: req.body.events,
+        minViabilityThreshold: req.body.minViabilityThreshold,
+        minGapThreshold: req.body.minGapThreshold,
+        minVolumeThreshold: req.body.minVolumeThreshold,
+        secretHeader: req.body.secretHeader,
+        workspaceId,
+        isDemo,
+      });
+
+      return res.status(201).json({
+        success: true,
+        data: endpoint,
+        message: "Webhook endpoint successfully registered."
+      });
+    } catch (error: any) {
+      console.error("Error creating webhook endpoint:", error);
+      return res.status(500).json({
+        success: false,
+        error: error?.message || "Failed to create webhook endpoint."
+      });
+    }
   });
 
   // Competitor Review Defect Miner Endpoint with Validation, Credit Check, 72h Caching & Rate Limiting

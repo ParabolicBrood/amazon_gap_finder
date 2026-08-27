@@ -30,7 +30,7 @@ export interface ImportProfile {
   updatedAt: number;
 }
 
-export interface ParsedRowResult {
+export interface ParsedRowResult<T = any> {
   rowNumber: number;
   rawValues: string[];
   keyword: string;
@@ -42,7 +42,7 @@ export interface ParsedRowResult {
   status: 'valid' | 'duplicate' | 'invalid';
   errorMessage?: string;
   conflict?: {
-    existingItem: any;
+    existingItem: T;
     resolution: 'skip' | 'overwrite' | 'merge';
   };
 }
@@ -66,9 +66,9 @@ export interface AdvancedImportSummary {
   };
 }
 
-export interface AdvancedImportResult {
+export interface AdvancedImportResult<T = any> {
   summary: AdvancedImportSummary;
-  rows: ParsedRowResult[];
+  rows: ParsedRowResult<T>[];
   results: BlueOceanKeywordResult[];
 }
 
@@ -149,15 +149,15 @@ export function detectSourceType(firstLine: string): ReportSourceType {
   return 'Generic Keyword CSV / Plain Text';
 }
 
-export function parseAndScoreCsvKeywordsAdvanced(
+export function parseAndScoreCsvKeywordsAdvanced<T = any>(
   csvContent: string,
   fileName: string = "export.csv",
   forcedSourceType?: ReportSourceType,
   customMapping?: HeaderMapping,
-  existingKeywordsMap: Map<string, any> = new Map(),
+  existingKeywordsMap: Map<string, T> = new Map(),
   conflictResolution: 'skip' | 'overwrite' | 'merge' = 'merge',
   reportDateRange?: { start: string; end: string }
-): AdvancedImportResult {
+): AdvancedImportResult<T> {
   const lines = csvContent.split(/\r?\n/).filter(line => line.trim().length > 0);
   
   if (lines.length === 0) {
@@ -227,7 +227,7 @@ export function parseAndScoreCsvKeywordsAdvanced(
   }
 
   const startRow = isHeaderRow ? 1 : 0;
-  const rowResults: ParsedRowResult[] = [];
+  const rowResults: ParsedRowResult<T>[] = [];
   const uniqueParsedMap = new Map<string, {
     keyword: string;
     volume?: number;
@@ -315,9 +315,9 @@ export function parseAndScoreCsvKeywordsAdvanced(
     }
 
     let rowStatus: 'valid' | 'duplicate' = 'valid';
-    let conflictInfo: any = undefined;
+    let conflictInfo: ParsedRowResult<T>['conflict'] = undefined;
 
-    if (existingItem) {
+    if (existingItem !== undefined) {
       if (conflictResolution === 'skip') {
         skippedCount++;
         rowStatus = 'duplicate';
