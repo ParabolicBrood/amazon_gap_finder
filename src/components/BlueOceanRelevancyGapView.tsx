@@ -36,7 +36,8 @@ import { BlueOceanKeywordResult, BlueOceanEngineConfig, SampleProductTitle } fro
 import { 
   runBFSRelevancyDiscovery, 
   generateSanitizedCSV, 
-  analyzeBlueOceanKeyword 
+  analyzeBlueOceanKeyword,
+  segmentPage1Competitors
 } from "../services/blueOceanMethodEngine";
 import { sanitizeDisplayText, formatCurrency, formatNumber, isInvalidOrGibberish } from "../utils/sanitizeText";
 import { DataModeBanner } from "./DataModeBanner";
@@ -941,6 +942,42 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
 
             {/* Modal Body: First-Page Product Title Breakdown */}
             <div className="p-6 space-y-4 max-h-[65vh] overflow-y-auto bg-neutral-50">
+
+              {/* Intent-Filtered Demand & Substitute Spillover Breakdown Card */}
+              {(() => {
+                const segmentation = segmentPage1Competitors(selectedResult.sampleTitles, selectedResult.keyword);
+                return (
+                  <div className={`p-4 border-2 border-neutral-900 rounded-2xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] space-y-2 ${
+                    segmentation.isHighUnmetDemand ? "bg-amber-400 text-neutral-950" : "bg-white text-neutral-900"
+                  }`}>
+                    <div className="flex items-center justify-between">
+                      <span className={`text-xs font-black uppercase tracking-wider px-3 py-1 rounded-full border border-neutral-900 ${
+                        segmentation.isHighUnmetDemand ? "bg-neutral-950 text-amber-400" : "bg-neutral-100 text-neutral-900"
+                      }`}>
+                        {segmentation.isHighUnmetDemand ? "🎯 High Unmet Demand / Substitute Spillover" : segmentation.statusTag}
+                      </span>
+                      <span className="text-[11px] font-black uppercase tracking-tight">
+                        Intent-Filtered Demand Engine
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-bold pt-1">
+                      <div className="p-2.5 bg-white/90 rounded-xl border-2 border-neutral-900 text-neutral-950">
+                        {segmentation.uiBreakdown.directSalesText}
+                      </div>
+                      <div className="p-2.5 bg-white/90 rounded-xl border-2 border-neutral-900 text-neutral-950">
+                        {segmentation.uiBreakdown.categorySpilloverText}
+                      </div>
+                      <div className="p-2.5 bg-white/90 rounded-xl border-2 border-neutral-900 text-neutral-950">
+                        {segmentation.uiBreakdown.calibratedSearchesText}
+                      </div>
+                      <div className="p-2.5 bg-white/90 rounded-xl border-2 border-neutral-900 text-neutral-950">
+                        {segmentation.uiBreakdown.totalIntentCapacityText}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
               
               {/* Helium 10 & Amazon Brand Analytics (ABA) Calibration Model Card */}
               {selectedResult.searchVolumeEvidence && (

@@ -31,14 +31,14 @@ export interface ClassifiedListingIntent {
 // Form Factor Taxonomy
 export const KNOWN_FORM_FACTORS = [
   'powder', 'capsule', 'capsules', 'gummy', 'gummies', 'drops', 'liquid',
-  'tea', 'kit', 'strap', 'stand', 'holder', 'tincture', 'tablets', 'tablet',
-  'chews', 'patch', 'cream', 'serum', 'spray', 'oil', 'gel'
+  'tea', 'kit', 'spray', 'strap', 'stand', 'holder', 'tincture', 'tablets', 'tablet',
+  'chews', 'patch', 'cream', 'serum', 'oil', 'gel'
 ];
 
 // Attribute Taxonomy
 export const KNOWN_ATTRIBUTES = [
-  'organic', 'sugar free', 'sugar-free', 'travel', 'magnetic', 'stainless steel',
-  'waterproof', 'portable', 'heavy duty', 'cordless', 'rechargeable', 'unflavored',
+  'organic', 'sugar free', 'sugar-free', 'travel', 'unflavored', 'magnetic', 'stainless steel',
+  'waterproof', 'portable', 'heavy duty', 'cordless', 'rechargeable',
   'keto', 'vegan', 'raw', 'pure', 'high potency', 'anti slip'
 ];
 
@@ -47,6 +47,19 @@ export const KNOWN_PURPOSES = [
   'for travel', 'for kids', 'for athletes', 'for seniors', 'for men', 'for women',
   'for dogs', 'for cats', 'for home', 'for office', 'for beginners'
 ];
+
+/**
+ * Normalizes form factors into canonical singular form for direct comparisons.
+ */
+export function normalizeFormFactor(ff: string | null): string | null {
+  if (!ff) return null;
+  const clean = ff.toLowerCase().trim();
+  if (clean === 'capsules' || clean === 'capsule') return 'capsule';
+  if (clean === 'gummies' || clean === 'gummy') return 'gummy';
+  if (clean === 'drops' || clean === 'liquid') return 'liquid';
+  if (clean === 'tablets' || clean === 'tablet') return 'tablet';
+  return clean;
+}
 
 /**
   * Extracts root intent tokens from a search query.
@@ -58,7 +71,7 @@ export function extractIntentTokens(query: string): IntentTokens {
   let formFactor: string | null = null;
   for (const ff of KNOWN_FORM_FACTORS) {
     if (clean.includes(ff)) {
-      formFactor = ff;
+      formFactor = normalizeFormFactor(ff);
       break;
     }
   }
@@ -66,7 +79,10 @@ export function extractIntentTokens(query: string): IntentTokens {
   const attributes: string[] = [];
   for (const attr of KNOWN_ATTRIBUTES) {
     if (clean.includes(attr)) {
-      attributes.push(attr);
+      const normalizedAttr = attr === 'sugar-free' ? 'sugar free' : attr;
+      if (!attributes.includes(normalizedAttr)) {
+        attributes.push(normalizedAttr);
+      }
     }
   }
 

@@ -77,6 +77,21 @@ export interface CompetitorSegmentationBreakdown {
   substituteFormFactors: string[];
   directCompetitorMonthlySales: number;
   substituteMonthlySales: number;
+  targetFormFactor: string | null;
+  directSellersCount: number;
+  directUnitsSold: number;
+  substituteUnitsSold: number;
+  calibratedSearchesLow: number;
+  calibratedSearchesHigh: number;
+  totalIntentCapacityLow: number;
+  totalIntentCapacityHigh: number;
+  statusTag: string;
+  uiBreakdown: {
+    directSalesText: string;
+    categorySpilloverText: string;
+    calibratedSearchesText: string;
+    totalIntentCapacityText: string;
+  };
   formattedBreakdownText: string;
   isHighUnmetDemand: boolean;
   unmetDemandMessage?: string;
@@ -110,7 +125,7 @@ export function categorizeCompetitorListing(
 
   const isBundle = cleanTitle.includes('bundle') || cleanTitle.includes('pack of') || cleanTitle.includes('set of') || cleanTitle.includes('+');
 
-  // Detect form factors
+  // Detect form factors using intent engine normalization
   let titleFormFactor: string | null = null;
   for (const ff of KNOWN_FORM_FACTORS) {
     if (cleanTitle.includes(ff)) {
@@ -130,9 +145,15 @@ export function categorizeCompetitorListing(
   }
 
   const targetFormFactor = tokens.formFactor;
-  if (targetFormFactor && titleFormFactor && titleFormFactor !== targetFormFactor) {
-    if (intentClass.similarityScore >= 0.35) {
-      return { category: 'SUBSTITUTE INJECTION', formFactor: titleFormFactor };
+  if (targetFormFactor && titleFormFactor) {
+    const isDifferentFormFactor = titleFormFactor !== targetFormFactor &&
+      !(targetFormFactor.endsWith('s') && titleFormFactor === targetFormFactor.slice(0, -1)) &&
+      !(titleFormFactor.endsWith('s') && targetFormFactor === titleFormFactor.slice(0, -1));
+
+    if (isDifferentFormFactor) {
+      if (intentClass.similarityScore >= 0.35 || cleanTitle.includes(tokens.coreNoun)) {
+        return { category: 'SUBSTITUTE INJECTION', formFactor: titleFormFactor };
+      }
     }
   }
 
@@ -154,6 +175,9 @@ export function segmentPage1Competitors(
   listings: Array<{ title: string; boughtPastMonth?: number }>,
   query: string
 ): CompetitorSegmentationBreakdown {
+  const tokens = extractIntentTokens(query);
+  const targetFormFactor = tokens.formFactor;
+
   let directCompetitorsCount = 0;
   let partialMatchesCount = 0;
   let substituteInjectionsCount = 0;
@@ -196,12 +220,39 @@ export function segmentPage1Competitors(
     }
   });
 
+  const directUnitsSold = directCompetitorMonthlySales;
+  const directSellersCount = directCompetitorsCount;
+  const substituteUnitsSold = substituteMonthlySales;
   const totalPage1Count = listings.length;
   const substituteFormFactors = Array.from(substituteFormFactorsSet);
 
-  // Critical Analysis: Unmet Demand Detection
-  const isHighUnmetDemand = (directCompetitorsCount <= 3 && substituteInjectionsCount >= 3 && (substituteMonthlySales >= 5000 || substituteInjectionsCount >= 3)) ||
-    (substituteMonthlySales >= 5000 && directCompetitorsCount <= 5 && directCompetitorMonthlySales <= 1000);
+  // Reverse-Engineer Exact Search Volume using ONLY Group A (directUnitsSold):
+  // Formula: Primary Keyword Searches = round((directUnitsSold * 0.20) / CVR (0.10 to 0.14))
+  const calibratedSearchesLow = Math.round((directUnitsSold * 0.20) / 0.14);
+  const calibratedSearchesHigh = Math.round((directUnitsSold * 0.20) / 0.11);
+
+  // Total Niche Demand across all combined phrases:
+  // Formula: Total Niche Search Capacity = round(directUnitsSold / (CVR (0.10 to 0.12) * 0.50))
+  const totalIntentCapacityLow = Math.round((directUnitsSold * 0.50) / 0.12);
+  const totalIntentCapacityHigh = Math.round((directUnitsSold * 0.50) / 0.10);
+
+  // Critical Analysis: High Unmet Demand / Substitute Spillover Detection
+  const isHighUnmetDemand = substituteUnitsSold >= 5000 && directSellersCount <= 5;
+  const statusTag = isHighUnmetDemand
+    ? '🎯 High Unmet Demand / Substitute Spillover'
+    : 'Balanced Supply';
+
+  const formFactorLabel = targetFormFactor ? capitalizePhrase(targetFormFactor) : 'Product';
+  const injectedFormFactorsLabel = substituteFormFactors.length > 0
+    ? substituteFormFactors.map(f => capitalizePhrase(f) + (f.toLowerCase().endsWith('s') ? '' : 's')).join('/')
+    : 'Injected Capsules';
+
+  const uiBreakdown = {
+    directSalesText: `Direct ${formFactorLabel} Sales: ~${directUnitsSold.toLocaleString()} units/mo (${directSellersCount} active sellers)`,
+    categorySpilloverText: `Total Category Spillover: ~${substituteUnitsSold.toLocaleString()}+ units/mo (Injected ${injectedFormFactorsLabel})`,
+    calibratedSearchesText: `Calibrated Keyword Searches: ${calibratedSearchesLow.toLocaleString()} – ${calibratedSearchesHigh.toLocaleString()} / mo`,
+    totalIntentCapacityText: `Total ${formFactorLabel} Intent Capacity: ~${totalIntentCapacityLow.toLocaleString()}+ / mo`
+  };
 
   let unmetDemandMessage = '';
   if (isHighUnmetDemand) {
@@ -233,6 +284,16 @@ ${unmetDemandMessage}
     substituteFormFactors,
     directCompetitorMonthlySales,
     substituteMonthlySales,
+    targetFormFactor,
+    directSellersCount,
+    directUnitsSold,
+    substituteUnitsSold,
+    calibratedSearchesLow,
+    calibratedSearchesHigh,
+    totalIntentCapacityLow,
+    totalIntentCapacityHigh,
+    statusTag,
+    uiBreakdown,
     formattedBreakdownText,
     isHighUnmetDemand,
     unmetDemandMessage
@@ -309,14 +370,17 @@ export function detectSubstituteSpillover(
   isSpilloverDetected: boolean;
   alertTitle: string;
   alertText: string;
+  statusTag: string;
 } {
-  const isSpilloverDetected = substituteMonthlySales >= 5000 && directCompetitorsCount <= 5 && directMonthlyVelocity <= 1000;
+  const isSpilloverDetected = substituteMonthlySales >= 5000 && directCompetitorsCount <= 5;
+  const statusTag = isSpilloverDetected ? '🎯 High Unmet Demand / Substitute Spillover' : 'Balanced Supply';
 
   if (!isSpilloverDetected) {
     return {
       isSpilloverDetected: false,
       alertTitle: 'Balanced Supply',
-      alertText: 'Direct competitor supply is aligned with current demand.'
+      alertText: 'Direct competitor supply is aligned with current demand.',
+      statusTag
     };
   }
 
@@ -333,7 +397,8 @@ This is a BLUE OCEAN opportunity with caveats:
   return {
     isSpilloverDetected: true,
     alertTitle,
-    alertText
+    alertText,
+    statusTag
   };
 }
 
@@ -749,27 +814,29 @@ export function generateMarketplaceProductResults(
     const title = `${brand} ${capitalizePhrase(keyword)} - High Absorption Formula with Added Minerals (60 Servings)`;
     const matchType = classifyTitleMatch(title, keyword);
     const containsKeyword = matchType === 'Exact Match' || matchType === 'Normalized Semantic Match';
+    const boughtPastMonth = 250 + (i * 150);
     results.push({
       title,
       containsKeyword,
       price: Number(price.toFixed(2)),
       rating: 4.2 + (i * 0.1),
       reviewCount: 85 + (i * 120),
+      boughtPastMonth,
       sponsored: i === 0
     });
   }
 
   const genericSubstitutes = [
     `Generic Multi-Mineral Daily Electrolyte Hydration Drink Mix Powder`,
-    `Standard Organic Herbal Extract Complex with Black Pepper for Bioavailability`,
+    `High Potency Berberine 1200mg 60 Capsules for Healthy Blood Sugar Support`,
+    `Standard Organic Herbal Extract Complex Capsules for Bioavailability`,
     `Everyday All-Purpose Kitchen Organizer Tray with Removable Dividers`,
     `Universal Portable Travel Accessory Pouch with Zip Enclosure`,
     `Heavy Duty Multi-Purpose Household Fastening Tool and Mounting Hardware`,
-    `High Potency Clean Energy Supplement Boosters with Essential Trace Elements`,
+    `High Potency Clean Energy Supplement Boosters 120 Gummies`,
     `Professional Grade Ergonomic Grip Tool Set for Home Craftsmen and Hobbies`,
     `Compact Lightweight Daily Gear Case with Reinforced Water-Resistant Nylon`,
-    `Advanced Hydration Replacement Sticks - Lemon Lime Natural Flavor (30ct)`,
-    `Pure Herbal Infusion Loose Leaves - Caffeine Free Wellness Blend`
+    `Advanced Hydration Replacement Sticks - Lemon Lime Natural Flavor (30ct)`
   ];
 
   for (let i = 0; i < missCount; i++) {
@@ -779,12 +846,14 @@ export function generateMarketplaceProductResults(
     const title = `${brand} ${substitute}`;
     const matchType = classifyTitleMatch(title, keyword);
     const containsKeyword = matchType === 'Exact Match' || matchType === 'Normalized Semantic Match';
+    const boughtPastMonth = 1500 + (i * 1200);
     results.push({
       title,
       containsKeyword,
       price: Number(price.toFixed(2)),
       rating: 3.8 + ((i * 0.2) % 1.0),
       reviewCount: 450 + (i * 380),
+      boughtPastMonth,
       sponsored: i === 1
     });
   }

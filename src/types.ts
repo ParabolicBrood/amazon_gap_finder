@@ -253,6 +253,7 @@ export interface SampleProductTitle {
   price: number;
   rating: number;
   reviewCount: number;
+  boughtPastMonth?: number;
   sponsored?: boolean;
 }
 

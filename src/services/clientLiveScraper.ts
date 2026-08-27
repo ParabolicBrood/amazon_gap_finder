@@ -4,6 +4,8 @@
  * Extracts complete Page 1 listings directly from the browser to avoid server IP bans.
  */
 
+import { segmentPage1Competitors, CompetitorSegmentationBreakdown } from './blueOceanMethodEngine';
+
 export interface ScrapedListing {
   asin: string;
   title: string;
@@ -214,4 +216,25 @@ export async function scrapeLiveAmazonSerp(
     sourceUrl: targetUrl,
     timestamp: Date.now()
   };
+}
+
+/**
+ * Scrapes Page 1 live SERP and performs intent-filtered segmentation across Group A (direct matches) and Group B (substitutes).
+ */
+export async function scrapeAndSegmentLiveSerp(
+  query: string,
+  marketplace: string = 'US',
+  categoryAlias: string = 'aps'
+): Promise<{
+  scraped: {
+    listings: ScrapedListing[];
+    isObservedLive: boolean;
+    sourceUrl: string;
+    timestamp: number;
+  };
+  segmentation: CompetitorSegmentationBreakdown;
+}> {
+  const scraped = await scrapeLiveAmazonSerp(query, marketplace, categoryAlias);
+  const segmentation = segmentPage1Competitors(scraped.listings, query);
+  return { scraped, segmentation };
 }
