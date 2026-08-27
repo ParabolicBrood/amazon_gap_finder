@@ -40,6 +40,7 @@ import {
 } from "../services/blueOceanMethodEngine";
 import { sanitizeDisplayText, formatCurrency, formatNumber, isInvalidOrGibberish } from "../utils/sanitizeText";
 import { DataModeBanner } from "./DataModeBanner";
+import { SecureAnalysisProgressPanel } from "./common/SecureAnalysisProgressPanel";
 
 interface BlueOceanRelevancyGapViewProps {
   onOpenCalculatorWithPrice?: (keyword: string, price: number) => void;
@@ -511,18 +512,19 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
           {/* Execution Button & Live Status */}
           <div className="space-y-2 pt-3 border-t-2 border-neutral-200">
             {isRunning && (
-              <div className="p-3 bg-amber-100 border-2 border-neutral-900 rounded-xl text-xs space-y-1">
-                <div className="flex items-center justify-between font-black">
-                  <span className="flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5 animate-spin text-amber-700" />
-                    BFS Queue Running...
-                  </span>
-                  <span>{currentProgress.processedCount} Analyzed ({currentProgress.queueLength} in Queue)</span>
-                </div>
-                <div className="text-[11px] font-mono text-neutral-800 truncate">
-                  Target: &quot;{currentProgress.currentKeyword}&quot;
-                </div>
-              </div>
+              <SecureAnalysisProgressPanel
+                isAnalyzing={isRunning}
+                isComplete={false}
+                completedCount={currentProgress.processedCount}
+                totalCount={currentProgress.processedCount + currentProgress.queueLength}
+                stages={[
+                  { id: "proxy", label: "Connecting to secure proxy infrastructure..." },
+                  { id: "serp", label: "Retrieving live Amazon SERP & autocomplete..." },
+                  { id: "titles", label: `Analyzing competitor title gaps for "${currentProgress.currentKeyword}"...` },
+                  { id: "demand", label: "Calculating true demand & ABA Search Frequency Rank..." },
+                  { id: "scorecard", label: "Building 7-dimension explainable scorecard..." }
+                ]}
+              />
             )}
 
             <div className="flex items-center gap-2">
@@ -1342,7 +1344,7 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
               <h3 className="text-xl font-black text-neutral-900">Daily Scan Limit Reached</h3>
             </div>
             <p className="text-sm text-neutral-700 font-medium leading-relaxed">
-              You have used all your free daily scans. Upgrade to Pro ($29.99/mo) for unlimited client-side searches, priority 1688 sourcing matching, and automated A9 vulnerability scoring.
+              You have used all your free daily scans. Upgrade to Pro ($29.99/mo) for unlimited protected proxy searches, priority 1688 sourcing matching, and automated A9 vulnerability scoring.
             </p>
             <div className="flex flex-col gap-3 pt-2">
               <button

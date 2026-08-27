@@ -117,6 +117,12 @@ export const ExecutiveDecisionBentoGrid: React.FC<ExecutiveDecisionBentoGridProp
 
   return (
     <div className="space-y-4">
+      {/* Privacy & Protected Infrastructure Statement Banner */}
+      <div className="p-3.5 bg-emerald-50 border-2 border-neutral-900 rounded-2xl flex items-center gap-2.5 text-xs text-emerald-950 font-bold shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
+        <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+        <span>All Amazon data is fetched through our protected, rotating infrastructure. Your IP address and Amazon account are never used or exposed during analysis.</span>
+      </div>
+
       {/* Bento Grid Layout (4 Cards) */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-5 p-1 sm:p-2">
 
