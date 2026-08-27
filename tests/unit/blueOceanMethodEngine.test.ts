@@ -58,9 +58,9 @@ describe("blueOceanMethodEngine - Root Keyword Volume Calibration & Intent Filte
       const resApigeninPowder = analyzeBlueOceanKeyword("apigenin powder");
       const resPuckScreen = analyzeBlueOceanKeyword("puck screen");
 
-      // Assert high demand root ("turmeric") yields higher volume tier (5k–40k/mo)
-      expect(resTurmeric.estimatedMonthlySearches).toBeGreaterThanOrEqual(5000);
-      expect(resTurmeric.estimatedMonthlySearches).toBeLessThanOrEqual(40000);
+      // Assert high demand root ("turmeric") yields broad root volume tier (50k–300k/mo)
+      expect(resTurmeric.estimatedMonthlySearches).toBeGreaterThanOrEqual(50000);
+      expect(resTurmeric.estimatedMonthlySearches).toBeLessThanOrEqual(300000);
 
       // Assert niche long-tail queries ("apigenin powder", "berberine tea") yield calibrated long-tail ranges (900–3,500/mo)
       expect(resBerberineTea.estimatedMonthlySearches).toBeGreaterThanOrEqual(900);

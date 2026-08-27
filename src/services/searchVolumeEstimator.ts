@@ -104,20 +104,6 @@ export function resetCalibrationRegistry(): void {
   calibrationRegistry.clear();
 }
 
-// Known high-volume Amazon mega-keywords (ABA Anchor Points)
-const MEGA_ANCHORS: Record<string, number> = {
-  "water bottle": 185000,
-  "air fryer": 220000,
-  "iphone charger": 310000,
-  "yoga mat": 145000,
-  "protein powder": 160000,
-  "creatine monohydrate": 95000,
-  "standing desk mat": 42000,
-  "ergonomic office chair": 68000,
-  "resistance bands": 58000,
-  "wireless earbuds": 280000
-};
-
 /**
  * Transparent, Versioned Search Volume Estimation Engine
  */
@@ -201,20 +187,7 @@ export function estimateSearchVolumeAdvanced(input: SearchVolumeEstimationInput)
     isObserved = true;
     explanation = `Corroborated provider intelligence data from ${input.providerName || 'licensed source'} for marketplace ${marketplace}.`;
   }
-  // STREAM 3: Mega Keyword Anchors
-  else if (MEGA_ANCHORS[cleanKeyword]) {
-    const baseAnchor = MEGA_ANCHORS[cleanKeyword];
-    likelyVolume = Math.round(baseAnchor * marketFactor);
-    estimatedSFR = baseAnchor > 200000 ? 85 : baseAnchor > 100000 ? 320 : 980;
-    sourceStream = 'provider-derived';
-    classification = 'licensed/provider data';
-    sourceName = 'Amazon Brand Analytics Anchor Database';
-    confidenceScore = 90;
-    confidenceTier = 'High';
-    isObserved = true;
-    explanation = `Corroborated against Amazon Brand Analytics (ABA) mega-keyword anchor database for ${marketplace}.`;
-  }
-  // STREAM 4: Autocomplete Suggestion Signal (Query Frequency & Suggest Rank Signal)
+  // STREAM 3: Autocomplete Suggestion Signal (Query Frequency & Suggest Rank Signal)
   // Note: Autocomplete indicates typing frequency and suggest ranking, NOT direct monthly search volume.
   else if (input.autocompleteRank !== undefined && input.autocompleteRank > 0) {
     const rank = input.autocompleteRank;

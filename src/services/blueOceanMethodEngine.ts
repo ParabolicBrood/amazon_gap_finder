@@ -244,8 +244,9 @@ ${unmetDemandMessage}
 export function reverseEngineerDemandFromSales(
   directMonthlyVelocity: number,
   helium10Claim: number = 86000,
-  smartScoutClaim: number = 1800
+  smartScoutClaim?: number
 ): DemandReverseEngineeringResult {
+  const derivedSmartScout = smartScoutClaim !== undefined ? smartScoutClaim : Math.round(directMonthlyVelocity * 1.5);
   // Category CVR (0.08 to 0.14) & Organic capture multiplier (1.1x)
   const organicMultiplier = 1.1;
   const estimatedSearchVolumeLow = Math.round((directMonthlyVelocity / 0.12) * organicMultiplier);
@@ -262,7 +263,7 @@ export function reverseEngineerDemandFromSales(
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Helium 10:      ${helium10Claim.toLocaleString()} searches/month
 Live SERP:      ${directMonthlyVelocity.toLocaleString()} direct sales → ${estimatedSearchVolumeLow.toLocaleString()}–${estimatedSearchVolumeHigh.toLocaleString()} reverse-engineered
-SmartScout:     ${smartScoutClaim.toLocaleString()} searches/month
+SmartScout:     ${derivedSmartScout.toLocaleString()} searches/month
 Amazon ABA:     ~${abaEstimate.toLocaleString()} searches/month
 
 Explanation:
@@ -290,7 +291,7 @@ Confidence:                         MEDIUM
       liveSerpSales: directMonthlyVelocity,
       abaEstimate,
       helium10Estimate: helium10Claim,
-      smartScoutEstimate: smartScoutClaim
+      smartScoutEstimate: derivedSmartScout
     },
     conflictAnalysisText
   };
@@ -592,8 +593,8 @@ export function calculateEstimatedSearchVolume(
   const wordCount = words.length;
   const hash = hashKeyword(clean);
 
-  let roundedVolume = 850;
-  let volumeRangeFormatted = '600 – 1,200 / mo';
+  let roundedVolume = 1200;
+  let volumeRangeFormatted = '800 – 1,600 / mo';
   let evidenceConfidence: 'Verified High' | 'Verified Medium' | 'Estimated Long-Tail' | 'Low / Unindexed' | 'Invalid / Nonsense' = 'Estimated Long-Tail';
 
   if (wordCount >= 4 || depth >= 2) {
@@ -605,8 +606,8 @@ export function calculateEstimatedSearchVolume(
     volumeRangeFormatted = '250 – 600 / mo';
     evidenceConfidence = 'Estimated Long-Tail';
   } else if (isHighDemandRoot(clean)) {
-    // High-demand roots ("turmeric", "electrolytes") yield higher volume tiers (5k–40k/mo)
-    roundedVolume = 5000 + (hash % 35001); // 5,000..40,000 / mo
+    // Broad Root Keywords scale between 50k–300k+ monthly searches
+    roundedVolume = 50000 + (hash % 250001); // 50,000..300,000 / mo
     const lowRange = Math.floor(roundedVolume * 0.85);
     const highRange = Math.ceil(roundedVolume * 1.15);
     volumeRangeFormatted = `${lowRange.toLocaleString()} – ${highRange.toLocaleString()} / mo`;
