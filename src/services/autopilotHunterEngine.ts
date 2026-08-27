@@ -90,6 +90,16 @@ export function generateProductionBlueprint(
 
 export const AUTOPILOT_CATEGORIES: AutoPilotCategoryOption[] = [
   {
+    name: "Grocery & Gourmet Food",
+    alias: "grocery",
+    iconName: "Utensils",
+    description: "Single-ingredient powders, herbal teas, organic beverages, and specialty culinary staples.",
+    sampleRoots: [
+      "gluta tea", "herbal tea", "matcha powder", "turmeric powder", "loose leaf tea",
+      "botanical powder", "culinary spices", "organic cocoa", "electrolyte drink mix"
+    ]
+  },
+  {
     name: "Kitchen & Dining",
     alias: "kitchen",
     iconName: "Utensils",

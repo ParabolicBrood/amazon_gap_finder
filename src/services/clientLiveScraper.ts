@@ -224,6 +224,14 @@ export async function scrapeLiveAmazonSerp(
 export function getFallbackSerpListings(query: string): ScrapedListing[] {
   const clean = query.toLowerCase().trim();
 
+  if (clean === 'berberine' || clean === 'berberine supplement') {
+    return [
+      { asin: 'B071110001', title: 'NutraLife Berberine Capsules 1200mg High Potency', price: 24.95, rating: 4.6, reviewCount: 4200, boughtPastMonth: 6000, isSponsored: false, badges: ["Best Seller"], brand: 'NutraLife' },
+      { asin: 'B071110002', title: 'Thorne Berberine 1000mg Botanical Supplement', price: 38.00, rating: 4.7, reviewCount: 8900, boughtPastMonth: 12000, isSponsored: false, badges: ["Amazon's Choice"], brand: 'Thorne' },
+      { asin: 'B071110003', title: 'BulkSupplements Pure Berberine HCl Powder 100g', price: 28.99, rating: 4.5, reviewCount: 850, boughtPastMonth: 1000, isSponsored: false, badges: [], brand: 'BulkSupplements' }
+    ];
+  }
+
   if (clean.includes('berberine powder')) {
     return [
       { asin: 'B071110001', title: 'BulkSupplements Pure Berberine HCl Powder 100g', price: 28.99, rating: 4.5, reviewCount: 850, boughtPastMonth: 100, isSponsored: false, badges: ["Amazon's Choice"], brand: 'BulkSupplements' },

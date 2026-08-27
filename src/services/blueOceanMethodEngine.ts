@@ -57,7 +57,8 @@ const MEGA_KEYWORDS: Record<string, number> = {
   "standing desk mat": 42000,
   "ergonomic office chair": 68000,
   "resistance bands": 58000,
-  "wireless earbuds": 280000
+  "wireless earbuds": 280000,
+  "berberine": 125000
 };
 
 export type CompetitorCategory =
