@@ -192,7 +192,7 @@ export const WatchlistView: React.FC<WatchlistViewProps> = ({
 
   if (savedNiches.length === 0) {
     return (
-      <div className="max-w-3xl mx-auto py-12 px-6 text-center bg-white border-2 border-neutral-900 rounded-3xl shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] space-y-4">
+      <div className="max-w-3xl mx-auto py-12 px-6 text-center bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-3xl shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none space-y-4 text-neutral-900 dark:text-slate-100">
         <input 
           type="file" 
           ref={fileInputRef} 
@@ -200,12 +200,12 @@ export const WatchlistView: React.FC<WatchlistViewProps> = ({
           onChange={handleFileChange} 
           className="hidden" 
         />
-        <div className="w-16 h-16 rounded-2xl bg-amber-400 text-neutral-950 mx-auto flex items-center justify-center font-black border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
+        <div className="w-16 h-16 rounded-2xl bg-amber-400 text-neutral-950 mx-auto flex items-center justify-center font-black border-2 border-neutral-900 dark:border-slate-800 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none">
           <Bookmark className="w-8 h-8" />
         </div>
         <div className="space-y-1.5">
-          <h3 className="text-xl font-black text-neutral-900 tracking-tight">Your Watchlist is Empty</h3>
-          <p className="text-xs sm:text-sm text-neutral-600 max-w-md mx-auto leading-relaxed font-medium">
+          <h3 className="text-xl font-black text-neutral-900 dark:text-white tracking-tight">Your Watchlist is Empty</h3>
+          <p className="text-xs sm:text-sm text-neutral-600 dark:text-slate-400 max-w-md mx-auto leading-relaxed font-medium">
             Save promising low-competition niche opportunities from the database or AI scanner to track notes, calculate custom margins, and export complete supplier dossiers.
           </p>
         </div>
@@ -213,16 +213,16 @@ export const WatchlistView: React.FC<WatchlistViewProps> = ({
           <button
             id="empty-watchlist-explore-btn"
             onClick={openExplorer}
-            className="px-6 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-neutral-950 font-black uppercase tracking-tight text-xs border-2 border-neutral-900 transition-all inline-flex items-center gap-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5"
+            className="px-6 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-neutral-950 font-black uppercase tracking-tight text-xs border-2 border-neutral-900 dark:border-slate-800 transition-all inline-flex items-center gap-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none active:translate-x-0.5 active:translate-y-0.5"
           >
             <span>Explore Niche Database &rarr;</span>
           </button>
           <button
             id="empty-watchlist-import-btn"
             onClick={() => fileInputRef.current?.click()}
-            className="px-6 py-3 rounded-2xl bg-white hover:bg-neutral-50 text-neutral-900 font-black uppercase tracking-tight text-xs border-2 border-neutral-900 transition-all inline-flex items-center gap-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5"
+            className="px-6 py-3 rounded-2xl bg-white dark:bg-slate-800 hover:bg-neutral-50 dark:hover:bg-slate-700 text-neutral-900 dark:text-slate-100 font-black uppercase tracking-tight text-xs border-2 border-neutral-900 dark:border-slate-700 transition-all inline-flex items-center gap-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none active:translate-x-0.5 active:translate-y-0.5"
           >
-            <Upload className="w-4 h-4 text-indigo-600" />
+            <Upload className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
             <span>Import Workspace JSON</span>
           </button>
         </div>
@@ -241,12 +241,12 @@ export const WatchlistView: React.FC<WatchlistViewProps> = ({
       />
       
       {/* Portfolio Overview Strip */}
-      <div className="bg-white border-2 border-neutral-900 rounded-3xl p-6 sm:p-8 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl sm:text-2xl font-black text-neutral-900 tracking-tight">
+          <h2 className="text-xl sm:text-2xl font-black text-neutral-900 dark:text-white tracking-tight">
             Saved Niche Portfolio ({savedNiches.length})
           </h2>
-          <p className="text-xs sm:text-sm text-neutral-600 mt-1 font-medium">
+          <p className="text-xs sm:text-sm text-neutral-600 dark:text-slate-400 mt-1 font-medium">
             Compare saved high-margin opportunities and export ready-to-source research dossiers.
           </p>
         </div>
@@ -255,34 +255,34 @@ export const WatchlistView: React.FC<WatchlistViewProps> = ({
           <button
             id="export-csv-btn"
             onClick={exportToCSV}
-            className="px-3.5 py-2.5 rounded-2xl bg-neutral-100 hover:bg-neutral-200 text-neutral-900 text-xs font-black uppercase tracking-tight border-2 border-neutral-900 flex items-center gap-2 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5"
+            className="px-3.5 py-2.5 rounded-2xl bg-neutral-100 dark:bg-slate-800 hover:bg-neutral-200 dark:hover:bg-slate-700 text-neutral-900 dark:text-slate-100 text-xs font-black uppercase tracking-tight border-2 border-neutral-900 dark:border-slate-700 flex items-center gap-2 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none active:translate-x-0.5 active:translate-y-0.5"
           >
-            <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+            <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             <span>CSV</span>
           </button>
 
           <button
             id="export-json-btn"
             onClick={exportToJSON}
-            className="px-3.5 py-2.5 rounded-2xl bg-indigo-50 hover:bg-indigo-100 text-neutral-900 text-xs font-black uppercase tracking-tight border-2 border-neutral-900 flex items-center gap-2 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5"
+            className="px-3.5 py-2.5 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-neutral-900 dark:text-slate-100 text-xs font-black uppercase tracking-tight border-2 border-neutral-900 dark:border-slate-700 flex items-center gap-2 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none active:translate-x-0.5 active:translate-y-0.5"
           >
-            <FileJson className="w-4 h-4 text-indigo-600" />
+            <FileJson className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
             <span>Export JSON</span>
           </button>
 
           <button
             id="import-json-btn"
             onClick={() => fileInputRef.current?.click()}
-            className="px-3.5 py-2.5 rounded-2xl bg-white hover:bg-neutral-50 text-neutral-900 text-xs font-black uppercase tracking-tight border-2 border-neutral-900 flex items-center gap-2 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5"
+            className="px-3.5 py-2.5 rounded-2xl bg-white dark:bg-slate-800 hover:bg-neutral-50 dark:hover:bg-slate-700 text-neutral-900 dark:text-slate-100 text-xs font-black uppercase tracking-tight border-2 border-neutral-900 dark:border-slate-700 flex items-center gap-2 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none active:translate-x-0.5 active:translate-y-0.5"
           >
-            <Upload className="w-4 h-4 text-neutral-700" />
+            <Upload className="w-4 h-4 text-neutral-700 dark:text-slate-300" />
             <span>Import JSON</span>
           </button>
 
           <button
             id="export-markdown-btn"
             onClick={exportToMarkdown}
-            className="px-3.5 py-2.5 rounded-2xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-black uppercase tracking-tight border-2 border-neutral-900 flex items-center gap-2 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5"
+            className="px-3.5 py-2.5 rounded-2xl bg-neutral-900 dark:bg-slate-800 hover:bg-neutral-800 text-white text-xs font-black uppercase tracking-tight border-2 border-neutral-900 dark:border-slate-700 flex items-center gap-2 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none active:translate-x-0.5 active:translate-y-0.5"
           >
             <FileText className="w-4 h-4 text-amber-400" />
             <span>Dossier (MD)</span>
@@ -292,22 +292,22 @@ export const WatchlistView: React.FC<WatchlistViewProps> = ({
 
       {/* Bento Metric Tiles */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-amber-100 border-2 border-neutral-900 rounded-3xl p-5 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)]">
-          <div className="text-[10px] uppercase font-black tracking-widest text-amber-950">Average Opportunity Score</div>
-          <div className="text-3xl font-black italic text-neutral-950 mt-1">{avgScore}/100</div>
-          <div className="text-[11px] text-neutral-700 font-medium mt-0.5">Across {savedNiches.length} saved niches</div>
+        <div className="bg-amber-100 dark:bg-amber-950/50 border-2 border-neutral-900 dark:border-amber-800 rounded-3xl p-5 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] dark:shadow-none">
+          <div className="text-[10px] uppercase font-black tracking-widest text-amber-950 dark:text-amber-300">Average Opportunity Score</div>
+          <div className="text-3xl font-black italic text-neutral-950 dark:text-white mt-1">{avgScore}/100</div>
+          <div className="text-[11px] text-neutral-700 dark:text-slate-400 font-medium mt-0.5">Across {savedNiches.length} saved niches</div>
         </div>
 
-        <div className="bg-emerald-100 border-2 border-neutral-900 rounded-3xl p-5 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)]">
-          <div className="text-[10px] uppercase font-black tracking-widest text-emerald-950">Average Net Margin</div>
-          <div className="text-3xl font-black italic text-emerald-950 mt-1">{avgMargin}%</div>
-          <div className="text-[11px] text-neutral-700 font-medium mt-0.5">After FBA referral &amp; fulfillment</div>
+        <div className="bg-emerald-100 dark:bg-emerald-950/50 border-2 border-neutral-900 dark:border-emerald-800 rounded-3xl p-5 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] dark:shadow-none">
+          <div className="text-[10px] uppercase font-black tracking-widest text-emerald-950 dark:text-emerald-300">Average Net Margin</div>
+          <div className="text-3xl font-black italic text-emerald-950 dark:text-white mt-1">{avgMargin}%</div>
+          <div className="text-[11px] text-neutral-700 dark:text-slate-400 font-medium mt-0.5">After FBA referral &amp; fulfillment</div>
         </div>
 
-        <div className="bg-white border-2 border-neutral-900 rounded-3xl p-5 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)]">
-          <div className="text-[10px] uppercase font-black tracking-widest text-neutral-600">Combined Market Volume</div>
-          <div className="text-3xl font-black italic text-neutral-950 mt-1">${totalRevenuePotential.toLocaleString()}</div>
-          <div className="text-[11px] text-neutral-600 font-medium mt-0.5">Monthly revenue pool</div>
+        <div className="bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-3xl p-5 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] dark:shadow-none">
+          <div className="text-[10px] uppercase font-black tracking-widest text-neutral-600 dark:text-slate-400">Combined Market Volume</div>
+          <div className="text-3xl font-black italic text-neutral-950 dark:text-white mt-1">${totalRevenuePotential.toLocaleString()}</div>
+          <div className="text-[11px] text-neutral-600 dark:text-slate-400 font-medium mt-0.5">Monthly revenue pool</div>
         </div>
       </div>
 
@@ -316,34 +316,34 @@ export const WatchlistView: React.FC<WatchlistViewProps> = ({
         {savedNiches.map((niche) => (
           <div
             key={niche.id}
-            className="bg-white border-2 border-neutral-900 rounded-3xl p-6 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] transition-all flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
+            className="bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-3xl p-6 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none hover:shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] dark:hover:shadow-none transition-all flex flex-col md:flex-row items-start md:items-center justify-between gap-4 text-neutral-900 dark:text-slate-100"
           >
             <div className="flex-1 space-y-2.5">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[10px] font-black text-neutral-700 uppercase tracking-widest">
+                <span className="text-[10px] font-black text-neutral-700 dark:text-slate-300 uppercase tracking-widest">
                   {niche.category}
                 </span>
                 <span className="text-neutral-400">•</span>
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-400 text-neutral-950 border border-neutral-900">
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-400 text-neutral-950 border border-neutral-900 dark:border-slate-700">
                   {niche.gapType}
                 </span>
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-900 border border-emerald-300">
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-950 border border-emerald-300 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800">
                   {niche.unitEconomics.netProfitMargin}% Margin (${niche.unitEconomics.netProfitPerUnit.toFixed(2)}/u)
                 </span>
               </div>
 
               <h3 
                 onClick={() => onSelectNiche(niche)}
-                className="text-lg font-black text-neutral-900 hover:text-amber-600 cursor-pointer transition-colors line-clamp-2"
+                className="text-lg font-black text-neutral-900 dark:text-white hover:text-amber-600 dark:hover:text-amber-400 cursor-pointer transition-colors line-clamp-2"
               >
                 {sanitizeDisplayText(niche.title)}
               </h3>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-neutral-700 pt-1">
-                <div>Retail: <strong className="text-neutral-900 font-black">{formatCurrency(niche.avgSellingPrice)}</strong></div>
-                <div>Search: <strong className="text-neutral-900 font-black">{formatNumber(niche.monthlySearchVolume)}/mo</strong></div>
-                <div>Top 10 Reviews: <strong className="text-neutral-900 font-black">{niche.avgReviewsTop10 ?? "N/A"}</strong></div>
-                <div>Sourcing MOQ: <strong className="text-neutral-900 font-black">{niche.sourcingSpecs?.suggestedMoq ?? "N/A"} u</strong></div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-neutral-700 dark:text-slate-300 pt-1">
+                <div>Retail: <strong className="text-neutral-900 dark:text-white font-black">{formatCurrency(niche.avgSellingPrice)}</strong></div>
+                <div>Search: <strong className="text-neutral-900 dark:text-white font-black">{formatNumber(niche.monthlySearchVolume)}/mo</strong></div>
+                <div>Top 10 Reviews: <strong className="text-neutral-900 dark:text-white font-black">{niche.avgReviewsTop10 ?? "N/A"}</strong></div>
+                <div>Sourcing MOQ: <strong className="text-neutral-900 dark:text-white font-black">{niche.sourcingSpecs?.suggestedMoq ?? "N/A"} u</strong></div>
               </div>
 
               {/* Research Notes Field */}
@@ -354,7 +354,7 @@ export const WatchlistView: React.FC<WatchlistViewProps> = ({
                       value={tempNotes}
                       onChange={(e) => setTempNotes(e.target.value)}
                       placeholder="Add private sourcing notes, supplier contacts, sample feedback..."
-                      className="w-full p-3 text-xs bg-neutral-50 border-2 border-neutral-900 rounded-xl text-neutral-900 focus:bg-white focus:ring-0 outline-none font-bold"
+                      className="w-full p-3 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl text-neutral-900 dark:text-slate-100 focus:bg-white dark:focus:bg-slate-900 focus:ring-0 outline-none font-bold"
                       rows={2}
                     />
                     <div className="flex gap-2">
@@ -363,13 +363,13 @@ export const WatchlistView: React.FC<WatchlistViewProps> = ({
                           onUpdateNotes(niche.id, tempNotes);
                           setEditingNotesId(null);
                         }}
-                        className="px-3.5 py-1.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-black uppercase tracking-wide border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+                        className="px-3.5 py-1.5 rounded-xl bg-neutral-900 dark:bg-slate-800 hover:bg-neutral-800 text-white text-xs font-black uppercase tracking-wide border-2 border-neutral-900 dark:border-slate-700 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
                       >
                         Save Note
                       </button>
                       <button
                         onClick={() => setEditingNotesId(null)}
-                        className="px-3.5 py-1.5 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-900 text-xs font-bold border border-neutral-300"
+                        className="px-3.5 py-1.5 rounded-xl bg-neutral-100 dark:bg-slate-800 hover:bg-neutral-200 dark:hover:bg-slate-700 text-neutral-900 dark:text-slate-100 text-xs font-bold border border-neutral-300 dark:border-slate-700"
                       >
                         Cancel
                       </button>
@@ -381,7 +381,7 @@ export const WatchlistView: React.FC<WatchlistViewProps> = ({
                       setEditingNotesId(niche.id);
                       setTempNotes(niche.notes || "");
                     }}
-                    className="text-xs text-neutral-800 hover:text-neutral-950 cursor-pointer italic bg-neutral-100 hover:bg-amber-50 p-2.5 rounded-xl border border-neutral-300 font-medium"
+                    className="text-xs text-neutral-800 dark:text-slate-200 hover:text-neutral-950 dark:hover:text-white cursor-pointer italic bg-neutral-100 dark:bg-slate-800 hover:bg-amber-50 dark:hover:bg-amber-950/40 p-2.5 rounded-xl border border-neutral-300 dark:border-slate-700 font-medium"
                   >
                     {niche.notes ? `📝 Note: ${niche.notes}` : "+ Click to add private supplier or sample research note..."}
                   </div>
@@ -395,7 +395,7 @@ export const WatchlistView: React.FC<WatchlistViewProps> = ({
                 <button
                   onClick={() => onOpenEvidenceLedger(niche)}
                   title="Inspect Evidence Ledger & Provenance Audit"
-                  className="px-3 py-2.5 rounded-2xl bg-amber-200 hover:bg-amber-300 text-amber-950 text-xs font-black uppercase tracking-tight border-2 border-neutral-900 flex items-center gap-1.5 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5"
+                  className="px-3 py-2.5 rounded-2xl bg-amber-200 dark:bg-amber-950/60 hover:bg-amber-300 text-amber-950 dark:text-amber-300 text-xs font-black uppercase tracking-tight border-2 border-neutral-900 dark:border-slate-700 flex items-center gap-1.5 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none active:translate-x-0.5 active:translate-y-0.5"
                 >
                   <ShieldCheck className="w-3.5 h-3.5" />
                   <span>Evidence</span>
@@ -404,7 +404,7 @@ export const WatchlistView: React.FC<WatchlistViewProps> = ({
 
               <button
                 onClick={() => onSelectNiche(niche)}
-                className="px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-neutral-950 text-xs font-black uppercase tracking-tight border-2 border-neutral-900 flex items-center gap-1.5 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5"
+                className="px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-neutral-950 text-xs font-black uppercase tracking-tight border-2 border-neutral-900 dark:border-slate-700 flex items-center gap-1.5 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none active:translate-x-0.5 active:translate-y-0.5"
               >
                 <span>Full Dossier</span>
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -413,7 +413,7 @@ export const WatchlistView: React.FC<WatchlistViewProps> = ({
               <button
                 onClick={(e) => onRemoveBookmark(niche.id, e)}
                 title="Remove from watchlist"
-                className="p-2.5 rounded-2xl border-2 border-neutral-900 text-neutral-700 hover:text-rose-600 hover:bg-rose-50 transition-colors shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+                className="p-2.5 rounded-2xl border-2 border-neutral-900 dark:border-slate-700 text-neutral-700 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
               >
                 <Trash2 className="w-4 h-4" />
               </button>

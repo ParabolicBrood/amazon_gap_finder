@@ -56,22 +56,22 @@ export const UsageProgress: React.FC<UsageProgressProps> = ({ onUpgradeClick }) 
   const percentage = isPro ? 100 : Math.min(100, Math.round((scansUsed / dailyLimit) * 100));
 
   return (
-    <div className="hidden lg:flex items-center gap-3 bg-white px-3.5 py-1.5 rounded-2xl border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] shrink-0">
+    <div className="hidden lg:flex items-center gap-3 bg-white dark:bg-slate-900 px-3.5 py-1.5 rounded-2xl border-2 border-neutral-900 dark:border-slate-700 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none shrink-0">
       <div className="flex items-center gap-2">
-        <div className={`w-6 h-6 rounded-lg flex items-center justify-center font-black ${isPro ? 'bg-purple-600 text-white' : 'bg-amber-400 text-neutral-950'} border border-neutral-900`}>
+        <div className={`w-6 h-6 rounded-lg flex items-center justify-center font-black ${isPro ? 'bg-purple-600 text-white' : 'bg-amber-400 text-neutral-950'} border border-neutral-900 dark:border-slate-700`}>
           {isPro ? <ShieldCheck className="w-3.5 h-3.5" /> : <Zap className="w-3.5 h-3.5 fill-current" />}
         </div>
         <div className="text-left">
           <div className="flex items-center gap-1.5">
-            <span className="text-[11px] font-black text-neutral-900">
+            <span className="text-[11px] font-black text-neutral-900 dark:text-slate-100">
               {isPro ? 'Pro Unlimited' : `${remaining}/${dailyLimit} Scans`}
             </span>
             {!isPro && (
-              <span className="text-[9px] uppercase font-bold text-neutral-500">Today</span>
+              <span className="text-[9px] uppercase font-bold text-neutral-500 dark:text-slate-400">Today</span>
             )}
           </div>
           {!isPro && (
-            <div className="w-24 h-1.5 bg-neutral-100 rounded-full overflow-hidden border border-neutral-300 mt-0.5">
+            <div className="w-24 h-1.5 bg-neutral-100 dark:bg-slate-800 rounded-full overflow-hidden border border-neutral-300 dark:border-slate-700 mt-0.5">
               <div 
                 className="h-full bg-amber-500 rounded-full transition-all duration-300"
                 style={{ width: `${percentage}%` }}

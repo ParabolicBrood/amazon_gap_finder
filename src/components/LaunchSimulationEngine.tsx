@@ -67,54 +67,54 @@ export const LaunchSimulationEngine: React.FC<LaunchSimulationEngineProps> = ({
   const tacosPct = totalRevenue > 0 ? ((totalPpcSpend / totalRevenue) * 100).toFixed(1) : '0';
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 text-slate-100 shadow-xl space-y-6">
-      <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 text-slate-900 dark:text-slate-100 shadow-xl space-y-6">
+      <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 bg-indigo-500/10 text-indigo-400 rounded-lg border border-indigo-500/20">
+          <div className="p-2.5 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 rounded-lg border border-indigo-500/20">
             <Rocket className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-lg font-bold text-white">90-Day New Seller Launch Simulation Engine</h3>
-            <p className="text-xs text-slate-400">Simulates weekly sales ramp, review acquisition, PPC spend, and net profit trajectory.</p>
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white">90-Day New Seller Launch Simulation Engine</h3>
+            <p className="text-xs text-slate-600 dark:text-slate-400">Simulates weekly sales ramp, review acquisition, PPC spend, and net profit trajectory.</p>
           </div>
         </div>
       </div>
 
       {/* Control Sliders */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 bg-slate-850 p-4 rounded-lg border border-slate-800">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 bg-neutral-50 dark:bg-slate-850 p-4 rounded-lg border border-slate-200 dark:border-slate-800">
         <div>
-          <label className="text-xs font-semibold text-slate-400 flex justify-between mb-1">
+          <label className="text-xs font-semibold text-slate-700 dark:text-slate-400 flex justify-between mb-1">
             <span>PPC Daily Budget ($)</span>
-            <span className="text-indigo-400 font-bold">${ppcDailyBudget}/day</span>
+            <span className="text-indigo-600 dark:text-indigo-400 font-bold">${ppcDailyBudget}/day</span>
           </label>
           <input
             type="range" min="5" max="100" step="5"
             value={ppcDailyBudget} onChange={e => setPpcDailyBudget(parseInt(e.target.value, 10))}
-            className="w-full accent-indigo-500 bg-slate-800 h-1.5 rounded cursor-pointer"
+            className="w-full accent-indigo-500 bg-slate-200 dark:bg-slate-800 h-1.5 rounded cursor-pointer"
           />
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-slate-400 flex justify-between mb-1">
+          <label className="text-xs font-semibold text-slate-700 dark:text-slate-400 flex justify-between mb-1">
             <span>Target CPC ($)</span>
-            <span className="text-amber-400 font-bold">${targetCpc.toFixed(2)}</span>
+            <span className="text-amber-600 dark:text-amber-400 font-bold">${targetCpc.toFixed(2)}</span>
           </label>
           <input
             type="range" min="0.50" max="3.50" step="0.10"
             value={targetCpc} onChange={e => setTargetCpc(parseFloat(e.target.value))}
-            className="w-full accent-amber-500 bg-slate-800 h-1.5 rounded cursor-pointer"
+            className="w-full accent-amber-500 bg-slate-200 dark:bg-slate-800 h-1.5 rounded cursor-pointer"
           />
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-slate-400 flex justify-between mb-1">
+          <label className="text-xs font-semibold text-slate-700 dark:text-slate-400 flex justify-between mb-1">
             <span>Base CVR (%)</span>
-            <span className="text-purple-400 font-bold">{conversionRatePct.toFixed(1)}%</span>
+            <span className="text-purple-600 dark:text-purple-400 font-bold">{conversionRatePct.toFixed(1)}%</span>
           </label>
           <input
             type="range" min="3" max="20" step="0.5"
             value={conversionRatePct} onChange={e => setConversionRatePct(parseFloat(e.target.value))}
-            className="w-full accent-purple-500 bg-slate-800 h-1.5 rounded cursor-pointer"
+            className="w-full accent-purple-500 bg-slate-200 dark:bg-slate-800 h-1.5 rounded cursor-pointer"
           />
         </div>
       </div>
@@ -122,69 +122,69 @@ export const LaunchSimulationEngine: React.FC<LaunchSimulationEngineProps> = ({
       {/* 4 Phases Matrix */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Phase 1 */}
-        <div className="bg-slate-950 p-4 rounded-lg border border-slate-800 space-y-2">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-400">Week 1–2 (Launch Phase)</div>
-          <div className="text-lg font-extrabold text-white">{w1_totalOrdersPerDay.toFixed(1)} units/day</div>
-          <div className="text-xs text-slate-400 space-y-1">
-            <div className="flex justify-between"><span>Cumulative Sold:</span><span className="text-white">{w1_cumulativeOrders}</span></div>
-            <div className="flex justify-between"><span>PPC Spent:</span><span className="text-amber-400">${w1_ppcSpend}</span></div>
-            <div className="flex justify-between"><span>Reviews:</span><span className="text-emerald-400">~{w1_reviews}</span></div>
+        <div className="bg-neutral-50 dark:bg-slate-950 p-4 rounded-lg border border-slate-200 dark:border-slate-800 space-y-2">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Week 1–2 (Launch Phase)</div>
+          <div className="text-lg font-extrabold text-slate-900 dark:text-white">{w1_totalOrdersPerDay.toFixed(1)} units/day</div>
+          <div className="text-xs text-slate-600 dark:text-slate-400 space-y-1">
+            <div className="flex justify-between"><span>Cumulative Sold:</span><span className="text-slate-900 dark:text-white font-bold">{w1_cumulativeOrders}</span></div>
+            <div className="flex justify-between"><span>PPC Spent:</span><span className="text-amber-600 dark:text-amber-400 font-bold">${w1_ppcSpend}</span></div>
+            <div className="flex justify-between"><span>Reviews:</span><span className="text-emerald-600 dark:text-emerald-400 font-bold">~{w1_reviews}</span></div>
           </div>
         </div>
 
         {/* Phase 2 */}
-        <div className="bg-slate-950 p-4 rounded-lg border border-slate-800 space-y-2">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-sky-400">Week 3–4 (Early Ramp)</div>
-          <div className="text-lg font-extrabold text-white">{w2_totalOrdersPerDay.toFixed(1)} units/day</div>
-          <div className="text-xs text-slate-400 space-y-1">
-            <div className="flex justify-between"><span>Cumulative Sold:</span><span className="text-white">{w2_cumulativeOrders}</span></div>
-            <div className="flex justify-between"><span>PPC Spent:</span><span className="text-amber-400">${Math.round(w2_ppcSpend)}</span></div>
-            <div className="flex justify-between"><span>Reviews:</span><span className="text-emerald-400">~{w2_reviews}</span></div>
+        <div className="bg-neutral-50 dark:bg-slate-950 p-4 rounded-lg border border-slate-200 dark:border-slate-800 space-y-2">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400">Week 3–4 (Early Ramp)</div>
+          <div className="text-lg font-extrabold text-slate-900 dark:text-white">{w2_totalOrdersPerDay.toFixed(1)} units/day</div>
+          <div className="text-xs text-slate-600 dark:text-slate-400 space-y-1">
+            <div className="flex justify-between"><span>Cumulative Sold:</span><span className="text-slate-900 dark:text-white font-bold">{w2_cumulativeOrders}</span></div>
+            <div className="flex justify-between"><span>PPC Spent:</span><span className="text-amber-600 dark:text-amber-400 font-bold">${Math.round(w2_ppcSpend)}</span></div>
+            <div className="flex justify-between"><span>Reviews:</span><span className="text-emerald-600 dark:text-emerald-400 font-bold">~{w2_reviews}</span></div>
           </div>
         </div>
 
         {/* Phase 3 */}
-        <div className="bg-slate-950 p-4 rounded-lg border border-slate-800 space-y-2">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-amber-400">Week 5–8 (Growth Phase)</div>
-          <div className="text-lg font-extrabold text-white">{w3_totalOrdersPerDay.toFixed(1)} units/day</div>
-          <div className="text-xs text-slate-400 space-y-1">
-            <div className="flex justify-between"><span>Cumulative Sold:</span><span className="text-white">{w3_cumulativeOrders}</span></div>
-            <div className="flex justify-between"><span>PPC Spent:</span><span className="text-amber-400">${Math.round(w3_ppcSpend)}</span></div>
-            <div className="flex justify-between"><span>Reviews:</span><span className="text-emerald-400">~{w3_reviews}</span></div>
+        <div className="bg-neutral-50 dark:bg-slate-950 p-4 rounded-lg border border-slate-200 dark:border-slate-800 space-y-2">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">Week 5–8 (Growth Phase)</div>
+          <div className="text-lg font-extrabold text-slate-900 dark:text-white">{w3_totalOrdersPerDay.toFixed(1)} units/day</div>
+          <div className="text-xs text-slate-600 dark:text-slate-400 space-y-1">
+            <div className="flex justify-between"><span>Cumulative Sold:</span><span className="text-slate-900 dark:text-white font-bold">{w3_cumulativeOrders}</span></div>
+            <div className="flex justify-between"><span>PPC Spent:</span><span className="text-amber-600 dark:text-amber-400 font-bold">${Math.round(w3_ppcSpend)}</span></div>
+            <div className="flex justify-between"><span>Reviews:</span><span className="text-emerald-600 dark:text-emerald-400 font-bold">~{w3_reviews}</span></div>
           </div>
         </div>
 
         {/* Phase 4 */}
-        <div className="bg-slate-950 p-4 rounded-lg border border-slate-800 space-y-2">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Week 9–12 (Stabilization)</div>
-          <div className="text-lg font-extrabold text-white">{w4_totalOrdersPerDay.toFixed(1)} units/day</div>
-          <div className="text-xs text-slate-400 space-y-1">
-            <div className="flex justify-between"><span>Cumulative Sold:</span><span className="text-white">{w4_cumulativeOrders}</span></div>
-            <div className="flex justify-between"><span>PPC Spent:</span><span className="text-amber-400">${totalPpcSpend.toLocaleString()}</span></div>
-            <div className="flex justify-between"><span>Reviews:</span><span className="text-emerald-400">~{totalReviews}</span></div>
+        <div className="bg-neutral-50 dark:bg-slate-950 p-4 rounded-lg border border-slate-200 dark:border-slate-800 space-y-2">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Week 9–12 (Stabilization)</div>
+          <div className="text-lg font-extrabold text-slate-900 dark:text-white">{w4_totalOrdersPerDay.toFixed(1)} units/day</div>
+          <div className="text-xs text-slate-600 dark:text-slate-400 space-y-1">
+            <div className="flex justify-between"><span>Cumulative Sold:</span><span className="text-slate-900 dark:text-white font-bold">{w4_cumulativeOrders}</span></div>
+            <div className="flex justify-between"><span>PPC Spent:</span><span className="text-amber-600 dark:text-amber-400 font-bold">${totalPpcSpend.toLocaleString()}</span></div>
+            <div className="flex justify-between"><span>Reviews:</span><span className="text-emerald-600 dark:text-emerald-400 font-bold">~{totalReviews}</span></div>
           </div>
         </div>
       </div>
 
       {/* Financial Output Summary */}
-      <div className="bg-slate-950 rounded-lg p-5 border border-slate-800 grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+      <div className="bg-neutral-50 dark:bg-slate-950 rounded-lg p-5 border border-slate-200 dark:border-slate-800 grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
         <div>
-          <div className="text-[10px] uppercase font-bold text-slate-400">Cumulative Revenue</div>
-          <div className="text-lg font-extrabold text-white">${totalRevenue.toLocaleString()}</div>
+          <div className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400">Cumulative Revenue</div>
+          <div className="text-lg font-extrabold text-slate-900 dark:text-white">${totalRevenue.toLocaleString()}</div>
         </div>
         <div>
-          <div className="text-[10px] uppercase font-bold text-slate-400">Cumulative PPC Spend</div>
-          <div className="text-lg font-extrabold text-amber-400">${totalPpcSpend.toLocaleString()}</div>
+          <div className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400">Cumulative PPC Spend</div>
+          <div className="text-lg font-extrabold text-amber-600 dark:text-amber-400">${totalPpcSpend.toLocaleString()}</div>
         </div>
         <div>
-          <div className="text-[10px] uppercase font-bold text-slate-400">Cumulative Net Profit</div>
-          <div className={`text-lg font-extrabold ${totalNetProfit > 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+          <div className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400">Cumulative Net Profit</div>
+          <div className={`text-lg font-extrabold ${totalNetProfit > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
             ${totalNetProfit.toLocaleString()}
           </div>
         </div>
         <div>
-          <div className="text-[10px] uppercase font-bold text-slate-400">TACOS (Ad Spend / Revenue)</div>
-          <div className="text-lg font-extrabold text-indigo-400">{tacosPct}%</div>
+          <div className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400">TACOS (Ad Spend / Revenue)</div>
+          <div className="text-lg font-extrabold text-indigo-600 dark:text-indigo-400">{tacosPct}%</div>
         </div>
       </div>
     </div>

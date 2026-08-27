@@ -180,20 +180,20 @@ export const DurableMonitoringView: React.FC<DurableMonitoringViewProps> = ({
     <div className="max-w-7xl mx-auto space-y-6 pb-16">
       
       {/* Header Banner */}
-      <div className="bg-white border-2 border-neutral-900 rounded-3xl p-6 sm:p-8 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-indigo-100 text-indigo-900 border border-indigo-300">
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-indigo-100 text-indigo-900 border border-indigo-300 dark:bg-indigo-950/50 dark:text-indigo-300 dark:border-indigo-800">
               Durable Change Detection
             </span>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-300 text-neutral-950 border border-neutral-900">
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-300 text-neutral-950 border border-neutral-900 dark:border-slate-700">
               {activeAlertsCount} Active Alerts
             </span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-neutral-900 tracking-tight mt-1">
+          <h1 className="text-2xl sm:text-3xl font-black text-neutral-900 dark:text-white tracking-tight mt-1">
             Product & Keyword Monitoring Engine
           </h1>
-          <p className="text-xs sm:text-sm text-neutral-600 mt-1 font-medium max-w-2xl">
+          <p className="text-xs sm:text-sm text-neutral-600 dark:text-slate-400 mt-1 font-medium max-w-2xl">
             Track price shifts, review velocity surges, top brand entrants, sponsored ad density, and stockout availability with verified evidence sources and confidence scores.
           </p>
         </div>
@@ -202,7 +202,7 @@ export const DurableMonitoringView: React.FC<DurableMonitoringViewProps> = ({
           <button
             onClick={handleRunWorker}
             disabled={isRefreshing}
-            className="px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-neutral-950 text-xs font-black uppercase tracking-tight border-2 border-neutral-900 flex items-center gap-2 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5"
+            className="px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-neutral-950 text-xs font-black uppercase tracking-tight border-2 border-neutral-900 dark:border-slate-700 flex items-center gap-2 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none active:translate-x-0.5 active:translate-y-0.5"
           >
             <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
             <span>Run All Checks Now</span>
@@ -210,15 +210,15 @@ export const DurableMonitoringView: React.FC<DurableMonitoringViewProps> = ({
 
           <button
             onClick={() => setShowEmailConfigModal(true)}
-            className="px-3.5 py-2.5 rounded-2xl bg-white hover:bg-neutral-50 text-neutral-900 text-xs font-black uppercase tracking-tight border-2 border-neutral-900 flex items-center gap-2 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+            className="px-3.5 py-2.5 rounded-2xl bg-white dark:bg-slate-800 hover:bg-neutral-50 dark:hover:bg-slate-700 text-neutral-900 dark:text-slate-100 text-xs font-black uppercase tracking-tight border-2 border-neutral-900 dark:border-slate-700 flex items-center gap-2 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
           >
-            <Mail className="w-4 h-4 text-indigo-600" />
+            <Mail className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
             <span>Email Alerts</span>
           </button>
 
           <button
             onClick={() => setShowNewMonitorModal(true)}
-            className="px-4 py-2.5 rounded-2xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-black uppercase tracking-tight border-2 border-neutral-900 flex items-center gap-2 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+            className="px-4 py-2.5 rounded-2xl bg-neutral-900 dark:bg-slate-800 hover:bg-neutral-800 text-white text-xs font-black uppercase tracking-tight border-2 border-neutral-900 dark:border-slate-700 flex items-center gap-2 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
           >
             <Plus className="w-4 h-4 text-amber-400" />
             <span>New Monitor</span>
@@ -231,26 +231,26 @@ export const DurableMonitoringView: React.FC<DurableMonitoringViewProps> = ({
         
         {/* Left 2 Cols: Alert Feed */}
         <div className="lg:col-span-2 space-y-4">
-          <div className="bg-white border-2 border-neutral-900 rounded-3xl p-6 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] space-y-4">
+          <div className="bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-3xl p-6 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none space-y-4">
             
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b-2 border-neutral-100">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b-2 border-neutral-100 dark:border-slate-800">
               <div className="flex items-center gap-2">
-                <Bell className="w-5 h-5 text-indigo-600" />
-                <h2 className="text-lg font-black text-neutral-900 tracking-tight">Alert Intelligence Feed</h2>
+                <Bell className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+                <h2 className="text-lg font-black text-neutral-900 dark:text-white tracking-tight">Alert Intelligence Feed</h2>
               </div>
 
               {/* Filters */}
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <div className="flex bg-neutral-100 p-1 rounded-xl border border-neutral-300">
+                <div className="flex bg-neutral-100 dark:bg-slate-800 p-1 rounded-xl border border-neutral-300 dark:border-slate-700">
                   <button
                     onClick={() => setFilterStatus('active')}
-                    className={`px-3 py-1 rounded-lg font-black transition-all ${filterStatus === 'active' ? 'bg-neutral-900 text-white shadow-sm' : 'text-neutral-700'}`}
+                    className={`px-3 py-1 rounded-lg font-black transition-all ${filterStatus === 'active' ? 'bg-neutral-900 dark:bg-slate-950 text-white shadow-sm' : 'text-neutral-700 dark:text-slate-300'}`}
                   >
                     Active ({activeAlertsCount})
                   </button>
                   <button
                     onClick={() => setFilterStatus('resolved')}
-                    className={`px-3 py-1 rounded-lg font-black transition-all ${filterStatus === 'resolved' ? 'bg-neutral-900 text-white shadow-sm' : 'text-neutral-700'}`}
+                    className={`px-3 py-1 rounded-lg font-black transition-all ${filterStatus === 'resolved' ? 'bg-neutral-900 dark:bg-slate-950 text-white shadow-sm' : 'text-neutral-700 dark:text-slate-300'}`}
                   >
                     History
                   </button>
@@ -259,7 +259,7 @@ export const DurableMonitoringView: React.FC<DurableMonitoringViewProps> = ({
                 <select
                   value={filterSeverity}
                   onChange={(e) => setFilterSeverity(e.target.value)}
-                  className="bg-white px-3 py-1.5 rounded-xl border border-neutral-300 font-bold text-neutral-900 focus:outline-none"
+                  className="bg-white dark:bg-slate-950 px-3 py-1.5 rounded-xl border border-neutral-300 dark:border-slate-800 font-bold text-neutral-900 dark:text-slate-100 focus:outline-none"
                 >
                   <option value="all">All Severities</option>
                   <option value="critical">Critical Only</option>
@@ -373,21 +373,21 @@ export const DurableMonitoringView: React.FC<DurableMonitoringViewProps> = ({
 
         {/* Right 1 Col: Active Product & Keyword Monitors */}
         <div className="space-y-4">
-          <div className="bg-white border-2 border-neutral-900 rounded-3xl p-6 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] space-y-4">
+          <div className="bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-3xl p-6 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none space-y-4">
             
-            <div className="flex items-center justify-between pb-3 border-b-2 border-neutral-100">
+            <div className="flex items-center justify-between pb-3 border-b-2 border-neutral-100 dark:border-slate-800">
               <div className="flex items-center gap-2">
-                <Sliders className="w-5 h-5 text-amber-600" />
-                <h2 className="text-lg font-black text-neutral-900 tracking-tight">Configured Monitors ({monitors.length})</h2>
+                <Sliders className="w-5 h-5 text-amber-600 dark:text-amber-400" />
+                <h2 className="text-lg font-black text-neutral-900 dark:text-white tracking-tight">Configured Monitors ({monitors.length})</h2>
               </div>
             </div>
 
             {monitors.length === 0 ? (
-              <div className="text-center py-8 text-neutral-500 space-y-2">
+              <div className="text-center py-8 text-neutral-500 dark:text-slate-400 space-y-2">
                 <p className="text-xs font-bold">No active product or keyword monitors configured.</p>
                 <button
                   onClick={() => setShowNewMonitorModal(true)}
-                  className="px-3 py-1.5 rounded-xl bg-amber-400 text-neutral-950 font-black text-xs border border-neutral-900 shadow-sm"
+                  className="px-3 py-1.5 rounded-xl bg-amber-400 text-neutral-950 font-black text-xs border border-neutral-900 dark:border-slate-700 shadow-sm"
                 >
                   Create First Monitor
                 </button>
@@ -397,25 +397,25 @@ export const DurableMonitoringView: React.FC<DurableMonitoringViewProps> = ({
                 {monitors.map((mon) => (
                   <div
                     key={mon.id}
-                    className="p-4 rounded-2xl bg-neutral-50 border-2 border-neutral-900 space-y-2.5 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+                    className="p-4 rounded-2xl bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 space-y-2.5 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-1.5">
                         <span className={`w-2.5 h-2.5 rounded-full ${mon.enabled ? 'bg-emerald-500 animate-pulse' : 'bg-neutral-400'}`} />
-                        <h3 className="text-xs font-black text-neutral-900">{mon.name}</h3>
+                        <h3 className="text-xs font-black text-neutral-900 dark:text-white">{mon.name}</h3>
                       </div>
                       <div className="flex items-center gap-1">
                         <button
                           onClick={() => handleEvaluateSingle(mon)}
                           title="Run check now"
-                          className="p-1.5 rounded-lg bg-white hover:bg-neutral-100 text-neutral-700 border border-neutral-300"
+                          className="p-1.5 rounded-lg bg-white dark:bg-slate-800 hover:bg-neutral-100 dark:hover:bg-slate-700 text-neutral-700 dark:text-slate-300 border border-neutral-300 dark:border-slate-700"
                         >
                           <RefreshCw className="w-3 h-3" />
                         </button>
                         <button
                           onClick={() => handleDeleteMonitor(mon.id)}
                           title="Delete monitor"
-                          className="p-1.5 rounded-lg bg-white hover:bg-rose-50 text-neutral-700 hover:text-rose-600 border border-neutral-300"
+                          className="p-1.5 rounded-lg bg-white dark:bg-slate-800 hover:bg-rose-50 text-neutral-700 dark:text-slate-300 hover:text-rose-600 border border-neutral-300 dark:border-slate-700"
                         >
                           <Trash2 className="w-3 h-3" />
                         </button>
@@ -476,11 +476,11 @@ export const DurableMonitoringView: React.FC<DurableMonitoringViewProps> = ({
 
       {/* New Monitor Modal */}
       {showNewMonitorModal && (
-        <div className="fixed inset-0 z-50 bg-neutral-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white border-2 border-neutral-900 rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] space-y-6">
+        <div className="fixed inset-0 z-50 bg-neutral-950/80 backdrop-blur-sm dark:bg-black/85 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] dark:shadow-none space-y-6 text-neutral-900 dark:text-slate-100">
             <div className="flex items-center justify-between">
-              <h2 className="text-xl font-black text-neutral-900 tracking-tight">Configure New Product Monitor</h2>
-              <button onClick={() => setShowNewMonitorModal(false)} className="text-neutral-500 hover:text-neutral-950 font-bold text-sm">✕</button>
+              <h2 className="text-xl font-black text-neutral-900 dark:text-white tracking-tight">Configure New Product Monitor</h2>
+              <button onClick={() => setShowNewMonitorModal(false)} className="text-neutral-500 dark:text-slate-400 hover:text-neutral-950 dark:hover:text-white font-bold text-sm">✕</button>
             </div>
 
             <form onSubmit={handleCreateMonitor} className="space-y-4">
@@ -624,11 +624,11 @@ export const DurableMonitoringView: React.FC<DurableMonitoringViewProps> = ({
 
       {/* Email Config Modal */}
       {showEmailConfigModal && (
-        <div className="fixed inset-0 z-50 bg-neutral-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white border-2 border-neutral-900 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] space-y-6">
+        <div className="fixed inset-0 z-50 bg-neutral-950/80 backdrop-blur-sm dark:bg-black/85 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] dark:shadow-none space-y-6 text-neutral-900 dark:text-slate-100">
             <div className="flex items-center justify-between">
-              <h2 className="text-xl font-black text-neutral-900 tracking-tight">Email Alert Configuration</h2>
-              <button onClick={() => setShowEmailConfigModal(false)} className="text-neutral-500 hover:text-neutral-950 font-bold text-sm">✕</button>
+              <h2 className="text-xl font-black text-neutral-900 dark:text-white tracking-tight">Email Alert Configuration</h2>
+              <button onClick={() => setShowEmailConfigModal(false)} className="text-neutral-500 dark:text-slate-400 hover:text-neutral-950 dark:hover:text-white font-bold text-sm">✕</button>
             </div>
 
             <form onSubmit={handleSaveEmailConfig} className="space-y-4">

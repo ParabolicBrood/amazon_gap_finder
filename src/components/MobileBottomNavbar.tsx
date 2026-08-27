@@ -29,7 +29,7 @@ export const MobileBottomNavbar: React.FC<MobileBottomNavbarProps> = ({
     <nav 
       id="mobile-bottom-navbar" 
       aria-label="Mobile Navigation"
-      className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-neutral-900 text-white border-t-2 border-neutral-950 px-2 py-1.5 shadow-[0_-4px_12px_rgba(0,0,0,0.25)] flex items-center justify-around"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-t-2 border-slate-200 dark:border-slate-800 px-2 py-1.5 shadow-[0_-4px_12px_rgba(0,0,0,0.1)] dark:shadow-[0_-4px_12px_rgba(0,0,0,0.5)] flex items-center justify-around"
     >
       {/* 1. Blue Ocean Relevancy Gap */}
       <button
@@ -38,7 +38,7 @@ export const MobileBottomNavbar: React.FC<MobileBottomNavbarProps> = ({
         className={`flex flex-col items-center justify-center min-h-[44px] min-w-[48px] px-2 py-1 rounded-xl transition-all ${
           activeTab === 'relevancy-gap'
             ? 'bg-amber-400 text-neutral-950 font-black border-2 border-neutral-950 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)]'
-            : 'text-neutral-400 hover:text-white font-bold'
+            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-bold'
         }`}
       >
         <Search className="w-5 h-5 stroke-[2.5]" />
@@ -52,7 +52,7 @@ export const MobileBottomNavbar: React.FC<MobileBottomNavbarProps> = ({
         className={`flex flex-col items-center justify-center min-h-[44px] min-w-[48px] px-2 py-1 rounded-xl transition-all ${
           activeTab === 'autopilot-hunter'
             ? 'bg-amber-400 text-neutral-950 font-black border-2 border-neutral-950 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)]'
-            : 'text-neutral-400 hover:text-white font-bold'
+            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-bold'
         }`}
       >
         <Bot className="w-5 h-5 stroke-[2.5]" />
@@ -77,7 +77,7 @@ export const MobileBottomNavbar: React.FC<MobileBottomNavbarProps> = ({
         className={`relative flex flex-col items-center justify-center min-h-[44px] min-w-[48px] px-2 py-1 rounded-xl transition-all ${
           activeTab === 'watchlist'
             ? 'bg-amber-400 text-neutral-950 font-black border-2 border-neutral-950 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)]'
-            : 'text-neutral-400 hover:text-white font-bold'
+            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-bold'
         }`}
       >
         <div className="relative">
@@ -98,7 +98,7 @@ export const MobileBottomNavbar: React.FC<MobileBottomNavbarProps> = ({
         className={`flex flex-col items-center justify-center min-h-[44px] min-w-[48px] px-2 py-1 rounded-xl transition-all ${
           activeTab === 'explorer'
             ? 'bg-amber-400 text-neutral-950 font-black border-2 border-neutral-950 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)]'
-            : 'text-neutral-400 hover:text-white font-bold'
+            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-bold'
         }`}
       >
         <Compass className="w-5 h-5 stroke-[2.5]" />
@@ -112,7 +112,7 @@ export const MobileBottomNavbar: React.FC<MobileBottomNavbarProps> = ({
         className={`flex flex-col items-center justify-center min-h-[44px] min-w-[44px] px-1.5 py-1 rounded-xl transition-all ${
           activeTab === 'settings'
             ? 'bg-amber-400 text-neutral-950 font-black border-2 border-neutral-950 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)]'
-            : 'text-neutral-400 hover:text-white font-bold'
+            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-bold'
         }`}
       >
         <Settings className="w-5 h-5 stroke-[2.5]" />

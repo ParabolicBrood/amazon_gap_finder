@@ -89,13 +89,13 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
-      <div className="bg-white border-2 border-neutral-900 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] rounded-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/80 backdrop-blur-sm dark:bg-black/85 p-3 sm:p-4 overflow-y-auto">
+      <div className="bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 border-2 border-neutral-900 dark:border-slate-800 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] dark:shadow-none rounded-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
         
         {/* Header */}
-        <div className="p-4 sm:p-5 border-b-2 border-neutral-900 bg-neutral-900 text-white flex items-center justify-between">
+        <div className="p-4 sm:p-5 border-b-2 border-neutral-900 dark:border-slate-800 bg-neutral-900 dark:bg-slate-950 text-white flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-500 border-2 border-blue-400 text-white flex items-center justify-center font-black shadow-[2px_2px_0px_0px_rgba(255,255,255,0.2)]">
+            <div className="w-10 h-10 rounded-xl bg-blue-500 border-2 border-blue-400 text-white flex items-center justify-center font-black shadow-[2px_2px_0px_0px_rgba(255,255,255,0.2)] dark:shadow-none">
               <Package className="w-5 h-5" />
             </div>
             <div>
@@ -105,7 +105,7 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
                   Bilingual English & 中文
                 </span>
               </div>
-              <p className="text-xs text-neutral-300 mt-0.5">
+              <p className="text-xs text-neutral-300 dark:text-slate-400 mt-0.5">
                 Calculates Master Carton CBM volume, Sea vs. Air DDP landed economics, and generates formal Request for Quote (RFQ) briefs for Chinese suppliers.
               </p>
             </div>
@@ -113,69 +113,69 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
 
           <button
             onClick={onClose}
-            className="p-2 rounded-xl text-neutral-400 hover:text-white hover:bg-neutral-800 transition-colors"
+            className="p-2 rounded-xl text-neutral-400 hover:text-white hover:bg-neutral-800 dark:hover:bg-slate-800 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Modal Body */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 bg-neutral-50/50">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 bg-neutral-50/50 dark:bg-slate-950/50">
           
           {/* Left Column: Sourcing Parameters */}
           <div className="lg:col-span-4 space-y-4">
-            <div className="bg-white border-2 border-neutral-900 rounded-xl p-4 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] space-y-3">
-              <h3 className="text-xs font-black uppercase tracking-wider text-neutral-500 flex items-center gap-1.5">
-                <Sliders className="w-3.5 h-3.5 text-neutral-700" />
+            <div className="bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-xl p-4 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] dark:shadow-none space-y-3">
+              <h3 className="text-xs font-black uppercase tracking-wider text-neutral-500 dark:text-slate-400 flex items-center gap-1.5">
+                <Sliders className="w-3.5 h-3.5 text-neutral-700 dark:text-slate-300" />
                 Sourcing Inputs
               </h3>
 
               <div>
-                <label className="block text-[11px] font-bold text-neutral-700 mb-1">Product Title</label>
+                <label className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300 mb-1">Product Title</label>
                 <input
                   type="text"
                   value={productTitle}
                   onChange={e => setProductTitle(e.target.value)}
-                  className="w-full text-xs font-bold px-3 py-2 border-2 border-neutral-300 rounded-lg focus:border-neutral-900 focus:outline-none"
+                  className="w-full text-xs font-bold px-3 py-2 border-2 border-neutral-300 dark:border-slate-700 rounded-lg bg-neutral-50 dark:bg-slate-950 text-neutral-900 dark:text-slate-100 focus:border-neutral-900 dark:focus:border-slate-500 focus:outline-none"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-[11px] font-bold text-neutral-700 mb-1">Retail Target Price</label>
+                  <label className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300 mb-1">Retail Target Price</label>
                   <div className="relative">
-                    <span className="absolute left-2.5 top-2 text-xs font-bold text-neutral-400">$</span>
+                    <span className="absolute left-2.5 top-2 text-xs font-bold text-neutral-400 dark:text-slate-500">$</span>
                     <input
                       type="number"
                       step="0.5"
                       value={retailPrice}
                       onChange={e => setRetailPrice(parseFloat(e.target.value) || 0)}
-                      className="w-full text-xs font-bold pl-6 pr-2 py-2 border-2 border-neutral-300 rounded-lg focus:border-neutral-900 focus:outline-none"
+                      className="w-full text-xs font-bold pl-6 pr-2 py-2 border-2 border-neutral-300 dark:border-slate-700 rounded-lg bg-neutral-50 dark:bg-slate-950 text-neutral-900 dark:text-slate-100 focus:border-neutral-900 dark:focus:border-slate-500 focus:outline-none"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-neutral-700 mb-1">Target FOB Unit Cost</label>
+                  <label className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300 mb-1">Target FOB Unit Cost</label>
                   <div className="relative">
-                    <span className="absolute left-2.5 top-2 text-xs font-bold text-neutral-400">$</span>
+                    <span className="absolute left-2.5 top-2 text-xs font-bold text-neutral-400 dark:text-slate-500">$</span>
                     <input
                       type="number"
                       step="0.1"
                       value={targetFobPrice}
                       onChange={e => setTargetFobPrice(parseFloat(e.target.value) || 0)}
-                      className="w-full text-xs font-bold pl-6 pr-2 py-2 border-2 border-neutral-300 rounded-lg focus:border-neutral-900 focus:outline-none"
+                      className="w-full text-xs font-bold pl-6 pr-2 py-2 border-2 border-neutral-300 dark:border-slate-700 rounded-lg bg-neutral-50 dark:bg-slate-950 text-neutral-900 dark:text-slate-100 focus:border-neutral-900 dark:focus:border-slate-500 focus:outline-none"
                     />
                   </div>
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-neutral-700 mb-1">Initial Order Quantity (MOQ)</label>
+                <label className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300 mb-1">Initial Order Quantity (MOQ)</label>
                 <select
                   value={moq}
                   onChange={e => setMoq(parseInt(e.target.value, 10))}
-                  className="w-full text-xs font-bold px-3 py-2 border-2 border-neutral-300 rounded-lg focus:border-neutral-900 focus:outline-none bg-white"
+                  className="w-full text-xs font-bold px-3 py-2 border-2 border-neutral-300 dark:border-slate-700 rounded-lg focus:border-neutral-900 dark:focus:border-slate-500 focus:outline-none bg-white dark:bg-slate-950 text-neutral-900 dark:text-slate-100"
                 >
                   <option value={500}>500 Units (Test Batch)</option>
                   <option value={1000}>1,000 Units (Standard First PO)</option>
@@ -185,11 +185,11 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-neutral-700 mb-1">Packaging Specification</label>
+                <label className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300 mb-1">Packaging Specification</label>
                 <select
                   value={packagingType}
                   onChange={e => setPackagingType(e.target.value as any)}
-                  className="w-full text-xs font-bold px-3 py-2 border-2 border-neutral-300 rounded-lg focus:border-neutral-900 focus:outline-none bg-white"
+                  className="w-full text-xs font-bold px-3 py-2 border-2 border-neutral-300 dark:border-slate-700 rounded-lg focus:border-neutral-900 dark:focus:border-slate-500 focus:outline-none bg-white dark:bg-slate-950 text-neutral-900 dark:text-slate-100"
                 >
                   <option value="Custom Color Gift Box + EVA">Custom Color Gift Box + EVA Foam Insert</option>
                   <option value="Foldable Matte Box">Foldable Matte Box (Space Saver)</option>
@@ -199,40 +199,40 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-neutral-700 mb-1">Unit Dimensions (L × W × H in cm)</label>
+                <label className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300 mb-1">Unit Dimensions (L × W × H in cm)</label>
                 <div className="grid grid-cols-3 gap-1.5">
                   <input
                     type="number"
                     value={unitL}
                     onChange={e => setUnitL(parseFloat(e.target.value) || 1)}
-                    className="text-xs font-mono font-bold px-2 py-1.5 border-2 border-neutral-300 rounded-lg text-center"
+                    className="text-xs font-mono font-bold px-2 py-1.5 border-2 border-neutral-300 dark:border-slate-700 rounded-lg text-center bg-neutral-50 dark:bg-slate-950 text-neutral-900 dark:text-slate-100"
                     placeholder="L"
                   />
                   <input
                     type="number"
                     value={unitW}
                     onChange={e => setUnitW(parseFloat(e.target.value) || 1)}
-                    className="text-xs font-mono font-bold px-2 py-1.5 border-2 border-neutral-300 rounded-lg text-center"
+                    className="text-xs font-mono font-bold px-2 py-1.5 border-2 border-neutral-300 dark:border-slate-700 rounded-lg text-center bg-neutral-50 dark:bg-slate-950 text-neutral-900 dark:text-slate-100"
                     placeholder="W"
                   />
                   <input
                     type="number"
                     value={unitH}
                     onChange={e => setUnitH(parseFloat(e.target.value) || 1)}
-                    className="text-xs font-mono font-bold px-2 py-1.5 border-2 border-neutral-300 rounded-lg text-center"
+                    className="text-xs font-mono font-bold px-2 py-1.5 border-2 border-neutral-300 dark:border-slate-700 rounded-lg text-center bg-neutral-50 dark:bg-slate-950 text-neutral-900 dark:text-slate-100"
                     placeholder="H"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-neutral-700 mb-1">Unit Weight (KG)</label>
+                <label className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300 mb-1">Unit Weight (KG)</label>
                 <input
                   type="number"
                   step="0.05"
                   value={unitKg}
                   onChange={e => setUnitKg(parseFloat(e.target.value) || 0.1)}
-                  className="w-full text-xs font-mono font-bold px-3 py-2 border-2 border-neutral-300 rounded-lg focus:border-neutral-900 focus:outline-none"
+                  className="w-full text-xs font-mono font-bold px-3 py-2 border-2 border-neutral-300 dark:border-slate-700 rounded-lg focus:border-neutral-900 dark:focus:border-slate-500 focus:outline-none bg-neutral-50 dark:bg-slate-950 text-neutral-900 dark:text-slate-100"
                 />
               </div>
             </div>

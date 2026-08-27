@@ -75,52 +75,52 @@ export const EvidenceLedgerModal: React.FC<EvidenceLedgerModalProps> = ({
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neutral-950/70 backdrop-blur-sm animate-fade-in">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neutral-950/80 backdrop-blur-sm dark:bg-black/85 animate-fade-in">
       <div 
-        className="bg-white rounded-3xl border-2 border-neutral-900 w-full max-w-3xl max-h-[90vh] overflow-hidden shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] flex flex-col"
+        className="bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 rounded-3xl border-2 border-neutral-900 dark:border-slate-800 w-full max-w-3xl max-h-[90vh] overflow-hidden shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] dark:shadow-none flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="p-6 border-b-2 border-neutral-900 bg-amber-300 flex items-center justify-between">
+        <div className="p-6 border-b-2 border-neutral-900 dark:border-slate-800 bg-amber-300 dark:bg-slate-950 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-neutral-900 text-amber-300 flex items-center justify-center font-black border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,0.5)]">
-              <ShieldCheck className="w-5 h-5" />
+            <div className="w-10 h-10 rounded-2xl bg-neutral-900 dark:bg-slate-800 text-amber-300 flex items-center justify-center font-black border-2 border-neutral-900 dark:border-amber-400 shadow-[2px_2px_0px_0px_rgba(0,0,0,0.5)] dark:shadow-none">
+              <ShieldCheck className="w-5 h-5 text-amber-400" />
             </div>
             <div>
-              <h3 className="text-lg font-black text-neutral-900 tracking-tight">
+              <h3 className="text-lg font-black text-neutral-900 dark:text-white tracking-tight">
                 {title}
               </h3>
-              <p className="text-xs font-bold text-neutral-800">
+              <p className="text-xs font-bold text-neutral-800 dark:text-slate-400">
                 Target: {migrated.title || 'Market Opportunity'} ({migrated.category || 'General'})
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="w-9 h-9 rounded-full bg-white border-2 border-neutral-900 flex items-center justify-center text-neutral-900 hover:bg-neutral-100 transition-colors shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+            className="w-9 h-9 rounded-full bg-white dark:bg-slate-800 border-2 border-neutral-900 dark:border-slate-700 flex items-center justify-center text-neutral-900 dark:text-slate-200 hover:bg-neutral-100 dark:hover:bg-slate-700 transition-colors shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Tab Switcher */}
-        <div className="flex border-b-2 border-neutral-900 bg-neutral-50 px-6 pt-3 gap-3">
+        <div className="flex border-b-2 border-neutral-900 dark:border-slate-800 bg-neutral-50 dark:bg-slate-950 px-6 pt-3 gap-3">
           <button
             onClick={() => setActiveTab('metrics')}
-            className={`px-5 py-2.5 text-xs font-black uppercase tracking-wider rounded-t-2xl border-t-2 border-x-2 border-neutral-900 transition-all ${
+            className={`px-5 py-2.5 text-xs font-black uppercase tracking-wider rounded-t-2xl border-t-2 border-x-2 border-neutral-900 dark:border-slate-800 transition-all ${
               activeTab === 'metrics'
-                ? 'bg-white text-neutral-950 -mb-[2px] pb-3 shadow-[0_-2px_0_0_rgba(0,0,0,1)]'
-                : 'bg-neutral-200 text-neutral-600 hover:bg-neutral-300'
+                ? 'bg-white dark:bg-slate-900 text-neutral-950 dark:text-white -mb-[2px] pb-3 shadow-[0_-2px_0_0_rgba(0,0,0,1)] dark:shadow-none'
+                : 'bg-neutral-200 dark:bg-slate-800 text-neutral-600 dark:text-slate-400 hover:bg-neutral-300 dark:hover:bg-slate-700'
             }`}
           >
             🔍 Metric Provenance & Uncertainty
           </button>
           <button
             onClick={() => setActiveTab('glossary')}
-            className={`px-5 py-2.5 text-xs font-black uppercase tracking-wider rounded-t-2xl border-t-2 border-x-2 border-neutral-900 transition-all ${
+            className={`px-5 py-2.5 text-xs font-black uppercase tracking-wider rounded-t-2xl border-t-2 border-x-2 border-neutral-900 dark:border-slate-800 transition-all ${
               activeTab === 'glossary'
-                ? 'bg-white text-neutral-950 -mb-[2px] pb-3 shadow-[0_-2px_0_0_rgba(0,0,0,1)]'
-                : 'bg-neutral-200 text-neutral-600 hover:bg-neutral-300'
+                ? 'bg-white dark:bg-slate-900 text-neutral-950 dark:text-white -mb-[2px] pb-3 shadow-[0_-2px_0_0_rgba(0,0,0,1)] dark:shadow-none'
+                : 'bg-neutral-200 dark:bg-slate-800 text-neutral-600 dark:text-slate-400 hover:bg-neutral-300 dark:hover:bg-slate-700'
             }`}
           >
             📚 Metric Glossary & Tooltips
@@ -128,12 +128,12 @@ export const EvidenceLedgerModal: React.FC<EvidenceLedgerModalProps> = ({
         </div>
 
         {/* Body Content */}
-        <div className="p-6 overflow-y-auto space-y-6 flex-1 bg-neutral-50/50">
+        <div className="p-6 overflow-y-auto space-y-6 flex-1 bg-neutral-50/50 dark:bg-slate-950/50">
           {activeTab === 'metrics' ? (
             <div className="space-y-4">
-              <div className="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 flex items-start gap-3">
-                <Info className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
-                <div className="text-xs text-amber-900 font-medium leading-relaxed">
+              <div className="bg-amber-50 dark:bg-amber-950/40 border-2 border-amber-300 dark:border-amber-800 rounded-2xl p-4 flex items-start gap-3">
+                <Info className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
+                <div className="text-xs text-amber-900 dark:text-amber-300 font-medium leading-relaxed">
                   <span className="font-black uppercase">Transparency Directive:</span> Estimates classified as <span className="font-bold">Modeled Heuristic</span> or <span className="font-bold">Live Autocomplete Signal</span> are unverified statistical estimations. No UI claims these values are absolute truths.
                 </div>
               </div>
@@ -147,30 +147,30 @@ export const EvidenceLedgerModal: React.FC<EvidenceLedgerModalProps> = ({
                 const isLowConfidence = uncertainty && uncertainty.confidenceScore < 60;
 
                 return (
-                  <div key={itemMeta.key} className="bg-white rounded-2xl border-2 border-neutral-900 p-5 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] space-y-3">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b-2 border-neutral-100">
+                  <div key={itemMeta.key} className="bg-white dark:bg-slate-900 rounded-2xl border-2 border-neutral-900 dark:border-slate-800 p-5 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b-2 border-neutral-100 dark:border-slate-800">
                       <div>
-                        <h4 className="text-sm font-black text-neutral-900 uppercase tracking-tight">
+                        <h4 className="text-sm font-black text-neutral-900 dark:text-white uppercase tracking-tight">
                           {itemMeta.label}
                         </h4>
                         <div className="flex items-center gap-2 mt-1">
                           <span className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full border-2 ${categoryInfo.badgeColor}`}>
                             {categoryInfo.label} ({provenance.classification})
                           </span>
-                          <span className="text-[10px] font-bold text-neutral-500">
+                          <span className="text-[10px] font-bold text-neutral-500 dark:text-slate-400">
                             Source: {provenance.sourceName}
                           </span>
                         </div>
                       </div>
 
                       <div className="text-left sm:text-right">
-                        <div className="text-base font-black text-neutral-900">
+                        <div className="text-base font-black text-neutral-900 dark:text-white">
                           {itemMeta.isCurrency ? formatCurrency(value) : value.toLocaleString()} {itemMeta.unit}
                         </div>
                         {uncertainty && (
                           <div className={`text-[11px] font-black ${
-                            uncertainty.confidenceTier === 'High' ? 'text-emerald-700' :
-                            uncertainty.confidenceTier === 'Medium' ? 'text-amber-700' : 'text-rose-700'
+                            uncertainty.confidenceTier === 'High' ? 'text-emerald-700 dark:text-emerald-400' :
+                            uncertainty.confidenceTier === 'Medium' ? 'text-amber-700 dark:text-amber-400' : 'text-rose-700 dark:text-rose-400'
                           }`}>
                             Confidence: {uncertainty.confidenceScore}% ({uncertainty.confidenceTier} Tier)
                           </div>
@@ -181,35 +181,35 @@ export const EvidenceLedgerModal: React.FC<EvidenceLedgerModalProps> = ({
                     {/* Uncertainty range & provenance details */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                       {uncertainty && (
-                        <div className="bg-neutral-50 rounded-xl p-3 border border-neutral-300">
-                          <div className="font-bold text-neutral-700 mb-1 uppercase text-[10px] tracking-wider">
+                        <div className="bg-neutral-50 dark:bg-slate-950 rounded-xl p-3 border border-neutral-300 dark:border-slate-800">
+                          <div className="font-bold text-neutral-700 dark:text-slate-300 mb-1 uppercase text-[10px] tracking-wider">
                             Estimated Uncertainty Range
                           </div>
-                          <div className="flex justify-between font-bold text-neutral-900">
+                          <div className="flex justify-between font-bold text-neutral-900 dark:text-white">
                             <span>Low: {itemMeta.isCurrency ? formatCurrency(uncertainty.lowEstimate) : uncertainty.lowEstimate.toLocaleString()}</span>
                             <span>Likely: {itemMeta.isCurrency ? formatCurrency(uncertainty.likelyEstimate) : uncertainty.likelyEstimate.toLocaleString()}</span>
                             <span>High: {itemMeta.isCurrency ? formatCurrency(uncertainty.highEstimate) : uncertainty.highEstimate.toLocaleString()}</span>
                           </div>
-                          <p className="text-[11px] text-neutral-600 mt-1.5 italic">
+                          <p className="text-[11px] text-neutral-600 dark:text-slate-400 mt-1.5 italic">
                             "{uncertainty.explanation}"
                           </p>
                         </div>
                       )}
 
-                      <div className="bg-neutral-50 rounded-xl p-3 border border-neutral-300 space-y-1">
-                        <div className="font-bold text-neutral-700 uppercase text-[10px] tracking-wider">
+                      <div className="bg-neutral-50 dark:bg-slate-950 rounded-xl p-3 border border-neutral-300 dark:border-slate-800 space-y-1">
+                        <div className="font-bold text-neutral-700 dark:text-slate-300 uppercase text-[10px] tracking-wider">
                           Provenance Metadata
                         </div>
-                        <div className="text-[11px] text-neutral-700 flex items-center gap-1">
-                          <Clock className="w-3.5 h-3.5 text-neutral-500" />
+                        <div className="text-[11px] text-neutral-700 dark:text-slate-300 flex items-center gap-1">
+                          <Clock className="w-3.5 h-3.5 text-neutral-500 dark:text-slate-400" />
                           <span>Retrieved: {new Date(provenance.retrievedTimestamp).toLocaleDateString()}</span>
                         </div>
                         {provenance.modelVersion && (
-                          <div className="text-[11px] text-neutral-700">
+                          <div className="text-[11px] text-neutral-700 dark:text-slate-300">
                             <span className="font-semibold">Model Version:</span> {provenance.modelVersion}
                           </div>
                         )}
-                        <div className="text-[11px] text-neutral-700">
+                        <div className="text-[11px] text-neutral-700 dark:text-slate-300">
                           <span className="font-semibold">Marketplace:</span> {provenance.marketplace} {provenance.category ? `(${provenance.category})` : ''}
                         </div>
                       </div>
@@ -217,8 +217,8 @@ export const EvidenceLedgerModal: React.FC<EvidenceLedgerModalProps> = ({
 
                     {/* Warnings */}
                     {(isExpired || isLowConfidence) && (
-                      <div className="bg-rose-50 border border-rose-300 rounded-xl p-2.5 flex items-center gap-2 text-rose-900 text-[11px] font-bold">
-                        <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+                      <div className="bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800 rounded-xl p-2.5 flex items-center gap-2 text-rose-900 dark:text-rose-300 text-[11px] font-bold">
+                        <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
                         <span>
                           {isExpired ? '⚠️ Warning: Data freshness has expired past 30 days.' : ''}
                           {isExpired && isLowConfidence ? ' | ' : ''}
@@ -232,21 +232,21 @@ export const EvidenceLedgerModal: React.FC<EvidenceLedgerModalProps> = ({
             </div>
           ) : (
             <div className="space-y-4">
-              <div className="bg-indigo-50 border-2 border-indigo-300 rounded-2xl p-4 flex items-start gap-3">
-                <HelpCircle className="w-5 h-5 text-indigo-700 shrink-0 mt-0.5" />
-                <div className="text-xs text-indigo-950 font-medium leading-relaxed">
+              <div className="bg-indigo-50 dark:bg-indigo-950/40 border-2 border-indigo-300 dark:border-indigo-800 rounded-2xl p-4 flex items-start gap-3">
+                <HelpCircle className="w-5 h-5 text-indigo-700 dark:text-indigo-400 shrink-0 mt-0.5" />
+                <div className="text-xs text-indigo-950 dark:text-indigo-300 font-medium leading-relaxed">
                   <span className="font-black uppercase">FBA Metric Definitions:</span> Master the foundational eCommerce metrics utilized across Amazon market research, keyword targeting, and profitability simulations.
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {glossaryItems.map((gloss, idx) => (
-                  <div key={idx} className="bg-white rounded-2xl border-2 border-neutral-900 p-4 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] space-y-1.5">
-                    <h4 className="text-xs font-black uppercase text-neutral-900 tracking-tight flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-amber-400 border border-neutral-900" />
+                  <div key={idx} className="bg-white dark:bg-slate-900 rounded-2xl border-2 border-neutral-900 dark:border-slate-800 p-4 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] dark:shadow-none space-y-1.5">
+                    <h4 className="text-xs font-black uppercase text-neutral-900 dark:text-white tracking-tight flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full bg-amber-400 border border-neutral-900 dark:border-slate-700" />
                       {gloss.term}
                     </h4>
-                    <p className="text-xs text-neutral-600 font-medium leading-relaxed">
+                    <p className="text-xs text-neutral-600 dark:text-slate-400 font-medium leading-relaxed">
                       {gloss.definition}
                     </p>
                   </div>
@@ -257,13 +257,13 @@ export const EvidenceLedgerModal: React.FC<EvidenceLedgerModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t-2 border-neutral-900 bg-white flex items-center justify-between">
-          <span className="text-[11px] font-bold text-neutral-500">
+        <div className="p-4 border-t-2 border-neutral-900 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between">
+          <span className="text-[11px] font-bold text-neutral-500 dark:text-slate-400">
             Amazon Gap Finder Provenance Ledger v2.4
           </span>
           <button
             onClick={onClose}
-            className="px-6 py-2.5 rounded-2xl bg-neutral-900 text-white font-black text-xs uppercase tracking-wider hover:bg-neutral-800 transition-colors shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+            className="px-6 py-2.5 rounded-2xl bg-neutral-900 dark:bg-slate-800 text-white font-black text-xs uppercase tracking-wider hover:bg-neutral-800 dark:hover:bg-slate-700 transition-colors shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
           >
             Close Ledger
           </button>

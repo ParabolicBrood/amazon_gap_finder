@@ -51,7 +51,7 @@ export const EconomicsDrawer: React.FC<EconomicsDrawerProps> = ({
       onClose={onClose}
       title="Net Profit & Unit Economics Waterfall"
       subtitle={`Product Dossier: ${title}`}
-      icon={<DollarSign className="w-5 h-5 text-emerald-400" />}
+      icon={<DollarSign className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />}
       badge={
         <span className={`px-2.5 py-0.5 rounded-full border text-xs font-black uppercase ${marginColor}`}>
           {netMargin}% Net Margin
@@ -59,9 +59,9 @@ export const EconomicsDrawer: React.FC<EconomicsDrawerProps> = ({
       }
     >
       {/* Scenario Pill Switcher */}
-      <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-3">
+      <div className="bg-neutral-50 dark:bg-slate-950 p-4 rounded-2xl border border-neutral-200 dark:border-slate-800 space-y-3">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+          <span className="text-xs font-bold text-neutral-600 dark:text-slate-400 uppercase tracking-wider">
             Unit Econ Modeling Scenario
           </span>
           <button
@@ -72,19 +72,19 @@ export const EconomicsDrawer: React.FC<EconomicsDrawerProps> = ({
               setPpcAdSpend(3.15);
               setScenario("base");
             }}
-            className="text-[11px] text-slate-400 hover:text-white flex items-center gap-1 font-semibold"
+            className="text-[11px] text-neutral-500 hover:text-neutral-900 dark:text-slate-400 dark:hover:text-white flex items-center gap-1 font-semibold"
           >
             <RefreshCw className="w-3 h-3" /> Reset Inputs
           </button>
         </div>
 
-        <div className="grid grid-cols-3 gap-2 bg-slate-900 p-1.5 rounded-xl border border-slate-800">
+        <div className="grid grid-cols-3 gap-2 bg-neutral-100 dark:bg-slate-900 p-1.5 rounded-xl border border-neutral-200 dark:border-slate-800">
           <button
             onClick={() => setScenario("conservative")}
             className={`py-2 px-3 rounded-lg text-xs font-bold transition-all ${
               scenario === "conservative"
                 ? "bg-rose-500 text-white shadow-md"
-                : "text-slate-400 hover:text-white"
+                : "text-neutral-600 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-white"
             }`}
           >
             Conservative (+25% PPC)
@@ -94,7 +94,7 @@ export const EconomicsDrawer: React.FC<EconomicsDrawerProps> = ({
             className={`py-2 px-3 rounded-lg text-xs font-bold transition-all ${
               scenario === "base"
                 ? "bg-indigo-600 text-white shadow-md"
-                : "text-slate-400 hover:text-white"
+                : "text-neutral-600 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-white"
             }`}
           >
             Base Target
@@ -104,7 +104,7 @@ export const EconomicsDrawer: React.FC<EconomicsDrawerProps> = ({
             className={`py-2 px-3 rounded-lg text-xs font-bold transition-all ${
               scenario === "optimistic"
                 ? "bg-emerald-500 text-slate-950 shadow-md"
-                : "text-slate-400 hover:text-white"
+                : "text-neutral-600 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-white"
             }`}
           >
             Optimistic (-15% PPC)
@@ -114,35 +114,35 @@ export const EconomicsDrawer: React.FC<EconomicsDrawerProps> = ({
 
       {/* KPI Cards Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800 text-center">
-          <span className="text-[10px] font-bold text-slate-400 uppercase">Est Net Profit</span>
-          <div className="text-xl font-black text-emerald-400 mt-1">${netProfit.toFixed(2)}</div>
+        <div className="p-3.5 rounded-2xl bg-neutral-50 dark:bg-slate-950/70 border border-neutral-200 dark:border-slate-800 text-center">
+          <span className="text-[10px] font-bold text-neutral-500 dark:text-slate-400 uppercase">Est Net Profit</span>
+          <div className="text-xl font-black text-emerald-600 dark:text-emerald-400 mt-1">${netProfit.toFixed(2)}</div>
         </div>
-        <div className="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800 text-center">
-          <span className="text-[10px] font-bold text-slate-400 uppercase">Net Margin</span>
-          <div className="text-xl font-black text-white mt-1">{netMargin}%</div>
+        <div className="p-3.5 rounded-2xl bg-neutral-50 dark:bg-slate-950/70 border border-neutral-200 dark:border-slate-800 text-center">
+          <span className="text-[10px] font-bold text-neutral-500 dark:text-slate-400 uppercase">Net Margin</span>
+          <div className="text-xl font-black text-neutral-900 dark:text-white mt-1">{netMargin}%</div>
         </div>
-        <div className="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800 text-center">
-          <span className="text-[10px] font-bold text-slate-400 uppercase">ROI %</span>
-          <div className="text-xl font-black text-indigo-400 mt-1">{roi}%</div>
+        <div className="p-3.5 rounded-2xl bg-neutral-50 dark:bg-slate-950/70 border border-neutral-200 dark:border-slate-800 text-center">
+          <span className="text-[10px] font-bold text-neutral-500 dark:text-slate-400 uppercase">ROI %</span>
+          <div className="text-xl font-black text-indigo-600 dark:text-indigo-400 mt-1">{roi}%</div>
         </div>
-        <div className="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800 text-center">
-          <span className="text-[10px] font-bold text-slate-400 uppercase">Break-even CPC</span>
-          <div className="text-xl font-black text-amber-400 mt-1">${breakEvenCpc.toFixed(2)}</div>
+        <div className="p-3.5 rounded-2xl bg-neutral-50 dark:bg-slate-950/70 border border-neutral-200 dark:border-slate-800 text-center">
+          <span className="text-[10px] font-bold text-neutral-500 dark:text-slate-400 uppercase">Break-even CPC</span>
+          <div className="text-xl font-black text-amber-600 dark:text-amber-400 mt-1">${breakEvenCpc.toFixed(2)}</div>
         </div>
       </div>
 
       {/* Interactive Sliders */}
-      <div className="p-5 rounded-2xl bg-slate-950/50 border border-slate-800 space-y-4">
-        <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
-          <Sliders className="w-4 h-4 text-indigo-400" /> Real-time Price & Cost Sliders
+      <div className="p-5 rounded-2xl bg-neutral-50 dark:bg-slate-950/50 border border-neutral-200 dark:border-slate-800 space-y-4">
+        <h4 className="text-xs font-bold text-neutral-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+          <Sliders className="w-4 h-4 text-indigo-600 dark:text-indigo-400" /> Real-time Price & Cost Sliders
         </h4>
 
         {/* Selling Price Slider */}
         <div className="space-y-1">
-          <div className="flex justify-between text-xs font-bold text-slate-300">
+          <div className="flex justify-between text-xs font-bold text-neutral-700 dark:text-slate-300">
             <span>Retail Selling Price (ASP):</span>
-            <span className="text-indigo-400 font-mono">${sellingPrice.toFixed(2)}</span>
+            <span className="text-indigo-600 dark:text-indigo-400 font-mono">${sellingPrice.toFixed(2)}</span>
           </div>
           <input
             type="range"
@@ -151,15 +151,15 @@ export const EconomicsDrawer: React.FC<EconomicsDrawerProps> = ({
             step={0.5}
             value={sellingPrice}
             onChange={(e) => setSellingPrice(parseFloat(e.target.value))}
-            className="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500"
+            className="w-full h-2 bg-neutral-200 dark:bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500"
           />
         </div>
 
         {/* COGS Slider */}
         <div className="space-y-1">
-          <div className="flex justify-between text-xs font-bold text-slate-300">
+          <div className="flex justify-between text-xs font-bold text-neutral-700 dark:text-slate-300">
             <span>Supplier FOB Unit Cost:</span>
-            <span className="text-amber-400 font-mono">${cogsFob.toFixed(2)}</span>
+            <span className="text-amber-600 dark:text-amber-400 font-mono">${cogsFob.toFixed(2)}</span>
           </div>
           <input
             type="range"
@@ -168,15 +168,15 @@ export const EconomicsDrawer: React.FC<EconomicsDrawerProps> = ({
             step={0.25}
             value={cogsFob}
             onChange={(e) => setCogsFob(parseFloat(e.target.value))}
-            className="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-amber-500"
+            className="w-full h-2 bg-neutral-200 dark:bg-slate-800 rounded-lg appearance-none cursor-pointer accent-amber-500"
           />
         </div>
 
         {/* PPC Buffer Slider */}
         <div className="space-y-1">
-          <div className="flex justify-between text-xs font-bold text-slate-300">
+          <div className="flex justify-between text-xs font-bold text-neutral-700 dark:text-slate-300">
             <span>TACoS Ad Buffer per Unit:</span>
-            <span className="text-rose-400 font-mono">${ppcAdSpend.toFixed(2)}</span>
+            <span className="text-rose-600 dark:text-rose-400 font-mono">${ppcAdSpend.toFixed(2)}</span>
           </div>
           <input
             type="range"
@@ -185,54 +185,54 @@ export const EconomicsDrawer: React.FC<EconomicsDrawerProps> = ({
             step={0.25}
             value={ppcAdSpend}
             onChange={(e) => setPpcAdSpend(parseFloat(e.target.value))}
-            className="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-rose-500"
+            className="w-full h-2 bg-neutral-200 dark:bg-slate-800 rounded-lg appearance-none cursor-pointer accent-rose-500"
           />
         </div>
       </div>
 
       {/* Itemized Waterfall Breakdown */}
-      <div className="p-5 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-3">
-        <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider">
+      <div className="p-5 rounded-2xl bg-neutral-50 dark:bg-slate-950/80 border border-neutral-200 dark:border-slate-800 space-y-3">
+        <h4 className="text-xs font-bold text-neutral-700 dark:text-slate-300 uppercase tracking-wider">
           Itemized Fee & Expense Waterfall
         </h4>
 
         <div className="space-y-2 text-xs font-mono">
-          <div className="flex justify-between text-slate-300 pb-1.5 border-b border-slate-900">
+          <div className="flex justify-between text-neutral-800 dark:text-slate-300 pb-1.5 border-b border-neutral-200 dark:border-slate-900">
             <span>+ Customer Retail Price</span>
-            <span className="text-emerald-400 font-bold">+${sellingPrice.toFixed(2)}</span>
+            <span className="text-emerald-600 dark:text-emerald-400 font-bold">+${sellingPrice.toFixed(2)}</span>
           </div>
-          <div className="flex justify-between text-slate-400">
+          <div className="flex justify-between text-neutral-600 dark:text-slate-400">
             <span>- Landed Supplier COGS (FOB)</span>
-            <span className="text-rose-400">-${cogsFob.toFixed(2)}</span>
+            <span className="text-rose-600 dark:text-rose-400">-${cogsFob.toFixed(2)}</span>
           </div>
-          <div className="flex justify-between text-slate-400">
+          <div className="flex justify-between text-neutral-600 dark:text-slate-400">
             <span>- Freight & DDP Shipping</span>
-            <span className="text-rose-400">-${shippingDdp.toFixed(2)}</span>
+            <span className="text-rose-600 dark:text-rose-400">-${shippingDdp.toFixed(2)}</span>
           </div>
-          <div className="flex justify-between text-slate-400">
+          <div className="flex justify-between text-neutral-600 dark:text-slate-400">
             <span>- Amazon Category Referral (15%)</span>
-            <span className="text-rose-400">-${referralFee.toFixed(2)}</span>
+            <span className="text-rose-600 dark:text-rose-400">-${referralFee.toFixed(2)}</span>
           </div>
-          <div className="flex justify-between text-slate-400">
+          <div className="flex justify-between text-neutral-600 dark:text-slate-400">
             <span>- FBA Pick & Pack Fulfillment Fee</span>
-            <span className="text-rose-400">-${fulfillmentFee.toFixed(2)}</span>
+            <span className="text-rose-600 dark:text-rose-400">-${fulfillmentFee.toFixed(2)}</span>
           </div>
-          <div className="flex justify-between text-slate-400">
+          <div className="flex justify-between text-neutral-600 dark:text-slate-400">
             <span>- TACoS Ad Buffer ({scenario})</span>
-            <span className="text-rose-400">-${effectivePpc.toFixed(2)}</span>
+            <span className="text-rose-600 dark:text-rose-400">-${effectivePpc.toFixed(2)}</span>
           </div>
-          <div className="flex justify-between text-slate-100 font-bold text-sm pt-2 border-t border-slate-800">
+          <div className="flex justify-between text-neutral-900 dark:text-slate-100 font-bold text-sm pt-2 border-t border-neutral-200 dark:border-slate-800">
             <span className="font-sans">Target Net Profit per Unit</span>
-            <span className="text-emerald-400">+${netProfit.toFixed(2)}</span>
+            <span className="text-emerald-600 dark:text-emerald-400">+${netProfit.toFixed(2)}</span>
           </div>
         </div>
       </div>
 
       {netMargin < 20 && (
-        <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-start gap-3">
-          <AlertCircle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
+        <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-500/10 border border-rose-300 dark:border-rose-500/30 text-rose-950 dark:text-rose-300 text-xs flex items-start gap-3">
+          <AlertCircle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
           <div className="space-y-1">
-            <h5 className="font-bold text-rose-200">Financial Gatekeeper Warning</h5>
+            <h5 className="font-bold text-rose-950 dark:text-rose-200">Financial Gatekeeper Warning</h5>
             <p className="leading-relaxed">
               Net margin is currently below the mandatory 20% launch threshold. Consider renegotiating supplier FOB cost or adjusting retail pricing before proceeding to manufacturing.
             </p>

@@ -21,11 +21,11 @@ export const ConfidenceBadge: React.FC<ConfidenceBadgeProps> = ({
     else computedTier = 'Medium';
   }
 
-  let colorClasses = 'bg-amber-100 text-amber-950 border-amber-300';
+  let colorClasses = 'bg-amber-100 text-amber-950 border-amber-300 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800';
   if (computedTier === 'High') {
-    colorClasses = 'bg-emerald-100 text-emerald-950 border-emerald-300';
+    colorClasses = 'bg-emerald-100 text-emerald-950 border-emerald-300 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800';
   } else if (computedTier === 'Low') {
-    colorClasses = 'bg-rose-100 text-rose-950 border-rose-300';
+    colorClasses = 'bg-rose-100 text-rose-950 border-rose-300 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800';
   }
 
   const sizeClasses = size === 'sm' ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-1 text-xs';

@@ -118,7 +118,7 @@ export const ExecutiveDecisionBentoGrid: React.FC<ExecutiveDecisionBentoGridProp
   return (
     <div className="space-y-4">
       {/* Privacy & Protected Infrastructure Statement Banner */}
-      <div className="p-3.5 bg-emerald-50 border-2 border-neutral-900 rounded-2xl flex items-center gap-2.5 text-xs text-emerald-950 font-bold shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
+      <div className="p-3.5 bg-emerald-100 dark:bg-emerald-950/50 border-2 border-emerald-300 dark:border-emerald-800 rounded-2xl flex items-center gap-2.5 text-xs text-emerald-950 dark:text-emerald-300 font-bold shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none">
         <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
         <span>All Amazon data is fetched through our protected, rotating infrastructure. Your IP address and Amazon account are never used or exposed during analysis.</span>
       </div>
@@ -166,17 +166,17 @@ export const ExecutiveDecisionBentoGrid: React.FC<ExecutiveDecisionBentoGridProp
             {/* Core Signal: Title Gap Index */}
             <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-bold text-amber-300 flex items-center gap-1.5">
-                  <Sparkles className="w-4 h-4 text-amber-400" />
+                <span className="font-bold text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
+                  <Sparkles className="w-4 h-4 text-amber-500 dark:text-amber-400" />
                   Title Gap Index: {titleGapPercent}% Void
                 </span>
-                <span className="text-[11px] text-slate-400 font-medium">
+                <span className="text-[11px] text-slate-600 dark:text-slate-400 font-medium">
                   {titleGapPercent}% of Page 1 listings miss exact buyer search terms
                 </span>
               </div>
 
               {/* Visual Coverage Progress Bar */}
-              <div className="h-2.5 w-full bg-slate-800 rounded-full overflow-hidden flex">
+              <div className="h-2.5 w-full bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden flex">
                 <div
                   className="bg-emerald-400 h-full"
                   style={{ width: `${100 - titleGapPercent}%` }}
@@ -278,8 +278,8 @@ export const ExecutiveDecisionBentoGrid: React.FC<ExecutiveDecisionBentoGridProp
 
             {/* Scenario Toggle Pill */}
             <div className="space-y-1.5">
-              <span className="text-[10px] font-bold uppercase text-slate-400">PPC Risk Scenario:</span>
-              <div className="grid grid-cols-3 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-[11px]">
+              <span className="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">PPC Risk Scenario:</span>
+              <div className="grid grid-cols-3 gap-1 bg-neutral-100 dark:bg-slate-950 p-1 rounded-xl border border-neutral-300 dark:border-slate-800 text-[11px]">
                 <button
                   onClick={() => setEconScenario("conservative")}
                   className={`py-1 px-1.5 rounded-lg font-bold transition-all ${
@@ -396,47 +396,47 @@ export const ExecutiveDecisionBentoGrid: React.FC<ExecutiveDecisionBentoGridProp
         {/* ================================================== */}
         {/* CARD 4: Launch Gatekeeper & Decision Status */}
         {/* ================================================== */}
-        <div className="lg:col-span-2 bg-slate-100 dark:bg-slate-950 border-2 border-indigo-500/40 rounded-3xl p-5 sm:p-6 shadow-2xl flex flex-col justify-between relative overflow-hidden group hover:border-indigo-500 transition-all">
+        <div className="lg:col-span-2 bg-slate-100 dark:bg-slate-950 border-2 border-indigo-500/40 rounded-3xl p-5 sm:p-6 shadow-xl flex flex-col justify-between relative overflow-hidden group hover:border-indigo-500 transition-all">
           <div className="space-y-4 relative z-10">
             {/* Header / Gatekeeper Status */}
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="px-2.5 py-0.5 rounded-full bg-indigo-500/30 text-indigo-200 border border-indigo-400/50 font-black text-[10px] uppercase tracking-wider">
+              <span className="px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-700 dark:text-indigo-200 border border-indigo-400/50 font-black text-[10px] uppercase tracking-wider">
                 Launch Gatekeeper Status
               </span>
 
               {/* Overall Viability Badge */}
               <div className="flex items-center gap-2">
                 {viabilityStatus === "Launch Ready" && (
-                  <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs font-black uppercase flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> Launch Ready
+                  <span className="px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40 text-xs font-black uppercase flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> Launch Ready
                   </span>
                 )}
                 {viabilityStatus === "Needs Validation" && (
-                  <span className="px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 text-xs font-black uppercase flex items-center gap-1.5">
-                    <AlertTriangle className="w-3.5 h-3.5 text-amber-400" /> Needs Validation
+                  <span className="px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-500/20 text-amber-950 dark:text-amber-300 border border-amber-300 dark:border-amber-500/40 text-xs font-black uppercase flex items-center gap-1.5">
+                    <AlertTriangle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" /> Needs Validation
                   </span>
                 )}
                 {viabilityStatus === "Blocked" && (
-                  <span className="px-3 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 text-xs font-black uppercase flex items-center gap-1.5">
-                    <ShieldAlert className="w-3.5 h-3.5 text-rose-400" /> Blocked
+                  <span className="px-3 py-1 rounded-full bg-rose-100 dark:bg-rose-500/20 text-rose-950 dark:text-rose-300 border border-rose-300 dark:border-rose-500/40 text-xs font-black uppercase flex items-center gap-1.5">
+                    <ShieldAlert className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" /> Blocked
                   </span>
                 )}
               </div>
             </div>
 
             {/* Blocker Counter Alert Strip */}
-            <div className="p-3.5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
-              <div className="text-xs font-bold text-slate-300 uppercase tracking-wider">
+            <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
+              <div className="text-xs font-bold text-slate-800 dark:text-slate-300 uppercase tracking-wider">
                 Gatekeeper Compliance Checks
               </div>
               <div className="flex flex-wrap items-center gap-3 text-xs">
-                <span className="text-emerald-400 font-bold flex items-center gap-1">
+                <span className="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">
                   ✓ Economics Passed ({scenarioMargin}% Net Margin)
                 </span>
-                <span className="text-emerald-400 font-bold flex items-center gap-1">
+                <span className="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">
                   ✓ Title Gap Verified ({titleGapPercent}%)
                 </span>
-                <span className="text-amber-400 font-bold flex items-center gap-1">
+                <span className="text-amber-600 dark:text-amber-400 font-bold flex items-center gap-1">
                   ⚠ 1 Pending Checklist: IP Trademark Clearance
                 </span>
               </div>
@@ -444,8 +444,8 @@ export const ExecutiveDecisionBentoGrid: React.FC<ExecutiveDecisionBentoGridProp
           </div>
 
           {/* Call to Action Button */}
-          <div className="pt-4 mt-4 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3 relative z-10">
-            <span className="text-[11px] text-slate-400 font-medium">
+          <div className="pt-4 mt-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 relative z-10">
+            <span className="text-[11px] text-slate-600 dark:text-slate-400 font-medium">
               Ready to initiate 6-step private label validation workflow?
             </span>
 

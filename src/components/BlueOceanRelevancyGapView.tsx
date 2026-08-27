@@ -287,25 +287,25 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
       />
       
       {/* Header Banner - Blue Ocean Method Relevancy Gap Finder */}
-      <div className="bg-white border-2 border-neutral-900 rounded-3xl p-6 sm:p-8 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
+      <div className="bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none">
         <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
           <div className="space-y-3 max-w-3xl">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="px-3 py-1 rounded-full text-xs font-black bg-amber-400 text-neutral-950 border-2 border-neutral-900 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)]">
+              <span className="px-3 py-1 rounded-full text-xs font-black bg-amber-400 text-neutral-950 border-2 border-neutral-900 dark:border-slate-800 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] dark:shadow-none">
                 Blue Ocean Method Specification
               </span>
-              <span className="px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-900 border-2 border-neutral-900 flex items-center gap-1 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)]">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />
+              <span className="px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-950 border-emerald-300 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800 border-2 flex items-center gap-1 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] dark:shadow-none">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                 Local-First &amp; Zero Account Login
               </span>
-              <span className="px-3 py-1 rounded-full text-xs font-bold bg-neutral-100 text-neutral-800 border-2 border-neutral-900 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)]">
+              <span className="px-3 py-1 rounded-full text-xs font-bold bg-neutral-100 text-neutral-800 dark:bg-slate-800 dark:text-slate-200 border-2 border-neutral-900 dark:border-slate-700 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] dark:shadow-none">
                 Primary Signal: Not in Title %
               </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-neutral-900 tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-black text-neutral-900 dark:text-white tracking-tight">
               Amazon Market Relevancy Gap Finder
             </h1>
-            <p className="text-xs sm:text-sm text-neutral-700 font-medium leading-relaxed">
+            <p className="text-xs sm:text-sm text-neutral-700 dark:text-slate-300 font-medium leading-relaxed">
               Discovers underserved search demand by analyzing the ratio of first-page Amazon listings that fail to include the exact search keyword in their product titles (<strong>Relevancy Gap %</strong>).
             </p>
           </div>
@@ -315,7 +315,7 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
               <button
                 id="import-csv-data-btn"
                 onClick={onOpenCsvImporter}
-                className="px-4 py-2.5 rounded-2xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-black uppercase tracking-tight border-2 border-neutral-900 flex items-center justify-center gap-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all w-full sm:w-auto"
+                className="px-4 py-2.5 rounded-2xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-black uppercase tracking-tight border-2 border-neutral-900 dark:border-slate-700 flex items-center justify-center gap-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none active:translate-x-0.5 active:translate-y-0.5 transition-all w-full sm:w-auto"
               >
                 <Upload className="w-4 h-4 text-amber-300" />
                 <span>Import Helium 10 / ABA CSV</span>
@@ -325,7 +325,7 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
               <button
                 id="launch-autopilot-btn"
                 onClick={onSwitchToAutoPilot}
-                className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-black uppercase tracking-tight border-2 border-neutral-900 flex items-center justify-center gap-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all w-full sm:w-auto"
+                className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-black uppercase tracking-tight border-2 border-neutral-900 dark:border-slate-700 flex items-center justify-center gap-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none active:translate-x-0.5 active:translate-y-0.5 transition-all w-full sm:w-auto"
               >
                 <Bot className="w-4 h-4 text-amber-300 animate-bounce" />
                 <span>Auto-Pilot Autonomous Hunter &rarr;</span>
@@ -333,22 +333,22 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
             )}
             <button
               onClick={() => setShowExtensionModal(true)}
-              className="px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black uppercase tracking-tight border-2 border-neutral-900 flex items-center justify-center gap-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all w-full sm:w-auto"
+              className="px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black uppercase tracking-tight border-2 border-neutral-900 dark:border-slate-700 flex items-center justify-center gap-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none active:translate-x-0.5 active:translate-y-0.5 transition-all w-full sm:w-auto"
             >
               <Cpu className="w-4 h-4 text-amber-300" />
               <span>Chrome Extension (Manifest V3)</span>
             </button>
             <button
               onClick={() => setShowPrivacyModal(true)}
-              className="px-4 py-2.5 rounded-2xl bg-neutral-100 hover:bg-neutral-200 text-neutral-900 text-xs font-black uppercase tracking-tight border-2 border-neutral-900 flex items-center justify-center gap-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all w-full sm:w-auto"
+              className="px-4 py-2.5 rounded-2xl bg-neutral-100 hover:bg-neutral-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-neutral-900 dark:text-slate-100 text-xs font-black uppercase tracking-tight border-2 border-neutral-900 dark:border-slate-700 flex items-center justify-center gap-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none active:translate-x-0.5 active:translate-y-0.5 transition-all w-full sm:w-auto"
             >
-              <ShieldCheck className="w-4 h-4 text-emerald-600" />
+              <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               <span>Privacy &amp; Security Checklist</span>
             </button>
             <button
               id="export-blue-ocean-csv-btn"
               onClick={handleExportSanitizedCSV}
-              className="px-4 py-2.5 rounded-2xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-black uppercase tracking-tight border-2 border-neutral-900 flex items-center justify-center gap-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all w-full sm:w-auto"
+              className="px-4 py-2.5 rounded-2xl bg-neutral-900 dark:bg-slate-950 hover:bg-neutral-800 text-white text-xs font-black uppercase tracking-tight border-2 border-neutral-900 dark:border-slate-700 flex items-center justify-center gap-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none active:translate-x-0.5 active:translate-y-0.5 transition-all w-full sm:w-auto"
             >
               <Download className="w-4 h-4 text-amber-400" />
               <span>Export Sanitized CSV</span>
@@ -357,29 +357,29 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
         </div>
 
         {/* Bento Stats Ribbon */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 mt-6 pt-6 border-t-2 border-neutral-200">
-          <div className="bg-amber-100 border-2 border-neutral-900 rounded-2xl p-4 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
-            <div className="text-[10px] font-black uppercase tracking-wider text-amber-950">Prime Gaps Found (≥70%)</div>
-            <div className="text-2xl sm:text-3xl font-black text-neutral-950 mt-1">{primeGapsCount} / {results.length}</div>
-            <div className="text-[11px] text-amber-900 font-bold mt-0.5">Underserved titles</div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 mt-6 pt-6 border-t-2 border-neutral-200 dark:border-slate-800">
+          <div className="bg-amber-100 dark:bg-amber-950/50 border-2 border-amber-300 dark:border-amber-800 rounded-2xl p-4 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none">
+            <div className="text-[10px] font-black uppercase tracking-wider text-amber-950 dark:text-amber-300">Prime Gaps Found (≥70%)</div>
+            <div className="text-2xl sm:text-3xl font-black text-neutral-950 dark:text-white mt-1">{primeGapsCount} / {results.length}</div>
+            <div className="text-[11px] text-amber-900 dark:text-amber-400 font-bold mt-0.5">Underserved titles</div>
           </div>
 
-          <div className="bg-emerald-100 border-2 border-neutral-900 rounded-2xl p-4 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
-            <div className="text-[10px] font-black uppercase tracking-wider text-emerald-950">Average Relevancy Gap</div>
-            <div className="text-2xl sm:text-3xl font-black text-emerald-950 mt-1">{avgGapPercent}%</div>
-            <div className="text-[11px] text-emerald-800 font-bold mt-0.5">Not in competitor titles</div>
+          <div className="bg-emerald-100 dark:bg-emerald-950/50 border-2 border-emerald-300 dark:border-emerald-800 rounded-2xl p-4 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none">
+            <div className="text-[10px] font-black uppercase tracking-wider text-emerald-950 dark:text-emerald-300">Average Relevancy Gap</div>
+            <div className="text-2xl sm:text-3xl font-black text-emerald-950 dark:text-white mt-1">{avgGapPercent}%</div>
+            <div className="text-[11px] text-emerald-800 dark:text-emerald-400 font-bold mt-0.5">Not in competitor titles</div>
           </div>
 
-          <div className="bg-white border-2 border-neutral-900 rounded-2xl p-4 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
-            <div className="text-[10px] font-black uppercase tracking-wider text-neutral-600">Average Viability Score</div>
-            <div className="text-2xl sm:text-3xl font-black text-neutral-950 mt-1">{avgViability}/100</div>
-            <div className="text-[11px] text-neutral-600 font-medium mt-0.5">Weighted 4-factor score</div>
+          <div className="bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none">
+            <div className="text-[10px] font-black uppercase tracking-wider text-neutral-600 dark:text-slate-400">Average Viability Score</div>
+            <div className="text-2xl sm:text-3xl font-black text-neutral-950 dark:text-white mt-1">{avgViability}/100</div>
+            <div className="text-[11px] text-neutral-600 dark:text-slate-400 font-medium mt-0.5">Weighted 4-factor score</div>
           </div>
 
-          <div className="bg-neutral-900 text-white border-2 border-neutral-900 rounded-2xl p-4 shadow-[2px_2px_0px_0px_rgba(0,0,0,0.3)]">
-            <div className="text-[10px] font-black uppercase tracking-wider text-neutral-400">BFS Search Depth</div>
+          <div className="bg-neutral-900 dark:bg-slate-950 text-white border-2 border-neutral-900 dark:border-slate-800 rounded-2xl p-4 shadow-[2px_2px_0px_0px_rgba(0,0,0,0.3)] dark:shadow-none">
+            <div className="text-[10px] font-black uppercase tracking-wider text-neutral-400 dark:text-slate-400">BFS Search Depth</div>
             <div className="text-2xl sm:text-3xl font-black text-amber-400 mt-1">Depth {config.maxDepth}</div>
-            <div className="text-[11px] text-neutral-300 font-semibold mt-0.5">Recursive Autocomplete</div>
+            <div className="text-[11px] text-neutral-300 dark:text-slate-300 font-semibold mt-0.5">Recursive Autocomplete</div>
           </div>
         </div>
       </div>
@@ -388,15 +388,15 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         
         {/* Left: Seed Keyword Textarea & Presets (Section 5, 36) */}
-        <div className="lg:col-span-7 bg-white border-2 border-neutral-900 rounded-3xl p-6 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] space-y-4">
+        <div className="lg:col-span-7 bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-3xl p-6 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Layers className="w-5 h-5 text-amber-500" />
-              <h2 className="text-sm sm:text-base font-black uppercase tracking-tight text-neutral-900">
+              <h2 className="text-sm sm:text-base font-black uppercase tracking-tight text-neutral-900 dark:text-white">
                 Seed Keywords (1 per line)
               </h2>
             </div>
-            <span className="text-xs font-bold text-neutral-600">
+            <span className="text-xs font-bold text-neutral-600 dark:text-slate-400">
               {seedInput.split("\n").filter(s => s.trim().length > 0).length} seeds entered
             </span>
           </div>
@@ -408,12 +408,12 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
             onChange={(e) => setSeedInput(e.target.value)}
             disabled={isRunning}
             placeholder="Enter seed keywords on separate lines:&#10;carnivore electrolytes&#10;berberine tea&#10;organic turmeric"
-            className="w-full p-4 text-xs sm:text-sm bg-neutral-50 border-2 border-neutral-900 rounded-2xl text-neutral-900 font-mono font-bold focus:bg-white focus:ring-0 outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] resize-y"
+            className="w-full p-4 text-xs sm:text-sm bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-2xl text-neutral-900 dark:text-slate-100 font-mono font-bold focus:bg-white dark:focus:bg-slate-900 focus:ring-0 outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none resize-y"
           />
 
           {/* Seed Packs Quick Selector */}
           <div className="space-y-1.5">
-            <div className="text-[11px] font-black uppercase text-neutral-700 tracking-wider">
+            <div className="text-[11px] font-black uppercase text-neutral-700 dark:text-slate-300 tracking-wider">
               Quick Seed Packs:
             </div>
             <div className="flex flex-wrap gap-2">
@@ -422,7 +422,7 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
                   key={idx}
                   onClick={() => setSeedInput(pack.seeds)}
                   disabled={isRunning}
-                  className="px-3 py-1.5 rounded-xl bg-neutral-100 hover:bg-amber-100 text-neutral-900 text-xs font-bold border-2 border-neutral-900 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] transition-all text-left"
+                  className="px-3 py-1.5 rounded-xl bg-neutral-100 dark:bg-slate-800 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-neutral-900 dark:text-slate-200 text-xs font-bold border-2 border-neutral-900 dark:border-slate-700 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] dark:shadow-none transition-all text-left"
                 >
                   {pack.name}
                 </button>
@@ -432,11 +432,11 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
         </div>
 
         {/* Right: Engine Parameters & Launch Action (Section 11, 14, 39) */}
-        <div className="lg:col-span-5 bg-white border-2 border-neutral-900 rounded-3xl p-6 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] flex flex-col justify-between space-y-4">
+        <div className="lg:col-span-5 bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-3xl p-6 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none flex flex-col justify-between space-y-4">
           <div className="space-y-3">
             <div className="flex items-center gap-2">
-              <Sliders className="w-5 h-5 text-indigo-600" />
-              <h2 className="text-sm sm:text-base font-black uppercase tracking-tight text-neutral-900">
+              <Sliders className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+              <h2 className="text-sm sm:text-base font-black uppercase tracking-tight text-neutral-900 dark:text-white">
                 BFS Research Configuration
               </h2>
             </div>
@@ -444,14 +444,14 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
             <div className="grid grid-cols-2 gap-3 text-xs">
               {/* Max Depth Selector (Section 11) */}
               <div>
-                <label className="block text-[10px] font-black uppercase tracking-wider text-neutral-700 mb-1">
+                <label className="block text-[10px] font-black uppercase tracking-wider text-neutral-700 dark:text-slate-300 mb-1">
                   Recursive Depth
                 </label>
                 <select
                   value={config.maxDepth}
                   onChange={(e) => setConfig({ ...config, maxDepth: Number(e.target.value) })}
                   disabled={isRunning}
-                  className="w-full p-2 bg-neutral-50 border-2 border-neutral-900 rounded-xl font-bold text-neutral-900 outline-none"
+                  className="w-full p-2 bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100 outline-none"
                 >
                   <option value={0}>Depth 0 (Seeds Only)</option>
                   <option value={1}>Depth 1 (1-Level Autocomplete)</option>
@@ -461,14 +461,14 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
 
               {/* Research Timer Limit (Section 14) */}
               <div>
-                <label className="block text-[10px] font-black uppercase tracking-wider text-neutral-700 mb-1">
+                <label className="block text-[10px] font-black uppercase tracking-wider text-neutral-700 dark:text-slate-300 mb-1">
                   Session Limit
                 </label>
                 <select
                   value={config.timerLimitSeconds}
                   onChange={(e) => setConfig({ ...config, timerLimitSeconds: Number(e.target.value) })}
                   disabled={isRunning}
-                  className="w-full p-2 bg-neutral-50 border-2 border-neutral-900 rounded-xl font-bold text-neutral-900 outline-none"
+                  className="w-full p-2 bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100 outline-none"
                 >
                   <option value={15}>15 Seconds Timer</option>
                   <option value={30}>30 Seconds Timer</option>
@@ -479,14 +479,14 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
 
               {/* Min Gap Threshold (Section 16, 17) */}
               <div>
-                <label className="block text-[10px] font-black uppercase tracking-wider text-neutral-700 mb-1">
+                <label className="block text-[10px] font-black uppercase tracking-wider text-neutral-700 dark:text-slate-300 mb-1">
                   Prime Gap Min %
                 </label>
                 <select
                   value={config.minGapThreshold}
                   onChange={(e) => setConfig({ ...config, minGapThreshold: Number(e.target.value) })}
                   disabled={isRunning}
-                  className="w-full p-2 bg-neutral-50 border-2 border-neutral-900 rounded-xl font-bold text-neutral-900 outline-none"
+                  className="w-full p-2 bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100 outline-none"
                 >
                   <option value={50}>≥ 50% Not in Title</option>
                   <option value={65}>≥ 65% Not in Title</option>
@@ -497,10 +497,10 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
 
               {/* Target Price Target (Section 30) */}
               <div>
-                <label className="block text-[10px] font-black uppercase tracking-wider text-neutral-700 mb-1">
+                <label className="block text-[10px] font-black uppercase tracking-wider text-neutral-700 dark:text-slate-300 mb-1">
                   Target Price Range
                 </label>
-                <div className="p-2 bg-neutral-100 border-2 border-neutral-900 rounded-xl font-bold text-neutral-900 text-center">
+                <div className="p-2 bg-neutral-100 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100 text-center">
                   $15 – $85 USD
                 </div>
               </div>
@@ -508,7 +508,7 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
           </div>
 
           {/* Execution Button & Live Status */}
-          <div className="space-y-2 pt-3 border-t-2 border-neutral-200">
+          <div className="space-y-2 pt-3 border-t-2 border-neutral-200 dark:border-slate-800">
             {isRunning && (
               <SecureAnalysisProgressPanel
                 isAnalyzing={isRunning}
@@ -530,7 +530,7 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
                 id="run-blue-ocean-discovery-btn"
                 onClick={handleStartDiscovery}
                 disabled={isRunning || !seedInput.trim()}
-                className="flex-1 py-3.5 px-4 bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-neutral-950 font-black uppercase tracking-tight text-xs sm:text-sm rounded-2xl border-2 border-neutral-900 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all flex items-center justify-center gap-2"
+                className="flex-1 py-3.5 px-4 bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-neutral-950 font-black uppercase tracking-tight text-xs sm:text-sm rounded-2xl border-2 border-neutral-900 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] dark:shadow-none active:translate-x-0.5 active:translate-y-0.5 transition-all flex items-center justify-center gap-2"
               >
                 <Play className="w-4 h-4 fill-neutral-950" />
                 <span>{isRunning ? "Discovering Relevancy Gaps..." : "Run Blue Ocean Relevancy Discovery"}</span>
@@ -543,7 +543,7 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
                 }}
                 disabled={isRunning}
                 title="Clear results"
-                className="p-3.5 rounded-2xl bg-neutral-100 hover:bg-neutral-200 text-neutral-800 border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+                className="p-3.5 rounded-2xl bg-neutral-100 dark:bg-slate-800 hover:bg-neutral-200 dark:hover:bg-slate-700 text-neutral-800 dark:text-slate-200 border-2 border-neutral-900 dark:border-slate-700 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
               >
                 <RotateCcw className="w-4 h-4" />
               </button>
@@ -554,24 +554,24 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
       </div>
 
       {/* Primary Results Table (Section 34) */}
-      <div className="bg-white border-2 border-neutral-900 rounded-3xl p-6 sm:p-8 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] space-y-5">
+      <div className="bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none space-y-5">
         
         {/* Table Filter Strip */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b-2 border-neutral-200">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b-2 border-neutral-200 dark:border-slate-800">
           <div className="flex flex-wrap items-center gap-3">
-            <h3 className="text-lg font-black text-neutral-900 tracking-tight">
+            <h3 className="text-lg font-black text-neutral-900 dark:text-white tracking-tight">
               Marketplace Analysis Results ({filteredResults.length})
             </h3>
             
             {/* Quick Search */}
             <div className="relative">
-              <Search className="w-3.5 h-3.5 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-neutral-500 dark:text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Filter keywords..."
-                className="pl-8 pr-3 py-1.5 text-xs bg-neutral-50 border-2 border-neutral-900 rounded-xl font-bold text-neutral-900 outline-none w-48"
+                className="pl-8 pr-3 py-1.5 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100 outline-none w-48"
               />
             </div>
           </div>
@@ -581,7 +581,7 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
             <select
               value={filterOpportunity}
               onChange={(e) => setFilterOpportunity(e.target.value)}
-              className="p-2 bg-neutral-50 border-2 border-neutral-900 rounded-xl font-bold text-neutral-900 outline-none"
+              className="p-2 bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100 outline-none"
             >
               <option value="all">All Opportunities</option>
               <option value="prime">🎯 Prime Gaps Only (≥70%)</option>
@@ -593,7 +593,7 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
             <select
               value={filterEvergreen}
               onChange={(e) => setFilterEvergreen(e.target.value)}
-              className="p-2 bg-neutral-50 border-2 border-neutral-900 rounded-xl font-bold text-neutral-900 outline-none"
+              className="p-2 bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100 outline-none"
             >
               <option value="all">Evergreen + Seasonal</option>
               <option value="evergreen">Evergreen Only 🌲</option>
@@ -604,7 +604,7 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as any)}
-              className="p-2 bg-neutral-50 border-2 border-neutral-900 rounded-xl font-bold text-neutral-900 outline-none"
+              className="p-2 bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100 outline-none"
             >
               <option value="viability">Sort: Viability Score</option>
               <option value="gap">Sort: Relevancy Gap %</option>
@@ -618,7 +618,7 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse min-w-[950px]">
             <thead>
-              <tr className="border-b-2 border-neutral-900 text-[11px] font-black uppercase tracking-wider text-neutral-900 bg-neutral-100">
+              <tr className="border-b-2 border-neutral-900 dark:border-slate-800 text-[11px] font-black uppercase tracking-wider text-neutral-900 dark:text-slate-100 bg-neutral-100 dark:bg-slate-950">
                 <th className="p-3.5">Keyword</th>
                 <th className="p-3.5 text-center">Data Source</th>
                 <th className="p-3.5 text-center">Viability</th>
@@ -632,10 +632,10 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
                 <th className="p-3.5 text-center">Action / Details</th>
               </tr>
             </thead>
-            <tbody className="divide-y-2 divide-neutral-100">
+            <tbody className="divide-y-2 divide-neutral-100 dark:divide-slate-800">
               {filteredResults.length === 0 ? (
                 <tr>
-                  <td colSpan={11} className="p-8 text-center text-neutral-500 font-bold">
+                  <td colSpan={11} className="p-8 text-center text-neutral-500 dark:text-slate-400 font-bold">
                     No keyword results match current filters. Click &quot;Run Blue Ocean Relevancy Discovery&quot; to begin.
                   </td>
                 </tr>
@@ -647,30 +647,30 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
                   return (
                     <tr 
                       key={item.id} 
-                      className={`hover:bg-amber-50/60 transition-colors font-medium ${
-                        isPrime ? "bg-amber-50/30" : ""
+                      className={`hover:bg-amber-50/60 dark:hover:bg-slate-800/60 transition-colors font-medium ${
+                        isPrime ? "bg-amber-50/30 dark:bg-amber-950/20" : ""
                       }`}
                     >
                       {/* 1. Keyword */}
                       <td className="p-3.5">
                         <div className="flex items-center gap-2">
-                          <span className="font-black text-neutral-900 text-sm">
+                          <span className="font-black text-neutral-900 dark:text-white text-sm">
                             {sanitizeDisplayText(item.keyword)}
                           </span>
                           {item.depth > 0 && (
-                            <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-neutral-200 text-neutral-800">
+                            <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-neutral-200 dark:bg-slate-800 text-neutral-800 dark:text-slate-300">
                               D{item.depth}
                             </span>
                           )}
                         </div>
                         {item.parentKeyword && (
-                          <div className="text-[10px] text-neutral-500 font-semibold mt-0.5">
+                          <div className="text-[10px] text-neutral-500 dark:text-slate-400 font-semibold mt-0.5">
                             ↳ via &quot;{sanitizeDisplayText(item.parentKeyword)}&quot;
                           </div>
                         )}
                         {item.substituteSpillover && (
                           <div className="mt-1">
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-purple-100 text-purple-900 border border-purple-300" title="Substitute sales (capsules/gummies) outnumber direct sales by >5x">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-purple-100 text-purple-900 border border-purple-300 dark:bg-purple-950/50 dark:text-purple-300 dark:border-purple-800" title="Substitute sales (capsules/gummies) outnumber direct sales by >5x">
                               ⚡ Substitute Spillover (&gt;5x)
                             </span>
                           </div>
@@ -680,11 +680,11 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
                       {/* Data Source Badge */}
                       <td className="p-3.5 text-center shrink-0">
                         {item.isLiveSerpVerified || item.dataSourceBadge === '[LIVE SERP VERIFIED]' ? (
-                          <span className="inline-block px-2 py-1 rounded-xl text-[10px] font-black bg-emerald-100 text-emerald-900 border border-emerald-300 shadow-sm" title="Search volume calculated from actual bought in past month units">
+                          <span className="inline-block px-2 py-1 rounded-xl text-[10px] font-black bg-emerald-100 text-emerald-950 border border-emerald-300 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800 shadow-sm" title="Search volume calculated from actual bought in past month units">
                             [LIVE SERP VERIFIED]
                           </span>
                         ) : (
-                          <span className="inline-block px-2 py-1 rounded-xl text-[10px] font-black bg-blue-100 text-blue-900 border border-blue-300 shadow-sm" title="Verified Amazon search suggestion with calibrated long-tail volume">
+                          <span className="inline-block px-2 py-1 rounded-xl text-[10px] font-black bg-blue-100 text-blue-900 border border-blue-300 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800 shadow-sm" title="Verified Amazon search suggestion with calibrated long-tail volume">
                             [AUTOCOMPLETE SUGGESTION]
                           </span>
                         )}
@@ -692,42 +692,42 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
 
                       {/* 2. Viability Score (0-100) */}
                       <td className="p-3.5 text-center">
-                        <span className={`inline-flex items-center px-2.5 py-1 rounded-xl text-xs font-black border-2 border-neutral-900 ${
+                        <span className={`inline-flex items-center px-2.5 py-1 rounded-xl text-xs font-black border-2 border-neutral-900 dark:border-slate-700 ${
                           item.viabilityScore >= 85 
                             ? "bg-amber-400 text-neutral-950" 
                             : item.viabilityScore >= 70 
-                            ? "bg-emerald-200 text-emerald-950" 
+                            ? "bg-emerald-200 dark:bg-emerald-900 text-emerald-950 dark:text-emerald-100"
                             : item.viabilityScore >= 50 
-                            ? "bg-neutral-100 text-neutral-900" 
-                            : "bg-rose-100 text-rose-950"
+                            ? "bg-neutral-100 dark:bg-slate-800 text-neutral-900 dark:text-slate-200"
+                            : "bg-rose-100 dark:bg-rose-950 text-rose-950 dark:text-rose-200"
                         }`}>
                           {item.viabilityScore}/100
                         </span>
                       </td>
 
                       {/* 3. Estimated Monthly Searches & Search Frequency Rank */}
-                      <td className="p-3.5 text-right font-bold text-neutral-900">
+                      <td className="p-3.5 text-right font-bold text-neutral-900 dark:text-white">
                         {item.estimatedMonthlySearches > 0 ? (
                           <div className="space-y-1">
-                            <div className="text-sm font-black text-neutral-900">
+                            <div className="text-sm font-black text-neutral-900 dark:text-white">
                               {formatNumber(item.estimatedMonthlySearches)}
-                              <span className="text-[10px] font-semibold text-neutral-500">/mo</span>
+                              <span className="text-[10px] font-semibold text-neutral-500 dark:text-slate-400">/mo</span>
                             </div>
                             <div className="flex items-center justify-end gap-1 flex-wrap">
                               {item.estimatedSearchFrequencyRank && item.estimatedSearchFrequencyRank < 3000000 && (
-                                <span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-purple-100 text-purple-900 border border-purple-200" title="Amazon Brand Analytics Search Frequency Rank (Helium 10 standard)">
+                                <span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-purple-100 text-purple-900 border border-purple-200 dark:bg-purple-950/50 dark:text-purple-300 dark:border-purple-800" title="Amazon Brand Analytics Search Frequency Rank (Helium 10 standard)">
                                   SFR #{item.estimatedSearchFrequencyRank >= 1000 ? `${(item.estimatedSearchFrequencyRank / 1000).toFixed(1)}k` : item.estimatedSearchFrequencyRank}
                                 </span>
                               )}
                               {item.searchVolumeEvidence && (
                                 <span className={`text-[9px] font-black uppercase px-1.5 py-0.5 rounded ${
                                   item.searchVolumeEvidence.confidence.includes('High')
-                                    ? 'bg-emerald-100 text-emerald-800'
+                                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
                                     : item.searchVolumeEvidence.confidence.includes('Medium')
-                                    ? 'bg-blue-100 text-blue-800'
+                                    ? 'bg-blue-100 text-blue-800 dark:bg-blue-950/50 dark:text-blue-300'
                                     : item.searchVolumeEvidence.confidence.includes('Long-Tail')
-                                    ? 'bg-neutral-100 text-neutral-700'
-                                    : 'bg-rose-100 text-rose-800'
+                                    ? 'bg-neutral-100 text-neutral-700 dark:bg-slate-800 dark:text-slate-300'
+                                    : 'bg-rose-100 text-rose-800 dark:bg-rose-950/50 dark:text-rose-300'
                                 }`}>
                                   {item.searchVolumeEvidence.confidence}
                                 </span>
@@ -736,10 +736,10 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
                           </div>
                         ) : (
                           <div className="space-y-0.5">
-                            <span className="text-xs font-black text-rose-600 bg-rose-50 px-2 py-0.5 rounded border border-rose-200 inline-block">
+                            <span className="text-xs font-black text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50 px-2 py-0.5 rounded border border-rose-200 dark:border-rose-800 inline-block">
                               0 (Unindexed)
                             </span>
-                            <div className="text-[9px] font-semibold text-neutral-400">
+                            <div className="text-[9px] font-semibold text-neutral-400 dark:text-slate-500">
                               SFR &gt;3M / Gibberish
                             </div>
                           </div>
@@ -749,12 +749,12 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
                       {/* 4. Not in Title % (Primary Relevancy Gap) */}
                       <td className="p-3.5 text-center">
                         <div className="inline-flex items-center gap-1.5">
-                          <span className={`px-2.5 py-1 rounded-xl text-xs font-black border-2 border-neutral-900 ${
+                          <span className={`px-2.5 py-1 rounded-xl text-xs font-black border-2 border-neutral-900 dark:border-slate-700 ${
                             item.notInTitlePercent >= 70 
                               ? "bg-rose-400 text-neutral-950" 
                               : item.notInTitlePercent >= 45 
                               ? "bg-amber-200 text-amber-950" 
-                              : "bg-neutral-100 text-neutral-700"
+                              : "bg-neutral-100 dark:bg-slate-800 text-neutral-700 dark:text-slate-300"
                           }`}>
                             {item.notInTitlePercent}%
                           </span>
@@ -762,7 +762,7 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
                       </td>
 
                       {/* 5. Average Price */}
-                      <td className="p-3.5 text-right font-black text-neutral-900">
+                      <td className="p-3.5 text-right font-black text-neutral-900 dark:text-white">
                         {formatCurrency(item.avgPrice)}
                       </td>
 
@@ -770,10 +770,10 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
                       <td className="p-3.5">
                         <span className={`text-[11px] font-bold ${
                           item.priceCategory.includes("Ideal") 
-                            ? "text-emerald-700" 
+                            ? "text-emerald-700 dark:text-emerald-400 font-black"
                             : item.priceCategory.includes("Suitable") 
-                            ? "text-neutral-800" 
-                            : "text-rose-600"
+                            ? "text-neutral-800 dark:text-slate-300"
+                            : "text-rose-600 dark:text-rose-400"
                         }`}>
                           {item.priceCategory}
                         </span>
@@ -783,8 +783,8 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
                       <td className="p-3.5 text-center">
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-black border ${
                           item.isEvergreen 
-                            ? "bg-emerald-100 text-emerald-900 border-emerald-300" 
-                            : "bg-orange-100 text-orange-900 border-orange-300"
+                            ? "bg-emerald-100 text-emerald-950 border-emerald-300 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800"
+                            : "bg-orange-100 text-orange-900 border-orange-300 dark:bg-orange-950/50 dark:text-orange-300 dark:border-orange-800"
                         }`}>
                           {item.isEvergreen ? "Evergreen 🌲" : "Seasonal 🍂"}
                         </span>
@@ -792,7 +792,7 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
 
                       {/* 8. Opportunity Level */}
                       <td className="p-3.5">
-                        <span className="font-bold text-neutral-900 text-xs">
+                        <span className="font-bold text-neutral-900 dark:text-white text-xs">
                           {item.opportunityLevel}
                         </span>
                       </td>
@@ -801,12 +801,12 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
                       <td className="p-3.5">
                         <span className={`inline-block text-[11px] font-black px-2 py-0.5 rounded border ${
                           item.status.includes("GAP FOUND")
-                            ? "bg-emerald-400 text-neutral-950 border-neutral-900"
+                            ? "bg-emerald-400 text-neutral-950 border-neutral-900 dark:border-slate-700"
                             : item.status.includes("STRONG")
-                            ? "bg-amber-300 text-neutral-950 border-neutral-900"
+                            ? "bg-amber-300 text-neutral-950 border-neutral-900 dark:border-slate-700"
                             : item.status.includes("MODERATE")
-                            ? "bg-neutral-100 text-neutral-900 border-neutral-300"
-                            : "bg-rose-100 text-rose-900 border-rose-300"
+                            ? "bg-neutral-100 dark:bg-slate-800 text-neutral-900 dark:text-slate-200 border-neutral-300 dark:border-slate-700"
+                            : "bg-rose-100 dark:bg-rose-950 text-rose-900 dark:text-rose-200 border-rose-300 dark:border-rose-800"
                         }`}>
                           {item.status}
                         </span>
@@ -818,7 +818,7 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
                           <button
                             onClick={() => setSelectedResult(item)}
                             title="Inspect 10 Competitor Titles"
-                            className="px-2.5 py-1.5 rounded-xl bg-neutral-100 hover:bg-amber-100 text-neutral-900 text-xs font-black border-2 border-neutral-900 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] transition-all flex items-center gap-1"
+                            className="px-2.5 py-1.5 rounded-xl bg-neutral-100 hover:bg-amber-100 dark:bg-slate-800 dark:hover:bg-amber-950/60 text-neutral-900 dark:text-slate-200 text-xs font-black border-2 border-neutral-900 dark:border-slate-700 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] dark:shadow-none transition-all flex items-center gap-1"
                           >
                             <Eye className="w-3.5 h-3.5" />
                             <span>Inspect</span>
@@ -827,10 +827,10 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
                           <button
                             onClick={() => handleSaveKeyword(item)}
                             title={isSaved ? "Saved" : "Save to Watchlist"}
-                            className={`p-1.5 rounded-xl border-2 border-neutral-900 transition-all ${
+                            className={`p-1.5 rounded-xl border-2 border-neutral-900 dark:border-slate-700 transition-all ${
                               isSaved 
-                                ? "bg-amber-400 text-neutral-950 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)]" 
-                                : "bg-white hover:bg-neutral-100 text-neutral-700"
+                                ? "bg-amber-400 text-neutral-950 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+                                : "bg-white dark:bg-slate-800 hover:bg-neutral-100 dark:hover:bg-slate-700 text-neutral-700 dark:text-slate-300"
                             }`}
                           >
                             <Bookmark className="w-3.5 h-3.5" />
@@ -840,7 +840,7 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
                             <button
                               onClick={() => onInspectXRay(item.keyword, "Home & Kitchen")}
                               title="Deep Competitor X-Ray & PPC Intelligence"
-                              className="p-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-600 hover:text-white text-indigo-900 border-2 border-neutral-900 transition-colors"
+                              className="p-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-600 hover:text-white text-indigo-900 dark:text-indigo-300 border-2 border-neutral-900 dark:border-slate-700 transition-colors"
                             >
                               <BarChart3 className="w-3.5 h-3.5" />
                             </button>
@@ -850,9 +850,9 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
                             <button
                               onClick={() => onOpenListingOptimizer({ keyword: item.keyword, price: item.avgPrice })}
                               title="Generate AI Listing & 249-Byte Search Terms"
-                              className="p-1.5 rounded-xl bg-amber-50 hover:bg-amber-400 hover:text-neutral-950 text-neutral-900 border-2 border-neutral-900 transition-colors"
+                              className="p-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-400 hover:text-neutral-950 text-neutral-900 dark:text-amber-300 border-2 border-neutral-900 dark:border-slate-700 transition-colors"
                             >
-                              <Sparkles className="w-3.5 h-3.5 text-amber-600 hover:text-neutral-950" />
+                              <Sparkles className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 hover:text-neutral-950" />
                             </button>
                           )}
 
@@ -860,7 +860,7 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
                             <button
                               onClick={() => onOpenReviewMiner({ keyword: item.keyword, category: "Home & Kitchen" })}
                               title="Mine Competitor Review Defects"
-                              className="p-1.5 rounded-xl bg-rose-50 hover:bg-rose-500 hover:text-white text-rose-900 border-2 border-neutral-900 transition-colors"
+                              className="p-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-500 hover:text-white text-rose-900 dark:text-rose-300 border-2 border-neutral-900 dark:border-slate-700 transition-colors"
                             >
                               <Wrench className="w-3.5 h-3.5" />
                             </button>
@@ -870,7 +870,7 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
                             <button
                               onClick={() => onOpenAlibabaRfq({ keyword: item.keyword, price: item.avgPrice })}
                               title="Calculate Alibaba RFQ & Freight Specs"
-                              className="p-1.5 rounded-xl bg-blue-50 hover:bg-blue-600 hover:text-white text-blue-900 border-2 border-neutral-900 transition-colors"
+                              className="p-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-600 hover:text-white text-blue-900 dark:text-blue-300 border-2 border-neutral-900 dark:border-slate-700 transition-colors"
                             >
                               <Package className="w-3.5 h-3.5" />
                             </button>
@@ -880,9 +880,9 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
                             <button
                               onClick={() => onOpenCalculatorWithPrice(item.keyword, item.avgPrice)}
                               title="Model FBA Unit Margin"
-                              className="p-1.5 rounded-xl bg-white hover:bg-neutral-100 text-neutral-900 border-2 border-neutral-900"
+                              className="p-1.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-neutral-100 dark:hover:bg-slate-700 text-neutral-900 dark:text-slate-100 border-2 border-neutral-900 dark:border-slate-700"
                             >
-                              <DollarSign className="w-3.5 h-3.5 text-emerald-600" />
+                              <DollarSign className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                             </button>
                           )}
                         </div>
@@ -896,27 +896,27 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
         </div>
 
         {/* Blue Ocean Relevancy Interpretation Guide (Section 16, 18, 35) */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t-2 border-neutral-200">
-          <div className="p-4 bg-rose-50 border-2 border-neutral-900 rounded-2xl">
-            <div className="text-xs font-black uppercase text-rose-950">70% – 100% Not in Title</div>
-            <div className="text-sm font-black text-rose-900 mt-0.5">🎯 Strong Relevancy Gap (Prime Gap)</div>
-            <p className="text-xs text-rose-800 mt-1 font-medium">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t-2 border-neutral-200 dark:border-slate-800">
+          <div className="p-4 bg-rose-50 dark:bg-rose-950/40 border-2 border-neutral-900 dark:border-rose-800 rounded-2xl">
+            <div className="text-xs font-black uppercase text-rose-950 dark:text-rose-300">70% – 100% Not in Title</div>
+            <div className="text-sm font-black text-rose-900 dark:text-rose-200 mt-0.5">🎯 Strong Relevancy Gap (Prime Gap)</div>
+            <p className="text-xs text-rose-800 dark:text-rose-400 mt-1 font-medium">
               Amazon is forced to return generic or loosely related products because no dedicated product targets this exact customer search intent.
             </p>
           </div>
 
-          <div className="p-4 bg-amber-50 border-2 border-neutral-900 rounded-2xl">
-            <div className="text-xs font-black uppercase text-amber-950">30% – 69% Not in Title</div>
-            <div className="text-sm font-black text-amber-900 mt-0.5">⚡ Moderate Relevancy Gap</div>
-            <p className="text-xs text-amber-800 mt-1 font-medium">
+          <div className="p-4 bg-amber-50 dark:bg-amber-950/40 border-2 border-neutral-900 dark:border-amber-800 rounded-2xl">
+            <div className="text-xs font-black uppercase text-amber-950 dark:text-amber-300">30% – 69% Not in Title</div>
+            <div className="text-sm font-black text-amber-900 dark:text-amber-200 mt-0.5">⚡ Moderate Relevancy Gap</div>
+            <p className="text-xs text-amber-800 dark:text-amber-400 mt-1 font-medium">
               Partial coverage exists. Opportunity to launch an upgraded formulation, bundle, or better-packaged listing.
             </p>
           </div>
 
-          <div className="p-4 bg-neutral-100 border-2 border-neutral-900 rounded-2xl">
-            <div className="text-xs font-black uppercase text-neutral-800">0% – 29% Not in Title</div>
-            <div className="text-sm font-black text-neutral-900 mt-0.5">⚠️ Saturated / Low Gap</div>
-            <p className="text-xs text-neutral-700 mt-1 font-medium">
+          <div className="p-4 bg-neutral-100 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-2xl">
+            <div className="text-xs font-black uppercase text-neutral-800 dark:text-slate-300">0% – 29% Not in Title</div>
+            <div className="text-sm font-black text-neutral-900 dark:text-slate-100 mt-0.5">⚠️ Saturated / Low Gap</div>
+            <p className="text-xs text-neutral-700 dark:text-slate-400 mt-1 font-medium">
               Marketplace is already well-optimized with direct exact-match competitor listings. High review moat.
             </p>
           </div>
@@ -926,104 +926,104 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
 
       {/* Competitor Title Inspector & Blue Ocean Breakdown Modal (Section 15, 27, 28, 35) */}
       {selectedResult && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-neutral-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-neutral-950/80 backdrop-blur-sm dark:bg-black/85 flex items-center justify-center p-4">
           <div 
-            className="relative bg-white w-full max-w-3xl rounded-3xl shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] border-2 border-neutral-900 overflow-hidden flex flex-col my-8"
+            className="relative bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 w-full max-w-3xl rounded-3xl shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] dark:shadow-none border-2 border-neutral-900 dark:border-slate-800 overflow-hidden flex flex-col my-8"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
-            <div className="p-6 bg-neutral-900 text-white flex items-start justify-between border-b-2 border-neutral-900">
+            <div className="p-6 bg-neutral-900 dark:bg-slate-950 text-white flex items-start justify-between border-b-2 border-neutral-900 dark:border-slate-800">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-400 text-neutral-950">
                     Blue Ocean Relevancy Audit
                   </span>
-                  <span className="text-xs font-bold text-neutral-400">
+                  <span className="text-xs font-bold text-neutral-400 dark:text-slate-400">
                     Core Noun: &quot;{selectedResult.coreNoun}&quot;
                   </span>
                 </div>
                 <h3 className="text-xl font-black text-white tracking-tight">
                   &quot;{selectedResult.keyword}&quot;
                 </h3>
-                <p className="text-xs text-neutral-300 font-medium">
+                <p className="text-xs text-neutral-300 dark:text-slate-300 font-medium">
                   {selectedResult.details}
                 </p>
               </div>
 
               <button
                 onClick={() => setSelectedResult(null)}
-                className="p-2 rounded-xl bg-neutral-800 border-2 border-neutral-700 text-neutral-300 hover:text-white"
+                className="p-2 rounded-xl bg-neutral-800 dark:bg-slate-800 border-2 border-neutral-700 dark:border-slate-700 text-neutral-300 hover:text-white"
               >
                 ✕
               </button>
             </div>
 
             {/* Modal Body: First-Page Product Title Breakdown */}
-            <div className="p-6 space-y-4 max-h-[65vh] overflow-y-auto bg-neutral-50">
+            <div className="p-6 space-y-4 max-h-[65vh] overflow-y-auto bg-neutral-50 dark:bg-slate-950">
               
               {/* Helium 10 & Amazon Brand Analytics (ABA) Calibration Model Card */}
               {selectedResult.searchVolumeEvidence && (
-                <div className="p-4 bg-white border-2 border-neutral-900 rounded-2xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] space-y-3">
+                <div className="p-4 bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-2xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-black uppercase tracking-wider text-neutral-900 flex items-center gap-1.5">
-                      <TrendingUp className="w-4 h-4 text-purple-600" />
+                    <span className="text-[11px] font-black uppercase tracking-wider text-neutral-900 dark:text-white flex items-center gap-1.5">
+                      <TrendingUp className="w-4 h-4 text-purple-600 dark:text-purple-400" />
                       Helium 10 &amp; Amazon Brand Analytics (ABA) Demand Model
                     </span>
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-purple-100 text-purple-900 border border-purple-300">
+                      <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-purple-100 text-purple-900 border border-purple-300 dark:bg-purple-950/50 dark:text-purple-300 dark:border-purple-800">
                         {selectedResult.searchVolumeEvidence.sfrTier}
                       </span>
                       <span className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${
                         selectedResult.searchVolumeEvidence.confidence.includes('High')
-                          ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
+                          ? 'bg-emerald-100 text-emerald-950 border-emerald-300 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800'
                           : selectedResult.searchVolumeEvidence.confidence.includes('Medium')
-                          ? 'bg-blue-100 text-blue-900 border-blue-300'
+                          ? 'bg-blue-100 text-blue-900 border-blue-300 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800'
                           : selectedResult.searchVolumeEvidence.confidence.includes('Long-Tail')
-                          ? 'bg-amber-100 text-amber-900 border-amber-300'
-                          : 'bg-rose-100 text-rose-900 border-rose-300'
+                          ? 'bg-amber-100 text-amber-950 border-amber-300 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800'
+                          : 'bg-rose-100 text-rose-950 border-rose-300 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800'
                       }`}>
                         {selectedResult.searchVolumeEvidence.confidence}
                       </span>
                     </div>
                   </div>
 
-                  <div className="text-xs text-neutral-700 font-medium">
+                  <div className="text-xs text-neutral-700 dark:text-slate-300 font-medium">
                     {selectedResult.searchVolumeEvidence.basis}
                   </div>
 
                   {/* 4-Metric Grid */}
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2 pt-2 border-t border-neutral-200 text-[11px]">
-                    <div className="p-2 bg-neutral-50 rounded-xl border border-neutral-200">
-                      <span className="text-neutral-500 font-semibold block text-[10px] uppercase">Estimated SFR Rank</span>
-                      <strong className="text-purple-900 text-xs font-black">
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2 pt-2 border-t border-neutral-200 dark:border-slate-800 text-[11px]">
+                    <div className="p-2 bg-neutral-50 dark:bg-slate-950 rounded-xl border border-neutral-200 dark:border-slate-800">
+                      <span className="text-neutral-500 dark:text-slate-400 font-semibold block text-[10px] uppercase">Estimated SFR Rank</span>
+                      <strong className="text-purple-900 dark:text-purple-300 text-xs font-black">
                         #{selectedResult.searchVolumeEvidence.estimatedSFR.toLocaleString()}
                       </strong>
                     </div>
-                    <div className="p-2 bg-neutral-50 rounded-xl border border-neutral-200">
-                      <span className="text-neutral-500 font-semibold block text-[10px] uppercase">Monthly Searches</span>
-                      <strong className="text-neutral-900 text-xs font-black">
+                    <div className="p-2 bg-neutral-50 dark:bg-slate-950 rounded-xl border border-neutral-200 dark:border-slate-800">
+                      <span className="text-neutral-500 dark:text-slate-400 font-semibold block text-[10px] uppercase">Monthly Searches</span>
+                      <strong className="text-neutral-900 dark:text-white text-xs font-black">
                         {selectedResult.estimatedMonthlySearches > 0 
                           ? `${selectedResult.estimatedMonthlySearches.toLocaleString()}/mo` 
                           : '0 (Unindexed)'}
                       </strong>
                     </div>
-                    <div className="p-2 bg-neutral-50 rounded-xl border border-neutral-200">
-                      <span className="text-neutral-500 font-semibold block text-[10px] uppercase">Top 3 ASIN Click Share</span>
-                      <strong className="text-blue-900 text-xs font-black">
+                    <div className="p-2 bg-neutral-50 dark:bg-slate-950 rounded-xl border border-neutral-200 dark:border-slate-800">
+                      <span className="text-neutral-500 dark:text-slate-400 font-semibold block text-[10px] uppercase">Top 3 ASIN Click Share</span>
+                      <strong className="text-blue-900 dark:text-blue-300 text-xs font-black">
                         ~{selectedResult.searchVolumeEvidence.top3ClickShareEst}% of Clicks
                       </strong>
                     </div>
-                    <div className="p-2 bg-neutral-50 rounded-xl border border-neutral-200">
-                      <span className="text-neutral-500 font-semibold block text-[10px] uppercase">Linguistic Validity</span>
-                      <strong className="text-emerald-900 text-xs font-black">
+                    <div className="p-2 bg-neutral-50 dark:bg-slate-950 rounded-xl border border-neutral-200 dark:border-slate-800">
+                      <span className="text-neutral-500 dark:text-slate-400 font-semibold block text-[10px] uppercase">Linguistic Validity</span>
+                      <strong className="text-emerald-900 dark:text-emerald-300 text-xs font-black">
                         {selectedResult.searchVolumeEvidence.linguisticValidity}/100 Valid
                       </strong>
                     </div>
                   </div>
 
                   {/* Relevancy Gap Synergy Callout */}
-                  <div className="p-2.5 bg-amber-50 rounded-xl border border-amber-200 text-[11px] text-amber-950 flex items-start gap-2">
-                    <Zap className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                  <div className="p-2.5 bg-amber-50 dark:bg-amber-950/40 rounded-xl border border-amber-200 dark:border-amber-800 text-[11px] text-amber-950 dark:text-amber-300 flex items-start gap-2">
+                    <Zap className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                     <div>
                       <strong className="font-bold">Relevancy Gap Synergy: </strong>
                       With <strong>{selectedResult.notInTitlePercent}%</strong> of top 10 competitors missing this exact keyword from their titles, 
@@ -1042,29 +1042,29 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
                   profileName: activeProfile
                 });
                 return (
-                  <div className="p-4 bg-white border-2 border-neutral-900 rounded-2xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] space-y-3">
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-neutral-200 pb-3">
+                  <div className="p-4 bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-2xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none space-y-3">
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-neutral-200 dark:border-slate-800 pb-3">
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-black uppercase tracking-wider text-neutral-950">
+                          <span className="text-xs font-black uppercase tracking-wider text-neutral-950 dark:text-white">
                             7-Dimension Explainable Scorecard
                           </span>
-                          <span className="text-[10px] font-bold px-2 py-0.5 bg-neutral-100 text-neutral-700 rounded-full">
+                          <span className="text-[10px] font-bold px-2 py-0.5 bg-neutral-100 dark:bg-slate-800 text-neutral-700 dark:text-slate-300 rounded-full">
                             {scorecard.modelVersion}
                           </span>
                         </div>
-                        <p className="text-[11px] text-neutral-600 mt-0.5">
+                        <p className="text-[11px] text-neutral-600 dark:text-slate-400 mt-0.5">
                           Configurable weighting profiles and conservative uncertainty validation.
                         </p>
                       </div>
 
                       {/* Weighting Profile Selector */}
                       <div className="flex items-center gap-1.5">
-                        <label className="text-[11px] font-bold text-neutral-700">Profile:</label>
+                        <label className="text-[11px] font-bold text-neutral-700 dark:text-slate-300">Profile:</label>
                         <select
                           value={activeProfile}
                           onChange={(e) => setActiveProfile(e.target.value as ScoringProfileName)}
-                          className="text-xs font-bold bg-neutral-50 border-2 border-neutral-900 rounded-xl px-2.5 py-1 text-neutral-900"
+                          className="text-xs font-bold bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl px-2.5 py-1 text-neutral-900 dark:text-slate-100"
                         >
                           {Object.values(WEIGHTING_PROFILES).map((p) => (
                             <option key={p.name} value={p.name}>{p.label}</option>
@@ -1075,9 +1075,9 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
 
                     {/* Missing Evidence / Uncertainty Warnings */}
                     {scorecard.missingEvidenceWarnings.length > 0 && (
-                      <div className="p-2.5 bg-rose-50 border border-rose-300 rounded-xl text-[11px] text-rose-900 space-y-1">
+                      <div className="p-2.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800 rounded-xl text-[11px] text-rose-900 dark:text-rose-300 space-y-1">
                         <strong className="font-bold block flex items-center gap-1">
-                          <ShieldAlert className="w-3.5 h-3.5 text-rose-700" />
+                          <ShieldAlert className="w-3.5 h-3.5 text-rose-700 dark:text-rose-400" />
                           Evidence & Uncertainty Warnings:
                         </strong>
                         <ul className="list-disc list-inside space-y-0.5">
@@ -1091,18 +1091,18 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
                     {/* Dimensions Breakdown Grid */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                       {(Object.values(scorecard.dimensions) as ScorecardDimensionScore[]).map((dim) => (
-                        <div key={dim.dimensionKey} className="p-2.5 bg-neutral-50 rounded-xl border border-neutral-200 space-y-1">
+                        <div key={dim.dimensionKey} className="p-2.5 bg-neutral-50 dark:bg-slate-950 rounded-xl border border-neutral-200 dark:border-slate-800 space-y-1">
                           <div className="flex items-center justify-between">
-                            <span className="font-bold text-neutral-900">{dim.dimensionLabel}</span>
-                            <span className="font-black text-amber-600">
+                            <span className="font-bold text-neutral-900 dark:text-slate-200">{dim.dimensionLabel}</span>
+                            <span className="font-black text-amber-600 dark:text-amber-400">
                               {dim.pointsAwarded} / {dim.maxPoints} pts
                             </span>
                           </div>
-                          <div className="text-[10px] text-neutral-600 flex items-center justify-between">
+                          <div className="text-[10px] text-neutral-600 dark:text-slate-400 flex items-center justify-between">
                             <span>Raw: {dim.rawScore}/100 (w: {Math.round(dim.weight * 100)}%)</span>
-                            <span className="font-semibold text-neutral-700">Source: {dim.source}</span>
+                            <span className="font-semibold text-neutral-700 dark:text-slate-300">Source: {dim.source}</span>
                           </div>
-                          <p className="text-[10px] text-neutral-500 italic truncate" title={dim.explanation}>
+                          <p className="text-[10px] text-neutral-500 dark:text-slate-400 italic truncate" title={dim.explanation}>
                             {dim.explanation}
                           </p>
                         </div>
@@ -1113,10 +1113,10 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
               })()}
 
               <div className="flex items-center justify-between">
-                <h4 className="text-xs font-black uppercase tracking-wider text-neutral-900">
+                <h4 className="text-xs font-black uppercase tracking-wider text-neutral-900 dark:text-white">
                   First Page Search Results ({selectedResult.analyzedProductsCount} Products Sampled)
                 </h4>
-                <span className="text-xs font-bold text-neutral-700">
+                <span className="text-xs font-bold text-neutral-700 dark:text-slate-300">
                   {selectedResult.productsWithoutKeywordCount} missing exact keyword ({selectedResult.notInTitlePercent}% Gap)
                 </span>
               </div>
@@ -1125,39 +1125,39 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
                 {selectedResult.sampleTitles.map((prod, idx) => (
                   <div 
                     key={idx}
-                    className={`p-3.5 rounded-2xl border-2 border-neutral-900 flex items-start justify-between gap-3 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] ${
-                      prod.containsKeyword ? "bg-emerald-50" : "bg-white"
+                    className={`p-3.5 rounded-2xl border-2 border-neutral-900 dark:border-slate-800 flex items-start justify-between gap-3 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none ${
+                      prod.containsKeyword ? "bg-emerald-50 dark:bg-emerald-950/30" : "bg-white dark:bg-slate-900"
                     }`}
                   >
                     <div className="space-y-1 flex-1">
                       <div className="flex items-center gap-2">
                         {prod.containsKeyword ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-950">
-                            <CheckCircle2 className="w-3 h-3 text-emerald-800" />
+                          <span className="inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-950 dark:bg-emerald-900 dark:text-emerald-200">
+                            <CheckCircle2 className="w-3 h-3 text-emerald-800 dark:text-emerald-400" />
                             EXACT TITLE MATCH
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-200 text-rose-950">
-                            <XCircle className="w-3 h-3 text-rose-800" />
+                          <span className="inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-200 text-rose-950 dark:bg-rose-950 dark:text-rose-200">
+                            <XCircle className="w-3 h-3 text-rose-800 dark:text-rose-400" />
                             MISSING KEYWORD IN TITLE
                           </span>
                         )}
 
                         {prod.sponsored && (
-                          <span className="text-[9px] uppercase font-bold text-neutral-500 bg-neutral-200 px-1.5 py-0.5 rounded">
+                          <span className="text-[9px] uppercase font-bold text-neutral-500 dark:text-slate-400 bg-neutral-200 dark:bg-slate-800 px-1.5 py-0.5 rounded">
                             Sponsored Ad
                           </span>
                         )}
                       </div>
 
-                      <p className="text-xs font-bold text-neutral-900 leading-snug">
+                      <p className="text-xs font-bold text-neutral-900 dark:text-slate-100 leading-snug">
                         {sanitizeDisplayText(prod.title)}
                       </p>
                     </div>
 
                     <div className="text-right shrink-0">
-                      <div className="text-sm font-black text-neutral-900">{formatCurrency(prod.price)}</div>
-                      <div className="text-[11px] text-neutral-600 font-semibold">{prod.rating} ★ ({formatNumber(prod.reviewCount)})</div>
+                      <div className="text-sm font-black text-neutral-900 dark:text-white">{formatCurrency(prod.price)}</div>
+                      <div className="text-[11px] text-neutral-600 dark:text-slate-400 font-semibold">{prod.rating} ★ ({formatNumber(prod.reviewCount)})</div>
                     </div>
                   </div>
                 ))}
@@ -1165,9 +1165,9 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
             </div>
 
             {/* Modal Footer */}
-            <div className="p-4 bg-white border-t-2 border-neutral-900 flex items-center justify-between">
-              <div className="text-xs font-bold text-neutral-700">
-                Viability Score: <strong className="text-amber-600">{selectedResult.viabilityScore}/100</strong>
+            <div className="p-4 bg-white dark:bg-slate-900 border-t-2 border-neutral-900 dark:border-slate-800 flex items-center justify-between">
+              <div className="text-xs font-bold text-neutral-700 dark:text-slate-300">
+                Viability Score: <strong className="text-amber-600 dark:text-amber-400">{selectedResult.viabilityScore}/100</strong>
               </div>
               <div className="flex items-center gap-2">
                 {onOpenCalculatorWithPrice && (
@@ -1176,14 +1176,14 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
                       onOpenCalculatorWithPrice(selectedResult.keyword, selectedResult.avgPrice);
                       setSelectedResult(null);
                     }}
-                    className="px-4 py-2 bg-amber-400 hover:bg-amber-300 text-neutral-950 text-xs font-black uppercase rounded-xl border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+                    className="px-4 py-2 bg-amber-400 hover:bg-amber-300 text-neutral-950 text-xs font-black uppercase rounded-xl border-2 border-neutral-900 dark:border-slate-800 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
                   >
                     Simulate FBA Margins &rarr;
                   </button>
                 )}
                 <button
                   onClick={() => setSelectedResult(null)}
-                  className="px-4 py-2 bg-neutral-900 text-white text-xs font-bold rounded-xl"
+                  className="px-4 py-2 bg-neutral-900 dark:bg-slate-800 text-white text-xs font-bold rounded-xl"
                 >
                   Close
                 </button>
@@ -1195,74 +1195,74 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
 
       {/* Privacy & Safe Sharing Checklist Modal (Section 72-99) */}
       {showPrivacyModal && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-neutral-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-neutral-950/80 backdrop-blur-sm dark:bg-black/85 flex items-center justify-center p-4">
           <div 
-            className="relative bg-white w-full max-w-2xl rounded-3xl shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] border-2 border-neutral-900 overflow-hidden flex flex-col my-8"
+            className="relative bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 w-full max-w-2xl rounded-3xl shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] dark:shadow-none border-2 border-neutral-900 dark:border-slate-800 overflow-hidden flex flex-col my-8"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="p-6 bg-neutral-900 text-white flex items-center justify-between border-b-2 border-neutral-900">
+            <div className="p-6 bg-neutral-900 dark:bg-slate-950 text-white flex items-center justify-between border-b-2 border-neutral-900 dark:border-slate-800">
               <div className="flex items-center gap-2.5">
                 <div className="w-10 h-10 rounded-2xl bg-emerald-400 text-neutral-950 flex items-center justify-center font-black">
                   <ShieldCheck className="w-6 h-6" />
                 </div>
                 <div>
                   <h3 className="text-lg font-black text-white">Privacy &amp; Security Compliance</h3>
-                  <p className="text-xs text-neutral-300">Sections 72 – 99 Specification Verification</p>
+                  <p className="text-xs text-neutral-300 dark:text-slate-300">Sections 72 – 99 Specification Verification</p>
                 </div>
               </div>
               <button
                 onClick={() => setShowPrivacyModal(false)}
-                className="p-2 rounded-xl bg-neutral-800 text-neutral-300 hover:text-white"
+                className="p-2 rounded-xl bg-neutral-800 dark:bg-slate-800 text-neutral-300 hover:text-white"
               >
                 ✕
               </button>
             </div>
 
-            <div className="p-6 space-y-4 max-h-[60vh] overflow-y-auto text-xs text-neutral-800">
-              <div className="p-4 bg-emerald-50 border-2 border-neutral-900 rounded-2xl space-y-1">
-                <div className="font-black text-emerald-950 uppercase text-xs">Security Promise</div>
-                <p className="text-neutral-800 leading-relaxed font-medium">
+            <div className="p-6 space-y-4 max-h-[60vh] overflow-y-auto text-xs text-neutral-800 dark:text-slate-200 bg-neutral-50 dark:bg-slate-950">
+              <div className="p-4 bg-emerald-50 dark:bg-emerald-950/40 border-2 border-neutral-900 dark:border-emerald-800 rounded-2xl space-y-1">
+                <div className="font-black text-emerald-950 dark:text-emerald-300 uppercase text-xs">Security Promise</div>
+                <p className="text-neutral-800 dark:text-slate-200 leading-relaxed font-medium">
                   Amazon Gap Finder is designed to minimize exposure of the user&apos;s device, network, credentials, and Amazon account by using a local-first, unauthenticated research architecture. It does not access Seller Central credentials or reuse authenticated Amazon sessions.
                 </p>
               </div>
 
               <div className="space-y-2">
-                <div className="font-black uppercase tracking-wider text-neutral-900">
+                <div className="font-black uppercase tracking-wider text-neutral-900 dark:text-white">
                   Data-Minimization &amp; Export Verification (Section 72.1):
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] font-bold">
-                  <div className="p-2 bg-neutral-100 rounded-xl border border-neutral-300 flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <div className="p-2 bg-neutral-100 dark:bg-slate-900 rounded-xl border border-neutral-300 dark:border-slate-800 flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                     <span>0 IP / MAC Addresses in Exports</span>
                   </div>
-                  <div className="p-2 bg-neutral-100 rounded-xl border border-neutral-300 flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <div className="p-2 bg-neutral-100 dark:bg-slate-900 rounded-xl border border-neutral-300 dark:border-slate-800 flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                     <span>0 Device / Machine GUID Fingerprints</span>
                   </div>
-                  <div className="p-2 bg-neutral-100 rounded-xl border border-neutral-300 flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <div className="p-2 bg-neutral-100 dark:bg-slate-900 rounded-xl border border-neutral-300 dark:border-slate-800 flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                     <span>0 Seller Central Credentials Required</span>
                   </div>
-                  <div className="p-2 bg-neutral-100 rounded-xl border border-neutral-300 flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <div className="p-2 bg-neutral-100 dark:bg-slate-900 rounded-xl border border-neutral-300 dark:border-slate-800 flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                     <span>0 Amazon Cookies Reused</span>
                   </div>
-                  <div className="p-2 bg-neutral-100 rounded-xl border border-neutral-300 flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <div className="p-2 bg-neutral-100 dark:bg-slate-900 rounded-xl border border-neutral-300 dark:border-slate-800 flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                     <span>Sanitized CSV Sharing Layer</span>
                   </div>
-                  <div className="p-2 bg-neutral-100 rounded-xl border border-neutral-300 flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <div className="p-2 bg-neutral-100 dark:bg-slate-900 rounded-xl border border-neutral-300 dark:border-slate-800 flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                     <span>No Mandatory Telemetry</span>
                   </div>
                 </div>
               </div>
             </div>
 
-            <div className="p-4 bg-white border-t-2 border-neutral-900 flex justify-end">
+            <div className="p-4 bg-white dark:bg-slate-900 border-t-2 border-neutral-900 dark:border-slate-800 flex justify-end">
               <button
                 onClick={() => setShowPrivacyModal(false)}
-                className="px-5 py-2.5 bg-neutral-900 text-white text-xs font-black uppercase rounded-xl"
+                className="px-5 py-2.5 bg-neutral-900 dark:bg-slate-800 text-white text-xs font-black uppercase rounded-xl"
               >
                 Done
               </button>
@@ -1273,41 +1273,41 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
 
       {/* Chrome Extension & Supabase Architecture Modal */}
       {showExtensionModal && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-neutral-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-neutral-950/80 backdrop-blur-sm dark:bg-black/85 flex items-center justify-center p-4">
           <div 
-            className="relative bg-white w-full max-w-3xl rounded-3xl shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] border-2 border-neutral-900 overflow-hidden flex flex-col my-8"
+            className="relative bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 w-full max-w-3xl rounded-3xl shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] dark:shadow-none border-2 border-neutral-900 dark:border-slate-800 overflow-hidden flex flex-col my-8"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="p-6 bg-indigo-900 text-white flex items-center justify-between border-b-2 border-neutral-900">
+            <div className="p-6 bg-indigo-900 dark:bg-slate-950 text-white flex items-center justify-between border-b-2 border-neutral-900 dark:border-slate-800">
               <div className="w-10 h-10 rounded-2xl bg-amber-400 text-neutral-950 flex items-center justify-center font-black">
                 <Cpu className="w-6 h-6" />
               </div>
               <div>
                 <h3 className="text-lg font-black text-white">Client-Side Distributed Scraper &amp; Extension (Manifest V3)</h3>
-                <p className="text-xs text-indigo-200">Scale to 1,000 users at $29.99/mo with zero proxy cost</p>
+                <p className="text-xs text-indigo-200 dark:text-indigo-300">Scale to 1,000 users at $29.99/mo with zero proxy cost</p>
               </div>
               <button
                 onClick={() => setShowExtensionModal(false)}
-                className="p-2 rounded-xl bg-indigo-800 text-indigo-200 hover:text-white"
+                className="p-2 rounded-xl bg-indigo-800 dark:bg-slate-800 text-indigo-200 hover:text-white"
               >
                 ✕
               </button>
             </div>
 
-            <div className="p-6 space-y-5 max-h-[65vh] overflow-y-auto text-xs text-neutral-800">
-              <div className="p-4 bg-amber-50 border-2 border-neutral-900 rounded-2xl space-y-2">
-                <div className="font-black text-amber-950 uppercase text-xs flex items-center gap-2">
-                  <Zap className="w-4 h-4 text-amber-600" />
+            <div className="p-6 space-y-5 max-h-[65vh] overflow-y-auto text-xs text-neutral-800 dark:text-slate-200 bg-neutral-50 dark:bg-slate-950">
+              <div className="p-4 bg-amber-50 dark:bg-amber-950/40 border-2 border-neutral-900 dark:border-amber-800 rounded-2xl space-y-2">
+                <div className="font-black text-amber-950 dark:text-amber-300 uppercase text-xs flex items-center gap-2">
+                  <Zap className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                   <span>Why Client-Side Distributed Scraping?</span>
                 </div>
-                <p className="text-neutral-800 leading-relaxed font-medium">
+                <p className="text-neutral-800 dark:text-slate-200 leading-relaxed font-medium">
                   Server-side Playwright scrapers require expensive residential proxies and get blocked by DataDome/PerimeterX within hours. By shifting execution to the customer&apos;s local Chrome Extension (Manifest V3), each user scrapes Amazon using their own native residential IP and browser fingerprint with zero server overhead.
                 </p>
               </div>
 
               <div className="space-y-3">
-                <h4 className="font-black text-sm text-neutral-900 uppercase">1. Manifest V3 &amp; Service Worker</h4>
-                <div className="bg-neutral-900 text-emerald-400 p-4 rounded-2xl font-mono text-[11px] overflow-x-auto">
+                <h4 className="font-black text-sm text-neutral-900 dark:text-white uppercase">1. Manifest V3 &amp; Service Worker</h4>
+                <div className="bg-neutral-900 dark:bg-slate-900 text-emerald-400 border border-slate-800 p-4 rounded-2xl font-mono text-[11px] overflow-x-auto">
                   {`{
   "manifest_version": 3,
   "name": "Amazon Blue Ocean Hunter",
@@ -1321,11 +1321,11 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
               </div>
 
               <div className="space-y-3">
-                <h4 className="font-black text-sm text-neutral-900 uppercase">2. Supabase DB &amp; Credit Gating</h4>
-                <p className="text-neutral-700 font-medium">
+                <h4 className="font-black text-sm text-neutral-900 dark:text-white uppercase">2. Supabase DB &amp; Credit Gating</h4>
+                <p className="text-neutral-700 dark:text-slate-300 font-medium">
                   Supabase stores user subscription status (`profiles`), daily scan limits (`scan_credits`), and saved keywords (`saved_keywords`). Stripe webhooks automatically upgrade users upon $29.99/mo payment.
                 </p>
-                <div className="bg-neutral-900 text-purple-300 p-4 rounded-2xl font-mono text-[11px] overflow-x-auto">
+                <div className="bg-neutral-900 dark:bg-slate-900 text-purple-300 border border-slate-800 p-4 rounded-2xl font-mono text-[11px] overflow-x-auto">
                   {`create table public.saved_keywords (
   id uuid default uuid_generate_v4() primary key,
   user_id uuid references public.profiles(id) on delete cascade not null,
@@ -1338,11 +1338,11 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
               </div>
             </div>
 
-            <div className="p-4 bg-white border-t-2 border-neutral-900 flex justify-between items-center">
-              <span className="text-[11px] font-bold text-neutral-600">Ready to deploy with Vercel + Supabase + Chrome Web Store</span>
+            <div className="p-4 bg-white dark:bg-slate-900 border-t-2 border-neutral-900 dark:border-slate-800 flex justify-between items-center">
+              <span className="text-[11px] font-bold text-neutral-600 dark:text-slate-400">Ready to deploy with Vercel + Supabase + Chrome Web Store</span>
               <button
                 onClick={() => setShowExtensionModal(false)}
-                className="px-5 py-2.5 bg-neutral-900 text-white text-xs font-black uppercase rounded-xl"
+                className="px-5 py-2.5 bg-neutral-900 dark:bg-slate-800 text-white text-xs font-black uppercase rounded-xl"
               >
                 Close
               </button>
@@ -1353,16 +1353,16 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
 
       {/* Upgrade Modal */}
       {showUpgradeModal && (
-        <div className="fixed inset-0 z-50 bg-neutral-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-neutral-950/80 backdrop-blur-sm dark:bg-black/85 flex items-center justify-center p-4">
           <div 
-            className="relative bg-white w-full max-w-md rounded-3xl shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] border-2 border-neutral-900 overflow-hidden p-6 sm:p-8 space-y-4"
+            className="relative bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 w-full max-w-md rounded-3xl shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] dark:shadow-none border-2 border-neutral-900 dark:border-slate-800 overflow-hidden p-6 sm:p-8 space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center gap-3 text-amber-600">
+            <div className="flex items-center gap-3 text-amber-600 dark:text-amber-400">
               <ShieldAlert className="w-8 h-8" />
-              <h3 className="text-xl font-black text-neutral-900">Daily Scan Limit Reached</h3>
+              <h3 className="text-xl font-black text-neutral-900 dark:text-white">Daily Scan Limit Reached</h3>
             </div>
-            <p className="text-sm text-neutral-700 font-medium leading-relaxed">
+            <p className="text-sm text-neutral-700 dark:text-slate-300 font-medium leading-relaxed">
               You have used all your free daily scans. Upgrade to Pro ($29.99/mo) for unlimited protected proxy searches, priority 1688 sourcing matching, and automated A9 vulnerability scoring.
             </p>
             <div className="flex flex-col gap-3 pt-2">
@@ -1371,13 +1371,13 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
                   alert("Redirecting to Stripe Checkout ($29.99/mo)...");
                   setShowUpgradeModal(false);
                 }}
-                className="w-full py-3.5 bg-purple-600 hover:bg-purple-500 text-white font-black uppercase tracking-tight rounded-2xl border-2 border-neutral-900 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] transition-all"
+                className="w-full py-3.5 bg-purple-600 hover:bg-purple-500 text-white font-black uppercase tracking-tight rounded-2xl border-2 border-neutral-900 dark:border-slate-700 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] dark:shadow-none transition-all"
               >
                 Upgrade to Pro ($29.99/mo)
               </button>
               <button
                 onClick={() => setShowUpgradeModal(false)}
-                className="w-full py-3 bg-neutral-100 hover:bg-neutral-200 text-neutral-900 font-bold rounded-2xl border-2 border-neutral-900 transition-all text-xs uppercase"
+                className="w-full py-3 bg-neutral-100 dark:bg-slate-800 hover:bg-neutral-200 dark:hover:bg-slate-700 text-neutral-900 dark:text-slate-100 font-bold rounded-2xl border-2 border-neutral-900 dark:border-slate-700 transition-all text-xs uppercase"
               >
                 Close &amp; Wait for Reset
               </button>

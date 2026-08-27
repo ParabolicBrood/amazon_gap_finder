@@ -134,13 +134,13 @@ export const ListingOptimizerModal: React.FC<ListingOptimizerModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
-      <div className="bg-white border-2 border-neutral-900 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] rounded-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/80 backdrop-blur-sm dark:bg-black/85 p-3 sm:p-4 overflow-y-auto">
+      <div className="bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 border-2 border-neutral-900 dark:border-slate-800 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] dark:shadow-none rounded-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
         
         {/* Header */}
-        <div className="p-4 sm:p-5 border-b-2 border-neutral-900 bg-neutral-900 text-white flex items-center justify-between">
+        <div className="p-4 sm:p-5 border-b-2 border-neutral-900 dark:border-slate-800 bg-neutral-900 dark:bg-slate-950 text-white flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-400 border-2 border-amber-300 text-neutral-900 flex items-center justify-center font-black shadow-[2px_2px_0px_0px_rgba(255,255,255,0.2)]">
+            <div className="w-10 h-10 rounded-xl bg-amber-400 border-2 border-amber-300 text-neutral-900 flex items-center justify-center font-black shadow-[2px_2px_0px_0px_rgba(255,255,255,0.2)] dark:shadow-none">
               <Sparkles className="w-5 h-5" />
             </div>
             <div>
@@ -150,7 +150,7 @@ export const ListingOptimizerModal: React.FC<ListingOptimizerModalProps> = ({
                   Amazon FBA Ready
                 </span>
               </div>
-              <p className="text-xs text-neutral-300 mt-0.5">
+              <p className="text-xs text-neutral-300 dark:text-slate-400 mt-0.5">
                 Transforms Blue Ocean Keyword Gaps into high-converting Amazon titles, 5 benefit-driven bullets, and strictly sanitized backend search terms.
               </p>
             </div>
@@ -158,60 +158,60 @@ export const ListingOptimizerModal: React.FC<ListingOptimizerModalProps> = ({
 
           <button
             onClick={onClose}
-            className="p-2 rounded-xl text-neutral-400 hover:text-white hover:bg-neutral-800 transition-colors"
+            className="p-2 rounded-xl text-neutral-400 hover:text-white hover:bg-neutral-800 dark:hover:bg-slate-800 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Modal Body */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 bg-neutral-50/50">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 bg-neutral-50/50 dark:bg-slate-950/50">
           
           {/* Left Column: Input Parameters */}
           <div className="lg:col-span-4 space-y-4">
-            <div className="bg-white border-2 border-neutral-900 rounded-xl p-4 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] space-y-3">
-              <h3 className="text-xs font-black uppercase tracking-wider text-neutral-500 flex items-center gap-1.5">
-                <FileText className="w-3.5 h-3.5 text-neutral-700" />
+            <div className="bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-xl p-4 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] dark:shadow-none space-y-3">
+              <h3 className="text-xs font-black uppercase tracking-wider text-neutral-500 dark:text-slate-400 flex items-center gap-1.5">
+                <FileText className="w-3.5 h-3.5 text-neutral-700 dark:text-slate-300" />
                 Product Context
               </h3>
 
               <div>
-                <label className="block text-[11px] font-bold text-neutral-700 mb-1">Brand Name</label>
+                <label className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300 mb-1">Brand Name</label>
                 <input
                   type="text"
                   value={brandName}
                   onChange={e => setBrandName(e.target.value)}
-                  className="w-full text-xs font-bold px-3 py-2 border-2 border-neutral-300 rounded-lg focus:border-neutral-900 focus:outline-none"
+                  className="w-full text-xs font-bold px-3 py-2 border-2 border-neutral-300 dark:border-slate-700 rounded-lg bg-neutral-50 dark:bg-slate-950 text-neutral-900 dark:text-slate-100 focus:border-neutral-900 dark:focus:border-slate-500 focus:outline-none"
                   placeholder="e.g. AURA"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-neutral-700 mb-1">Core Keyword / Product Name</label>
+                <label className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300 mb-1">Core Keyword / Product Name</label>
                 <input
                   type="text"
                   value={productTitle}
                   onChange={e => setProductTitle(e.target.value)}
-                  className="w-full text-xs font-bold px-3 py-2 border-2 border-neutral-300 rounded-lg focus:border-neutral-900 focus:outline-none"
+                  className="w-full text-xs font-bold px-3 py-2 border-2 border-neutral-300 dark:border-slate-700 rounded-lg bg-neutral-50 dark:bg-slate-950 text-neutral-900 dark:text-slate-100 focus:border-neutral-900 dark:focus:border-slate-500 focus:outline-none"
                   placeholder="e.g. Stainless French Press"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-neutral-700 mb-1">Key Materials & Upgrades</label>
+                <label className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300 mb-1">Key Materials & Upgrades</label>
                 <input
                   type="text"
                   value={materials}
                   onChange={e => setMaterials(e.target.value)}
-                  className="w-full text-xs font-medium px-3 py-2 border-2 border-neutral-300 rounded-lg focus:border-neutral-900 focus:outline-none"
+                  className="w-full text-xs font-medium px-3 py-2 border-2 border-neutral-300 dark:border-slate-700 rounded-lg bg-neutral-50 dark:bg-slate-950 text-neutral-900 dark:text-slate-100 focus:border-neutral-900 dark:focus:border-slate-500 focus:outline-none"
                   placeholder="e.g. 6061 Aluminum, Silicone"
                 />
               </div>
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-[11px] font-bold text-neutral-700">Discovered Gap Keywords (1 per line)</label>
-                  <span className="text-[10px] text-neutral-400 font-mono">
+                  <label className="text-[11px] font-bold text-neutral-700 dark:text-slate-300">Discovered Gap Keywords (1 per line)</label>
+                  <span className="text-[10px] text-neutral-400 dark:text-slate-500 font-mono">
                     {gapKeywordsText.split("\n").filter(k => k.trim()).length} terms
                   </span>
                 </div>
@@ -219,7 +219,7 @@ export const ListingOptimizerModal: React.FC<ListingOptimizerModalProps> = ({
                   rows={4}
                   value={gapKeywordsText}
                   onChange={e => setGapKeywordsText(e.target.value)}
-                  className="w-full text-xs font-mono px-3 py-2 border-2 border-neutral-300 rounded-lg focus:border-neutral-900 focus:outline-none resize-none"
+                  className="w-full text-xs font-mono px-3 py-2 border-2 border-neutral-300 dark:border-slate-700 rounded-lg bg-neutral-50 dark:bg-slate-950 text-neutral-900 dark:text-slate-100 focus:border-neutral-900 dark:focus:border-slate-500 focus:outline-none resize-none"
                   placeholder="Enter target keyword gaps..."
                 />
               </div>
