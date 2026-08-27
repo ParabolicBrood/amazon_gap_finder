@@ -1,6 +1,7 @@
 import { NicheOpportunity, CompetitorAudit } from "../types";
 import { SEED_NICHES } from "../data/seedNiches";
 import { generateCategoryAwareAudit } from "./reviewDefectMiningEngine";
+import { generateDynamicNicheDossier } from "./nicheOpportunityEngine";
 
 export async function scanNicheAI(params: {
   query: string;
@@ -73,86 +74,7 @@ function generateFallbackNiches(query: string, category?: string): NicheOpportun
     return matched;
   }
 
-  // Synthesize customized niche based on query
-  const title = query ? `Custom Engineered ${query.charAt(0).toUpperCase() + query.slice(1)}` : "High-Demand Titanium Travel Coffee Dripper";
-  const genId = `ai-gen-${Date.now()}`;
-  
-  const synthetic: NicheOpportunity = {
-    id: genId,
-    title,
-    category: category && category !== "All" ? category : "Home & Kitchen",
-    subCategory: "Specialty Tools & Equipment",
-    opportunityScore: 92,
-    gapType: "Feature Gap",
-    summary: `Analysis of customer queries for "${query || 'niche products'}" reveals high unmet search intent with competitors suffering from low review ratings (avg 3.9) and high return rates due to material defects and lack of premium ergonomic features.`,
-    monthlySearchVolume: 42500,
-    searchTrendPercentage: 45,
-    avgMonthlyRevenue: 48000,
-    avgSellingPrice: 32.99,
-    avgReviewsTop10: 135,
-    avgRatingTop10: 3.9,
-    brandDominancePercent: 16,
-    competitionLevel: "Low",
-    unitEconomics: {
-      sellingPrice: 32.99,
-      cogsFOB: 5.20,
-      shippingDDP: 1.80,
-      fbaReferralFee: 4.95,
-      fbaFulfillmentFee: 4.12,
-      estimatedPpcCostPerSale: 2.30,
-      netProfitPerUnit: 14.62,
-      netProfitMargin: 44.3,
-      roiPercentage: 208.8,
-      fbaSizeTier: "Small standard-size",
-      packageWeightLbs: 0.85,
-    },
-    reviewFlaws: [
-      {
-        flaw: "Current top sellers use cheap recycled plastics that warp under heat and smell",
-        percentageOfComplaints: 48,
-        solutionBlueprint: "Upgrade to aerospace-grade 304 food stainless steel with food-grade silicone contact points.",
-      },
-      {
-        flaw: "Missing clear English manual and required accessory piece",
-        percentageOfComplaints: 32,
-        solutionBlueprint: "Include full color quick-start guide, QR video link, and protective travel pouch.",
-      },
-      {
-        flaw: "Weak packaging causes items to arrive dented from Amazon warehouse drops",
-        percentageOfComplaints: 20,
-        solutionBlueprint: "Custom molded rigid kraft box with 10mm high-density foam insert passing 2m drop test.",
-      },
-    ],
-    sourcingSpecs: {
-      targetFobPrice: "$4.50 - $6.00 / unit",
-      suggestedMoq: 300,
-      primaryMaterials: ["304 Stainless Steel", "Anodized Aluminum", "Food Silicone"],
-      leadTimeDays: 25,
-      supplierSearchKeywords: [`${query || 'niche'} oem manufacturer`, "custom private label tooling factory"],
-      qualityChecklist: [
-        "100% cosmetic visual inspection for scratches",
-        "Functional stress test at maximum load",
-        "Full packaging drop test compliance",
-      ],
-    },
-    topKeywords: [
-      { keyword: `${query || 'product'} heavy duty`, searchVolume: 18500, cpcBid: 0.65, competitionRating: "Low" },
-      { keyword: `best ${query || 'niche tool'} for home`, searchVolume: 12400, cpcBid: 0.72, competitionRating: "Moderate" },
-      { keyword: `portable ${query || 'gear'} organizer`, searchVolume: 7800, cpcBid: 0.50, competitionRating: "Very Low" },
-    ],
-    launchStrategy: {
-      optimizedTitle: `Upgraded Heavy-Duty ${title} - Ergonomic Anti-Slip Design with Custom Travel Case`,
-      bulletPoints: [
-        "IMPROVED REINFORCED DESIGN: Solves the #1 complaint of competitor breakage with aircraft-grade materials.",
-        "ALL-IN-ONE COMPLETE BUNDLE: Includes premium protective carrying pouch and quick-reference visual guide.",
-        "ERGONOMIC USER COMFORT: Specially contoured for natural grip and effortless daily use.",
-        "100% DISHWASHER SAFE & RUST PROOF: Built to withstand high temperature washing without tarnishing.",
-        "RISK-FREE SATISFACTION GUARANTEE: Backed by lifetime customer support and replacement policy.",
-      ],
-      differentiationAngle: "Reinforced materials + bundled protective hard case + 4.8 star customer experience standard.",
-      initialReviewTarget: 35,
-    },
-  };
+  const synthetic = generateDynamicNicheDossier(query, category);
 
   return [synthetic, ...SEED_NICHES.slice(0, 2)];
 }

@@ -44,9 +44,16 @@ export const ExecutiveDecisionBentoGrid: React.FC<ExecutiveDecisionBentoGridProp
   const searchMax = Math.round(searchVolume * 1.15);
   const titleGapPercent = 72;
 
-  const sellingPrice = niche?.unitEconomics?.sellingPrice || 34.99;
-  const cogsFob = niche?.unitEconomics?.cogsFob || 6.30;
-  const netProfitUnit = niche?.unitEconomics?.netProfitPerUnit || 14.85;
+  // Ensure selling price, COGS, and net profit unit are in standard floating USD ($20 - $45), not un-divided cents ($2000 - $4500)
+  const rawSellingPrice = niche?.unitEconomics?.sellingPrice ?? niche?.avgSellingPrice ?? 34.99;
+  const sellingPrice = rawSellingPrice > 200 ? rawSellingPrice / 100 : rawSellingPrice;
+
+  const rawCogsFob = (niche?.unitEconomics as any)?.cogsFob ?? niche?.unitEconomics?.cogsFOB ?? 6.30;
+  const cogsFob = rawCogsFob > 200 ? rawCogsFob / 100 : rawCogsFob;
+
+  const rawNetProfitUnit = niche?.unitEconomics?.netProfitPerUnit ?? 14.85;
+  const netProfitUnit = rawNetProfitUnit > 200 ? rawNetProfitUnit / 100 : rawNetProfitUnit;
+
   const baseNetMargin = niche?.unitEconomics?.netProfitMargin || 42.4;
 
   // Scenario adjusted margin

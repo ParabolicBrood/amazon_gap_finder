@@ -100,4 +100,35 @@ describe("Unit Economics Realism & Sanity Bounds", () => {
     const res = evaluateScenario(lossAssumptions, "conservative");
     expect(res.marginViabilityStatus).toBe("High Risk / Unviable");
   });
+
+  it("produces standard USD outputs for $25.50 retail items without 100x scaling anomalies", () => {
+    const assumptions2550: UnitEconomicsAssumptions = {
+      ...baseAssumptions,
+      retailPrice: 25.50,
+      cogsFOB: 3.50,
+      weightLbs: 0.5,
+      targetPpcCpc: 0.35,
+    };
+    const res = evaluateScenario(assumptions2550, "base");
+
+    // Landed Net Profit should be ~$10.00 to $13.00, NOT $1,122.00
+    expect(res.contributionProfitPerUnit).toBeGreaterThanOrEqual(8.00);
+    expect(res.contributionProfitPerUnit).toBeLessThanOrEqual(15.00);
+
+    // Break-even CPC should be ~$1.50 to $4.00, NOT $374.00
+    expect(res.breakEvenCpc).toBeGreaterThanOrEqual(1.00);
+    expect(res.breakEvenCpc).toBeLessThanOrEqual(5.00);
+  });
+
+  it("normalizes cent inputs (e.g. 2550 cents) to floating point USD automatically", () => {
+    const centAssumptions: UnitEconomicsAssumptions = {
+      ...baseAssumptions,
+      retailPrice: 2550, // 2550 cents
+      cogsFOB: 450, // 450 cents
+    };
+    const res = evaluateScenario(centAssumptions, "base");
+
+    expect(res.effectivePrice).toBe(25.50);
+    expect(res.contributionProfitPerUnit).toBeLessThan(25.50);
+  });
 });

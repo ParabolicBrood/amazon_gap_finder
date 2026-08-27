@@ -218,6 +218,12 @@ export function evaluateScenario(
   assumptions: UnitEconomicsAssumptions,
   scenarioType: 'conservative' | 'base' | 'optimistic'
 ): ScenarioResult {
+  // Normalize prices if passed in un-divided cents (e.g. 2550 cents instead of 25.50)
+  // Only normalize if retailPrice > 200 and COGS is between 50 and 1000 cents (indicating cents payload)
+  const isCentPayload = assumptions.retailPrice > 200 && assumptions.cogsFOB > 50 && assumptions.cogsFOB < 1000;
+  const normRetailPrice = isCentPayload ? assumptions.retailPrice / 100 : assumptions.retailPrice;
+  const normCogsFOB = isCentPayload ? assumptions.cogsFOB / 100 : assumptions.cogsFOB;
+
   let priceMultiplier = 1.0;
   let cogsMultiplier = 1.0;
   let freightMultiplier = 1.0;
@@ -238,10 +244,10 @@ export function evaluateScenario(
     returnMultiplier = 0.80;
   }
 
-  const effectivePrice = Math.round(assumptions.retailPrice * (1 - assumptions.discountOrCouponPct / 100) * priceMultiplier * 100) / 100;
+  const effectivePrice = Math.round(normRetailPrice * (1 - assumptions.discountOrCouponPct / 100) * priceMultiplier * 100) / 100;
 
   // Sourcing & Production
-  const adjustedCogs = assumptions.cogsFOB * cogsMultiplier;
+  const adjustedCogs = normCogsFOB * cogsMultiplier;
   const defectWaste = adjustedCogs * (assumptions.defectScrapAllowancePct / 100);
   const cogsTotal = Math.round((adjustedCogs + assumptions.inspectionRatePerUnit + assumptions.packagingCost + assumptions.prepFee + defectWaste) * 100) / 100;
 
