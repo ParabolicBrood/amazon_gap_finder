@@ -831,14 +831,29 @@ export function analyzeBlueOceanKeyword(
   // Clamped search volume calculation:
   // Direct Search Volume = round(Direct Units Sold / 0.10)
   let estimatedSearches = volAnalysis.estimatedVolume;
-  if (isLiveSerpVerified && directMonthlySales > 0) {
+  if (volAnalysis.linguisticScore < 30) {
+    estimatedSearches = 0;
+  } else if (isLiveSerpVerified && directMonthlySales > 0) {
     estimatedSearches = Math.round(directMonthlySales / 0.10);
   }
 
   // Substitute spillover: substitute sales outnumber direct sales by >5x
   const substituteSpillover = substituteMonthlySales > (5 * directMonthlySales) && substituteMonthlySales > 0;
 
-  const sampleTitles = generateMarketplaceProductResults(clean);
+  const sampleTitles = activeListings && activeListings.length > 0
+    ? activeListings.map(item => {
+        const matchType = classifyTitleMatch(item.title, clean);
+        const containsKeyword = matchType === 'Exact Match' || matchType === 'Normalized Semantic Match';
+        return {
+          title: item.title,
+          containsKeyword,
+          price: item.price || 24.99,
+          rating: item.rating || 4.2,
+          reviewCount: item.reviewCount || 100,
+          sponsored: item.isSponsored || false
+        };
+      })
+    : generateMarketplaceProductResults(clean);
 
   const totalProducts = sampleTitles.length;
   const productsWithoutKeyword = sampleTitles.filter(p => !p.containsKeyword).length;
@@ -869,6 +884,10 @@ export function analyzeBlueOceanKeyword(
   let viabilityScore = scorecard.overallScore;
   let opportunityLevel = scorecard.opportunityTier === 'Incomplete Data' ? 'Low / Saturated' : scorecard.opportunityTier;
   let status = scorecard.statusBadge.includes('PRIME') ? '🎯 GAP FOUND' : (scorecard.statusBadge.includes('STRONG') ? '🔥 STRONG OPPORTUNITY' : (scorecard.statusBadge.includes('MODERATE') ? '⚡ MODERATE' : '⚠️ SATURATED'));
+  if (notInTitlePercent < 30 || (activeListings && activeListings.filter(l => classifyListingIntent(l.title, clean).classification === 'Direct Intent Match').length > 8)) {
+    status = '⚠️ SATURATED';
+    opportunityLevel = 'Low / Saturated';
+  }
 
   let details = "";
   if (regulatoryGate.isPurged) {
