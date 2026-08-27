@@ -41,6 +41,7 @@ import {
   AUTOPILOT_CATEGORIES, 
   AutoPilotHunterSession 
 } from "../services/autopilotHunterEngine";
+import { fetchLiveAmazonTaxonomy, AmazonDepartmentNode } from "../services/amazonTaxonomyCrawler";
 import { generateSanitizedCSV } from "../services/blueOceanMethodEngine";
 import { dispatchAutoPilotPrimeGap } from "../services/webhookService";
 import { sanitizeDisplayText, formatCurrency, formatNumber, isInvalidOrGibberish } from "../utils/sanitizeText";
@@ -60,6 +61,17 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
   onSendToBlueOceanFinder,
   savedKeywords = []
 }) => {
+  // Live Taxonomy State
+  const [taxonomyNodes, setTaxonomyNodes] = useState<AmazonDepartmentNode[]>([]);
+
+  useEffect(() => {
+    fetchLiveAmazonTaxonomy(marketplace.toLowerCase()).then(nodes => {
+      if (nodes && nodes.length > 0) {
+        setTaxonomyNodes(nodes);
+      }
+    });
+  }, [marketplace]);
+
   // Autopilot session configuration
   const [categoryName, setCategoryName] = useState<string>("Kitchen & Dining");
   const [durationMinutes, setDurationMinutes] = useState<number>(3);
@@ -397,11 +409,26 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
               disabled={sessionStats.status === 'running'}
               className="w-full p-2.5 bg-neutral-50 font-black text-xs text-neutral-950 border-2 border-neutral-900 rounded-xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] focus:outline-none"
             >
-              {AUTOPILOT_CATEGORIES.map(cat => (
-                <option key={cat.name} value={cat.name}>
-                  {cat.name} (alias: {cat.alias})
-                </option>
-              ))}
+              {taxonomyNodes.length > 0 ? (
+                taxonomyNodes.map(dept => (
+                  <optgroup key={dept.departmentId} label={`📁 ${dept.departmentName}`}>
+                    <option value={dept.departmentName}>
+                      [All] {dept.departmentName}
+                    </option>
+                    {dept.subCategories && dept.subCategories.map(sub => (
+                      <option key={sub.id} value={sub.name}>
+                        ↳ {sub.path || sub.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))
+              ) : (
+                AUTOPILOT_CATEGORIES.map(cat => (
+                  <option key={cat.name} value={cat.name}>
+                    {cat.name} (alias: {cat.alias})
+                  </option>
+                ))
+              )}
             </select>
           </div>
 
@@ -1014,6 +1041,77 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
             {/* Modal Body */}
             <div className="p-6 space-y-4 max-h-[65vh] overflow-y-auto bg-neutral-50">
               
+              {/* Production Blueprint & Sourcing Output Card */}
+              {selectedResult.productionBlueprint && (
+                <div className="p-4 bg-amber-50 border-2 border-neutral-900 rounded-2xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-black uppercase tracking-wider text-amber-950 flex items-center gap-1.5">
+                      <Sparkles className="w-4 h-4 text-amber-700" />
+                      Production Blueprint &amp; Landed Sourcing Spec
+                    </span>
+                    <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-400 text-neutral-950 border border-neutral-900">
+                      {selectedResult.productionBlueprint.landedEconomics.netMarginPct}% Net Margin Target
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                    <div className="p-2.5 bg-white rounded-xl border border-neutral-300">
+                      <span className="text-[10px] font-black uppercase text-neutral-500 block mb-1">Competitor Defect Analysis</span>
+                      <p className="font-semibold text-neutral-900 leading-relaxed">
+                        {selectedResult.productionBlueprint.defectSummary}
+                      </p>
+                    </div>
+
+                    <div className="p-2.5 bg-white rounded-xl border border-neutral-300">
+                      <span className="text-[10px] font-black uppercase text-neutral-500 block mb-1">Physical Format Pivot</span>
+                      <p className="font-semibold text-neutral-900 leading-relaxed">
+                        {selectedResult.productionBlueprint.physicalPivot}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Economics Grid */}
+                  <div className="grid grid-cols-4 gap-2 text-[11px]">
+                    <div className="p-2 bg-white rounded-xl border border-neutral-200">
+                      <span className="text-neutral-500 font-bold block text-[10px] uppercase">Retail ASP</span>
+                      <strong className="text-neutral-900 text-xs font-black">${selectedResult.productionBlueprint.landedEconomics.retailAsp.toFixed(2)}</strong>
+                    </div>
+                    <div className="p-2 bg-white rounded-xl border border-neutral-200">
+                      <span className="text-neutral-500 font-bold block text-[10px] uppercase">Landed COGS</span>
+                      <strong className="text-neutral-900 text-xs font-black">${selectedResult.productionBlueprint.landedEconomics.landedCogs.toFixed(2)}</strong>
+                    </div>
+                    <div className="p-2 bg-white rounded-xl border border-neutral-200">
+                      <span className="text-neutral-500 font-bold block text-[10px] uppercase">FBA + Referral</span>
+                      <strong className="text-neutral-900 text-xs font-black">${(selectedResult.productionBlueprint.landedEconomics.fbaFee + selectedResult.productionBlueprint.landedEconomics.referralFee).toFixed(2)}</strong>
+                    </div>
+                    <div className="p-2 bg-white rounded-xl border border-neutral-200">
+                      <span className="text-neutral-500 font-bold block text-[10px] uppercase">4th Entrant Base</span>
+                      <strong className="text-purple-900 text-xs font-black">{selectedResult.productionBlueprint.fourthEntrantBaselineUnits || 175} units/mo</strong>
+                    </div>
+                  </div>
+
+                  {/* 3-Sentence Alibaba RFQ Script */}
+                  <div className="p-2.5 bg-neutral-900 text-neutral-100 rounded-xl space-y-1">
+                    <span className="text-[10px] font-black uppercase text-amber-400 block">3-Sentence Alibaba Sourcing RFQ Script</span>
+                    <p className="font-mono text-[11px] leading-relaxed select-all">
+                      {selectedResult.productionBlueprint.alibabaRfqScript}
+                    </p>
+                  </div>
+
+                  {/* 5 Safe Backend Search Terms */}
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-black uppercase text-neutral-700 block">5 Compliant Backend Search Tokens (&lt;= 249 bytes)</span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {selectedResult.productionBlueprint.backendSearchTerms.map((term, i) => (
+                        <span key={i} className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-white border border-neutral-300 text-neutral-800">
+                          {term}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* Helium 10 & ABA Evidence Card */}
               {selectedResult.searchVolumeEvidence && (
                 <div className="p-4 bg-white border-2 border-neutral-900 rounded-2xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] space-y-3">

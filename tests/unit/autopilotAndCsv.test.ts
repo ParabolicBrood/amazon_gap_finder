@@ -86,7 +86,7 @@ describe("PHASE 3 & 4: Auto-Pilot Hunter, CSV Engine & Data Sanitization Tests",
     it("handles plain text list of keywords with automatic Blue Ocean scoring", () => {
       const plainTextKeywords = `carnivore electrolytes
 ergonomic silicone handle grip
-berberine phytosome supplement`;
+organic herbal tea mix`;
 
       const { summary, results } = parseAndScoreCsvKeywords(plainTextKeywords, "keywords.txt");
 

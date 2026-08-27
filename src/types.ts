@@ -295,6 +295,20 @@ export interface BlueOceanKeywordResult {
   directMonthlySales?: number;
   substituteMonthlySales?: number;
   scorecard?: import('./services/viabilityScorecardEngine').ViabilityScorecardResult;
+  regulatoryGate?: import('./services/dataSanitizer').RegulatoryGateResult;
+  productionBlueprint?: {
+    defectSummary: string;
+    physicalPivot: string;
+    landedEconomics: {
+      retailAsp: number;
+      landedCogs: number;
+      fbaFee: number;
+      referralFee: number;
+      netMarginPct: number;
+    };
+    alibabaRfqScript: string;
+    backendSearchTerms: string[];
+  };
 }
 
 export interface BlueOceanEngineConfig {
