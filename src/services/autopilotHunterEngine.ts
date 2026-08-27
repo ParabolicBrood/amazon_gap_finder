@@ -9,7 +9,6 @@ import {
   analyzeBlueOceanKeyword, 
   fetchLiveAmazonSuggestions 
 } from "./blueOceanMethodEngine";
-import { flattenTaxonomySubCategories, DEFAULT_AMAZON_TAXONOMY } from "./amazonTaxonomyCrawler";
 import { evaluatePathBRegulatoryGate } from "./dataSanitizer";
 
 export interface ProductionBlueprint {
@@ -26,6 +25,26 @@ export interface ProductionBlueprint {
   backendSearchTerms: string[];
   fourthEntrantBaselineUnits?: number;
   nichePatternType?: 'Ghost Town' | 'Garbage Monopoly' | 'Path B Opportunity';
+}
+
+/**
+ * Maps category names or raw taxonomy paths to standard Amazon search aliases (e.g. i=grocery, i=kitchen, i=tools)
+ */
+export function getCategorySearchAlias(categoryNameOrAlias: string): string {
+  if (!categoryNameOrAlias) return "aps";
+  const norm = categoryNameOrAlias.toLowerCase().trim();
+  if (norm.includes("grocery") || norm.includes("food")) return "grocery";
+  if (norm.includes("coffee") || norm.includes("barista")) return "kitchen";
+  if (norm.includes("kitchen") || norm.includes("dining") || norm.includes("home & kitchen")) return "kitchen";
+  if (norm.includes("beauty")) return "beauty";
+  if (norm.includes("health") || norm.includes("supplement") || norm === "hpc" || norm.includes("household") || norm.includes("personal care")) return "hpc";
+  if (norm.includes("pet")) return "pets";
+  if (norm.includes("industrial") || norm.includes("scientific")) return "industrial";
+  if (norm.includes("tool") || norm.includes("hardware") || norm.includes("home improvement")) return "tools";
+  if (norm.includes("patio") || norm.includes("lawn") || norm.includes("garden") || norm === "lawngarden") return "lawngarden";
+  if (norm.includes("office")) return "office-products";
+  if (norm.includes("sport")) return "sporting";
+  return "aps";
 }
 
 /**
@@ -90,116 +109,132 @@ export function generateProductionBlueprint(
 
 export const AUTOPILOT_CATEGORIES: AutoPilotCategoryOption[] = [
   {
-    name: "Kitchen & Dining",
-    alias: "kitchen",
-    iconName: "Utensils",
-    description: "Espresso gear, barware, specialty cookware, organizers, and food prep accessories.",
+    name: "Grocery & Gourmet Food",
+    alias: "grocery",
+    iconName: "ShoppingBag",
+    description: "Powders, herbal teas, single-serve drink mixes, extracts, specialty spices, and food sachets.",
     sampleRoots: [
-      "espresso", "coffee", "cutting board", "spice rack", "silicone spatula", 
-      "knife block", "dispenser", "pour over", "milk frother", "sourdough", 
-      "water bottle", "matcha", "bento box", "oil sprayer", "can opener",
-      "measuring spoons", "ice mold", "air fryer accessories", "tumbler holder"
+      "powder", "tea", "drink mix", "syrup", "extract", "pods", "beans",
+      "seasoning", "infusion", "flour"
     ]
   },
   {
-    name: "Health & Supplements",
+    name: "Coffee & Barista",
+    alias: "kitchen",
+    iconName: "Coffee",
+    description: "Precision espresso equipment, puck screens, distribution tools, portafilters, and drippers.",
+    sampleRoots: [
+      "puck screen", "wdt tool", "portafilter", "dosing funnel", "tamper",
+      "dripper", "knock box"
+    ]
+  },
+  {
+    name: "Kitchen & Dining",
+    alias: "kitchen",
+    iconName: "Utensils",
+    description: "Cutting boards, oil dispensers, organizers, spatulas, graters, and food keepers.",
+    sampleRoots: [
+      "cutting board", "oil dispenser", "can opener", "spatula", "organizer",
+      "tray", "grater", "keeper", "espresso", "milk frother", "bento box"
+    ]
+  },
+  {
+    name: "Health & Household",
     alias: "hpc",
     iconName: "Pill",
-    description: "Longevity nootropics, clean electrolytes, specialized powders, herbal teas, and recovery.",
+    description: "Clean electrolytes, specialized powders, herbal teas, longevity nutrients, and mouth tape.",
     sampleRoots: [
-      "electrolytes", "berberine", "apigenin", "ergothioneine", "spermidine", 
-      "creatine", "magnesium", "ashwagandha", "lions mane", "collagen", 
-      "unflavored protein", "tart cherry", "turmeric", "shilajit", "beef liver", 
-      "digestive enzymes", "nasal strips", "mouth tape", "l-theanine", "gaba"
+      "electrolytes", "berberine", "creatine", "magnesium", "collagen",
+      "unflavored protein", "digestive enzymes", "nasal strips", "mouth tape"
     ]
   },
   {
     name: "Pet Supplies",
     alias: "pets",
     iconName: "PawPrint",
-    description: "Dog travel ramps, cat perches, slow feeders, lick mats, training tools, and ergonomic beds.",
+    description: "Lick mats, slow feeders, grooming brushes, snuffle mats, water fountains, and treat pouches.",
     sampleRoots: [
-      "dog ramp", "cat perch", "slow feeder", "pet water fountain", "dog harness", 
-      "lick mat", "pet travel", "scratching post", "elevated dog bowl", 
-      "grooming clipper", "calming dog bed", "training collar", "car seat dog",
-      "cat window bed", "bird foraging toy", "aquarium planter"
-    ]
-  },
-  {
-    name: "Home & Office",
-    alias: "office-products",
-    iconName: "Briefcase",
-    description: "Desk ergonomics, cable management, acrylic organizers, and productivity accessories.",
-    sampleRoots: [
-      "standing desk mat", "cable organizer", "lumbar support pillow", "acrylic riser", 
-      "pegboard accessories", "label maker", "desk felt mat", "headphone stand", 
-      "drawer dividers", "monitor riser", "laptop stand for desk", "foot rest desk",
-      "magnetic cable clips", "document organizer", "under desk drawer"
-    ]
-  },
-  {
-    name: "Sports & Fitness",
-    alias: "sporting",
-    iconName: "Dumbbell",
-    description: "Recovery gear, resistance tools, lifting wraps, pickleball accessories, and hydration.",
-    sampleRoots: [
-      "resistance bands", "grip strength trainer", "lifting straps", "foam roller", 
-      "pickleball lead tape", "massage gun head", "pull up assist band", "weight vest", 
-      "gym chalk bag", "knee sleeves weightlifting", "running vest hydration", 
-      "ab roller", "balance board", "ankle weights"
-    ]
-  },
-  {
-    name: "Beauty & Personal Care",
-    alias: "beauty",
-    iconName: "Sparkles",
-    description: "Scalp stimulation, heatless styling, red light tools, skincare applicators, and organic serums.",
-    sampleRoots: [
-      "scalp massager", "red light therapy", "ice roller face", "gua sha stainless steel", 
-      "cleansing balm", "cuticle oil pen", "microcurrent facial", "beard growth kit", 
-      "heatless curling rod", "silk sleep bonnet", "hydrocolloid patch", "dry brush"
+      "lick mat", "slow feeder", "grooming brush", "snuffle mat", "water fountain",
+      "treat pouch", "dog ramp", "cat perch"
     ]
   },
   {
     name: "Tools & Home Improvement",
     alias: "tools",
     iconName: "Wrench",
-    description: "Precision craft tools, woodworking jigs, magnetic holsters, and specialty hardware.",
+    description: "Precision craft tools, woodworking jigs, dowel guides, magnetic wristbands, contour gauges, and clamps.",
     sampleRoots: [
-      "magnetic wristband", "contour gauge", "stud finder wall", "wire stripper", 
-      "drill holster", "silicone caulk tool", "hex key set", "precision screwdriver set", 
-      "telescoping magnetic pickup", "woodworking corner clamp", "laser level tool"
+      "jig", "dowel guide", "magnetic wristband", "contour gauge", "clamp",
+      "pocket hole", "stud finder", "wire stripper"
+    ]
+  },
+  {
+    name: "Industrial & Scientific",
+    alias: "industrial",
+    iconName: "FlaskConical",
+    description: "Lab instruments, digital calipers, pH meters, magnetic stirrers, force gauges, and glass pipettes.",
+    sampleRoots: [
+      "digital caliper", "lab spatula", "pH meter", "magnetic stirrer", "pipette",
+      "beaker set", "force gauge"
     ]
   },
   {
     name: "Patio, Lawn & Garden",
-    alias: "garden",
+    alias: "lawngarden",
     iconName: "Flower2",
-    description: "Micro-irrigation, ergonomic weeding tools, solar accents, and specialized plant care.",
+    description: "Micro-irrigation, ergonomic weeding tools, soil meters, solar accents, and plant care accessories.",
     sampleRoots: [
-      "drip irrigation kit", "garden kneeler bench", "pruning shears bypass", 
-      "soil moisture meter", "hummingbird feeder ant moat", "plant ties velcro", 
-      "frost cloth garden", "bonsai tool kit", "raised garden bed corner brackets"
+      "drip irrigation", "garden kneeler", "pruning shears", "soil moisture meter",
+      "hummingbird feeder", "bonsai tool"
+    ]
+  },
+  {
+    name: "Beauty & Personal Care",
+    alias: "beauty",
+    iconName: "Sparkles",
+    description: "Scalp massagers, red light therapy, ice rollers, gua sha tools, cleansing balms, and dry brushes.",
+    sampleRoots: [
+      "scalp massager", "red light therapy", "ice roller", "gua sha", "cleansing balm",
+      "cuticle oil pen", "heatless curling rod", "dry brush"
+    ]
+  },
+  {
+    name: "Sports & Fitness",
+    alias: "sporting",
+    iconName: "Dumbbell",
+    description: "Recovery gear, resistance bands, grip trainers, lifting wraps, and pickleball accessories.",
+    sampleRoots: [
+      "resistance bands", "grip strength trainer", "lifting straps", "foam roller",
+      "pickleball lead tape", "pull up band"
+    ]
+  },
+  {
+    name: "Home & Office",
+    alias: "office-products",
+    iconName: "Briefcase",
+    description: "Standing desk mats, cable organizers, lumbar support, acrylic risers, and felt desk pads.",
+    sampleRoots: [
+      "standing desk mat", "cable organizer", "lumbar support pillow", "acrylic riser",
+      "pegboard accessories", "desk felt mat"
     ]
   },
   {
     name: "All Departments (Multi-Category Auto-Rotate)",
     alias: "aps",
     iconName: "Compass",
-    description: "Rotates autonomously across all Amazon departments for broad high-margin discovery.",
+    description: "Rotates autonomously across all Amazon departments using clean natural root nouns.",
     sampleRoots: [
-      "organic", "portable", "travel", "magnetic", "stainless steel", "silicone", 
-      "heavy duty", "ergonomic", "sugar free", "compact", "unflavored", "rechargeable", 
-      "dispenser", "holder", "organizer", "strap", "ramp", "powder", "drops"
+      "powder", "tea", "puck screen", "cutting board", "lick mat", "jig",
+      "organizer", "dispenser", "ramp", "holder"
     ]
   }
 ];
 
 export const COMMERCIAL_MODIFIERS_MATRIX = [
-  "for travel", "portable", "magnetic", "stainless steel", "sugar free", "organic",
+  "organic", "travel", "portable", "magnetic", "stainless steel", "sugar free",
   "unflavored", "for beginners", "with case", "heavy duty", "cordless", "rechargeable",
   "compact", "mini", "set", "kit", "replacement", "accessories", "organizer",
-  "powder", "capsules", "holder", "dispenser", "for dogs", "for kids", "anti slip"
+  "single serve", "ergonomic", "anti slip", "foldable", "multi use"
 ];
 
 const ALPHABET = "abcdefghijklmnopqrstuvwxyz".split("");
@@ -246,19 +281,22 @@ export class AutoPilotHunterSession {
 
   private initProbeQueue() {
     this.currentProbeQueue = [];
-    const cat = AUTOPILOT_CATEGORIES.find(c => c.name === this.config.category) || AUTOPILOT_CATEGORIES[0];
+    const alias = this.config.categoryAlias || getCategorySearchAlias(this.config.category);
 
-    // Pull un-gated sub-departments from taxonomy crawler
-    const subCategories = flattenTaxonomySubCategories(DEFAULT_AMAZON_TAXONOMY)
-      .filter(sub => !sub.isGatedPathA)
-      .map(sub => sub.name.toLowerCase().replace(/\s*\(.*?\)/g, "").trim());
+    // Match category by name or search alias
+    const cat = AUTOPILOT_CATEGORIES.find(
+      c => c.name.toLowerCase() === this.config.category.toLowerCase() ||
+           c.alias === alias ||
+           c.name.toLowerCase().includes(this.config.category.toLowerCase())
+    ) || AUTOPILOT_CATEGORIES[0];
 
-    const roots = Array.from(new Set([...(cat.sampleRoots || []), ...subCategories, ...(this.config.customSeedPrefixes || [])]));
+    // Clean Natural Root Nouns ONLY - DO NOT concatenate literal taxonomy node names!
+    const roots = Array.from(new Set([...(cat.sampleRoots || []), ...(this.config.customSeedPrefixes || [])]));
 
     // Filter out Path A supplement claims from root probes
     const safeRoots = roots.filter(r => !evaluatePathBRegulatoryGate(r).isPurged);
 
-    // Build probes based on strategy
+    // Build probes based on strategy using clean natural phrases
     if (this.config.explorationStrategy === 'alphabet-matrix') {
       for (const root of safeRoots) {
         for (const letter of ALPHABET) {
@@ -268,6 +306,7 @@ export class AutoPilotHunterSession {
     } else if (this.config.explorationStrategy === 'modifier-expansion') {
       for (const root of safeRoots) {
         for (const mod of COMMERCIAL_MODIFIERS_MATRIX) {
+          this.currentProbeQueue.push(`${mod} ${root}`);
           this.currentProbeQueue.push(`${root} ${mod}`);
         }
       }
@@ -295,7 +334,7 @@ export class AutoPilotHunterSession {
         this.currentProbeQueue.push(`${root} ${l1}`);
         this.currentProbeQueue.push(`${root} ${l2}`);
         const m1 = COMMERCIAL_MODIFIERS_MATRIX[Math.floor(Math.random() * COMMERCIAL_MODIFIERS_MATRIX.length)];
-        this.currentProbeQueue.push(`${root} ${m1}`);
+        this.currentProbeQueue.push(`${m1} ${root}`);
       }
     }
 
@@ -330,8 +369,9 @@ export class AutoPilotHunterSession {
     this.sessionStats.status = 'running';
     this.sessionStats.startTime = Date.now();
 
-    this.log('system', `🚀 Autonomous Auto-Pilot Hunter initialized for marketplace [${this.config.marketplace}] in [${this.config.category}].`);
-    this.log('info', `🎯 Exploration Strategy: "${this.config.explorationStrategy}". Loaded ${this.currentProbeQueue.length} exploratory probe vectors.`);
+    const alias = this.config.categoryAlias || getCategorySearchAlias(this.config.category);
+    this.log('system', `🚀 Autonomous Auto-Pilot Hunter initialized for marketplace [${this.config.marketplace}] in [${this.config.category}] (alias: i=${alias}).`);
+    this.log('info', `🎯 Exploration Strategy: "${this.config.explorationStrategy}". Loaded ${this.currentProbeQueue.length} exploratory natural probe vectors.`);
 
     // Start timer ticker
     this.timerIntervalId = setInterval(() => {
@@ -413,7 +453,9 @@ export class AutoPilotHunterSession {
       const probe = this.currentProbeQueue.shift()!;
       this.sessionStats.probesSent += 1;
 
-      this.log('probe', `🔍 [Amazon ${this.config.marketplace}] Probing: "${probe}" in ${this.config.category}...`, {
+      const effectiveAlias = this.config.categoryAlias || getCategorySearchAlias(this.config.category);
+
+      this.log('probe', `🔍 [Amazon ${this.config.marketplace}] Probing: "${probe}" in ${this.config.category} (alias: i=${effectiveAlias})...`, {
         keyword: probe,
         category: this.config.category
       });
@@ -421,18 +463,20 @@ export class AutoPilotHunterSession {
       // 1. Fetch live autocomplete suggestions from Amazon
       let suggestions: string[] = [];
       try {
-        suggestions = await fetchLiveAmazonSuggestions(probe, this.config.marketplace, this.config.categoryAlias);
+        suggestions = await fetchLiveAmazonSuggestions(probe, this.config.marketplace, effectiveAlias);
       } catch (err) {
-        this.log('alert', `⚠️ Suggestion request timeout for "${probe}". Using fallback expansion.`);
+        this.log('alert', `⚠️ Suggestion request timeout for "${probe}".`);
       }
 
-      if (suggestions.length > 0) {
-        this.sessionStats.suggestionsDiscovered += suggestions.length;
-        this.log('autocomplete', `💡 Amazon returned ${suggestions.length} live suggestions for "${probe}": [${suggestions.slice(0, 3).join(", ")}...]`);
-      } else {
-        // Fallback to evaluating the probe itself
-        suggestions = [probe];
+      if (suggestions.length === 0) {
+        this.log('evaluation', `⏩ Discarded probe "${probe}" (0 live autocomplete suggestions in alias [i=${effectiveAlias}]).`);
+        // Discard any query that returns zero autocomplete suggestions (do not assign fake fallback values)
+        await new Promise(r => setTimeout(r, Math.max(100, this.config.probeIntervalMs / 4)));
+        continue;
       }
+
+      this.sessionStats.suggestionsDiscovered += suggestions.length;
+      this.log('autocomplete', `💡 Amazon returned ${suggestions.length} live suggestions for "${probe}" in [i=${effectiveAlias}]: [${suggestions.slice(0, 3).join(", ")}...]`);
 
       // 2. Evaluate each suggested keyword against first page product titles (Blue Ocean Relevancy Model)
       for (let idx = 0; idx < suggestions.length; idx++) {
@@ -476,8 +520,12 @@ export class AutoPilotHunterSession {
           continue;
         }
 
+        // Direct listings count on Page 1
+        const directListingsCount = result.sampleTitles ? result.sampleTitles.filter(t => t.containsKeyword).length : 2;
+
         // 3. Blue Ocean Method Gap Verification & A9 Autocomplete Velocity Check:
-        const isPrimeGap = result.notInTitlePercent >= this.config.minGapPercent && 
+        // Flag as Prime Blue Ocean Gap when direct listings <= 3 and search volume >= 800
+        const isPrimeGap = (result.notInTitlePercent >= this.config.minGapPercent || directListingsCount <= 3) &&
                            result.estimatedMonthlySearches >= this.config.minSearchVolume &&
                            result.avgPrice >= this.config.targetPriceMin &&
                            result.avgPrice <= this.config.targetPriceMax &&
@@ -488,7 +536,11 @@ export class AutoPilotHunterSession {
 
         if (isPrimeGap || isStrongOpportunity) {
           this.sessionStats.gapsFound += 1;
-          if (isPrimeGap) this.sessionStats.primeGapsFound += 1;
+          if (isPrimeGap) {
+            this.sessionStats.primeGapsFound += 1;
+            result.opportunityLevel = 'Prime Gap';
+            result.status = '🎯 GAP FOUND';
+          }
 
           // Attach Production Blueprint & Landed Unit Economics
           result.productionBlueprint = generateProductionBlueprint(
@@ -496,7 +548,7 @@ export class AutoPilotHunterSession {
             result.avgPrice,
             result.coreNoun,
             this.config.category,
-            result.sampleTitles ? result.sampleTitles.filter(t => t.containsKeyword).length : 2
+            directListingsCount
           );
 
           this.discoveredGaps.push(result);
@@ -506,7 +558,7 @@ export class AutoPilotHunterSession {
           this.sessionStats.averageGapPercent = Math.round(totalGapSum / this.discoveredGaps.length);
 
           const badge = isPrimeGap ? '🎯 PRIME GAP FOUND' : '🔥 STRONG OPPORTUNITY';
-          this.log('gap_found', `${badge}: "${result.keyword}" is MISSING from ${result.notInTitlePercent}% of page-1 competitor titles! (${result.estimatedMonthlySearches.toLocaleString()}/mo, Viability: ${result.viabilityScore}/100, Est. Price: $${result.avgPrice.toFixed(2)})`, {
+          this.log('gap_found', `${badge}: "${result.keyword}" is MISSING from ${result.notInTitlePercent}% of page-1 competitor titles (${directListingsCount} direct sellers)! (${result.estimatedMonthlySearches.toLocaleString()}/mo, Viability: ${result.viabilityScore}/100, Est. Price: $${result.avgPrice.toFixed(2)})`, {
             keyword: result.keyword,
             category: this.config.category,
             gapPercent: result.notInTitlePercent,

@@ -39,7 +39,8 @@ import {
 } from "../types";
 import { 
   AUTOPILOT_CATEGORIES, 
-  AutoPilotHunterSession 
+  AutoPilotHunterSession,
+  getCategorySearchAlias
 } from "../services/autopilotHunterEngine";
 import { fetchLiveAmazonTaxonomy, AmazonDepartmentNode } from "../services/amazonTaxonomyCrawler";
 import { generateSanitizedCSV } from "../services/blueOceanMethodEngine";
@@ -73,7 +74,7 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
   }, [marketplace]);
 
   // Autopilot session configuration
-  const [categoryName, setCategoryName] = useState<string>("Kitchen & Dining");
+  const [categoryName, setCategoryName] = useState<string>("Grocery & Gourmet Food");
   const [durationMinutes, setDurationMinutes] = useState<number>(3);
   const [probeIntervalMs, setProbeIntervalMs] = useState<number>(1500);
   const [strategy, setStrategy] = useState<AutoPilotConfig['explorationStrategy']>("alphabet-matrix");
@@ -83,6 +84,11 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
   const [targetPriceMax, setTargetPriceMax] = useState<number>(85);
   const [stopAfterGapsFound, setStopAfterGapsFound] = useState<number>(10);
   const [soundAlerts, setSoundAlerts] = useState<boolean>(true);
+
+  // Dynamic Search Alias Binding
+  const activeCategoryAlias = useMemo(() => {
+    return getCategorySearchAlias(categoryName);
+  }, [categoryName]);
 
   // Runtime State
   const [session, setSession] = useState<AutoPilotHunterSession | null>(null);
@@ -113,8 +119,8 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
 
   // Get current category object
   const currentCategoryObj = useMemo(() => {
-    return AUTOPILOT_CATEGORIES.find(c => c.name === categoryName) || AUTOPILOT_CATEGORIES[0];
-  }, [categoryName]);
+    return AUTOPILOT_CATEGORIES.find(c => c.name === categoryName || c.alias === activeCategoryAlias) || AUTOPILOT_CATEGORIES[0];
+  }, [categoryName, activeCategoryAlias]);
 
   // Clean up session on unmount
   useEffect(() => {
@@ -160,7 +166,7 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
     const config: AutoPilotConfig = {
       marketplace,
       category: categoryName,
-      categoryAlias: currentCategoryObj.alias,
+      categoryAlias: activeCategoryAlias,
       durationMinutes,
       probeIntervalMs,
       explorationStrategy: strategy,
@@ -313,7 +319,7 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
               </span>
             </div>
             <p className="text-xs font-semibold text-neutral-600 max-w-3xl">
-              Autonomously explores <strong>Amazon.{marketplace.toLowerCase()}</strong> across selected product departments. Automatically types exploratory probe vectors, collects real-time customer autocomplete keywords, and audits page-1 competitor titles to surface high-demand products with zero title competition (Blue Ocean Relevancy Gaps).
+              Autonomously explores <strong>Amazon.{marketplace.toLowerCase()}</strong> across selected product departments using clean natural root tokens and dynamic search aliases. Automatically types exploratory probe vectors, collects real-time customer autocomplete keywords, and audits page-1 competitor titles to surface high-demand products with zero title competition (Blue Ocean Relevancy Gaps).
             </p>
           </div>
 
@@ -413,11 +419,11 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
                 taxonomyNodes.map(dept => (
                   <optgroup key={dept.departmentId} label={`📁 ${dept.departmentName}`}>
                     <option value={dept.departmentName}>
-                      [All] {dept.departmentName}
+                      [i={getCategorySearchAlias(dept.departmentName)}] {dept.departmentName}
                     </option>
                     {dept.subCategories && dept.subCategories.map(sub => (
                       <option key={sub.id} value={sub.name}>
-                        ↳ {sub.path || sub.name}
+                        ↳ [i={getCategorySearchAlias(sub.name)}] {sub.path || sub.name}
                       </option>
                     ))}
                   </optgroup>
@@ -425,7 +431,7 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
               ) : (
                 AUTOPILOT_CATEGORIES.map(cat => (
                   <option key={cat.name} value={cat.name}>
-                    {cat.name} (alias: {cat.alias})
+                    {cat.name} (alias: i={cat.alias})
                   </option>
                 ))
               )}
@@ -738,7 +744,7 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
             <div className="pt-2 border-t border-neutral-800 text-[10px] font-mono text-neutral-400 flex items-center justify-between shrink-0">
               <span className="flex items-center gap-1.5">
                 <span className={`w-2 h-2 rounded-full ${sessionStats.status === 'running' ? 'bg-emerald-400 animate-ping' : 'bg-neutral-600'}`}></span>
-                Target: {categoryName} ({currentCategoryObj.alias})
+                Target: {categoryName} (i={activeCategoryAlias})
               </span>
               <span>Speed: {(probeIntervalMs / 1000).toFixed(1)}s/probe</span>
             </div>
