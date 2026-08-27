@@ -23,6 +23,15 @@ export interface ScrapedListing {
   sellerRatingPct?: number;
 }
 
+export const DEFAULT_BROWSER_HEADERS = {
+  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+  'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+  'Accept-Language': 'en-US,en;q=0.9',
+  'Sec-Ch-Ua': '"Chromium";v="122", "Not(A:Brand";v="24", "Google Chrome";v="122"',
+  'Sec-Ch-Ua-Mobile': '?0',
+  'Sec-Ch-Ua-Platform': '"Windows"'
+};
+
 /**
  * Parses exact social proof badge strings into integer values:
  * - "50+ bought in past month" -> 50
@@ -61,6 +70,10 @@ function parseNumMultiplier(raw: string): number {
   return isNaN(num) ? 0 : Math.round(num);
 }
 
+function stripTags(html: string): string {
+  return html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
 /**
  * Parses raw HTML string or DOM node into ScrapedListing objects.
  */
@@ -70,18 +83,22 @@ export function parseAmazonSerpHtml(html: string): ScrapedListing[] {
   if (typeof DOMParser !== 'undefined') {
     const parser = new DOMParser();
     const doc = parser.parseFromString(html, 'text/html');
-    const items = doc.querySelectorAll('[data-asin]:not([data-asin=""])');
+
+    let items = doc.querySelectorAll('div[data-component-type="s-search-result"]');
+    if (items.length === 0) {
+      items = doc.querySelectorAll('[data-asin]:not([data-asin=""])');
+    }
 
     items.forEach(item => {
       const asin = item.getAttribute('data-asin') || '';
       if (!asin || asin.length !== 10) return;
 
-      // Title
-      const titleEl = item.querySelector('h2 a span, h2 span, h2 a');
+      // Title: h2 span / h2 a span / h2 a
+      const titleEl = item.querySelector('h2 span, h2 a span, h2 a, h2');
       const title = titleEl ? titleEl.textContent?.trim() || '' : '';
       if (!title) return;
 
-      // Price
+      // Price: .a-price .a-offscreen
       const priceEl = item.querySelector('.a-price .a-offscreen');
       let price = 0;
       if (priceEl && priceEl.textContent) {
@@ -89,27 +106,28 @@ export function parseAmazonSerpHtml(html: string): ScrapedListing[] {
         price = parseFloat(rawP) || 0;
       }
 
-      // Rating
-      const ratingEl = item.querySelector('.a-icon-alt');
+      // Rating: span[aria-label*="stars"] or .a-icon-alt
+      const ratingEl = item.querySelector('span[aria-label*="stars"], span[aria-label*="out of 5 stars"], .a-icon-alt');
       let rating = 0;
-      if (ratingEl && ratingEl.textContent) {
-        const rMatch = ratingEl.textContent.match(/([\d.]+)\s*out\s*of/i);
+      if (ratingEl) {
+        const text = ratingEl.getAttribute('aria-label') || ratingEl.textContent || '';
+        const rMatch = text.match(/([\d.]+)\s*out\s*of/i);
         if (rMatch) rating = parseFloat(rMatch[1]) || 0;
       }
 
-      // Review Count
-      const reviewEl = item.querySelector('a[href*="customerReviews"], span.a-size-base.s-underline-text');
+      // Review Count: span.a-size-base.s-underline-text or span[aria-label*="ratings"]
+      const reviewEl = item.querySelector('span.a-size-base.s-underline-text, span[aria-label*="ratings"], span[aria-label*="reviews"], a[href*="customerReviews"]');
       let reviewCount = 0;
-      if (reviewEl && reviewEl.textContent) {
-        reviewCount = parseInt(reviewEl.textContent.replace(/[^0-9]/g, ''), 10) || 0;
+      if (reviewEl) {
+        const text = reviewEl.getAttribute('aria-label') || reviewEl.textContent || '';
+        reviewCount = parseInt(text.replace(/[^0-9]/g, ''), 10) || 0;
       }
 
-      // Bought Past Month
-      const boughtEl = item.querySelector('.a-row.a-size-base .a-size-base, span.a-note, .a-badge-label');
+      // Monthly Velocity: "X+ bought in past month" regex parser
       let boughtPastMonth = 0;
-      const allTextNodes = item.querySelectorAll('span, div');
+      const allTextNodes = item.querySelectorAll('span, div, p');
       allTextNodes.forEach(tn => {
-        if (tn.textContent && tn.textContent.includes('bought in past month')) {
+        if (tn.textContent && /bought\s+in\s+past\s+month/i.test(tn.textContent)) {
           const val = parseBoughtPastMonth(tn.textContent);
           if (val > boughtPastMonth) boughtPastMonth = val;
         }
@@ -128,7 +146,6 @@ export function parseAmazonSerpHtml(html: string): ScrapedListing[] {
       if (itemText.includes("Best Seller")) badges.push("Best Seller");
       if (itemText.includes("Small Business")) badges.push("Small Business");
 
-      // Brand extraction heuristic from title (first word or before hyphen/colon)
       const brand = title.split(/\s+|-|:|\|/)[0] || 'Generic';
 
       listings.push({
@@ -143,6 +160,79 @@ export function parseAmazonSerpHtml(html: string): ScrapedListing[] {
         brand
       });
     });
+  } else {
+    // Node.js HTML parsing fallback when DOMParser is unavailable
+    const asinRegex = /data-asin=["']([A-Z0-9]{10})["']/gi;
+    const blocks: string[] = html.split(/(?=<div[^>]*data-component-type=["']s-search-result["']|<div[^>]*data-asin=["'][A-Z0-9]{10}["'])/gi);
+
+    for (const block of blocks) {
+      const asinMatch = /data-asin=["']([A-Z0-9]{10})["']/i.exec(block);
+      if (!asinMatch) continue;
+      const asin = asinMatch[1];
+
+      // Title: h2 span / h2 a span / h2 a
+      const titleMatch = /<h2[^>]*>([\s\S]*?)<\/h2>/i.exec(block);
+      let title = '';
+      if (titleMatch) {
+        title = stripTags(titleMatch[1]);
+      }
+      if (!title) continue;
+
+      // Price: .a-price .a-offscreen
+      const priceMatch = /class=["'][^"']*a-price[^"']*["'][\s\S]*?class=["'][^"']*a-offscreen[^"']*["']>([^<]+)<\/span>/i.exec(block)
+        || /class=["'][^"']*a-offscreen[^"']*["']>([^<]+)<\/span>/i.exec(block);
+      let price = 0;
+      if (priceMatch) {
+        const rawP = priceMatch[1].replace(/[^0-9.]/g, '');
+        price = parseFloat(rawP) || 0;
+      }
+
+      // Rating: span[aria-label*="stars"] / .a-icon-alt
+      const ratingMatch = /aria-label=["']([\d.]+)\s*out\s*of\s*5\s*stars["']/i.exec(block)
+        || /class=["'][^"']*a-icon-alt[^"']*["']>([\d.]+)\s*out\s*of/i.exec(block);
+      let rating = 0;
+      if (ratingMatch) {
+        rating = parseFloat(ratingMatch[1]) || 0;
+      }
+
+      // Review Count: span.a-size-base.s-underline-text or span[aria-label*="ratings"]
+      const reviewMatch = /class=["'][^"']*s-underline-text[^"']*["']>([^<]+)<\/span>/i.exec(block)
+        || /aria-label=["']([\d.,]+)\s*ratings["']/i.exec(block)
+        || /href=["'][^"']*customerReviews[^"']*["']>([^<]+)<\/a>/i.exec(block);
+      let reviewCount = 0;
+      if (reviewMatch) {
+        reviewCount = parseInt(reviewMatch[1].replace(/[^0-9]/g, ''), 10) || 0;
+      }
+
+      // Monthly Velocity: "X+ bought in past month" regex parser
+      let boughtPastMonth = 0;
+      const boughtMatch = /([\d.,kK\+]+\s*bought\s+in\s+past\s+month)/i.exec(block);
+      if (boughtMatch) {
+        boughtPastMonth = parseBoughtPastMonth(boughtMatch[1]);
+      }
+
+      const isSponsored = /puis-sponsored-label-text|s-sponsored-label-info-icon|Sponsored/i.test(block);
+
+      const badges: string[] = [];
+      const textContent = stripTags(block);
+      if (textContent.includes("Amazon's Choice") || textContent.includes("Overall Pick")) badges.push("Amazon's Choice");
+      if (textContent.includes("Best Seller")) badges.push("Best Seller");
+      if (textContent.includes("Small Business")) badges.push("Small Business");
+
+      const brand = title.split(/\s+|-|:|\|/)[0] || 'Generic';
+
+      listings.push({
+        asin,
+        title,
+        price,
+        rating,
+        reviewCount,
+        boughtPastMonth,
+        isSponsored,
+        badges,
+        brand
+      });
+    }
   }
 
   return listings;
@@ -174,13 +264,10 @@ export async function scrapeLiveAmazonSerp(
   const targetUrl = `https://www.amazon.${tld}/s?k=${encodeURIComponent(query)}&i=${encodeURIComponent(categoryAlias)}`;
 
   try {
-    // Attempt direct residential browser fetch
+    // Attempt direct residential browser fetch with full modern browser headers
     const response = await fetch(targetUrl, {
       method: 'GET',
-      headers: {
-        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-        'Accept-Language': 'en-US,en;q=0.9'
-      }
+      headers: DEFAULT_BROWSER_HEADERS
     });
 
     if (response.ok) {
