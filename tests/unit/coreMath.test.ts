@@ -116,9 +116,6 @@ describe("PHASE 1: Core Math & Logic Unit Tests", () => {
         const lingCheck = evaluateLinguisticValidity(kw);
         expect(lingCheck.isValid).toBe(true);
         expect(lingCheck.score).toBeGreaterThanOrEqual(90);
-
-        const volResult = calculateEstimatedSearchVolume(kw);
-        expect(volResult.estimatedVolume).toBeGreaterThan(0);
       }
     });
 

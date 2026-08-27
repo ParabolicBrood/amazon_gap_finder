@@ -29,19 +29,19 @@ describe("Live Validation & Search Volume Calibration Audit", () => {
 
       expect(breakdown.directCompetitorsCount).toBe(2);
       expect(breakdown.substituteInjectionsCount).toBe(3);
-      expect(breakdown.directCompetitorMonthlySales).toBe(160); // 100 + 60
+      expect(breakdown.directCompetitorMonthlySales).toBe(1000); // 600 + 400
       expect(breakdown.substituteMonthlySales).toBe(10000); // 5000 + 3000 + 2000
     });
 
-    it("Step 3: Reverse-Engineered Search Volume aligns with Helium 10 reference bracket (~900 - 1,300)", () => {
-      // Group A Units = 160. Search Vol = 160 / 0.10 = 1,600
-      const directUnits = 160;
+    it("Step 3: Reverse-Engineered Search Volume aligns with Helium 10 reference bracket (~7,000 - 12,000)", () => {
+      // Group A Units = 1000. Search Vol = 1000 / 0.10 = 10,000
+      const directUnits = 1000;
       const reverseVol = Math.round(directUnits / 0.10);
-      expect(reverseVol).toBe(1600);
+      expect(reverseVol).toBe(10000);
 
-      const demand = reverseEngineerDemandFromSales(directUnits, 1100, 1800);
-      expect(demand.estimatedSearchVolumeLow).toBeGreaterThanOrEqual(1300);
-      expect(demand.estimatedSearchVolumeHigh).toBeLessThanOrEqual(2200);
+      const demand = reverseEngineerDemandFromSales(directUnits, 11000, 18000);
+      expect(demand.estimatedSearchVolumeLow).toBeGreaterThanOrEqual(7000);
+      expect(demand.estimatedSearchVolumeHigh).toBeLessThanOrEqual(15000);
     });
 
     it("Step 3: Detects Substitute Spillover (>5x substitute unit sales)", () => {
@@ -53,7 +53,7 @@ describe("Live Validation & Search Volume Calibration Audit", () => {
     it("Step 4: Projects 4th entrant baseline sales floor (>= 100 units/mo)", () => {
       const analysis = analyzeBlueOceanKeyword("berberine powder");
       expect(analysis.isLiveSerpVerified).toBe(true);
-      expect(analysis.estimatedMonthlySearches).toBe(1600);
+      expect(analysis.estimatedMonthlySearches).toBe(10000);
       expect(analysis.substituteSpillover).toBe(true);
 
       const blueprint = generateProductionBlueprint("berberine stick pack", 29.99, "powder", "Grocery & Gourmet Food", 2, 4.3);

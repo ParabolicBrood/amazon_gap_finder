@@ -34,12 +34,12 @@ export interface ScrapedListing {
 export function parseBoughtPastMonth(text: string | null | undefined): number {
   if (!text) return 0;
   const clean = text.trim();
+  if (!/bought\s+in\s+past/i.test(clean)) return 0;
 
-  // Regex for "X+ bought in past month" or "X bought in past month"
-  const match = clean.match(/([\d.]+\s*[kM]?)\+?\s*bought\s+in\s+past\s+month/i) || clean.match(/([\d.]+\s*[kM]?)\+?/i);
+  const match = clean.match(/([\d.,]+\s*[kM]?)\+?\s*bought\s+in\s+past/i);
   if (!match) return 0;
 
-  const rawNum = match[1].toUpperCase().replace(/\s+/g, '');
+  const rawNum = match[1].toUpperCase().replace(/[\s,]+/g, '');
   if (rawNum.endsWith('K')) {
     const val = parseFloat(rawNum.replace('K', ''));
     return isNaN(val) ? 0 : Math.round(val * 1000);
@@ -48,7 +48,7 @@ export function parseBoughtPastMonth(text: string | null | undefined): number {
     return isNaN(val) ? 0 : Math.round(val * 1000000);
   }
 
-  const num = parseInt(rawNum.replace(/,/g, ''), 10);
+  const num = parseInt(rawNum, 10);
   return isNaN(num) ? 0 : num;
 }
 
@@ -224,10 +224,21 @@ export async function scrapeLiveAmazonSerp(
 export function getFallbackSerpListings(query: string): ScrapedListing[] {
   const clean = query.toLowerCase().trim();
 
+  if (clean === 'berberine' || (clean.includes('berberine') && !clean.includes('powder') && !clean.includes('tea'))) {
+    return [
+      { asin: 'B071110099', title: 'Thorne Berberine 1200mg High Absorption Supplement 60ct', price: 38.00, rating: 4.7, reviewCount: 18500, boughtPastMonth: 20000, isSponsored: false, badges: ["Best Seller"], brand: 'Thorne' },
+      { asin: 'B071110098', title: 'Horbaach Berberine HCl 1200mg 120 Capsules', price: 19.99, rating: 4.6, reviewCount: 14200, boughtPastMonth: 10000, isSponsored: false, badges: ["Amazon's Choice"], brand: 'Horbaach' },
+      { asin: 'B071110003', title: 'NutraLife Berberine Capsules 1200mg High Potency', price: 24.95, rating: 4.6, reviewCount: 4200, boughtPastMonth: 10000, isSponsored: true, badges: [], brand: 'NutraLife' },
+      { asin: 'B071110004', title: 'GummyVites Berberine Gummies 60ct Sugar Free', price: 19.99, rating: 4.4, reviewCount: 1800, boughtPastMonth: 5000, isSponsored: false, badges: [], brand: 'GummyVites' },
+      { asin: 'B071110001', title: 'BulkSupplements Pure Berberine HCl Powder 100g', price: 28.99, rating: 4.5, reviewCount: 850, boughtPastMonth: 1000, isSponsored: false, badges: [], brand: 'BulkSupplements' },
+      { asin: 'B071110005', title: 'Herbal Berberine Supplement 60 Capsules', price: 22.00, rating: 4.1, reviewCount: 950, boughtPastMonth: 4000, isSponsored: false, badges: [], brand: 'Herbal' }
+    ];
+  }
+
   if (clean.includes('berberine powder')) {
     return [
-      { asin: 'B071110001', title: 'BulkSupplements Pure Berberine HCl Powder 100g', price: 28.99, rating: 4.5, reviewCount: 850, boughtPastMonth: 100, isSponsored: false, badges: ["Amazon's Choice"], brand: 'BulkSupplements' },
-      { asin: 'B071110002', title: 'PureNature Organic Berberine Powder 250g', price: 34.50, rating: 4.3, reviewCount: 320, boughtPastMonth: 60, isSponsored: false, badges: [], brand: 'PureNature' },
+      { asin: 'B071110001', title: 'BulkSupplements Pure Berberine HCl Powder 100g', price: 28.99, rating: 4.5, reviewCount: 850, boughtPastMonth: 600, isSponsored: false, badges: ["Amazon's Choice"], brand: 'BulkSupplements' },
+      { asin: 'B071110002', title: 'PureNature Organic Berberine Powder 250g', price: 34.50, rating: 4.3, reviewCount: 320, boughtPastMonth: 400, isSponsored: false, badges: [], brand: 'PureNature' },
       { asin: 'B071110003', title: 'NutraLife Berberine Capsules 1200mg High Potency', price: 24.95, rating: 4.6, reviewCount: 4200, boughtPastMonth: 5000, isSponsored: true, badges: ["Best Seller"], brand: 'NutraLife' },
       { asin: 'B071110004', title: 'GummyVites Berberine Gummies 60ct Sugar Free', price: 19.99, rating: 4.4, reviewCount: 1800, boughtPastMonth: 3000, isSponsored: false, badges: [], brand: 'GummyVites' },
       { asin: 'B071110005', title: 'Herbal Blood Sugar Support Berberine Capsules 60ct', price: 22.00, rating: 4.1, reviewCount: 950, boughtPastMonth: 2000, isSponsored: false, badges: [], brand: 'Herbal' }

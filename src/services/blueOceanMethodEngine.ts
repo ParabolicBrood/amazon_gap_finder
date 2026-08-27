@@ -47,18 +47,6 @@ const COMMERCIAL_MODIFIERS = new Set([
   "with handle", "with case", "with lid", "anti slip", "ergonomic", "automatic"
 ]);
 
-const MEGA_KEYWORDS: Record<string, number> = {
-  "water bottle": 185000,
-  "air fryer": 220000,
-  "iphone charger": 310000,
-  "yoga mat": 145000,
-  "protein powder": 160000,
-  "creatine monohydrate": 95000,
-  "standing desk mat": 42000,
-  "ergonomic office chair": 68000,
-  "resistance bands": 58000,
-  "wireless earbuds": 280000
-};
 
 export type CompetitorCategory =
   | 'TRUE DIRECT COMPETITOR'
@@ -567,65 +555,19 @@ export function calculateEstimatedSearchVolume(
     };
   }
 
-  if (MEGA_KEYWORDS[clean]) {
-    const vol = MEGA_KEYWORDS[clean];
-    let knownSFR = 250;
-    if (vol >= 200000) knownSFR = 85;
-    else if (vol >= 100000) knownSFR = 320;
-    else if (vol >= 50000) knownSFR = 980;
-    else knownSFR = 2400;
-
-    const lowRange = Math.round(vol * 0.85 / 500) * 500;
-    const highRange = Math.round(vol * 1.15 / 500) * 500;
-    return {
-      estimatedVolume: vol,
-      estimatedSFR: knownSFR,
-      sfrTier: 'Top 0.05% (Amazon Super-Head Query)',
-      top3ClickShareEst: 28,
-      evidenceConfidence: 'Verified High',
-      evidenceBasis: `Amazon Brand Analytics (ABA) Top-Rank Anchor #SFR ${knownSFR.toLocaleString()} (${vol.toLocaleString()} est/mo)`,
-      linguisticScore: 100,
-      intentType: 'Commercial Product',
-      volumeRangeFormatted: `${lowRange.toLocaleString()} – ${highRange.toLocaleString()} / mo`,
-      calibrationBadge: 'Helium 10 / ABA Benchmark Calibrated'
-    };
-  }
-
   const commercial = evaluateCommercialIntent(clean);
-  const words = clean.split(/\s+/);
-  const wordCount = words.length;
-
-  // Ground-Truth Long-Tail Volume Clamping:
-  // For un-scraped long-tail autocomplete queries, default to realistic low-volume brackets.
-  let roundedVolume = 350;
-  let volumeRangeFormatted = '250 – 600 / mo';
-  let estimatedSFR = 280000;
-
-  if (wordCount >= 4 || depth >= 2) {
-    roundedVolume = 180;
-    volumeRangeFormatted = '< 250 / mo';
-    estimatedSFR = 450000;
-  } else if (wordCount === 3 || depth === 1) {
-    roundedVolume = 350;
-    volumeRangeFormatted = '250 – 600 / mo';
-    estimatedSFR = 280000;
-  } else {
-    roundedVolume = 850;
-    volumeRangeFormatted = '600 – 1,200 / mo';
-    estimatedSFR = 120000;
-  }
 
   return {
-    estimatedVolume: roundedVolume,
-    estimatedSFR,
-    sfrTier: 'Targeted Long-Tail Opportunity',
+    estimatedVolume: 0,
+    estimatedSFR: 0,
+    sfrTier: 'Live Scrape Dependent',
     top3ClickShareEst: 45,
-    evidenceConfidence: 'Estimated Long-Tail',
-    evidenceBasis: `Amazon Autocomplete Long-Tail Suggestion: Estimated ${volumeRangeFormatted} [ESTIMATED LONG-TAIL]`,
+    evidenceConfidence: 'Low / Unindexed',
+    evidenceBasis: '[UNAVAILABLE – LIVE SCRAPE FAILED]',
     linguisticScore: lingCheck.score,
     intentType: commercial.intentType,
-    volumeRangeFormatted,
-    calibrationBadge: 'Helium 10 / ABA Benchmark Calibrated'
+    volumeRangeFormatted: '[UNAVAILABLE]',
+    calibrationBadge: 'Observed Live SERP Required'
   };
 }
 
@@ -808,6 +750,10 @@ export function analyzeBlueOceanKeyword(
   const coreNoun = extractCoreNoun(clean);
   const isEvergreen = isEvergreenKeyword(clean);
 
+  // Detect whether query is a broad root term vs format-specific query
+  const tokens = extractIntentTokens(clean);
+  const isFormatSpecific = tokens.formFactor !== null;
+
   // Retrieve organic listings for direct velocity analysis
   const activeListings = serpListings && serpListings.length > 0
     ? serpListings
@@ -815,6 +761,7 @@ export function analyzeBlueOceanKeyword(
 
   let directMonthlySales = 0;
   let substituteMonthlySales = 0;
+  let totalPage1Units = 0;
   let isLiveSerpVerified = false;
   let dataSourceBadge: '[LIVE SERP VERIFIED]' | '[AUTOCOMPLETE SUGGESTION]' = '[AUTOCOMPLETE SUGGESTION]';
 
@@ -822,19 +769,24 @@ export function analyzeBlueOceanKeyword(
     const segmentation = segmentPage1Competitors(activeListings, clean);
     directMonthlySales = segmentation.directCompetitorMonthlySales;
     substituteMonthlySales = segmentation.substituteMonthlySales;
+    totalPage1Units = activeListings.reduce((sum, item) => sum + (item.boughtPastMonth || 0), 0);
     isLiveSerpVerified = true;
     dataSourceBadge = '[LIVE SERP VERIFIED]';
   }
 
   const volAnalysis = calculateEstimatedSearchVolume(clean, autocompleteRank, depth, liveSuggestConfirmed);
 
-  // Clamped search volume calculation:
-  // Direct Search Volume = round(Direct Units Sold / 0.10)
-  let estimatedSearches = volAnalysis.estimatedVolume;
+  let estimatedSearches = 0;
   if (volAnalysis.linguisticScore < 30) {
     estimatedSearches = 0;
-  } else if (isLiveSerpVerified && directMonthlySales > 0) {
-    estimatedSearches = Math.round(directMonthlySales / 0.10);
+  } else if (isLiveSerpVerified) {
+    if (isFormatSpecific) {
+      // Format-Specific Queries: reverse-engineer strictly from Direct velocity
+      estimatedSearches = Math.round(directMonthlySales / 0.10);
+    } else {
+      // Broad Root Keywords: aggregate monthly units across all Page-1 ASINs
+      estimatedSearches = Math.round(totalPage1Units / 0.10);
+    }
   }
 
   // Substitute spillover: substitute sales outnumber direct sales by >5x
