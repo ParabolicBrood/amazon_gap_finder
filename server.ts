@@ -850,7 +850,21 @@ Return JSON.`;
       const q = String(req.query.q || "").trim();
       const marketplace = String(req.query.marketplace || "US").toUpperCase();
       const rawAlias = String(req.query.alias || "aps").trim();
-      const alias = (rawAlias !== "aps" && !rawAlias.startsWith("i=")) ? `i=${rawAlias}` : rawAlias;
+
+      let mappedAlias = rawAlias;
+      if (rawAlias.startsWith("i=")) {
+        mappedAlias = rawAlias.substring(2);
+      }
+      const lowerAlias = mappedAlias.toLowerCase();
+      if (lowerAlias.includes("grocery") || lowerAlias.includes("food")) mappedAlias = "grocery";
+      else if (lowerAlias.includes("health") || lowerAlias.includes("supplement") || lowerAlias === "hpc" || lowerAlias.includes("household")) mappedAlias = "hpc";
+      else if (lowerAlias.includes("pet")) mappedAlias = "pets";
+      else if (lowerAlias.includes("kitchen") || lowerAlias.includes("dining") || lowerAlias.includes("coffee") || lowerAlias.includes("barista")) mappedAlias = "kitchen";
+      else if (lowerAlias.includes("tool") || lowerAlias.includes("hardware") || lowerAlias.includes("home improvement")) mappedAlias = "tools";
+      else if (lowerAlias.includes("industrial") || lowerAlias.includes("scientific")) mappedAlias = "industrial";
+      else if (lowerAlias.includes("beauty") || lowerAlias.includes("personal care")) mappedAlias = "beauty";
+
+      const alias = (mappedAlias !== "aps" && !mappedAlias.startsWith("i=")) ? `i=${mappedAlias}` : mappedAlias;
 
       if (!q) {
         return res.json({ success: false, suggestions: [], prefix: "", live: false });
