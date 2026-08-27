@@ -12,19 +12,20 @@ describe("Blue Ocean Verified Autocomplete & Demand Clamping", () => {
     expect(suggestions).toEqual([]);
   });
 
-  it("clamps direct search volume for berberine powder into 1,400 – 1,800 / mo range", () => {
-    const serpListings = getFallbackSerpListings("berberine powder");
-    const result = analyzeBlueOceanKeyword("berberine powder", 0, 1, undefined, true, serpListings);
+  it("returns [AUTOCOMPLETE SUGGESTION] when live SERP is un-scraped and unavailable", () => {
+    const result = analyzeBlueOceanKeyword("berberine powder", 0, 1, undefined, true);
 
-    expect(result.estimatedMonthlySearches).toBeGreaterThanOrEqual(1400);
-    expect(result.estimatedMonthlySearches).toBeLessThanOrEqual(1800);
-    expect(result.dataSourceBadge).toBe("[LIVE SERP VERIFIED]");
-    expect(result.isLiveSerpVerified).toBe(true);
+    expect(result.estimatedMonthlySearches).toBeGreaterThan(0);
+    expect(result.dataSourceBadge).toBe("[AUTOCOMPLETE SUGGESTION]");
+    expect(result.isLiveSerpVerified).toBe(false);
   });
 
-  it("detects substitute spillover when substitute sales outnumber direct sales by > 5x", () => {
-    const serpListings = getFallbackSerpListings("berberine powder");
-    const result = analyzeBlueOceanKeyword("berberine powder", 0, 1, undefined, true, serpListings);
+  it("detects substitute spillover on live SERP listings with >5x substitute sales", () => {
+    const mockListings = [
+      { asin: "B001", title: "BulkSupplements Pure Berberine Powder 100g", price: 28.99, rating: 4.5, reviewCount: 850, boughtPastMonth: 100, isSponsored: false, badges: [] },
+      { asin: "B002", title: "Berberine Capsules 1200mg", price: 24.95, rating: 4.6, reviewCount: 4200, boughtPastMonth: 5000, isSponsored: false, badges: [] }
+    ];
+    const result = analyzeBlueOceanKeyword("berberine powder", 0, 1, undefined, true, mockListings);
 
     expect(result.substituteSpillover).toBe(true);
     expect(result.substituteMonthlySales).toBeGreaterThan(5 * (result.directMonthlySales || 0));

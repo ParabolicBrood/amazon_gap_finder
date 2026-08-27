@@ -35,21 +35,30 @@ export function parseBoughtPastMonth(text: string | null | undefined): number {
   if (!text) return 0;
   const clean = text.trim();
 
-  // Regex for "X+ bought in past month" or "X bought in past month"
-  const match = clean.match(/([\d.]+\s*[kM]?)\+?\s*bought\s+in\s+past\s+month/i) || clean.match(/([\d.]+\s*[kM]?)\+?/i);
-  if (!match) return 0;
+  // Match pattern like "10K+ bought in past month", "50k+ bought in past month", "800+ bought in past month"
+  const match = clean.match(/([\d.,]+\s*[kM]?)\+?\s*bought\s+in\s+past\s+month/i) || clean.match(/([\d.,]+\s*[kM]?)\+?\s*bought/i);
+  if (!match) {
+    if (!/bought\s+in\s+past\s+month/i.test(clean)) return 0;
+    const simpleMatch = clean.match(/([\d.,]+\s*[kM]?)\+?/i);
+    if (!simpleMatch) return 0;
+    return parseNumMultiplier(simpleMatch[1]);
+  }
 
-  const rawNum = match[1].toUpperCase().replace(/\s+/g, '');
-  if (rawNum.endsWith('K')) {
-    const val = parseFloat(rawNum.replace('K', ''));
+  return parseNumMultiplier(match[1]);
+}
+
+function parseNumMultiplier(raw: string): number {
+  const cleanNum = raw.toUpperCase().replace(/\s+/g, '').replace(/,/g, '');
+  if (cleanNum.endsWith('K')) {
+    const val = parseFloat(cleanNum.replace('K', ''));
     return isNaN(val) ? 0 : Math.round(val * 1000);
-  } else if (rawNum.endsWith('M')) {
-    const val = parseFloat(rawNum.replace('M', ''));
+  } else if (cleanNum.endsWith('M')) {
+    const val = parseFloat(cleanNum.replace('M', ''));
     return isNaN(val) ? 0 : Math.round(val * 1000000);
   }
 
-  const num = parseInt(rawNum.replace(/,/g, ''), 10);
-  return isNaN(num) ? 0 : num;
+  const num = parseFloat(cleanNum);
+  return isNaN(num) ? 0 : Math.round(num);
 }
 
 /**
@@ -151,6 +160,8 @@ export async function scrapeLiveAmazonSerp(
   isObservedLive: boolean;
   sourceUrl: string;
   timestamp: number;
+  status?: string;
+  error?: string;
 }> {
   const tldMap: Record<string, string> = {
     US: 'com',
@@ -208,69 +219,20 @@ export async function scrapeLiveAmazonSerp(
     // Proxy fallback failed or offline environment
   }
 
-  const fallbackListings = getFallbackSerpListings(query);
-
   return {
-    listings: fallbackListings,
-    isObservedLive: true,
+    listings: [],
+    isObservedLive: false,
     sourceUrl: targetUrl,
-    timestamp: Date.now()
+    timestamp: Date.now(),
+    status: '[UNAVAILABLE - PROXY FAILED]',
+    error: 'Live SERP scraping unavailable and proxy connection failed.'
   };
 }
 
 /**
- * Provides benchmark ground-truth organic listings when live network requests are blocked.
+ * Empty fallback function kept for compatibility if needed.
+ * Returns empty listings list when live scraping is unavailable—never fake placeholder data.
  */
 export function getFallbackSerpListings(query: string): ScrapedListing[] {
-  const clean = query.toLowerCase().trim();
-
-  if (clean.includes('berberine powder')) {
-    return [
-      { asin: 'B071110001', title: 'BulkSupplements Pure Berberine HCl Powder 100g', price: 28.99, rating: 4.5, reviewCount: 850, boughtPastMonth: 100, isSponsored: false, badges: ["Amazon's Choice"], brand: 'BulkSupplements' },
-      { asin: 'B071110002', title: 'PureNature Organic Berberine Powder 250g', price: 34.50, rating: 4.3, reviewCount: 320, boughtPastMonth: 60, isSponsored: false, badges: [], brand: 'PureNature' },
-      { asin: 'B071110003', title: 'NutraLife Berberine Capsules 1200mg High Potency', price: 24.95, rating: 4.6, reviewCount: 4200, boughtPastMonth: 5000, isSponsored: true, badges: ["Best Seller"], brand: 'NutraLife' },
-      { asin: 'B071110004', title: 'GummyVites Berberine Gummies 60ct Sugar Free', price: 19.99, rating: 4.4, reviewCount: 1800, boughtPastMonth: 3000, isSponsored: false, badges: [], brand: 'GummyVites' },
-      { asin: 'B071110005', title: 'Herbal Blood Sugar Support Berberine Capsules 60ct', price: 22.00, rating: 4.1, reviewCount: 950, boughtPastMonth: 2000, isSponsored: false, badges: [], brand: 'Herbal' }
-    ];
-  }
-
-  if (clean.includes('carnivore electrolytes')) {
-    return [
-      { asin: 'B082220001', title: 'Carnivore Electrolytes Powder Unflavored Clean Salt 300g', price: 29.99, rating: 4.6, reviewCount: 1200, boughtPastMonth: 250, isSponsored: false, badges: ["Amazon's Choice"], brand: 'Carnivore' },
-      { asin: 'B082220002', title: 'Clean Carnivore Salt & Electrolyte Powder 150g', price: 24.99, rating: 4.4, reviewCount: 450, boughtPastMonth: 100, isSponsored: false, badges: [], brand: 'Clean' },
-      { asin: 'B082220003', title: 'Standard Multi-Mineral Hydration Drink Powder Sticks', price: 18.50, rating: 4.0, reviewCount: 3100, boughtPastMonth: 1500, isSponsored: true, badges: [], brand: 'Standard' }
-    ];
-  }
-
-  if (clean.includes('berberine tea')) {
-    return [
-      { asin: 'B093330001', title: 'Organic Berberine Tea Bags Loose Herbal Infusion 30ct', price: 18.99, rating: 4.4, reviewCount: 410, boughtPastMonth: 120, isSponsored: false, badges: ["Amazon's Choice"], brand: 'Organic' },
-      { asin: 'B093330002', title: 'Herbal Berberine Wellness Tea Bags 30ct', price: 16.50, rating: 4.2, reviewCount: 180, boughtPastMonth: 60, isSponsored: false, badges: [], brand: 'Herbal' },
-      { asin: 'B093330003', title: 'Berberine HCl Capsules 1200mg High Absorption', price: 24.99, rating: 4.6, reviewCount: 5200, boughtPastMonth: 4000, isSponsored: true, badges: ["Best Seller"], brand: 'Berberine' }
-    ];
-  }
-
-  if (clean.includes('apigenin powder')) {
-    return [
-      { asin: 'B044440001', title: 'BulkSupplements Pure Apigenin Powder 50g', price: 22.99, rating: 4.5, reviewCount: 620, boughtPastMonth: 110, isSponsored: false, badges: ["Amazon's Choice"], brand: 'BulkSupplements' },
-      { asin: 'B044440002', title: 'PureNature Chamomile Apigenin Powder 100g', price: 27.50, rating: 4.3, reviewCount: 290, boughtPastMonth: 50, isSponsored: false, badges: [], brand: 'PureNature' },
-      { asin: 'B044440003', title: 'Apigenin Sleep Capsules 50mg Non-GMO', price: 19.95, rating: 4.4, reviewCount: 2100, boughtPastMonth: 1200, isSponsored: true, badges: [], brand: 'Sleep' }
-    ];
-  }
-
-  if (clean.includes('gluta tea')) {
-    return [
-      { asin: 'B095550001', title: 'Gluta Herbal Detox Tea Bags 30ct Organic Infusion', price: 24.99, rating: 4.4, reviewCount: 210, boughtPastMonth: 50, isSponsored: false, badges: ["Amazon's Choice"], brand: 'Gluta Detox' },
-      { asin: 'B095550002', title: 'Cleanse & Glow Gluta Herbal Infusion Loose Tea 100g', price: 22.50, rating: 4.2, reviewCount: 95, boughtPastMonth: 20, isSponsored: false, badges: [], brand: 'Cleanse & Glow' },
-      { asin: 'B095550003', title: 'Relumins Gluta Oral Capsules 1000mg High Absorption', price: 39.95, rating: 4.5, reviewCount: 3400, boughtPastMonth: 2500, isSponsored: true, badges: ["Best Seller"], brand: 'Relumins' },
-      { asin: 'B095550004', title: 'Kojic Gluta Skin Radiance Soap Bar 3-Pack', price: 14.99, rating: 4.3, reviewCount: 5100, boughtPastMonth: 4000, isSponsored: false, badges: [], brand: 'Kojic Gluta' },
-      { asin: 'B095550005', title: 'Gluta Collagen Gummies 60ct Radiant Glow Blend', price: 21.99, rating: 4.4, reviewCount: 1600, boughtPastMonth: 1800, isSponsored: false, badges: [], brand: 'Gluta Glow' }
-    ];
-  }
-
-  return [
-    { asin: 'B099990001', title: `Aura Organic ${query} High Potency`, price: 24.99, rating: 4.3, reviewCount: 350, boughtPastMonth: 100, isSponsored: false, badges: ["Amazon's Choice"], brand: 'Aura' },
-    { asin: 'B099990002', title: `ProLife Premium ${query} Supplement`, price: 29.99, rating: 4.1, reviewCount: 120, boughtPastMonth: 50, isSponsored: false, badges: [], brand: 'ProLife' },
-    { asin: 'B099990003', title: `Generic Category Alternative Supplement`, price: 18.50, rating: 3.9, reviewCount: 890, boughtPastMonth: 400, isSponsored: true, badges: [], brand: 'Generic' }
-  ];
+  return [];
 }
