@@ -141,7 +141,13 @@ export function classifyProductDomain(
     q.includes("bolt") ||
     q.includes("screw") ||
     q.includes("spine") ||
-    q.includes("raceway");
+    q.includes("raceway") ||
+    q.includes("funnel") ||
+    q.includes("dosing") ||
+    q.includes("tamper") ||
+    q.includes("portafilter") ||
+    q.includes("puck screen") ||
+    q.includes("espresso");
 
   if (isHardwareCategory || isHardwareKeyword) {
     return 'HARDWARE_DURABLE';
