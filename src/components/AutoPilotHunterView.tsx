@@ -39,7 +39,8 @@ import {
 } from "../types";
 import { 
   AUTOPILOT_CATEGORIES, 
-  AutoPilotHunterSession 
+  AutoPilotHunterSession,
+  getCategorySearchAlias
 } from "../services/autopilotHunterEngine";
 import { fetchLiveAmazonTaxonomy, AmazonDepartmentNode } from "../services/amazonTaxonomyCrawler";
 import { generateSanitizedCSV } from "../services/blueOceanMethodEngine";
@@ -113,7 +114,15 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
 
   // Get current category object
   const currentCategoryObj = useMemo(() => {
-    return AUTOPILOT_CATEGORIES.find(c => c.name === categoryName) || AUTOPILOT_CATEGORIES[0];
+    const found = AUTOPILOT_CATEGORIES.find(c => c.name.toLowerCase() === categoryName.toLowerCase());
+    if (found) return found;
+    return {
+      name: categoryName,
+      alias: getCategorySearchAlias(categoryName),
+      iconName: "Compass",
+      description: "Custom selected taxonomy node",
+      sampleRoots: ["herbal tea", "puck screen", "lick mat", "electrolytes"]
+    };
   }, [categoryName]);
 
   // Clean up session on unmount
@@ -160,7 +169,7 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
     const config: AutoPilotConfig = {
       marketplace,
       category: categoryName,
-      categoryAlias: currentCategoryObj.alias,
+      categoryAlias: getCategorySearchAlias(currentCategoryObj.alias || categoryName),
       durationMinutes,
       probeIntervalMs,
       explorationStrategy: strategy,

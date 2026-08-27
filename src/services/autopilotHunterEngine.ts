@@ -88,76 +88,96 @@ export function generateProductionBlueprint(
   };
 }
 
+/**
+ * Maps Amazon department names/aliases to official search alias parameters (`i=`).
+ */
+export function getCategorySearchAlias(categoryOrAlias: string): string {
+  if (!categoryOrAlias) return 'aps';
+  const norm = categoryOrAlias.toLowerCase().trim();
+
+  if (norm.includes('grocery') || norm.includes('gourmet') || norm.includes('food') || norm.includes('beverage') || norm.includes('tea') || norm === 'grocery') {
+    return 'grocery';
+  }
+  if (norm.includes('health') || norm.includes('supplement') || norm.includes('wellness') || norm.includes('hpc') || norm === 'hpc') {
+    return 'hpc';
+  }
+  if (norm.includes('pet') || norm.includes('dog') || norm.includes('cat') || norm === 'pets') {
+    return 'pets';
+  }
+  if (norm.includes('tool') || norm.includes('hardware') || norm.includes('woodworking') || norm === 'tools') {
+    return 'tools';
+  }
+  if (norm.includes('industrial') || norm.includes('scientific') || norm.includes('lab') || norm === 'industrial') {
+    return 'industrial';
+  }
+  if (norm.includes('kitchen') || norm.includes('coffee') || norm.includes('barista') || norm.includes('home & kitchen') || norm === 'kitchen') {
+    return 'kitchen';
+  }
+  if (norm.includes('patio') || norm.includes('lawn') || norm.includes('garden')) {
+    return 'garden';
+  }
+  if (norm.includes('beauty')) {
+    return 'beauty';
+  }
+  if (norm.includes('office')) {
+    return 'office-products';
+  }
+  if (norm.includes('sport')) {
+    return 'sporting';
+  }
+  if (norm.includes('home')) {
+    return 'kitchen';
+  }
+  return 'aps';
+}
+
 export const AUTOPILOT_CATEGORIES: AutoPilotCategoryOption[] = [
+  {
+    name: "Grocery & Gourmet Food",
+    alias: "grocery",
+    iconName: "Apple",
+    description: "Herbal teas, single serve powders, organic extracts, drink mixes, and specialty infusions.",
+    sampleRoots: [
+      "herbal tea", "powder", "drink mix", "organic extract", "single serve stick", "infusion"
+    ]
+  },
+  {
+    name: "Coffee & Barista",
+    alias: "kitchen",
+    iconName: "Coffee",
+    description: "Puck screens, WDT tools, bottomless portafilters, dosing funnels, and precision tampers.",
+    sampleRoots: [
+      "puck screen", "wdt tool", "bottomless portafilter", "dosing funnel", "tamper 54mm"
+    ]
+  },
   {
     name: "Kitchen & Dining",
     alias: "kitchen",
     iconName: "Utensils",
     description: "Espresso gear, barware, specialty cookware, organizers, and food prep accessories.",
     sampleRoots: [
-      "espresso", "coffee", "cutting board", "spice rack", "silicone spatula", 
-      "knife block", "dispenser", "pour over", "milk frother", "sourdough", 
-      "water bottle", "matcha", "bento box", "oil sprayer", "can opener",
-      "measuring spoons", "ice mold", "air fryer accessories", "tumbler holder"
+      "puck screen", "wdt tool", "bottomless portafilter", "dosing funnel", "tamper 54mm",
+      "pour over", "milk frother", "sourdough", "spice rack", "silicone spatula"
     ]
   },
   {
-    name: "Health & Supplements",
+    name: "Health & Household",
     alias: "hpc",
     iconName: "Pill",
-    description: "Longevity nootropics, clean electrolytes, specialized powders, herbal teas, and recovery.",
+    description: "Longevity nootropics, clean electrolytes, single-ingredient powders, and non-gated sleep aids.",
     sampleRoots: [
-      "electrolytes", "berberine", "apigenin", "ergothioneine", "spermidine", 
-      "creatine", "magnesium", "ashwagandha", "lions mane", "collagen", 
-      "unflavored protein", "tart cherry", "turmeric", "shilajit", "beef liver", 
-      "digestive enzymes", "nasal strips", "mouth tape", "l-theanine", "gaba"
+      "electrolytes", "apigenin", "ergothioneine", "spermidine", "creatine",
+      "nasal strips", "mouth tape", "unflavored protein", "tart cherry"
     ]
   },
   {
     name: "Pet Supplies",
     alias: "pets",
     iconName: "PawPrint",
-    description: "Dog travel ramps, cat perches, slow feeders, lick mats, training tools, and ergonomic beds.",
+    description: "Lick mats, slow feeder bowls, dog treat pouches, cat window perches, and travel ramps.",
     sampleRoots: [
-      "dog ramp", "cat perch", "slow feeder", "pet water fountain", "dog harness", 
-      "lick mat", "pet travel", "scratching post", "elevated dog bowl", 
-      "grooming clipper", "calming dog bed", "training collar", "car seat dog",
-      "cat window bed", "bird foraging toy", "aquarium planter"
-    ]
-  },
-  {
-    name: "Home & Office",
-    alias: "office-products",
-    iconName: "Briefcase",
-    description: "Desk ergonomics, cable management, acrylic organizers, and productivity accessories.",
-    sampleRoots: [
-      "standing desk mat", "cable organizer", "lumbar support pillow", "acrylic riser", 
-      "pegboard accessories", "label maker", "desk felt mat", "headphone stand", 
-      "drawer dividers", "monitor riser", "laptop stand for desk", "foot rest desk",
-      "magnetic cable clips", "document organizer", "under desk drawer"
-    ]
-  },
-  {
-    name: "Sports & Fitness",
-    alias: "sporting",
-    iconName: "Dumbbell",
-    description: "Recovery gear, resistance tools, lifting wraps, pickleball accessories, and hydration.",
-    sampleRoots: [
-      "resistance bands", "grip strength trainer", "lifting straps", "foam roller", 
-      "pickleball lead tape", "massage gun head", "pull up assist band", "weight vest", 
-      "gym chalk bag", "knee sleeves weightlifting", "running vest hydration", 
-      "ab roller", "balance board", "ankle weights"
-    ]
-  },
-  {
-    name: "Beauty & Personal Care",
-    alias: "beauty",
-    iconName: "Sparkles",
-    description: "Scalp stimulation, heatless styling, red light tools, skincare applicators, and organic serums.",
-    sampleRoots: [
-      "scalp massager", "red light therapy", "ice roller face", "gua sha stainless steel", 
-      "cleansing balm", "cuticle oil pen", "microcurrent facial", "beard growth kit", 
-      "heatless curling rod", "silk sleep bonnet", "hydrocolloid patch", "dry brush"
+      "lick mat", "slow feeder bowl", "dog treat pouch", "cat window perch",
+      "dog ramp", "cat perch", "slow feeder", "dog harness"
     ]
   },
   {
@@ -166,9 +186,48 @@ export const AUTOPILOT_CATEGORIES: AutoPilotCategoryOption[] = [
     iconName: "Wrench",
     description: "Precision craft tools, woodworking jigs, magnetic holsters, and specialty hardware.",
     sampleRoots: [
-      "magnetic wristband", "contour gauge", "stud finder wall", "wire stripper", 
-      "drill holster", "silicone caulk tool", "hex key set", "precision screwdriver set", 
-      "telescoping magnetic pickup", "woodworking corner clamp", "laser level tool"
+      "magnetic wristband", "contour gauge", "stud finder wall", "wire stripper",
+      "drill holster", "silicone caulk tool", "hex key set"
+    ]
+  },
+  {
+    name: "Industrial & Scientific",
+    alias: "industrial",
+    iconName: "FlaskConical",
+    description: "Digital calipers, laboratory glassware, magnetic stirrers, and precision balances.",
+    sampleRoots: [
+      "digital caliper", "beaker set", "pipette", "lab scale", "silicone tubing",
+      "magnetic stirrer", "precision balance"
+    ]
+  },
+  {
+    name: "Home & Office",
+    alias: "office-products",
+    iconName: "Briefcase",
+    description: "Desk ergonomics, cable management, acrylic organizers, and productivity accessories.",
+    sampleRoots: [
+      "standing desk mat", "cable organizer", "lumbar support pillow", "acrylic riser",
+      "label maker", "desk felt mat", "headphone stand", "drawer dividers"
+    ]
+  },
+  {
+    name: "Sports & Fitness",
+    alias: "sporting",
+    iconName: "Dumbbell",
+    description: "Recovery gear, resistance tools, lifting wraps, pickleball accessories, and hydration.",
+    sampleRoots: [
+      "resistance bands", "grip strength trainer", "lifting straps", "foam roller",
+      "pickleball lead tape", "massage gun head", "pull up assist band"
+    ]
+  },
+  {
+    name: "Beauty & Personal Care",
+    alias: "beauty",
+    iconName: "Sparkles",
+    description: "Scalp stimulation, heatless styling, red light tools, skincare applicators, and organic serums.",
+    sampleRoots: [
+      "scalp massager", "red light therapy", "ice roller face", "gua sha stainless steel",
+      "cleansing balm", "cuticle oil pen", "microcurrent facial"
     ]
   },
   {
@@ -177,9 +236,8 @@ export const AUTOPILOT_CATEGORIES: AutoPilotCategoryOption[] = [
     iconName: "Flower2",
     description: "Micro-irrigation, ergonomic weeding tools, solar accents, and specialized plant care.",
     sampleRoots: [
-      "drip irrigation kit", "garden kneeler bench", "pruning shears bypass", 
-      "soil moisture meter", "hummingbird feeder ant moat", "plant ties velcro", 
-      "frost cloth garden", "bonsai tool kit", "raised garden bed corner brackets"
+      "drip irrigation kit", "garden kneeler bench", "pruning shears bypass",
+      "soil moisture meter", "hummingbird feeder ant moat"
     ]
   },
   {
@@ -188,18 +246,17 @@ export const AUTOPILOT_CATEGORIES: AutoPilotCategoryOption[] = [
     iconName: "Compass",
     description: "Rotates autonomously across all Amazon departments for broad high-margin discovery.",
     sampleRoots: [
-      "organic", "portable", "travel", "magnetic", "stainless steel", "silicone", 
-      "heavy duty", "ergonomic", "sugar free", "compact", "unflavored", "rechargeable", 
-      "dispenser", "holder", "organizer", "strap", "ramp", "powder", "drops"
+      "herbal tea", "puck screen", "lick mat", "electrolytes", "magnetic wristband",
+      "digital caliper", "slow feeder bowl", "wdt tool", "single serve stick"
     ]
   }
 ];
 
 export const COMMERCIAL_MODIFIERS_MATRIX = [
-  "for travel", "portable", "magnetic", "stainless steel", "sugar free", "organic",
-  "unflavored", "for beginners", "with case", "heavy duty", "cordless", "rechargeable",
-  "compact", "mini", "set", "kit", "replacement", "accessories", "organizer",
-  "powder", "capsules", "holder", "dispenser", "for dogs", "for kids", "anti slip"
+  "organic", "travel", "unsweetened", "magnetic", "stainless", "suction", "silicone",
+  "for travel", "portable", "sugar free", "for beginners", "with case", "heavy duty",
+  "cordless", "rechargeable", "compact", "mini", "set", "kit", "replacement",
+  "accessories", "organizer", "powder", "capsules", "holder", "dispenser"
 ];
 
 const ALPHABET = "abcdefghijklmnopqrstuvwxyz".split("");
@@ -246,14 +303,15 @@ export class AutoPilotHunterSession {
 
   private initProbeQueue() {
     this.currentProbeQueue = [];
-    const cat = AUTOPILOT_CATEGORIES.find(c => c.name === this.config.category) || AUTOPILOT_CATEGORIES[0];
+    const matchedCategory = AUTOPILOT_CATEGORIES.find(
+      c => c.name.toLowerCase() === this.config.category.toLowerCase() || c.alias.toLowerCase() === this.config.categoryAlias.toLowerCase()
+    );
+    const cat = matchedCategory || AUTOPILOT_CATEGORIES[0];
 
-    // Pull un-gated sub-departments from taxonomy crawler
-    const subCategories = flattenTaxonomySubCategories(DEFAULT_AMAZON_TAXONOMY)
-      .filter(sub => !sub.isGatedPathA)
-      .map(sub => sub.name.toLowerCase().replace(/\s*\(.*?\)/g, "").trim());
+    // Ensure category alias is correctly mapped
+    this.config.categoryAlias = getCategorySearchAlias(this.config.categoryAlias || cat.alias || this.config.category);
 
-    const roots = Array.from(new Set([...(cat.sampleRoots || []), ...subCategories, ...(this.config.customSeedPrefixes || [])]));
+    const roots = Array.from(new Set([...(cat.sampleRoots || []), ...(this.config.customSeedPrefixes || [])]));
 
     // Filter out Path A supplement claims from root probes
     const safeRoots = roots.filter(r => !evaluatePathBRegulatoryGate(r).isPurged);
@@ -430,8 +488,10 @@ export class AutoPilotHunterSession {
         this.sessionStats.suggestionsDiscovered += suggestions.length;
         this.log('autocomplete', `💡 Amazon returned ${suggestions.length} live suggestions for "${probe}": [${suggestions.slice(0, 3).join(", ")}...]`);
       } else {
-        // Fallback to evaluating the probe itself
-        suggestions = [probe];
+        // Drop probe immediately if 0 autocomplete suggestions are returned from Amazon
+        this.log('info', `ℹ️ Exploratory probe "${probe}" returned 0 suggestions from Amazon. Dropping vector.`);
+        await new Promise(r => setTimeout(r, this.config.probeIntervalMs));
+        continue;
       }
 
       // 2. Evaluate each suggested keyword against first page product titles (Blue Ocean Relevancy Model)
