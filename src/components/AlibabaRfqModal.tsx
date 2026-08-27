@@ -13,7 +13,9 @@ import {
   Boxes,
   Percent,
   Sliders,
-  Scale
+  Scale,
+  ShieldCheck,
+  Wrench
 } from "lucide-react";
 import {
   SupplierRfqParams,
@@ -54,11 +56,24 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'rfq_en' | 'rfq_cn' | 'carton' | 'freight'>('rfq_en');
 
+  // Synchronize initialParams when provided or changed on open
+  useEffect(() => {
+    if (isOpen && initialParams) {
+      if (initialParams.productTitle) setProductTitle(initialParams.productTitle);
+      if (initialParams.category) setCategory(initialParams.category);
+      if (initialParams.retailPrice) setRetailPrice(initialParams.retailPrice);
+      if (initialParams.targetFobPrice) setTargetFobPrice(initialParams.targetFobPrice);
+      if (initialParams.materials && initialParams.materials.length > 0) {
+        setMaterials(initialParams.materials.join(', '));
+      }
+    }
+  }, [isOpen, initialParams]);
+
   useEffect(() => {
     if (isOpen) {
       calculateRfq();
     }
-  }, [isOpen, productTitle, retailPrice, targetFobPrice, moq, packagingType, unitL, unitW, unitH, unitKg, materials]);
+  }, [isOpen, productTitle, category, retailPrice, targetFobPrice, moq, packagingType, unitL, unitW, unitH, unitKg, materials]);
 
   const calculateRfq = () => {
     const pkg = generateSupplierRfqPackage({
@@ -70,11 +85,7 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
       unitDimensionsCm: { length: unitL, width: unitW, height: unitH },
       unitWeightKg: unitKg,
       primaryMaterials: materials.split(',').map(m => m.trim()).filter(Boolean),
-      customFeatures: [
-        "Reinforced 6061 metal joint to prevent crack failures",
-        "Laser micro-etched anti-fatigue silicone grip",
-        "Custom fitted EVA hard-shell zippered travel case inclusion"
-      ],
+      customFeatures: [],
       packagingType
     });
     setRfqPackage(pkg);
@@ -99,14 +110,24 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
               <Package className="w-5 h-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="text-lg font-black tracking-tight text-white">Alibaba Supplier RFQ & Volumetric Freight Estimator</h2>
                 <span className="px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/40 text-[10px] font-black uppercase tracking-wider">
                   Bilingual English & 中文
                 </span>
+                {rfqPackage && (
+                  <span className={`px-2 py-0.5 rounded-full border text-[10px] font-black uppercase tracking-wider flex items-center gap-1 ${
+                    rfqPackage.isIngestibleOrFood
+                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40'
+                      : 'bg-amber-500/20 text-amber-300 border-amber-400/40'
+                  }`}>
+                    {rfqPackage.isIngestibleOrFood ? <ShieldCheck className="w-3 h-3" /> : <Wrench className="w-3 h-3" />}
+                    {rfqPackage.isIngestibleOrFood ? 'Ingestible / Food (COA + cGMP)' : 'Hardware (CNC + Alloy Spec)'}
+                  </span>
+                )}
               </div>
               <p className="text-xs text-neutral-300 dark:text-slate-400 mt-0.5">
-                Calculates Master Carton CBM volume, Sea vs. Air DDP landed economics, and generates formal Request for Quote (RFQ) briefs for Chinese suppliers.
+                Calculates Master Carton CBM volume, Sea ($180–$260/CBM) vs. Air ($6–$9/kg) DDP landed economics, and generates category-tailored RFQ briefs.
               </p>
             </div>
           </div>
@@ -138,6 +159,24 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
                   onChange={e => setProductTitle(e.target.value)}
                   className="w-full text-xs font-bold px-3 py-2 border-2 border-neutral-300 dark:border-slate-700 rounded-lg bg-neutral-50 dark:bg-slate-950 text-neutral-900 dark:text-slate-100 focus:border-neutral-900 dark:focus:border-slate-500 focus:outline-none"
                 />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300 mb-1">Product Category</label>
+                <select
+                  value={category}
+                  onChange={e => setCategory(e.target.value)}
+                  className="w-full text-xs font-bold px-3 py-2 border-2 border-neutral-300 dark:border-slate-700 rounded-lg focus:border-neutral-900 dark:focus:border-slate-500 focus:outline-none bg-white dark:bg-slate-950 text-neutral-900 dark:text-slate-100"
+                >
+                  <option value="Health & Household">Health & Household (Supplements / Food)</option>
+                  <option value="Grocery & Gourmet Food">Grocery & Gourmet Food (Ingestible)</option>
+                  <option value="Home & Kitchen">Home & Kitchen (Hardware / Coffee)</option>
+                  <option value="Tools & Home Improvement">Tools & Home Improvement (Hardware)</option>
+                  <option value="Sports & Outdoors">Sports & Outdoors (Equipment)</option>
+                  <option value="Industrial & Scientific">Industrial & Scientific</option>
+                  <option value="Patio, Lawn & Garden">Patio, Lawn & Garden</option>
+                  <option value="Pet Supplies">Pet Supplies</option>
+                </select>
               </div>
 
               <div className="grid grid-cols-2 gap-2">
@@ -235,13 +274,24 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
                   className="w-full text-xs font-mono font-bold px-3 py-2 border-2 border-neutral-300 dark:border-slate-700 rounded-lg focus:border-neutral-900 dark:focus:border-slate-500 focus:outline-none bg-neutral-50 dark:bg-slate-950 text-neutral-900 dark:text-slate-100"
                 />
               </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300 mb-1">Primary Materials</label>
+                <input
+                  type="text"
+                  value={materials}
+                  onChange={e => setMaterials(e.target.value)}
+                  className="w-full text-xs font-bold px-3 py-2 border-2 border-neutral-300 dark:border-slate-700 rounded-lg bg-neutral-50 dark:bg-slate-950 text-neutral-900 dark:text-slate-100 focus:border-neutral-900 dark:focus:border-slate-500 focus:outline-none"
+                  placeholder="e.g. 6061 Aluminum, Silicone"
+                />
+              </div>
             </div>
 
             {/* Landed Economics Summary */}
             {rfqPackage && (
-              <div className="bg-blue-50 border-2 border-blue-900/40 rounded-xl p-4 shadow-[2px_2px_0px_0px_rgba(59,130,246,0.3)] space-y-2.5 text-xs text-blue-900">
-                <span className="font-black text-xs text-blue-950 flex items-center gap-1.5">
-                  <DollarSign className="w-4 h-4 text-blue-700" />
+              <div className="bg-blue-50 dark:bg-blue-950/40 border-2 border-blue-900/40 dark:border-blue-800/60 rounded-xl p-4 shadow-[2px_2px_0px_0px_rgba(59,130,246,0.3)] dark:shadow-none space-y-2.5 text-xs text-blue-900 dark:text-blue-200">
+                <span className="font-black text-xs text-blue-950 dark:text-blue-100 flex items-center gap-1.5">
+                  <DollarSign className="w-4 h-4 text-blue-700 dark:text-blue-400" />
                   Estimated Landed Unit Cost
                 </span>
 
@@ -258,13 +308,13 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
                     <span>Customs Duty (4.5%):</span>
                     <strong className="font-mono">${rfqPackage.customsDutyPerUnitUsd.toFixed(2)}</strong>
                   </div>
-                  <div className="flex justify-between pt-1 border-t border-blue-200 font-bold text-sm text-blue-950">
+                  <div className="flex justify-between pt-1 border-t border-blue-200 dark:border-blue-900 font-bold text-sm text-blue-950 dark:text-blue-100">
                     <span>Total Landed (Sea DDP):</span>
-                    <span className="font-mono text-emerald-700">${rfqPackage.totalLandedCostPerUnitSea.toFixed(2)}</span>
+                    <span className="font-mono text-emerald-700 dark:text-emerald-400">${rfqPackage.totalLandedCostPerUnitSea.toFixed(2)}</span>
                   </div>
-                  <div className="flex justify-between text-[11px] text-blue-800">
+                  <div className="flex justify-between text-[11px] text-blue-800 dark:text-blue-300">
                     <span>Net Margin at ${retailPrice.toFixed(2)}:</span>
-                    <strong className="font-mono text-emerald-700">{rfqPackage.netMarginAtLandedSea}%</strong>
+                    <strong className="font-mono text-emerald-700 dark:text-emerald-400">{rfqPackage.netMarginAtLandedSea}%</strong>
                   </div>
                 </div>
               </div>
@@ -275,12 +325,12 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
           <div className="lg:col-span-8 space-y-4">
             
             {/* Tab Navigation */}
-            <div className="flex items-center justify-between border-b-2 border-neutral-200 pb-2">
-              <div className="flex items-center gap-1.5 bg-neutral-200 p-1 rounded-xl">
+            <div className="flex items-center justify-between border-b-2 border-neutral-200 dark:border-slate-800 pb-2">
+              <div className="flex items-center gap-1.5 bg-neutral-200 dark:bg-slate-800 p-1 rounded-xl">
                 <button
                   onClick={() => setActiveTab('rfq_en')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all ${
-                    activeTab === 'rfq_en' ? 'bg-white text-neutral-900 shadow-xs' : 'text-neutral-600 hover:text-neutral-900'
+                    activeTab === 'rfq_en' ? 'bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 shadow-xs' : 'text-neutral-600 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-slate-100'
                   }`}
                 >
                   English RFQ Brief
@@ -288,7 +338,7 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
                 <button
                   onClick={() => setActiveTab('rfq_cn')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all ${
-                    activeTab === 'rfq_cn' ? 'bg-white text-neutral-900 shadow-xs' : 'text-neutral-600 hover:text-neutral-900'
+                    activeTab === 'rfq_cn' ? 'bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 shadow-xs' : 'text-neutral-600 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-slate-100'
                   }`}
                 >
                   中文询价函 (Mandarin)
@@ -296,7 +346,7 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
                 <button
                   onClick={() => setActiveTab('carton')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all ${
-                    activeTab === 'carton' ? 'bg-white text-neutral-900 shadow-xs' : 'text-neutral-600 hover:text-neutral-900'
+                    activeTab === 'carton' ? 'bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 shadow-xs' : 'text-neutral-600 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-slate-100'
                   }`}
                 >
                   Carton & CBM Physics
@@ -304,7 +354,7 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
                 <button
                   onClick={() => setActiveTab('freight')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all ${
-                    activeTab === 'freight' ? 'bg-white text-neutral-900 shadow-xs' : 'text-neutral-600 hover:text-neutral-900'
+                    activeTab === 'freight' ? 'bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 shadow-xs' : 'text-neutral-600 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-slate-100'
                   }`}
                 >
                   Freight Mode Matrix
@@ -317,7 +367,7 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
                     activeTab === 'rfq_cn' ? rfqPackage.bilingualRfqTemplateChinese : rfqPackage.bilingualRfqTemplateEnglish,
                     activeTab
                   )}
-                  className="px-3 py-1.5 bg-neutral-900 text-white rounded-lg text-xs font-black hover:bg-neutral-800 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] transition-all flex items-center gap-1.5"
+                  className="px-3 py-1.5 bg-neutral-900 dark:bg-blue-600 text-white rounded-lg text-xs font-black hover:bg-neutral-800 dark:hover:bg-blue-500 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none transition-all flex items-center gap-1.5"
                 >
                   {copiedKey === activeTab ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-amber-400" />}
                   <span>{copiedKey === activeTab ? 'Copied to Clipboard!' : 'Copy Template'}</span>
@@ -327,36 +377,36 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
 
             {/* TAB 1: ENGLISH RFQ */}
             {activeTab === 'rfq_en' && rfqPackage && (
-              <div className="bg-white border-2 border-neutral-900 rounded-xl p-5 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] space-y-3">
+              <div className="bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-xl p-5 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] dark:shadow-none space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-black uppercase tracking-wider text-neutral-500">
+                  <span className="text-xs font-black uppercase tracking-wider text-neutral-500 dark:text-slate-400">
                     Alibaba / Trade Assurance Request for Quote (English)
                   </span>
-                  <span className="text-[10px] text-neutral-400">Ready for Trade Assurance / Supplier Chat</span>
+                  <span className="text-[10px] text-neutral-400 dark:text-slate-500">Tailored Category Specification Brief</span>
                 </div>
                 <textarea
                   rows={14}
                   readOnly
                   value={rfqPackage.bilingualRfqTemplateEnglish}
-                  className="w-full text-xs font-mono bg-neutral-50 p-3.5 rounded-lg border border-neutral-200 leading-relaxed resize-none focus:outline-none select-all"
+                  className="w-full text-xs font-mono bg-neutral-50 dark:bg-slate-950 text-neutral-900 dark:text-slate-100 p-3.5 rounded-lg border border-neutral-200 dark:border-slate-800 leading-relaxed resize-none focus:outline-none select-all"
                 />
               </div>
             )}
 
             {/* TAB 2: CHINESE RFQ */}
             {activeTab === 'rfq_cn' && rfqPackage && (
-              <div className="bg-white border-2 border-neutral-900 rounded-xl p-5 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] space-y-3">
+              <div className="bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-xl p-5 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] dark:shadow-none space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-black uppercase tracking-wider text-neutral-500">
+                  <span className="text-xs font-black uppercase tracking-wider text-neutral-500 dark:text-slate-400">
                     1688 / 微信 / 工厂直接沟通标准询价函 (中文版)
                   </span>
-                  <span className="text-[10px] text-neutral-400">Direct Factory Chinese Pitch</span>
+                  <span className="text-[10px] text-neutral-400 dark:text-slate-500">Direct Factory Chinese Pitch</span>
                 </div>
                 <textarea
                   rows={14}
                   readOnly
                   value={rfqPackage.bilingualRfqTemplateChinese}
-                  className="w-full text-xs font-mono bg-neutral-50 p-3.5 rounded-lg border border-neutral-200 leading-relaxed resize-none focus:outline-none select-all"
+                  className="w-full text-xs font-mono bg-neutral-50 dark:bg-slate-950 text-neutral-900 dark:text-slate-100 p-3.5 rounded-lg border border-neutral-200 dark:border-slate-800 leading-relaxed resize-none focus:outline-none select-all"
                 />
               </div>
             )}
@@ -364,65 +414,65 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
             {/* TAB 3: CARTON & CBM PHYSICS */}
             {activeTab === 'carton' && rfqPackage && (
               <div className="space-y-4">
-                <div className="bg-white border-2 border-neutral-900 rounded-xl p-5 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] space-y-4">
-                  <h4 className="text-sm font-black text-neutral-900 flex items-center gap-2">
-                    <Boxes className="w-4 h-4 text-neutral-700" />
+                <div className="bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-xl p-5 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] dark:shadow-none space-y-4">
+                  <h4 className="text-sm font-black text-neutral-900 dark:text-slate-100 flex items-center gap-2">
+                    <Boxes className="w-4 h-4 text-neutral-700 dark:text-slate-300" />
                     Master Carton Volumetric Geometry
                   </h4>
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                    <div className="p-3 bg-neutral-50 border border-neutral-200 rounded-lg">
-                      <span className="text-[10px] text-neutral-500 uppercase font-black">Units / Master Carton</span>
-                      <p className="text-base font-black font-mono text-neutral-900 mt-0.5">
+                    <div className="p-3 bg-neutral-50 dark:bg-slate-950 border border-neutral-200 dark:border-slate-800 rounded-lg">
+                      <span className="text-[10px] text-neutral-500 dark:text-slate-400 uppercase font-black">Units / Master Carton</span>
+                      <p className="text-base font-black font-mono text-neutral-900 dark:text-slate-100 mt-0.5">
                         {rfqPackage.packagingAndCartonPhysics.unitsPerMasterCarton} Units
                       </p>
                     </div>
 
-                    <div className="p-3 bg-neutral-50 border border-neutral-200 rounded-lg">
-                      <span className="text-[10px] text-neutral-500 uppercase font-black">Carton CBM</span>
-                      <p className="text-base font-black font-mono text-neutral-900 mt-0.5">
+                    <div className="p-3 bg-neutral-50 dark:bg-slate-950 border border-neutral-200 dark:border-slate-800 rounded-lg">
+                      <span className="text-[10px] text-neutral-500 dark:text-slate-400 uppercase font-black">Carton CBM</span>
+                      <p className="text-base font-black font-mono text-neutral-900 dark:text-slate-100 mt-0.5">
                         {rfqPackage.packagingAndCartonPhysics.cartonCbm} m³
                       </p>
                     </div>
 
-                    <div className="p-3 bg-neutral-50 border border-neutral-200 rounded-lg">
-                      <span className="text-[10px] text-neutral-500 uppercase font-black">Carton Gross Weight</span>
-                      <p className="text-base font-black font-mono text-neutral-900 mt-0.5">
+                    <div className="p-3 bg-neutral-50 dark:bg-slate-950 border border-neutral-200 dark:border-slate-800 rounded-lg">
+                      <span className="text-[10px] text-neutral-500 dark:text-slate-400 uppercase font-black">Carton Gross Weight</span>
+                      <p className="text-base font-black font-mono text-neutral-900 dark:text-slate-100 mt-0.5">
                         {rfqPackage.packagingAndCartonPhysics.cartonGrossWeightKg} kg
                       </p>
                     </div>
 
-                    <div className="p-3 bg-neutral-50 border border-neutral-200 rounded-lg">
-                      <span className="text-[10px] text-neutral-500 uppercase font-black">Total PO Cartons</span>
-                      <p className="text-base font-black font-mono text-neutral-900 mt-0.5">
+                    <div className="p-3 bg-neutral-50 dark:bg-slate-950 border border-neutral-200 dark:border-slate-800 rounded-lg">
+                      <span className="text-[10px] text-neutral-500 dark:text-slate-400 uppercase font-black">Total PO Cartons</span>
+                      <p className="text-base font-black font-mono text-neutral-900 dark:text-slate-100 mt-0.5">
                         {rfqPackage.packagingAndCartonPhysics.totalCartonsForMoq} Boxes
                       </p>
                     </div>
                   </div>
 
-                  <div className="p-4 bg-neutral-100 rounded-xl space-y-2 text-xs">
-                    <span className="font-bold text-neutral-900">Carton Physical Dimensions:</span>
-                    <div className="flex flex-wrap gap-4 text-neutral-700 font-mono text-[11px]">
+                  <div className="p-4 bg-neutral-100 dark:bg-slate-950 rounded-xl space-y-2 text-xs">
+                    <span className="font-bold text-neutral-900 dark:text-slate-200">Carton Physical Dimensions:</span>
+                    <div className="flex flex-wrap gap-4 text-neutral-700 dark:text-slate-300 font-mono text-[11px]">
                       <span><strong>Metric:</strong> {rfqPackage.packagingAndCartonPhysics.cartonDimensionsCm.length} × {rfqPackage.packagingAndCartonPhysics.cartonDimensionsCm.width} × {rfqPackage.packagingAndCartonPhysics.cartonDimensionsCm.height} cm</span>
                       <span><strong>Imperial:</strong> {rfqPackage.packagingAndCartonPhysics.cartonDimensionsInches.length}" × {rfqPackage.packagingAndCartonPhysics.cartonDimensionsInches.width}" × {rfqPackage.packagingAndCartonPhysics.cartonDimensionsInches.height}" inches</span>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                    <div className="p-3.5 bg-neutral-50 border border-neutral-200 rounded-xl">
-                      <span className="text-neutral-500 uppercase font-black text-[10px]">20ft Standard Container Capacity</span>
-                      <p className="text-lg font-black text-neutral-900 mt-0.5 font-mono">
+                    <div className="p-3.5 bg-neutral-50 dark:bg-slate-950 border border-neutral-200 dark:border-slate-800 rounded-xl">
+                      <span className="text-neutral-500 dark:text-slate-400 uppercase font-black text-[10px]">20ft Standard Container Capacity</span>
+                      <p className="text-lg font-black text-neutral-900 dark:text-slate-100 mt-0.5 font-mono">
                         {rfqPackage.packagingAndCartonPhysics.containerFit20Ft.toLocaleString()} units
                       </p>
-                      <span className="text-[10px] text-neutral-500">~28 CBM usable volume</span>
+                      <span className="text-[10px] text-neutral-500 dark:text-slate-400">~28 CBM usable volume</span>
                     </div>
 
-                    <div className="p-3.5 bg-neutral-50 border border-neutral-200 rounded-xl">
-                      <span className="text-neutral-500 uppercase font-black text-[10px]">40ft High Cube Container Capacity</span>
-                      <p className="text-lg font-black text-neutral-900 mt-0.5 font-mono">
+                    <div className="p-3.5 bg-neutral-50 dark:bg-slate-950 border border-neutral-200 dark:border-slate-800 rounded-xl">
+                      <span className="text-neutral-500 dark:text-slate-400 uppercase font-black text-[10px]">40ft High Cube Container Capacity</span>
+                      <p className="text-lg font-black text-neutral-900 dark:text-slate-100 mt-0.5 font-mono">
                         {rfqPackage.packagingAndCartonPhysics.containerFit40Ft.toLocaleString()} units
                       </p>
-                      <span className="text-[10px] text-neutral-500">~58 CBM usable volume</span>
+                      <span className="text-[10px] text-neutral-500 dark:text-slate-400">~58 CBM usable volume</span>
                     </div>
                   </div>
                 </div>
@@ -431,31 +481,31 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
 
             {/* TAB 4: FREIGHT MODE MATRIX */}
             {activeTab === 'freight' && rfqPackage && (
-              <div className="bg-white border-2 border-neutral-900 rounded-xl p-5 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] space-y-4">
-                <h4 className="text-sm font-black text-neutral-900 flex items-center gap-2">
-                  <Ship className="w-4 h-4 text-neutral-700" />
+              <div className="bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-xl p-5 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] dark:shadow-none space-y-4">
+                <h4 className="text-sm font-black text-neutral-900 dark:text-slate-100 flex items-center gap-2">
+                  <Ship className="w-4 h-4 text-neutral-700 dark:text-slate-300" />
                   Freight Shipping Mode Comparison (China $\to$ USA FBA)
                 </h4>
 
                 <div className="space-y-3">
                   {rfqPackage.freightEstimates.map((mode, idx) => (
-                    <div key={idx} className="p-4 bg-neutral-50 rounded-xl border border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div key={idx} className="p-4 bg-neutral-50 dark:bg-slate-950 rounded-xl border border-neutral-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
-                          <h5 className="text-xs font-black text-neutral-900">{mode.modeName}</h5>
-                          <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-neutral-200 text-neutral-800 font-bold">
+                          <h5 className="text-xs font-black text-neutral-900 dark:text-slate-100">{mode.modeName}</h5>
+                          <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-neutral-200 dark:bg-slate-800 text-neutral-800 dark:text-slate-200 font-bold">
                             {mode.transitDays}
                           </span>
                         </div>
-                        <p className="text-[11px] text-neutral-600">{mode.recommendedFor}</p>
+                        <p className="text-[11px] text-neutral-600 dark:text-slate-400">{mode.recommendedFor}</p>
                       </div>
 
                       <div className="text-right sm:text-right shrink-0">
-                        <span className="text-sm font-black font-mono text-neutral-900">
-                          ${mode.freightCostPerUnitUsd.toFixed(2)} <span className="text-xs text-neutral-500 font-normal">/ unit</span>
+                        <span className="text-sm font-black font-mono text-neutral-900 dark:text-slate-100">
+                          ${mode.freightCostPerUnitUsd.toFixed(2)} <span className="text-xs text-neutral-500 dark:text-slate-400 font-normal">/ unit</span>
                         </span>
-                        <span className="block text-[10px] text-neutral-500 font-mono">
-                          Total PO: ${mode.totalFreightCostUsd.toLocaleString()} (@ ${mode.ratePerKgUsd}/kg)
+                        <span className="block text-[10px] text-neutral-500 dark:text-slate-400 font-mono">
+                          Total PO: ${mode.totalFreightCostUsd.toLocaleString()} (@ {mode.rateFormatted})
                         </span>
                       </div>
                     </div>
@@ -469,15 +519,15 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t-2 border-neutral-900 bg-white flex items-center justify-between">
-          <span className="text-xs text-neutral-500">
+        <div className="p-4 border-t-2 border-neutral-900 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between">
+          <span className="text-xs text-neutral-500 dark:text-slate-400">
             FOB Ningbo / Shenzhen Freight & Volumetric Model
           </span>
 
           <div className="flex items-center gap-2">
             <button
               onClick={onClose}
-              className="px-4 py-2 text-xs font-bold text-neutral-700 hover:text-neutral-900 hover:bg-neutral-100 rounded-xl transition-colors"
+              className="px-4 py-2 text-xs font-bold text-neutral-700 dark:text-slate-300 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-slate-800 rounded-xl transition-colors"
             >
               Close
             </button>
