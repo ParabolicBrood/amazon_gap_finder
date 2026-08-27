@@ -47,7 +47,7 @@ export const OpportunityValidationWorkflowView: React.FC<OpportunityValidationWo
     validationWorkflowEngine.getWorkflow(nicheId, nicheTitle, opportunityScore)
   );
 
-  const [expandedStageId, setExpandedStageId] = useState<ValidationStageId | null>('trademark_ip');
+  const [expandedStageId, setExpandedStageId] = useState<ValidationStageId | null>('trademark_compliance');
   const [copiedMarkdown, setCopiedMarkdown] = useState(false);
   const [decisionNoteInput, setDecisionNoteInput] = useState(workflow.decisionNote || '');
   const [actionError, setActionError] = useState<string | null>(null);
@@ -136,7 +136,7 @@ export const OpportunityValidationWorkflowView: React.FC<OpportunityValidationWo
               </span>
             </div>
             <p className="text-xs sm:text-sm text-neutral-600 dark:text-slate-400 mt-1 font-medium">
-              Disciplined go/no-decision gateway for <strong className="text-neutral-900 dark:text-white">{workflow.nicheTitle}</strong>. High opportunity scores cannot bypass compliance/IP or negative-economics gates.
+              Disciplined go/no-decision 6-step gateway for <strong className="text-neutral-900 dark:text-white">{workflow.nicheTitle}</strong>. High opportunity scores cannot bypass compliance/IP or negative-economics gates.
             </p>
           </div>
         </div>
@@ -183,7 +183,7 @@ export const OpportunityValidationWorkflowView: React.FC<OpportunityValidationWo
               </ul>
             ) : (
               <p className="text-xs text-emerald-800 dark:text-emerald-300 mt-0.5 font-medium">
-                All 8 validation stages and compliance/IP checks are clear for launch authorization.
+                All 6 validation steps and compliance/IP checks are clear for launch authorization.
               </p>
             )}
           </div>
@@ -199,15 +199,15 @@ export const OpportunityValidationWorkflowView: React.FC<OpportunityValidationWo
       {/* Main Grid: 8-Stage Checklist (Left) & Final Decision Control (Right) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         
-        {/* Left Column: 8 Validation Stages Checklist */}
+        {/* Left Column: 6 Validation Steps Checklist */}
         <div className="lg:col-span-8 space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-black uppercase tracking-wider text-neutral-900 dark:text-white flex items-center gap-2">
               <Layers className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-              9-Stage Validation Workflow Checklist
+              6-Step Validation Workflow Checklist
             </h3>
             <span className="text-xs font-bold text-neutral-500 dark:text-slate-400">
-              {(Object.values(workflow.stages) as ValidationStageRecord[]).filter(s => s.status === 'approved').length} / 8 Approved
+              {(Object.values(workflow.stages) as ValidationStageRecord[]).filter(s => s.status === 'approved').length} / 6 Approved
             </span>
           </div>
 
@@ -231,7 +231,7 @@ export const OpportunityValidationWorkflowView: React.FC<OpportunityValidationWo
                       <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-black text-xs border-2 border-neutral-900 dark:border-slate-700 ${
                         stage.status === 'approved' ? 'bg-emerald-400 text-emerald-950' : stage.status === 'blocked' ? 'bg-rose-400 text-rose-950' : 'bg-neutral-100 dark:bg-slate-800 text-neutral-900 dark:text-slate-100'
                       }`}>
-                        {stage.stageId === 'demand' ? '1' : stage.stageId === 'serp_competitor' ? '2' : stage.stageId === 'trademark_ip' ? '3' : stage.stageId === 'compliance_restriction' ? '4' : stage.stageId === 'supplier_moq' ? '5' : stage.stageId === 'sample_defect' ? '6' : stage.stageId === 'unit_economics' ? '7' : '8'}
+                        {stage.stageId === 'demand' ? '1' : stage.stageId === 'serp_competitor' ? '2' : stage.stageId === 'unit_economics' ? '3' : stage.stageId === 'review_defect' ? '4' : stage.stageId === 'supplier_moq' ? '5' : '6'}
                       </div>
                       <div>
                         <h4 className="text-sm font-black text-neutral-900 dark:text-white">{stage.title}</h4>
@@ -377,14 +377,14 @@ export const OpportunityValidationWorkflowView: React.FC<OpportunityValidationWo
           </div>
         </div>
 
-        {/* Right Column: Final Decision Stage (Stage 9) */}
+        {/* Right Column: Final Decision Control */}
         <div className="lg:col-span-4 space-y-6">
           <div className="bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none space-y-5 sticky top-6">
             
             <div className="flex items-center justify-between pb-3 border-b-2 border-neutral-900 dark:border-slate-800">
               <h3 className="text-xs font-black uppercase tracking-widest text-neutral-900 dark:text-white flex items-center gap-2">
                 <Award className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                9. Final Go/No-Go Decision
+                Executive Go/No-Go Decision
               </h3>
               <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${
                 workflow.finalDecision === 'launch' ? 'bg-emerald-100 text-emerald-950 border border-emerald-300 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800' :

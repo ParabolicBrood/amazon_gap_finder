@@ -54,7 +54,7 @@ export function generateDynamicNicheDossier(
         ? categoryInput
         : "Health & Household";
 
-    const title = `${titleCaseQ} (Single-Serve Stick Packs / Pure Freeze-Dried Micro-Dose Pouch / Nitrogen-Flushed Sachet)`;
+    const title = `${titleCaseQ} (Single-Serve Stick Packs)`;
 
     return {
       id: `dossier-ingestible-${Date.now()}`,
@@ -165,7 +165,7 @@ export function generateDynamicNicheDossier(
         ? categoryInput
         : "Home & Kitchen";
 
-    const title = `${titleCaseQ} (CNC Anodized Aluminum Alignment Dock with Magnetic Quick-Snap Precision Alignment)`;
+    const title = `${titleCaseQ} (CNC Anodized Aluminum Alignment Dock)`;
 
     return {
       id: `dossier-hardware-${Date.now()}`,

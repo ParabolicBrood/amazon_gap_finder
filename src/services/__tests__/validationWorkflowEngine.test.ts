@@ -6,11 +6,11 @@ describe('Opportunity Validation Workflow Engine (v3.0.0-validation)', () => {
   const testNicheId = 'test-niche-999';
   const testTitle = 'Silicone Air Fryer Liner Pro';
 
-  it('1. Initializes workflow with all 8 stages unreviewed and default decision', () => {
+  it('1. Initializes workflow with all 6 stages unreviewed and default decision', () => {
     const wf = validationWorkflowEngine.getWorkflow(testNicheId, testTitle, 88);
     expect(wf.nicheId).toBe(testNicheId);
     expect(wf.opportunityScore).toBe(88);
-    expect(Object.keys(wf.stages).length).toBe(8);
+    expect(Object.keys(wf.stages).length).toBe(6);
     expect(wf.stages['demand'].status).toBe('unreviewed');
     expect(wf.isGatekeeperPassed).toBe(false);
   });
@@ -45,25 +45,24 @@ describe('Opportunity Validation Workflow Engine (v3.0.0-validation)', () => {
     expect(result.workflow.blockerSummary.length).toBeGreaterThan(0);
   });
 
-  it('4. Allows LAUNCH decision only when all mandatory gates (Trademark/IP, Compliance, Unit Economics) are approved', () => {
-    // Approve Demand
+  it('4. Allows LAUNCH decision only when all mandatory gates (Trademark/Compliance, Unit Economics) are approved', () => {
+    // Approve Step 1: Demand
     validationWorkflowEngine.updateStage(testNicheId, 'demand', { status: 'approved', note: 'Demand verified.' }, 'Analyst');
-    // Approve Trademark/IP
-    validationWorkflowEngine.updateStage(testNicheId, 'trademark_ip', { status: 'approved', note: 'Clear USPTO check.' }, 'Legal Reviewer');
-    // Approve Compliance
-    validationWorkflowEngine.updateStage(testNicheId, 'compliance_restriction', { status: 'approved', note: 'FDA & CPC compliant.' }, 'Compliance Officer');
-    // Approve Unit Economics
-    validationWorkflowEngine.updateStage(testNicheId, 'unit_economics', { status: 'approved', note: 'Net margin 38.5%.' }, 'Finance Lead');
-    // Approve remaining stages for full launch
+    // Approve Step 2: Competitor
     validationWorkflowEngine.updateStage(testNicheId, 'serp_competitor', { status: 'approved' });
+    // Approve Step 3: Unit Economics
+    validationWorkflowEngine.updateStage(testNicheId, 'unit_economics', { status: 'approved', note: 'Net margin 38.5%.' }, 'Finance Lead');
+    // Approve Step 4: Review Defect
+    validationWorkflowEngine.updateStage(testNicheId, 'review_defect', { status: 'approved' });
+    // Approve Step 5: Supplier MOQ
     validationWorkflowEngine.updateStage(testNicheId, 'supplier_moq', { status: 'approved' });
-    validationWorkflowEngine.updateStage(testNicheId, 'sample_defect', { status: 'approved' });
-    validationWorkflowEngine.updateStage(testNicheId, 'launch_budget', { status: 'approved' });
+    // Approve Step 6: Trademark & Compliance
+    validationWorkflowEngine.updateStage(testNicheId, 'trademark_compliance', { status: 'approved', note: 'Clear USPTO & FDA check.' }, 'Legal & Compliance Officer');
 
     const result = validationWorkflowEngine.setFinalDecision(
       testNicheId,
       'launch',
-      'All 8 validation gates successfully approved. Authorized for launch.',
+      'All 6 validation steps successfully approved. Authorized for launch.',
       'Executive Committee'
     );
 
@@ -78,7 +77,7 @@ describe('Opportunity Validation Workflow Engine (v3.0.0-validation)', () => {
 
     expect(markdown).toContain('# Opportunity Validation Decision Report');
     expect(markdown).toContain(testTitle);
-    expect(markdown).toContain('3. Trademark & IP Review');
+    expect(markdown).toContain('6. Trademark, Patent & Regulatory Clearance');
     expect(markdown).toContain('Disclaimer');
   });
 });

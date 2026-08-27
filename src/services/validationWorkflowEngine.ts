@@ -5,12 +5,10 @@
 export type ValidationStageId = 
   | 'demand'
   | 'serp_competitor'
-  | 'trademark_ip'
-  | 'compliance_restriction'
-  | 'supplier_moq'
-  | 'sample_defect'
   | 'unit_economics'
-  | 'launch_budget';
+  | 'review_defect'
+  | 'supplier_moq'
+  | 'trademark_compliance';
 
 export type StageStatus = 'unreviewed' | 'in_progress' | 'approved' | 'blocked' | 'rejected';
 
@@ -56,45 +54,34 @@ export interface OpportunityValidationWorkflow {
 export const STAGE_DEFINITIONS: Array<{ id: ValidationStageId; title: string; description: string; legalDisclaimer?: string }> = [
   {
     id: 'demand',
-    title: '1. Demand Validation',
-    description: 'Verify search volume trends, seasonality, keyword stability, and addressable market size.'
+    title: '1. Search Demand & Relevancy Gap Verification',
+    description: 'Verify live Amazon search volume trends, keyword stability, intent segmentation, and relevancy gap voids.'
   },
   {
     id: 'serp_competitor',
-    title: '2. SERP & Competitor Validation',
-    description: 'Analyze top 10 competitors, review velocity, rating distribution, and differentiation gaps.'
-  },
-  {
-    id: 'trademark_ip',
-    title: '3. Trademark & IP Review',
-    description: 'Check USPTO / WIPO trademark registries, patent clearance, and brand name availability.',
-    legalDisclaimer: 'Disclaimer: This review workflow is an internal preliminary check and does not constitute formal legal advice or legal conclusions. Qualified professional trademark counsel should be consulted.'
-  },
-  {
-    id: 'compliance_restriction',
-    title: '4. Product Restriction & Compliance',
-    description: 'Verify Amazon gated categories, hazmat status, FDA/CPC/CE testing requirements, and children product safety.',
-    legalDisclaimer: 'Disclaimer: Compliance checks are preliminary workflow guides and may require qualified regulatory compliance testing and expert certification.'
-  },
-  {
-    id: 'supplier_moq',
-    title: '5. Supplier Quote & MOQ Validation',
-    description: 'Evaluate Alibaba / direct supplier unit quotes, Minimum Order Quantities (MOQ), lead times, and Incoterms (FOB/EXW).'
-  },
-  {
-    id: 'sample_defect',
-    title: '6. Sample Testing & Defect Risk',
-    description: 'Inspect physical golden samples, review defect/return failure modes, drop tests, and packaging integrity.'
+    title: '2. Competitor Review Barrier & Moat Audit',
+    description: 'Analyze top 10 SERP competitor review counts, rating distribution, brand dominance, and launch moat opportunities.'
   },
   {
     id: 'unit_economics',
-    title: '7. Unit Economics Approval',
-    description: 'Validate landed cost, Amazon referral/FBA fees, storage, prep, and minimum net margin threshold (>= 25%).'
+    title: '3. Landed Unit Economics & FBA Fee Check',
+    description: 'Validate landed FOB/DDP costs, Amazon referral/FBA fulfillment fees, PPC estimates, and minimum net margin threshold (>= 25%).'
   },
   {
-    id: 'launch_budget',
-    title: '8. Launch Budget Approval',
-    description: 'Approve total capital allocation including initial inventory production, freight, PPC launch ad war chest, and cash flow buffer.'
+    id: 'review_defect',
+    title: '4. Review Defect Mining & Moat Strategy',
+    description: 'Mine 1-star/2-star customer complaints to design engineering solutions, quality upgrades, and differentiation moats.'
+  },
+  {
+    id: 'supplier_moq',
+    title: '5. Supplier Feasibility & RFQ Sourcing',
+    description: 'Evaluate Alibaba / factory unit quotes, Minimum Order Quantities (MOQ), lead times, and Incoterms (FOB/DDP).'
+  },
+  {
+    id: 'trademark_compliance',
+    title: '6. Trademark, Patent & Regulatory Clearance',
+    description: 'Check USPTO/WIPO trademark registries, patent clearance, hazmat/FDA/CPC compliance, and brand name safety.',
+    legalDisclaimer: 'Disclaimer: This review workflow is an internal preliminary check and does not constitute formal legal advice. Qualified professional trademark and regulatory counsel should be consulted.'
   }
 ];
 
@@ -255,12 +242,13 @@ export const validationWorkflowEngine = {
     wf.decisionNote = decisionNote;
     wf.updatedAt = Date.now();
 
-    wf.stages['launch_budget'].auditHistory.unshift({
+    const lastStageId = 'trademark_compliance';
+    wf.stages[lastStageId].auditHistory.unshift({
       timestamp: Date.now(),
       author,
       action: `Final Decision set to ${decision.toUpperCase()}`,
-      prevStatus: wf.stages['launch_budget'].status,
-      newStatus: wf.stages['launch_budget'].status,
+      prevStatus: wf.stages[lastStageId].status,
+      newStatus: wf.stages[lastStageId].status,
       note: decisionNote
     });
 
@@ -275,26 +263,19 @@ export const validationWorkflowEngine = {
   evaluateGatekeepers(wf: OpportunityValidationWorkflow): void {
     const blockers: string[] = [];
 
-    const trademarkStage = wf.stages['trademark_ip'];
-    const complianceStage = wf.stages['compliance_restriction'];
+    const trademarkComplianceStage = wf.stages['trademark_compliance'];
     const economicsStage = wf.stages['unit_economics'];
 
-    if (trademarkStage.status === 'blocked' || trademarkStage.status === 'rejected') {
-      blockers.push('Trademark & IP Review is blocked or rejected.');
-    } else if (trademarkStage.status === 'unreviewed') {
-      blockers.push('Trademark & IP Review is unreviewed (mandatory gate).');
-    }
-
-    if (complianceStage.status === 'blocked' || complianceStage.status === 'rejected') {
-      blockers.push('Product Restriction & Compliance review is blocked or rejected.');
-    } else if (complianceStage.status === 'unreviewed') {
-      blockers.push('Product Restriction & Compliance review is unreviewed (mandatory gate).');
+    if (trademarkComplianceStage.status === 'blocked' || trademarkComplianceStage.status === 'rejected') {
+      blockers.push('Trademark, Patent & Regulatory Clearance is blocked or rejected.');
+    } else if (trademarkComplianceStage.status === 'unreviewed') {
+      blockers.push('Trademark, Patent & Regulatory Clearance is unreviewed (mandatory gate).');
     }
 
     if (economicsStage.status === 'blocked' || economicsStage.status === 'rejected') {
-      blockers.push('Unit Economics approval is blocked or rejected (negative economics risk).');
+      blockers.push('Landed Unit Economics & FBA Fee Check is blocked or rejected (negative economics risk).');
     } else if (economicsStage.status === 'unreviewed') {
-      blockers.push('Unit Economics approval is unreviewed (mandatory gate).');
+      blockers.push('Landed Unit Economics & FBA Fee Check is unreviewed (mandatory gate).');
     }
 
     // Check all other stages for blockers
@@ -336,7 +317,7 @@ export const validationWorkflowEngine = {
     lines.push(`> ${wf.decisionNote || 'No decision rationale notes recorded.'}`);
     lines.push(``);
 
-    lines.push(`## 9-Stage Validation Workflow Checklist`);
+    lines.push(`## 6-Step Validation Workflow Checklist`);
     Object.values(wf.stages).forEach(stage => {
       const icon = stage.status === 'approved' ? '✅' : stage.status === 'blocked' ? '🛑' : stage.status === 'rejected' ? '❌' : stage.status === 'in_progress' ? '🔄' : '⏳';
       lines.push(`### ${icon} ${stage.title} [${stage.status.toUpperCase()}]`);
