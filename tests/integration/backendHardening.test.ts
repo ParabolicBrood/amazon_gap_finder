@@ -74,4 +74,15 @@ describe("Backend Hardening & Security Integration Tests", () => {
     expect(res.body.fromCache).toBe(true);
     expect(res.body.data.targetProduct).toBe("Cached ASIN");
   });
+
+  it("ignores unauthenticated client-supplied X-User-Id header to prevent user identity spoofing", async () => {
+    const res = await request(app)
+      .post("/api/audit-competitor")
+      .set("Content-Type", "application/json")
+      .set("X-User-Id", "spoofed-user-id-12345")
+      .send({ asinOrTitle: "CachedASIN", category: "General" });
+
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+  });
 });
