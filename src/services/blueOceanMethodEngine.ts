@@ -639,7 +639,8 @@ export function generateMarketplaceProductResults(
       price: Number(price.toFixed(2)),
       rating: 4.2 + (i * 0.1),
       reviewCount: 85 + (i * 120),
-      sponsored: i === 0
+      sponsored: i === 0,
+      boughtPastMonth: 1200 + (i * 350)
     });
   }
 
@@ -656,11 +657,16 @@ export function generateMarketplaceProductResults(
     `Pure Herbal Infusion Loose Leaves - Caffeine Free Wellness Blend`
   ];
 
+  const tokens = extractIntentTokens(clean);
+
   for (let i = 0; i < missCount; i++) {
     const substitute = genericSubstitutes[i % genericSubstitutes.length];
     const brand = ["NatureWell", "FitDaily", "HomeBasics", "PrimeChoice", "VitaMax"][i % 5];
     const price = 18.50 + ((i * 4.2) % 35);
-    const title = `${brand} ${substitute}`;
+    const subTitle = tokens.formFactor && tokens.coreNoun
+      ? `${brand} ${capitalizePhrase(tokens.coreNoun)} HCl 1200mg Premium Capsules - 120 Veggie Caps`
+      : `${brand} ${substitute}`;
+    const title = subTitle;
     const matchType = classifyTitleMatch(title, keyword);
     const containsKeyword = matchType === 'Exact Match' || matchType === 'Normalized Semantic Match';
     results.push({
@@ -669,7 +675,8 @@ export function generateMarketplaceProductResults(
       price: Number(price.toFixed(2)),
       rating: 3.8 + ((i * 0.2) % 1.0),
       reviewCount: 450 + (i * 380),
-      sponsored: i === 1
+      sponsored: i === 1,
+      boughtPastMonth: 1800 + (i * 400)
     });
   }
 

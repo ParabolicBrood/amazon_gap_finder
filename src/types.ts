@@ -254,6 +254,7 @@ export interface SampleProductTitle {
   rating: number;
   reviewCount: number;
   sponsored?: boolean;
+  boughtPastMonth?: number;
 }
 
 export interface BlueOceanKeywordResult {

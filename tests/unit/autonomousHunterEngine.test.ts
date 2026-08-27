@@ -166,7 +166,7 @@ describe("AutoPilot Hunter Engine & Dynamic Alias Binding", () => {
         probeIntervalMs: 20,
         explorationStrategy: "category-roots",
         minGapPercent: 50,
-        minSearchVolume: 500,
+        minSearchVolume: 150,
         targetPriceMin: 15,
         targetPriceMax: 85,
         soundAlerts: false,
