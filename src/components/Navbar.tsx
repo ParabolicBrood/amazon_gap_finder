@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import { ActiveTab } from "../types";
 import { UsageProgress } from "./UsageProgress";
-import { getInitialTheme, applyTheme, ThemeMode } from "../utils/theme";
+import { getInitialTheme, toggleTheme as doToggleTheme, ThemeMode } from "../utils/theme";
 
 interface NavbarProps {
   activeTab: ActiveTab;
@@ -48,13 +48,17 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [theme, setTheme] = useState<ThemeMode>(getInitialTheme());
 
   useEffect(() => {
-    applyTheme(theme);
-  }, [theme]);
+    const handleThemeChange = () => {
+      const isDark = document.documentElement.classList.contains('dark');
+      setTheme(isDark ? 'dark' : 'light');
+    };
+    window.addEventListener('theme-change', handleThemeChange);
+    return () => window.removeEventListener('theme-change', handleThemeChange);
+  }, []);
 
   const toggleTheme = () => {
-    const nextTheme = theme === 'dark' ? 'light' : 'dark';
+    const nextTheme = doToggleTheme();
     setTheme(nextTheme);
-    applyTheme(nextTheme);
   };
 
   return (

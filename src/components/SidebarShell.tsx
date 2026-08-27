@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 import { ActiveTab } from "../types";
 import { FreshnessBadge } from "./FreshnessBadge";
-import { getInitialTheme, applyTheme, ThemeMode } from "../utils/theme";
+import { getInitialTheme, toggleTheme as doToggleTheme, ThemeMode } from "../utils/theme";
 
 interface SidebarShellProps {
   activeTab: ActiveTab;
@@ -55,13 +55,17 @@ export const SidebarShell: React.FC<SidebarShellProps> = ({
   const [theme, setTheme] = useState<ThemeMode>(getInitialTheme());
 
   useEffect(() => {
-    applyTheme(theme);
-  }, [theme]);
+    const handleThemeChange = () => {
+      const isDark = document.documentElement.classList.contains('dark');
+      setTheme(isDark ? 'dark' : 'light');
+    };
+    window.addEventListener('theme-change', handleThemeChange);
+    return () => window.removeEventListener('theme-change', handleThemeChange);
+  }, []);
 
   const toggleTheme = () => {
-    const nextTheme = theme === 'dark' ? 'light' : 'dark';
+    const nextTheme = doToggleTheme();
     setTheme(nextTheme);
-    applyTheme(nextTheme);
   };
 
   // Tab labels map for breadcrumb rendering
@@ -94,10 +98,10 @@ export const SidebarShell: React.FC<SidebarShellProps> = ({
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-sans antialiased transition-colors">
+    <div className="h-screen max-h-screen w-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-sans antialiased transition-colors overflow-hidden">
 
       {/* Retractable / Glassmorphism Top Navigation Bar Header */}
-      <header className="sticky top-0 z-40 backdrop-blur-md bg-white/80 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white transition-all">
+      <header className="shrink-0 z-40 backdrop-blur-md bg-white/80 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white transition-all">
         <div className="max-w-full mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-3">
 
           {/* Left section: Sidebar Toggle & Brand / Breadcrumbs */}
@@ -212,11 +216,11 @@ export const SidebarShell: React.FC<SidebarShellProps> = ({
       </header>
 
       {/* Main Container with Collapsible Left Navigation Sidebar */}
-      <div className="flex-1 flex overflow-hidden">
+      <div className="flex-1 min-h-0 flex overflow-hidden">
 
         {/* Left Navigation Sidebar Drawer (Desktop) */}
         <aside
-          className={`hidden md:flex flex-col bg-slate-900 border-r border-slate-800 transition-all duration-300 ease-in-out z-30 ${
+          className={`hidden md:flex flex-col bg-slate-900 border-r border-slate-800 transition-all duration-300 ease-in-out z-30 shrink-0 h-full ${
             isSidebarExpanded ? "w-64" : "w-16"
           }`}
         >
@@ -321,9 +325,9 @@ export const SidebarShell: React.FC<SidebarShellProps> = ({
         )}
 
         {/* View Content Slot */}
-        <div className="flex-1 overflow-y-auto">
+        <main className="flex-1 min-h-0 overflow-y-auto">
           {children}
-        </div>
+        </main>
 
       </div>
 
