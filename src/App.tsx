@@ -17,26 +17,28 @@ import {
 import { Navbar } from "./components/Navbar";
 import { MobileBottomNavbar } from "./components/MobileBottomNavbar";
 import { BlueOceanRelevancyGapView } from "./components/BlueOceanRelevancyGapView";
-import { AutoPilotHunterView } from "./components/AutoPilotHunterView";
 import { NicheFilterBar } from "./components/NicheFilterBar";
 import { NicheCard } from "./components/NicheCard";
 import { NicheDetailModal } from "./components/NicheDetailModal";
-import { AIGapScannerModal } from "./components/AIGapScannerModal";
-import { ASINReverseAuditor } from "./components/ASINReverseAuditor";
-import { FBAStandaloneCalculator } from "./components/FBAStandaloneCalculator";
 import { WatchlistView } from "./components/WatchlistView";
-import { NicheComparisonModal } from "./components/NicheComparisonModal";
-import { CompetitorXRayPpcInspector } from "./components/xray/CompetitorXRayPpcInspector";
-import { RevenueFunnelForecastView } from "./components/RevenueFunnelForecastView";
-import { OpportunityValidationWorkflowView } from "./components/OpportunityValidationWorkflowView";
-import { SettingsView } from "./components/SettingsView";
-import { ListingOptimizerModal } from "./components/ListingOptimizerModal";
-import { ReviewDefectMinerModal } from "./components/ReviewDefectMinerModal";
-import { AlibabaRfqModal } from "./components/AlibabaRfqModal";
-import { CsvDataImporterModal } from "./components/CsvDataImporterModal";
 import { ProTipsDrawer } from "./components/ProTipsDrawer";
 import { EvidenceLedgerModal } from "./components/EvidenceLedgerModal";
-import { DurableMonitoringView } from "./components/DurableMonitoringView";
+
+// Code-split heavy views and modals for runtime performance & minimal entry bundle size
+const AutoPilotHunterView = React.lazy(() => import("./components/AutoPilotHunterView").then(m => ({ default: m.AutoPilotHunterView })));
+const ASINReverseAuditor = React.lazy(() => import("./components/ASINReverseAuditor").then(m => ({ default: m.ASINReverseAuditor })));
+const FBAStandaloneCalculator = React.lazy(() => import("./components/FBAStandaloneCalculator").then(m => ({ default: m.FBAStandaloneCalculator })));
+const CompetitorXRayPpcInspector = React.lazy(() => import("./components/xray/CompetitorXRayPpcInspector").then(m => ({ default: m.CompetitorXRayPpcInspector })));
+const RevenueFunnelForecastView = React.lazy(() => import("./components/RevenueFunnelForecastView").then(m => ({ default: m.RevenueFunnelForecastView })));
+const OpportunityValidationWorkflowView = React.lazy(() => import("./components/OpportunityValidationWorkflowView").then(m => ({ default: m.OpportunityValidationWorkflowView })));
+const SettingsView = React.lazy(() => import("./components/SettingsView").then(m => ({ default: m.SettingsView })));
+const DurableMonitoringView = React.lazy(() => import("./components/DurableMonitoringView").then(m => ({ default: m.DurableMonitoringView })));
+const AIGapScannerModal = React.lazy(() => import("./components/AIGapScannerModal").then(m => ({ default: m.AIGapScannerModal })));
+const ListingOptimizerModal = React.lazy(() => import("./components/ListingOptimizerModal").then(m => ({ default: m.ListingOptimizerModal })));
+const ReviewDefectMinerModal = React.lazy(() => import("./components/ReviewDefectMinerModal").then(m => ({ default: m.ReviewDefectMinerModal })));
+const AlibabaRfqModal = React.lazy(() => import("./components/AlibabaRfqModal").then(m => ({ default: m.AlibabaRfqModal })));
+const CsvDataImporterModal = React.lazy(() => import("./components/CsvDataImporterModal").then(m => ({ default: m.CsvDataImporterModal })));
+const NicheComparisonModal = React.lazy(() => import("./components/NicheComparisonModal").then(m => ({ default: m.NicheComparisonModal })));
 import { SEED_NICHES } from "./data/seedNiches";
 import { NicheOpportunity, FilterState, ActiveTab, BlueOceanKeywordResult } from "./types";
 import { dispatchBlueOceanGap } from "./services/webhookService";
@@ -414,70 +416,74 @@ export default function App() {
 
       {/* Main Container */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        
-        {/* VIEW 0: BLUE OCEAN METHOD RELEVANCY GAP FINDER (PRIMARY ENGINE) */}
-        {activeTab === 'relevancy-gap' && (
-          <BlueOceanRelevancyGapView
-            onOpenCalculatorWithPrice={(_kw, _price) => {
-              setActiveTab('calculator');
-            }}
-            onBookmarkKeyword={handleSaveBlueOceanGapToWatchlist}
-            onSwitchToAutoPilot={() => setActiveTab('autopilot-hunter')}
-            onInspectXRay={(kw, cat) => {
-              setXrayKeyword(kw);
-              setXrayCategory(cat || "Home & Kitchen");
-              setActiveTab('xray-ppc');
-            }}
-            onOpenListingOptimizer={(params) => {
-              setListingOptimizerParams(params);
-              setIsListingOptimizerOpen(true);
-            }}
-            onOpenReviewMiner={(params) => {
-              setReviewMinerParams(params);
-              setIsReviewMinerOpen(true);
-            }}
-            onOpenAlibabaRfq={(params) => {
-              setAlibabaRfqParams(params);
-              setIsAlibabaRfqOpen(true);
-            }}
-            onOpenCsvImporter={() => setIsCsvImporterOpen(true)}
-            externalImportedResults={importedGaps}
-          />
-        )}
+        <React.Suspense fallback={
+          <div className="py-20 text-center font-bold text-neutral-500 animate-pulse">
+            Loading Module...
+          </div>
+        }>
+          {/* VIEW 0: BLUE OCEAN METHOD RELEVANCY GAP FINDER (PRIMARY ENGINE) */}
+          {activeTab === 'relevancy-gap' && (
+            <BlueOceanRelevancyGapView
+              onOpenCalculatorWithPrice={(_kw, _price) => {
+                setActiveTab('calculator');
+              }}
+              onBookmarkKeyword={handleSaveBlueOceanGapToWatchlist}
+              onSwitchToAutoPilot={() => setActiveTab('autopilot-hunter')}
+              onInspectXRay={(kw, cat) => {
+                setXrayKeyword(kw);
+                setXrayCategory(cat || "Home & Kitchen");
+                setActiveTab('xray-ppc');
+              }}
+              onOpenListingOptimizer={(params) => {
+                setListingOptimizerParams(params);
+                setIsListingOptimizerOpen(true);
+              }}
+              onOpenReviewMiner={(params) => {
+                setReviewMinerParams(params);
+                setIsReviewMinerOpen(true);
+              }}
+              onOpenAlibabaRfq={(params) => {
+                setAlibabaRfqParams(params);
+                setIsAlibabaRfqOpen(true);
+              }}
+              onOpenCsvImporter={() => setIsCsvImporterOpen(true)}
+              externalImportedResults={importedGaps}
+            />
+          )}
 
-        {/* VIEW 0.5: AUTONOMOUS AUTO-PILOT PRODUCT & RELEVANCY GAP HUNTER */}
-        {activeTab === 'autopilot-hunter' && (
-          <AutoPilotHunterView
-            marketplace={marketplace}
-            setMarketplace={setMarketplace}
-            onSaveToWatchlist={handleSaveBlueOceanGapToWatchlist}
-            onSendToBlueOceanFinder={(_results) => {
-              setActiveTab('relevancy-gap');
-            }}
-            savedKeywords={savedNiches.map(n => n.title.replace(" (Relevancy Gap)", ""))}
-          />
-        )}
+          {/* VIEW 0.5: AUTONOMOUS AUTO-PILOT PRODUCT & RELEVANCY GAP HUNTER */}
+          {activeTab === 'autopilot-hunter' && (
+            <AutoPilotHunterView
+              marketplace={marketplace}
+              setMarketplace={setMarketplace}
+              onSaveToWatchlist={handleSaveBlueOceanGapToWatchlist}
+              onSendToBlueOceanFinder={(_results) => {
+                setActiveTab('relevancy-gap');
+              }}
+              savedKeywords={savedNiches.map(n => n.title.replace(" (Relevancy Gap)", ""))}
+            />
+          )}
 
-        {/* VIEW 0.8: COMPETITOR X-RAY & PPC LAUNCH INTELLIGENCE */}
-        {activeTab === 'xray-ppc' && (
-          <CompetitorXRayPpcInspector
-            initialKeyword={xrayKeyword}
-            initialCategory={xrayCategory}
-            onSendToCalculator={(price) => {
-              setActiveTab('calculator');
-            }}
-          />
-        )}
+          {/* VIEW 0.8: COMPETITOR X-RAY & PPC LAUNCH INTELLIGENCE */}
+          {activeTab === 'xray-ppc' && (
+            <CompetitorXRayPpcInspector
+              initialKeyword={xrayKeyword}
+              initialCategory={xrayCategory}
+              onSendToCalculator={(price) => {
+                setActiveTab('calculator');
+              }}
+            />
+          )}
 
-        {/* VIEW 0.95: OPPORTUNITY VALIDATION WORKFLOW */}
-        {activeTab === 'validation-workflow' && (
-          <OpportunityValidationWorkflowView />
-        )}
+          {/* VIEW 0.95: OPPORTUNITY VALIDATION WORKFLOW */}
+          {activeTab === 'validation-workflow' && (
+            <OpportunityValidationWorkflowView />
+          )}
 
-        {/* VIEW 0.9: REVENUE & PPC FUNNEL FORECASTER */}
-        {activeTab === 'revenue-funnel' && (
-          <RevenueFunnelForecastView />
-        )}
+          {/* VIEW 0.9: REVENUE & PPC FUNNEL FORECASTER */}
+          {activeTab === 'revenue-funnel' && (
+            <RevenueFunnelForecastView />
+          )}
         {activeTab === 'explorer' && (
           <div className="space-y-8">
             
@@ -676,6 +682,7 @@ export default function App() {
             onOpenExplorer={() => setActiveTab('relevancy-gap')}
           />
         )}
+        </React.Suspense>
 
       </main>
 
@@ -727,56 +734,68 @@ export default function App() {
         />
       )}
 
-      {/* AI Gap Scanner Modal */}
-      <AIGapScannerModal
-        isOpen={isAIScannerOpen}
-        onClose={() => setIsAIScannerOpen(false)}
-        onNichesDiscovered={handleNichesDiscovered}
-      />
+      <React.Suspense fallback={null}>
+        {/* AI Gap Scanner Modal */}
+        {isAIScannerOpen && (
+          <AIGapScannerModal
+            isOpen={isAIScannerOpen}
+            onClose={() => setIsAIScannerOpen(false)}
+            onNichesDiscovered={handleNichesDiscovered}
+          />
+        )}
 
-      {/* Niche Comparison Matrix Modal */}
-      {isCompareModalOpen && (
-        <NicheComparisonModal
-          niches={comparedNiches}
-          onClose={() => setIsCompareModalOpen(false)}
-          onSelectNiche={(n) => {
-            setIsCompareModalOpen(false);
-            setSelectedNiche(n);
-          }}
-          onRemoveFromCompare={handleToggleCompare}
-        />
-      )}
+        {/* Niche Comparison Matrix Modal */}
+        {isCompareModalOpen && (
+          <NicheComparisonModal
+            niches={comparedNiches}
+            onClose={() => setIsCompareModalOpen(false)}
+            onSelectNiche={(n) => {
+              setIsCompareModalOpen(false);
+              setSelectedNiche(n);
+            }}
+            onRemoveFromCompare={handleToggleCompare}
+          />
+        )}
 
-      {/* AI Listing Optimizer & 249-Byte Search Term Sanitizer Modal */}
-      <ListingOptimizerModal
-        isOpen={isListingOptimizerOpen}
-        onClose={() => setIsListingOptimizerOpen(false)}
-        initialParams={listingOptimizerParams}
-      />
+        {/* AI Listing Optimizer & 249-Byte Search Term Sanitizer Modal */}
+        {isListingOptimizerOpen && (
+          <ListingOptimizerModal
+            isOpen={isListingOptimizerOpen}
+            onClose={() => setIsListingOptimizerOpen(false)}
+            initialParams={listingOptimizerParams}
+          />
+        )}
 
-      {/* Review Defect & Flaw Miner Modal */}
-      <ReviewDefectMinerModal
-        isOpen={isReviewMinerOpen}
-        onClose={() => setIsReviewMinerOpen(false)}
-        initialParams={reviewMinerParams}
-      />
+        {/* Review Defect & Flaw Miner Modal */}
+        {isReviewMinerOpen && (
+          <ReviewDefectMinerModal
+            isOpen={isReviewMinerOpen}
+            onClose={() => setIsReviewMinerOpen(false)}
+            initialParams={reviewMinerParams}
+          />
+        )}
 
-      {/* Alibaba RFQ & Landed Freight Matrix Modal */}
-      <AlibabaRfqModal
-        isOpen={isAlibabaRfqOpen}
-        onClose={() => setIsAlibabaRfqOpen(false)}
-        initialParams={alibabaRfqParams}
-      />
+        {/* Alibaba RFQ & Landed Freight Matrix Modal */}
+        {isAlibabaRfqOpen && (
+          <AlibabaRfqModal
+            isOpen={isAlibabaRfqOpen}
+            onClose={() => setIsAlibabaRfqOpen(false)}
+            initialParams={alibabaRfqParams}
+          />
+        )}
 
-      {/* CSV Importer Modal */}
-      <CsvDataImporterModal
-        isOpen={isCsvImporterOpen}
-        onClose={() => setIsCsvImporterOpen(false)}
-        onImportComplete={(imported) => {
-          setImportedGaps(imported);
-          setActiveTab('relevancy-gap');
-        }}
-      />
+        {/* CSV Importer Modal */}
+        {isCsvImporterOpen && (
+          <CsvDataImporterModal
+            isOpen={isCsvImporterOpen}
+            onClose={() => setIsCsvImporterOpen(false)}
+            onImportComplete={(imported) => {
+              setImportedGaps(imported);
+              setActiveTab('relevancy-gap');
+            }}
+          />
+        )}
+      </React.Suspense>
 
       {/* Pro-Tips Playbook Drawer */}
       <ProTipsDrawer
