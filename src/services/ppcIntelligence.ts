@@ -1,6 +1,24 @@
 import { PPCKeywordIntelligence } from '../types/xray.types';
 
 /**
+ * Category-specific conversion rate benchmarks on Amazon
+ */
+export const CATEGORY_CONVERSION_BENCHMARKS: Record<string, number> = {
+  'Home & Kitchen': 0.115,
+  'Kitchen & Dining': 0.120,
+  'Beauty & Personal Care': 0.145,
+  'Sports & Outdoors': 0.105,
+  'Health & Household': 0.150,
+  'Office Products': 0.110,
+  'Pet Supplies': 0.135,
+  'Toys & Games': 0.125,
+  'Tools & Home Improvement': 0.098,
+  'Patio, Lawn & Garden': 0.095,
+  'Automotive': 0.088,
+  'Baby Products': 0.130
+};
+
+/**
  * Calculates Keyword Difficulty Score (KDI) on a 0 - 100 scale:
  * KDI = 0.35 * CompetingASINsFactor + 0.35 * ReviewBarrierFactor + 0.30 * RatingDominanceFactor
  */
@@ -57,7 +75,8 @@ export function calculatePPCIntelligence(
   avgSellingPrice: number = 34.99,
   netMarginPercent: number = 32,
   avgReviewsTop10: number = 350,
-  avgRatingTop10: number = 4.3
+  avgRatingTop10: number = 4.3,
+  category: string = 'Home & Kitchen'
 ): PPCKeywordIntelligence {
   const cleanKeyword = keyword.trim().toLowerCase();
   const seed = cleanKeyword.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
@@ -74,8 +93,10 @@ export function calculatePPCIntelligence(
     avgRatingTop10
   );
 
-  // Conversion rate (CVR): higher conversion for niche exact matches (10% - 15%)
-  const estimatedConversionRate = Math.round((0.11 + ((seed % 5) * 0.01)) * 1000) / 1000; // e.g. 12%
+  // Category benchmark CVR adjusted for keyword specificity seed variance
+  const baseCategoryCvr = CATEGORY_CONVERSION_BENCHMARKS[category] || 0.115;
+  const cvrAdjustment = ((seed % 7) - 3) * 0.005; // -1.5% to +1.5%
+  const estimatedConversionRate = Math.min(0.25, Math.max(0.05, Math.round((baseCategoryCvr + cvrAdjustment) * 1000) / 1000));
 
   // Suggested Exact CPC Base based on price and difficulty
   // Benchmark rule: CPC is typically 3% - 6% of selling price scaled by difficulty

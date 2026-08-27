@@ -248,6 +248,20 @@ export function generateCompetitorXRayAnalysis(
     const brand = sampleBrands[i % sampleBrands.length];
     const asin = `B0${((seed * 9999 + i * 1337) % 90000000 + 10000000).toString(36).toUpperCase()}`;
 
+    // Asset gaps & listing telemetry
+    const isSponsored = i === 0 || i === 3; // Sponsored slots in Top 10
+    const imagesCount = Math.min(9, Math.max(3, 7 - ((seed + i) % 5)));
+    const hasVideo = ((seed + i * 7) % 10) > 4; // ~50% have video
+    const hasAplusContent = ((seed + i * 3) % 10) > 3; // ~60% have A+
+    const bulletPointsCount = Math.max(2, 5 - ((seed + i * 2) % 3));
+    const hasShortBullets = bulletPointsCount < 5 || ((seed + i) % 4 === 0);
+
+    const assetGaps: string[] = [];
+    if (!hasVideo) assetGaps.push('Missing Video');
+    if (imagesCount < 6) assetGaps.push('<6 Images');
+    if (hasShortBullets) assetGaps.push('Short Bullet Points');
+    if (!hasAplusContent) assetGaps.push('Lack of A+ Content');
+
     // Title generation
     const titleModifiers = [
       'Heavy Duty & Ergonomic Grip',
@@ -271,8 +285,14 @@ export function generateCompetitorXRayAnalysis(
       estimatedDailySalesUnits: dailySales,
       estimatedMonthlyRevenue: monthlyRev,
       isFBA: i !== 8, // 90% FBA
+      isSponsored,
       listingQualityScore: Math.min(10, Math.max(5.5, Math.round((9.4 - i * 0.35) * 10) / 10)),
-      imagesCount: Math.min(9, Math.max(5, 7 - (i % 3))),
+      imagesCount,
+      hasVideo,
+      hasAplusContent,
+      bulletPointsCount,
+      hasShortBullets,
+      assetGaps,
       dimensionsInches: dimensions,
       weightLbs,
       sizeTier: fbaFees.sizeTier,
@@ -297,6 +317,18 @@ export function generateCompetitorXRayAnalysis(
   const categoryParams = CATEGORY_BSR_DECAY_PARAMS[safeCategory];
   const bsrFormulaDescription = `Daily Sales = round(${categoryParams.a} × BSR^(-${categoryParams.b}))`;
 
+  // SERP Slot Density calculation
+  const sponsoredCount = items.filter(item => item.isSponsored).length;
+  const organicCount = items.length - sponsoredCount;
+  const organicRatioPct = Math.round((organicCount / items.length) * 100);
+  const sponsoredRatioPct = Math.round((sponsoredCount / items.length) * 100);
+
+  // Asset Gaps Summary calculation
+  const missingVideoCount = items.filter(item => !item.hasVideo).length;
+  const lessThan6ImagesCount = items.filter(item => item.imagesCount < 6).length;
+  const shortBulletsCount = items.filter(item => item.hasShortBullets).length;
+  const missingAplusCount = items.filter(item => !item.hasAplusContent).length;
+
   return {
     searchQuery: keyword,
     category: safeCategory,
@@ -309,6 +341,18 @@ export function generateCompetitorXRayAnalysis(
     avgRating,
     avgReviewVelocityWeekly,
     brandConcentrationTop3Percent,
+    serpSlotDensity: {
+      organicCount,
+      sponsoredCount,
+      organicRatioPct,
+      sponsoredRatioPct
+    },
+    assetGapSummary: {
+      missingVideoPct: Math.round((missingVideoCount / items.length) * 100),
+      lessThan6ImagesPct: Math.round((lessThan6ImagesCount / items.length) * 100),
+      shortBulletsPct: Math.round((shortBulletsCount / items.length) * 100),
+      missingAplusPct: Math.round((missingAplusCount / items.length) * 100)
+    },
     items,
     bsrFormulaDescription,
     ppcSummary: {

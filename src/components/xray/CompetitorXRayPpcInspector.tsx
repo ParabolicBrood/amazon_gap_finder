@@ -65,9 +65,10 @@ export const CompetitorXRayPpcInspector: React.FC<CompetitorXRayPpcInspectorProp
       xrayData.avgSellingPrice,
       customMargin,
       xrayData.avgReviews,
-      xrayData.avgRating
+      xrayData.avgRating,
+      selectedCategory
     );
-  }, [keywordInput, xrayData, customMargin]);
+  }, [keywordInput, xrayData, customMargin, selectedCategory]);
 
   // Generate Pricing Elasticity
   const pricingData = useMemo(() => {
@@ -201,89 +202,87 @@ export const CompetitorXRayPpcInspector: React.FC<CompetitorXRayPpcInspectorProp
           </div>
         </div>
 
-        {/* Preset quick test tags */}
-        <div className="mt-4 pt-3 border-t border-neutral-200 dark:border-slate-800 flex flex-wrap items-center gap-2 text-xs">
-          <span className="font-bold text-neutral-500 dark:text-slate-400">Quick Audit Presets:</span>
-          {['bamboo matcha whisk', 'silicone stretch lids', 'stainless pour over dripper', 'ergonomic knee pillow', 'pickleball lead tape'].map((kw) => (
-            <button
-              key={kw}
-              onClick={() => setKeywordInput(kw)}
-              className={`px-2.5 py-1 rounded-xl font-bold border border-neutral-900 dark:border-slate-700 transition-all ${
-                keywordInput === kw 
-                  ? 'bg-indigo-600 text-white shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] dark:shadow-none'
-                  : 'bg-neutral-100 dark:bg-slate-800 hover:bg-neutral-200 dark:hover:bg-slate-700 text-neutral-800 dark:text-slate-200'
-              }`}
-            >
-              {kw}
-            </button>
-          ))}
-        </div>
       </div>
 
       {/* Top Metric Bento HUD */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         {/* Card 1: Total Niche Monthly Revenue */}
-        <div className="bg-white border-2 border-neutral-900 rounded-3xl p-5 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] relative overflow-hidden">
+        <div className="bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-3xl p-5 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none relative overflow-hidden">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-black uppercase tracking-wider text-neutral-500">
+            <span className="text-xs font-black uppercase tracking-wider text-neutral-500 dark:text-slate-400">
               Est. Monthly Revenue
             </span>
             <button 
               onClick={() => setShowFormulaModal(true)}
-              className="p-1 rounded-lg hover:bg-neutral-100 text-neutral-400 hover:text-neutral-900 transition-colors"
+              className="p-1 rounded-lg hover:bg-neutral-100 dark:hover:bg-slate-800 text-neutral-400 dark:text-slate-500 hover:text-neutral-900 dark:hover:text-slate-200 transition-colors"
               title="View BSR Power-Law Decay Math"
             >
               <Info className="w-4 h-4" />
             </button>
           </div>
-          <div className="text-2xl sm:text-3xl font-black text-neutral-950 mt-2">
+          <div className="text-2xl sm:text-3xl font-black text-neutral-950 dark:text-slate-100 mt-2">
             ${xrayData.totalEstMonthlyRevenue.toLocaleString()}
           </div>
-          <div className="text-xs font-bold text-neutral-600 mt-1 flex items-center gap-1.5">
-            <span className="text-emerald-600 font-black">~{xrayData.totalEstMonthlySalesUnits.toLocaleString()}</span> units/mo across Top 10
+          <div className="text-xs font-bold text-neutral-600 dark:text-slate-400 mt-1 flex items-center gap-1.5">
+            <span className="text-emerald-600 dark:text-emerald-400 font-black">~{xrayData.totalEstMonthlySalesUnits.toLocaleString()}</span> units/mo across Top 10
           </div>
         </div>
 
         {/* Card 2: Average Price & Unit Velocity */}
-        <div className="bg-white border-2 border-neutral-900 rounded-3xl p-5 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-          <span className="text-xs font-black uppercase tracking-wider text-neutral-500">
+        <div className="bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-3xl p-5 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none">
+          <span className="text-xs font-black uppercase tracking-wider text-neutral-500 dark:text-slate-400">
             Avg Selling Price
           </span>
-          <div className="text-2xl sm:text-3xl font-black text-indigo-600 mt-2">
+          <div className="text-2xl sm:text-3xl font-black text-indigo-600 dark:text-indigo-400 mt-2">
             ${xrayData.avgSellingPrice.toFixed(2)}
           </div>
-          <div className="text-xs font-bold text-neutral-600 mt-1">
-            Avg BSR: <span className="font-black text-neutral-900">#{xrayData.avgBSR.toLocaleString()}</span>
+          <div className="text-xs font-bold text-neutral-600 dark:text-slate-400 mt-1">
+            Avg BSR: <span className="font-black text-neutral-900 dark:text-slate-200">#{xrayData.avgBSR.toLocaleString()}</span>
           </div>
         </div>
 
         {/* Card 3: Review Barrier & Velocity */}
-        <div className="bg-white border-2 border-neutral-900 rounded-3xl p-5 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-          <span className="text-xs font-black uppercase tracking-wider text-neutral-500">
+        <div className="bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-3xl p-5 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none">
+          <span className="text-xs font-black uppercase tracking-wider text-neutral-500 dark:text-slate-400">
             Review Barrier
           </span>
-          <div className="text-2xl sm:text-3xl font-black text-neutral-950 mt-2">
+          <div className="text-2xl sm:text-3xl font-black text-neutral-950 dark:text-slate-100 mt-2">
             {xrayData.avgReviews.toLocaleString()}
-            <span className="text-xs font-bold text-neutral-500 ml-1.5">({xrayData.avgRating}★)</span>
+            <span className="text-xs font-bold text-neutral-500 dark:text-slate-400 ml-1.5">({xrayData.avgRating}★)</span>
           </div>
-          <div className="text-xs font-bold text-neutral-600 mt-1 flex items-center gap-1">
-            <Clock className="w-3.5 h-3.5 text-amber-600" />
+          <div className="text-xs font-bold text-neutral-600 dark:text-slate-400 mt-1 flex items-center gap-1">
+            <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
             <span>Velocity: <strong>+{xrayData.avgReviewVelocityWeekly}/wk</strong></span>
           </div>
         </div>
 
-        {/* Card 4: Top 3 Brand Dominance */}
-        <div className="bg-white border-2 border-neutral-900 rounded-3xl p-5 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-          <span className="text-xs font-black uppercase tracking-wider text-neutral-500">
-            Top 3 Brand Share
+        {/* Card 4: Organic vs Sponsored SERP Slot Density */}
+        <div className="bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-3xl p-5 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none">
+          <span className="text-xs font-black uppercase tracking-wider text-neutral-500 dark:text-slate-400">
+            SERP Slot Density
           </span>
-          <div className={`text-2xl sm:text-3xl font-black mt-2 ${
-            xrayData.brandConcentrationTop3Percent > 65 ? 'text-rose-600' : 'text-emerald-600'
-          }`}>
-            {xrayData.brandConcentrationTop3Percent}%
+          <div className="text-2xl sm:text-3xl font-black text-neutral-950 dark:text-slate-100 mt-2 flex items-baseline gap-2">
+            <span className="text-emerald-600 dark:text-emerald-400">{xrayData.serpSlotDensity.organicRatioPct}%</span>
+            <span className="text-xs font-bold text-neutral-400 dark:text-slate-500">Organic</span>
           </div>
-          <div className="text-xs font-bold text-neutral-600 mt-1">
-            {xrayData.brandConcentrationTop3Percent > 65 ? '⚠️ High Monopoly Risk' : '✅ Healthy Fragmented Market'}
+          <div className="text-xs font-bold text-neutral-600 dark:text-slate-400 mt-1 flex items-center gap-2">
+            <span>{xrayData.serpSlotDensity.organicCount} Organic</span>
+            <span>•</span>
+            <span className="text-amber-600 dark:text-amber-400">{xrayData.serpSlotDensity.sponsoredCount} Sponsored</span>
+          </div>
+        </div>
+
+        {/* Card 5: Listing Asset Gaps */}
+        <div className="bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-3xl p-5 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none">
+          <span className="text-xs font-black uppercase tracking-wider text-neutral-500 dark:text-slate-400">
+            Competitor Asset Gaps
+          </span>
+          <div className="text-2xl sm:text-3xl font-black text-amber-600 dark:text-amber-400 mt-2">
+            {xrayData.assetGapSummary.missingVideoPct}%
+          </div>
+          <div className="text-[11px] font-bold text-neutral-600 dark:text-slate-400 mt-1 space-y-0.5">
+            <div>Missing Video: <strong>{xrayData.assetGapSummary.missingVideoPct}%</strong></div>
+            <div>&lt;6 Images: <strong>{xrayData.assetGapSummary.lessThan6ImagesPct}%</strong> | No A+: <strong>{xrayData.assetGapSummary.missingAplusPct}%</strong></div>
           </div>
         </div>
       </div>
@@ -357,6 +356,7 @@ export const CompetitorXRayPpcInspector: React.FC<CompetitorXRayPpcInspectorProp
                   <th className="py-3 px-3">#</th>
                   <th className="py-3 px-3">ASIN / Brand</th>
                   <th className="py-3 px-3">Product Title</th>
+                  <th className="py-3 px-3">Slot Type</th>
                   <th className="py-3 px-3 cursor-pointer hover:bg-neutral-200" onClick={() => handleSort('price')}>
                     <div className="flex items-center gap-1">Price {sortField === 'price' && (sortAsc ? <ChevronUp className="w-3 h-3"/> : <ChevronDown className="w-3 h-3"/>)}</div>
                   </th>
@@ -372,9 +372,7 @@ export const CompetitorXRayPpcInspector: React.FC<CompetitorXRayPpcInspectorProp
                   <th className="py-3 px-3 cursor-pointer hover:bg-neutral-200" onClick={() => handleSort('reviewCount')}>
                     <div className="flex items-center gap-1">Reviews {sortField === 'reviewCount' && (sortAsc ? <ChevronUp className="w-3 h-3"/> : <ChevronDown className="w-3 h-3"/>)}</div>
                   </th>
-                  <th className="py-3 px-3 cursor-pointer hover:bg-neutral-200" onClick={() => handleSort('reviewVelocityWeekly')}>
-                    <div className="flex items-center gap-1">Velocity/wk {sortField === 'reviewVelocityWeekly' && (sortAsc ? <ChevronUp className="w-3 h-3"/> : <ChevronDown className="w-3 h-3"/>)}</div>
-                  </th>
+                  <th className="py-3 px-3">Listing Asset Telemetry</th>
                   <th className="py-3 px-3">FBA Fee</th>
                   <th className="py-3 px-3">Margin</th>
                   <th className="py-3 px-3 text-center">Inspect</th>
@@ -403,6 +401,17 @@ export const CompetitorXRayPpcInspector: React.FC<CompetitorXRayPpcInspectorProp
                         <span>LQS: {item.listingQualityScore}/10</span>
                       </div>
                     </td>
+                    <td className="py-3 px-3 whitespace-nowrap">
+                      {item.isSponsored ? (
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase bg-amber-100 text-amber-900 border border-amber-300">
+                          Sponsored
+                        </span>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase bg-slate-100 text-slate-800 border border-slate-300">
+                          Organic
+                        </span>
+                      )}
+                    </td>
                     <td className="py-3 px-3 whitespace-nowrap font-black text-neutral-950">
                       ${item.price.toFixed(2)}
                     </td>
@@ -417,10 +426,22 @@ export const CompetitorXRayPpcInspector: React.FC<CompetitorXRayPpcInspectorProp
                     </td>
                     <td className="py-3 px-3 whitespace-nowrap">
                       <div>{item.reviewCount.toLocaleString()}</div>
-                      <div className="text-[10px] text-amber-700 font-bold">{item.rating} ★</div>
+                      <div className="text-[10px] text-amber-700 font-bold">{item.rating} ★ (+{item.reviewVelocityWeekly}/wk)</div>
                     </td>
-                    <td className="py-3 px-3 whitespace-nowrap text-amber-700 font-black">
-                      +{item.reviewVelocityWeekly}
+                    <td className="py-3 px-3 whitespace-nowrap">
+                      <div className="flex flex-wrap gap-1 max-w-[180px]">
+                        {item.assetGaps.length > 0 ? (
+                          item.assetGaps.map((gap) => (
+                            <span key={gap} className="px-1.5 py-0.5 bg-rose-100 text-rose-900 rounded text-[9px] font-black border border-rose-300">
+                              {gap}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="px-1.5 py-0.5 bg-emerald-100 text-emerald-900 rounded text-[9px] font-black border border-emerald-300">
+                            Fully Optimized
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td className="py-3 px-3 whitespace-nowrap text-neutral-700">
                       ${item.fbaFees.totalFbaFee.toFixed(2)}
@@ -481,6 +502,19 @@ export const CompetitorXRayPpcInspector: React.FC<CompetitorXRayPpcInspectorProp
                 <div className="bg-white p-3 rounded-xl border border-neutral-300">
                   <div className="text-neutral-500 font-bold">Q4 Holiday Storage (Oct-Dec)</div>
                   <div className="text-sm font-black text-amber-700 mt-1">${selectedAsin.fbaFees.monthlyStorageFeeQ4.toFixed(2)} /unit</div>
+                </div>
+              </div>
+
+              <div className="bg-amber-50 dark:bg-slate-800 p-3 rounded-xl border border-amber-200 dark:border-slate-700 text-xs font-medium space-y-1">
+                <div className="font-black text-amber-950 dark:text-amber-300 uppercase tracking-tight flex items-center gap-1.5">
+                  <AlertTriangle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                  <span>Competitor Listing Asset Telemetry & Audit Gaps:</span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+                  <div>Images: <strong>{selectedAsin.imagesCount}</strong> {selectedAsin.imagesCount < 6 ? '⚠️ (<6 Images)' : '✅'}</div>
+                  <div>Video: <strong>{selectedAsin.hasVideo ? 'Present ✅' : 'Missing ⚠️'}</strong></div>
+                  <div>A+ Content: <strong>{selectedAsin.hasAplusContent ? 'Present ✅' : 'Missing ⚠️'}</strong></div>
+                  <div>Bullet Points: <strong>{selectedAsin.bulletPointsCount}</strong> {selectedAsin.hasShortBullets ? '⚠️ (Short/Incomplete)' : '✅'}</div>
                 </div>
               </div>
 
