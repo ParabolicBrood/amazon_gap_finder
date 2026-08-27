@@ -38,14 +38,14 @@ export const ListingOptimizerModal: React.FC<ListingOptimizerModalProps> = ({
   onClose,
   initialInput
 }) => {
-  const [productTitle, setProductTitle] = useState(initialInput?.productTitle || initialInput?.coreKeyword || "Ergonomic Silicone Handle Grip");
-  const [coreKeyword, setCoreKeyword] = useState(initialInput?.coreKeyword || "silicone grip");
-  const [category, setCategory] = useState(initialInput?.category || "Sports & Outdoors");
+  const [productTitle, setProductTitle] = useState(initialInput?.productTitle || initialInput?.coreKeyword || "Upgraded Specialty Niche Product");
+  const [coreKeyword, setCoreKeyword] = useState(initialInput?.coreKeyword || "niche product");
+  const [category, setCategory] = useState(initialInput?.category || "Home & Kitchen");
   const [brandName, setBrandName] = useState("AURA");
-  const [materials, setMaterials] = useState(initialInput?.materials?.join(", ") || "6061 Aerospace Aluminum, Food-Grade Silicone");
+  const [materials, setMaterials] = useState(initialInput?.materials?.join(", ") || "High-Grade Material, Food-Grade Silicone");
   const [gapKeywordsText, setGapKeywordsText] = useState(
     initialInput?.gapKeywords?.join("\n") || 
-    "anti fatigue handle\nheavy duty replacement grip\nslip resistant tool sleeve\nquick release aluminum latch\nportable carry case"
+    "premium organic blend\nheavy duty replacement\nmoisture proof tin\nquick release sachet\nportable travel pouch"
   );
   const [isGenerating, setIsGenerating] = useState(false);
   const [listing, setListing] = useState<GeneratedListing | null>(null);

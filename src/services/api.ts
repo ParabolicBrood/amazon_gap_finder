@@ -1,5 +1,6 @@
 import { NicheOpportunity, CompetitorAudit } from "../types";
 import { SEED_NICHES } from "../data/seedNiches";
+import { detectCategoryClass } from "./reviewDefectMiningEngine";
 
 export async function scanNicheAI(params: {
   query: string;
@@ -72,15 +73,96 @@ function generateFallbackNiches(query: string, category?: string): NicheOpportun
     return matched;
   }
 
-  // Synthesize customized niche based on query
-  const title = query ? `Custom Engineered ${query.charAt(0).toUpperCase() + query.slice(1)}` : "High-Demand Titanium Travel Coffee Dripper";
+  // Synthesize customized niche based on query using token analysis
+  const catClass = detectCategoryClass(query, category);
   const genId = `ai-gen-${Date.now()}`;
+  const title = query ? `Custom Engineered ${query.charAt(0).toUpperCase() + query.slice(1)}` : (
+    catClass === 'grocery' ? "High-Demand Organic Specialty Botanical Powder" :
+    catClass === 'beauty' ? "Hydrating Facial Serum & Botanical Moisturizer" :
+    catClass === 'hardware' ? "Heavy-Duty Precision Alignment Hardware Clamp" :
+    "High-Demand Specialty Niche Product"
+  );
   
+  let categoryName = category && category !== "All" ? category : "Home & Kitchen";
+  let subCategory = "Specialty Products";
+  let reviewFlaws = [];
+  let primaryMaterials = [];
+  let bulletPoints = [];
+  let differentiationAngle = "";
+
+  if (catClass === 'grocery') {
+    categoryName = category && category !== "All" ? category : "Grocery & Gourmet Food";
+    subCategory = "Herbal Teas & Supplements";
+    primaryMaterials = ["Organic Botanical Extract", "Unbleached Corn Fiber"];
+    reviewFlaws = [
+      { flaw: "Bitterness and oxidation exposure during bulk shipping", percentageOfComplaints: 42, solutionBlueprint: "Nitrogen-flushed single-serve stick packs with airtight UV-blocking tin." },
+      { flaw: "Clumping and poor cold-liquid solubility", percentageOfComplaints: 28, solutionBlueprint: "Micro-milled instant-dissolve formulation." },
+      { flaw: "Flimsy plastic tea bag mesh tearing open", percentageOfComplaints: 18, solutionBlueprint: "Biodegradable corn-fiber pyramid sachets." },
+    ];
+    bulletPoints = [
+      "NITROGEN-FLUSHED FRESHNESS: Packed in single-serve stick packs to prevent oxidation bitterness.",
+      "INSTANT DISSOLVE FORMULA: Micro-milled powder dissolves smoothly in hot or cold liquids.",
+      "PLASTIC-FREE PYRAMID SACHETS: Biodegradable corn fiber prevents microplastic contamination.",
+      "AIRTIGHT UV-BLOCKING TIN: Includes protective storage tin to lock in volatile aromas.",
+      "100% PURE & TRANSPARENT: Backed by third-party testing and dedicated US support."
+    ];
+    differentiationAngle = "Nitrogen-flushed single-origin purity + UV-blocking tin container.";
+  } else if (catClass === 'beauty') {
+    categoryName = category && category !== "All" ? category : "Beauty & Personal Care";
+    subCategory = "Skincare & Cosmetics";
+    primaryMaterials = ["Cold-Pressed Botanical Oils", "Airless Glass Container"];
+    reviewFlaws = [
+      { flaw: "Leaking pump dispenser inside travel bags", percentageOfComplaints: 38, solutionBlueprint: "Airless vacuum pump bottle with dual silicone gasket seals." },
+      { flaw: "Heavy greasy residue and synthetic fragrance irritation", percentageOfComplaints: 30, solutionBlueprint: "100% fragrance-free, fast-absorbing botanical blend." },
+      { flaw: "Shedding synthetic bristles during application", percentageOfComplaints: 20, solutionBlueprint: "Double-crimped ferrule with hypoallergenic vegan bristles." },
+    ];
+    bulletPoints = [
+      "LEAK-PROOF AIRLESS VACUUM PUMP: Prevents liquid spills and product oxidation in luggage.",
+      "100% FRAGRANCE-FREE & NON-GREASY: Rapid absorption without pore-clogging heavy oils.",
+      "HYPOALLERGENIC & SHED-PROOF: Double-crimped ferrule guarantees zero bristle shedding.",
+      "TRAVEL LOCK CAP SLEEVE: Twist-lock mechanism prevents accidental pump discharge.",
+      "DERMATOLOGIST TESTED: Includes patch-test protocol card and 100% US-based care."
+    ];
+    differentiationAngle = "Airless zero-leak dispenser + 100% fragrance-free non-comedogenic formula.";
+  } else if (catClass === 'hardware') {
+    categoryName = category && category !== "All" ? category : "Tools & Home Improvement";
+    subCategory = "Hardware & Tools";
+    primaryMaterials = ["Reinforced Structural Steel", "CR-V Alloy"];
+    reviewFlaws = [
+      { flaw: "Snapped joint welds and stripped assembly screws", percentageOfComplaints: 44, solutionBlueprint: "Full-penetration robotic welds with grade 12.9 hardware." },
+      { flaw: "Soft hex key rounding off during installation", percentageOfComplaints: 26, solutionBlueprint: "Hardened CR-V steel hex key bundle." },
+      { flaw: "Sharp metal burrs and misaligned mounting holes", percentageOfComplaints: 18, solutionBlueprint: "CNC laser-cut alignment with vibratory deburring." },
+    ];
+    bulletPoints = [
+      "REINFORCED STEEL WELD CONSTRUCTION: Heavy-duty frame prevents joint cracking under torque.",
+      "HARDENED CR-V TOOL KIT INCLUDED: Precision hex keys prevent screw stripping.",
+      "LASER-CUT ALIGNMENT & DEBURRED EDGES: Smooth edges prevent cuts and guarantee exact fit.",
+      "COMPARTMENTALIZED STORAGE TRAY: Dedicated organizer keeps hardware parts organized.",
+      "LIFETIME INDUSTRIAL GUARANTEE: Built for jobsite environments with US-based support."
+    ];
+    differentiationAngle = "Robotic steel welds + bundled hardened CR-V tool kit.";
+  } else {
+    primaryMaterials = ["High-Impact Polymer Compound", "Food-Grade Silicone"];
+    reviewFlaws = [
+      { flaw: "Fragile material snapping at stress junctions", percentageOfComplaints: 40, solutionBlueprint: "Internal multi-rib reinforcement." },
+      { flaw: "Slippery surface during wet handling", percentageOfComplaints: 28, solutionBlueprint: "Micro-textured tactile matte grip." },
+      { flaw: "Arrives scuffed in unbranded box", percentageOfComplaints: 20, solutionBlueprint: "Protective travel pouch and rigid gift box." },
+    ];
+    bulletPoints = [
+      "REINFORCED HIGH-IMPACT CONSTRUCTION: Multi-rib junctions prevent stress snapping.",
+      "ERGONOMIC ANTI-SLIP MATTE GRIP: Micro-textured surface for comfortable daily control.",
+      "COMPLETE PROTECTIVE BUNDLE: Includes protective sleeve and full-color guide.",
+      "EASY TO CLEAN: Smooth wipeable surfaces resist staining and odors.",
+      "RISK-FREE REPLACEMENT GUARANTEE: Backed by 100% US customer support."
+    ];
+    differentiationAngle = "Reinforced multi-rib structure + protective sleeve bundle.";
+  }
+
   const synthetic: NicheOpportunity = {
     id: genId,
     title,
-    category: category && category !== "All" ? category : "Home & Kitchen",
-    subCategory: "Specialty Tools & Equipment",
+    category: categoryName,
+    subCategory,
     opportunityScore: 92,
     gapType: "Feature Gap",
     summary: `Analysis of customer queries for "${query || 'niche products'}" reveals high unmet search intent with competitors suffering from low review ratings (avg 3.9) and high return rates due to material defects and lack of premium ergonomic features.`,
@@ -105,29 +187,13 @@ function generateFallbackNiches(query: string, category?: string): NicheOpportun
       fbaSizeTier: "Small standard-size",
       packageWeightLbs: 0.85,
     },
-    reviewFlaws: [
-      {
-        flaw: "Current top sellers use cheap recycled plastics that warp under heat and smell",
-        percentageOfComplaints: 48,
-        solutionBlueprint: "Upgrade to aerospace-grade 304 food stainless steel with food-grade silicone contact points.",
-      },
-      {
-        flaw: "Missing clear English manual and required accessory piece",
-        percentageOfComplaints: 32,
-        solutionBlueprint: "Include full color quick-start guide, QR video link, and protective travel pouch.",
-      },
-      {
-        flaw: "Weak packaging causes items to arrive dented from Amazon warehouse drops",
-        percentageOfComplaints: 20,
-        solutionBlueprint: "Custom molded rigid kraft box with 10mm high-density foam insert passing 2m drop test.",
-      },
-    ],
+    reviewFlaws,
     sourcingSpecs: {
       targetFobPrice: "$4.50 - $6.00 / unit",
       suggestedMoq: 300,
-      primaryMaterials: ["304 Stainless Steel", "Anodized Aluminum", "Food Silicone"],
+      primaryMaterials,
       leadTimeDays: 25,
-      supplierSearchKeywords: [`${query || 'niche'} oem manufacturer`, "custom private label tooling factory"],
+      supplierSearchKeywords: [`${query || 'niche'} oem manufacturer`, "custom private label factory"],
       qualityChecklist: [
         "100% cosmetic visual inspection for scratches",
         "Functional stress test at maximum load",
@@ -135,20 +201,14 @@ function generateFallbackNiches(query: string, category?: string): NicheOpportun
       ],
     },
     topKeywords: [
-      { keyword: `${query || 'product'} heavy duty`, searchVolume: 18500, cpcBid: 0.65, competitionRating: "Low" },
-      { keyword: `best ${query || 'niche tool'} for home`, searchVolume: 12400, cpcBid: 0.72, competitionRating: "Moderate" },
-      { keyword: `portable ${query || 'gear'} organizer`, searchVolume: 7800, cpcBid: 0.50, competitionRating: "Very Low" },
+      { keyword: `${query || 'product'} premium`, searchVolume: 18500, cpcBid: 0.65, competitionRating: "Low" },
+      { keyword: `best ${query || 'niche item'} for home`, searchVolume: 12400, cpcBid: 0.72, competitionRating: "Moderate" },
+      { keyword: `portable ${query || 'item'} pack`, searchVolume: 7800, cpcBid: 0.50, competitionRating: "Very Low" },
     ],
     launchStrategy: {
-      optimizedTitle: `Upgraded Heavy-Duty ${title} - Ergonomic Anti-Slip Design with Custom Travel Case`,
-      bulletPoints: [
-        "IMPROVED REINFORCED DESIGN: Solves the #1 complaint of competitor breakage with aircraft-grade materials.",
-        "ALL-IN-ONE COMPLETE BUNDLE: Includes premium protective carrying pouch and quick-reference visual guide.",
-        "ERGONOMIC USER COMFORT: Specially contoured for natural grip and effortless daily use.",
-        "100% DISHWASHER SAFE & RUST PROOF: Built to withstand high temperature washing without tarnishing.",
-        "RISK-FREE SATISFACTION GUARANTEE: Backed by lifetime customer support and replacement policy.",
-      ],
-      differentiationAngle: "Reinforced materials + bundled protective hard case + 4.8 star customer experience standard.",
+      optimizedTitle: `Upgraded Premium ${title} - Ergonomic Design with Custom Protective Packaging`,
+      bulletPoints,
+      differentiationAngle,
       initialReviewTarget: 35,
     },
   };
