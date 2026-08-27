@@ -46,13 +46,14 @@ export const ExecutiveDecisionBentoGrid: React.FC<ExecutiveDecisionBentoGridProp
 
   // Ensure selling price, COGS, and net profit unit are in standard floating USD ($20 - $45), not un-divided cents ($2000 - $4500)
   const rawSellingPrice = niche?.unitEconomics?.sellingPrice ?? niche?.avgSellingPrice ?? 34.99;
-  const sellingPrice = rawSellingPrice > 200 ? rawSellingPrice / 100 : rawSellingPrice;
+  const isCentPayload = rawSellingPrice > 200 && rawSellingPrice <= 4000;
+  const sellingPrice = isCentPayload ? rawSellingPrice / 100 : rawSellingPrice;
 
   const rawCogsFob = (niche?.unitEconomics as any)?.cogsFob ?? niche?.unitEconomics?.cogsFOB ?? 6.30;
-  const cogsFob = rawCogsFob > 200 ? rawCogsFob / 100 : rawCogsFob;
+  const cogsFob = isCentPayload ? rawCogsFob / 100 : (rawCogsFob > 200 && rawCogsFob > sellingPrice ? rawCogsFob / 100 : rawCogsFob);
 
   const rawNetProfitUnit = niche?.unitEconomics?.netProfitPerUnit ?? 14.85;
-  const netProfitUnit = rawNetProfitUnit > 200 ? rawNetProfitUnit / 100 : rawNetProfitUnit;
+  const netProfitUnit = isCentPayload ? rawNetProfitUnit / 100 : (rawNetProfitUnit > 200 && rawNetProfitUnit > sellingPrice ? rawNetProfitUnit / 100 : rawNetProfitUnit);
 
   const baseNetMargin = niche?.unitEconomics?.netProfitMargin || 42.4;
 
@@ -64,7 +65,8 @@ export const ExecutiveDecisionBentoGrid: React.FC<ExecutiveDecisionBentoGridProp
       ? baseNetMargin + 5
       : baseNetMargin;
 
-  const breakEvenCpc = Math.round((netProfitUnit / 3) * 100) / 100;
+  const rawBreakEvenCpc = netProfitUnit / 3;
+  const breakEvenCpc = Math.round(Math.min(rawBreakEvenCpc, sellingPrice * 0.50, 15.00) * 100) / 100;
 
   const avgReviews = niche?.avgReviewsTop10 || 142;
   const sponsoredAdDensity = 25;

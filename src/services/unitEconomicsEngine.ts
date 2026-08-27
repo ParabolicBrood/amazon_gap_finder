@@ -109,29 +109,30 @@ export interface UnitEconomicsAnalysis {
  * Min Referral Fee Floor: $0.30 per unit.
  */
 export function calculateCategoryReferralFee(price: number, category: string = 'Health & Household'): { fee: number; effectivePct: number } {
+  const normPrice = (price > 200 && price <= 4000 && price % 100 !== 0) ? price / 100 : price;
   const normCat = category.toLowerCase();
   let fee = 0;
 
   if (normCat.includes('grocery') || normCat.includes('health') || normCat.includes('household') || normCat.includes('supplement')) {
-    if (price <= 10.00) {
-      fee = price * 0.08;
+    if (normPrice <= 10.00) {
+      fee = normPrice * 0.08;
     } else {
-      fee = (10.00 * 0.08) + ((price - 10.00) * 0.15);
+      fee = (10.00 * 0.08) + ((normPrice - 10.00) * 0.15);
     }
   } else if (normCat.includes('electronic') || normCat.includes('mobile') || normCat.includes('camera')) {
-    fee = price * 0.08;
+    fee = normPrice * 0.08;
   } else if (normCat.includes('appliance')) {
-    if (price <= 300.00) {
-      fee = price * 0.15;
+    if (normPrice <= 300.00) {
+      fee = normPrice * 0.15;
     } else {
-      fee = (300.00 * 0.15) + ((price - 300.00) * 0.08);
+      fee = (300.00 * 0.15) + ((normPrice - 300.00) * 0.08);
     }
   } else {
-    fee = price * 0.15;
+    fee = normPrice * 0.15;
   }
 
   fee = Math.max(0.30, fee);
-  const effectivePct = price > 0 ? Number(((fee / price) * 100).toFixed(2)) : 15;
+  const effectivePct = normPrice > 0 ? Number(((fee / normPrice) * 100).toFixed(2)) : 15;
 
   return {
     fee: Math.round(fee * 100) / 100,
@@ -197,7 +198,10 @@ export function validateLandedCogsGuardrail(cogsTotal: number, retailPrice: numb
   cogsRatioPct: number;
   warningMessage?: string;
 } {
-  const cogsRatioPct = retailPrice > 0 ? (cogsTotal / retailPrice) * 100 : 0;
+  const isCent = retailPrice > 200 && retailPrice <= 4000 && (retailPrice % 100 !== 0);
+  const normPrice = isCent ? retailPrice / 100 : retailPrice;
+  const normCogs = isCent ? cogsTotal / 100 : cogsTotal;
+  const cogsRatioPct = normPrice > 0 ? (normCogs / normPrice) * 100 : 0;
   if (cogsRatioPct < 18 || cogsRatioPct > 35) {
     return {
       isWithinGuardrail: false,
@@ -218,11 +222,22 @@ export function evaluateScenario(
   assumptions: UnitEconomicsAssumptions,
   scenarioType: 'conservative' | 'base' | 'optimistic'
 ): ScenarioResult {
-  // Normalize prices if passed in un-divided cents (e.g. 2550 cents instead of 25.50)
-  // Only normalize if retailPrice > 200 and COGS is between 50 and 1000 cents (indicating cents payload)
-  const isCentPayload = assumptions.retailPrice > 200 && assumptions.cogsFOB > 50 && assumptions.cogsFOB < 1000;
+  // Enforce standard floating-point USD dollars across all cost inputs
+  // Detect un-divided cent payload (e.g., retailPrice = 2550 cents, cogsFOB = 450 cents)
+  const isCentPayload =
+    assumptions.retailPrice > 200 &&
+    assumptions.retailPrice <= 4000 &&
+    assumptions.cogsFOB > 50 &&
+    assumptions.cogsFOB < 1000 &&
+    assumptions.cogsFOB < assumptions.retailPrice;
+
   const normRetailPrice = isCentPayload ? assumptions.retailPrice / 100 : assumptions.retailPrice;
   const normCogsFOB = isCentPayload ? assumptions.cogsFOB / 100 : assumptions.cogsFOB;
+  const normTargetPpcCpc = isCentPayload ? assumptions.targetPpcCpc / 100 : (assumptions.targetPpcCpc > 20 ? assumptions.targetPpcCpc / 100 : assumptions.targetPpcCpc);
+  const normInspectionRate = isCentPayload ? assumptions.inspectionRatePerUnit / 100 : (assumptions.inspectionRatePerUnit > 20 ? assumptions.inspectionRatePerUnit / 100 : assumptions.inspectionRatePerUnit);
+  const normPackagingCost = isCentPayload ? assumptions.packagingCost / 100 : (assumptions.packagingCost > 20 ? assumptions.packagingCost / 100 : assumptions.packagingCost);
+  const normPrepFee = isCentPayload ? assumptions.prepFee / 100 : (assumptions.prepFee > 20 ? assumptions.prepFee / 100 : assumptions.prepFee);
+  const normInboundPlacementFee = isCentPayload ? assumptions.inboundPlacementFee / 100 : (assumptions.inboundPlacementFee > 20 ? assumptions.inboundPlacementFee / 100 : assumptions.inboundPlacementFee);
 
   let priceMultiplier = 1.0;
   let cogsMultiplier = 1.0;
@@ -249,13 +264,13 @@ export function evaluateScenario(
   // Sourcing & Production
   const adjustedCogs = normCogsFOB * cogsMultiplier;
   const defectWaste = adjustedCogs * (assumptions.defectScrapAllowancePct / 100);
-  const cogsTotal = Math.round((adjustedCogs + assumptions.inspectionRatePerUnit + assumptions.packagingCost + assumptions.prepFee + defectWaste) * 100) / 100;
+  const cogsTotal = Math.round((adjustedCogs + normInspectionRate + normPackagingCost + normPrepFee + defectWaste) * 100) / 100;
 
   // Logistics & Inbound
   const adjustedFreightRate = assumptions.inboundShippingRatePerLb * freightMultiplier;
   const freightTotal = assumptions.weightLbs * adjustedFreightRate;
   const dutyCost = adjustedCogs * (assumptions.dutyTariffPct / 100);
-  const inboundPlacement = assumptions.inboundPlacementFee || 0.30;
+  const inboundPlacement = normInboundPlacementFee || 0.30;
   const logisticsTotal = Math.round((freightTotal + dutyCost + inboundPlacement) * 100) / 100;
 
   // Amazon Fees (Category referral + Pick/Pack + Storage)
@@ -272,7 +287,7 @@ export function evaluateScenario(
   // PPC & Advertising
   const convRate = Math.max(1, assumptions.targetConversionRatePct * conversionMultiplier);
   const clicksPerOrder = 100 / convRate;
-  const derivedPpcCost = clicksPerOrder * assumptions.targetPpcCpc;
+  const derivedPpcCost = clicksPerOrder * normTargetPpcCpc;
   const ppcCostTotal = Math.round(Math.min(effectivePrice * 0.45, derivedPpcCost) * 100) / 100;
 
   // Returns & Refunds Loss: Return Loss = (FBA Fee + Processing Fee + 20% COGS) * Return Rate
@@ -313,8 +328,10 @@ export function evaluateScenario(
   const breakEvenSellingPrice = Math.round((fixedPerUnit / (1 - 0.15)) * 100) / 100;
 
   const marginBeforePpc = effectivePrice - (cogsTotal + logisticsTotal + amazonFeesTotal + returnsCostTotal + financingCostTotal);
-  const breakEvenCpc = Math.round(Math.max(0, marginBeforePpc * (convRate / 100)) * 100) / 100;
-  const breakEvenConversionRatePct = marginBeforePpc > 0 ? Math.round(((100 * assumptions.targetPpcCpc) / marginBeforePpc) * 10) / 10 : 99.9;
+  const rawBreakEvenCpc = Math.max(0, marginBeforePpc * (convRate / 100));
+  // Guard break-even CPC: strictly capped to max 50% of retail ASP or $15.00 so standard retail goods never yield $300+
+  const breakEvenCpc = Math.round(Math.min(rawBreakEvenCpc, effectivePrice * 0.50, 15.00) * 100) / 100;
+  const breakEvenConversionRatePct = marginBeforePpc > 0 ? Math.round(((100 * normTargetPpcCpc) / marginBeforePpc) * 10) / 10 : 99.9;
 
   const monthlyVolume = Math.round(assumptions.monthlySalesVolume * (scenarioType === 'conservative' ? 0.75 : scenarioType === 'optimistic' ? 1.25 : 1.0));
   const monthlyRevenue = Math.round(effectivePrice * monthlyVolume);
