@@ -342,7 +342,7 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
               id="autopilot-reset-btn"
               onClick={handleReset}
               disabled={sessionStats.status === 'running'}
-              className="p-2.5 bg-neutral-100 hover:bg-neutral-200 disabled:opacity-50 text-neutral-800 rounded-2xl border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] transition-all cursor-pointer"
+              className="p-2.5 bg-neutral-100 dark:bg-slate-800 hover:bg-neutral-200 dark:hover:bg-slate-700 disabled:opacity-50 text-neutral-800 dark:text-slate-200 rounded-2xl border-2 border-neutral-900 dark:border-slate-700 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none transition-all cursor-pointer"
               title="Reset Session & Clear Logs"
             >
               <RotateCcw className="w-4 h-4" />
@@ -351,8 +351,8 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
             <button
               id="autopilot-sound-toggle"
               onClick={() => setSoundAlerts(!soundAlerts)}
-              className={`p-2.5 rounded-2xl border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] transition-all cursor-pointer ${
-                soundAlerts ? 'bg-indigo-100 text-indigo-900' : 'bg-neutral-100 text-neutral-400'
+              className={`p-2.5 rounded-2xl border-2 border-neutral-900 dark:border-slate-700 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none transition-all cursor-pointer ${
+                soundAlerts ? 'bg-indigo-100 dark:bg-indigo-950 text-indigo-900 dark:text-indigo-300' : 'bg-neutral-100 dark:bg-slate-800 text-neutral-400 dark:text-slate-500'
               }`}
               title={soundAlerts ? "Gap Chime Sound Alerts Enabled" : "Sound Alerts Muted"}
             >
@@ -362,11 +362,11 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
         </div>
 
         {/* 2. Mission Settings Form */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 pt-4 border-t-2 border-neutral-200">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 pt-4 border-t-2 border-neutral-200 dark:border-slate-800">
           
           {/* Marketplace & Category Selection */}
           <div className="space-y-1">
-            <label className="text-[10px] font-black uppercase tracking-wider text-neutral-700 block">
+            <label className="text-[10px] font-black uppercase tracking-wider text-neutral-700 dark:text-slate-300 block">
               1. Amazon Marketplace
             </label>
             <div className="flex items-center gap-1.5">
@@ -375,7 +375,7 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
                 value={marketplace}
                 onChange={(e) => setMarketplace(e.target.value)}
                 disabled={sessionStats.status === 'running'}
-                className="w-full p-2.5 bg-neutral-50 font-black text-xs text-neutral-950 border-2 border-neutral-900 rounded-xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] focus:outline-none"
+                className="w-full p-2.5 bg-neutral-50 dark:bg-slate-950 font-black text-xs text-neutral-950 dark:text-slate-100 border-2 border-neutral-900 dark:border-slate-800 rounded-xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none focus:outline-none"
               >
                 <option value="US">🇺🇸 Amazon.com (United States)</option>
                 <option value="UK">🇬🇧 Amazon.co.uk (United Kingdom)</option>
@@ -387,7 +387,7 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
 
           {/* Amazon Category Department */}
           <div className="space-y-1">
-            <label className="text-[10px] font-black uppercase tracking-wider text-neutral-700 block">
+            <label className="text-[10px] font-black uppercase tracking-wider text-neutral-700 dark:text-slate-300 block">
               2. Product Category Department
             </label>
             <select
@@ -395,7 +395,7 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
               value={categoryName}
               onChange={(e) => setCategoryName(e.target.value)}
               disabled={sessionStats.status === 'running'}
-              className="w-full p-2.5 bg-neutral-50 font-black text-xs text-neutral-950 border-2 border-neutral-900 rounded-xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] focus:outline-none"
+              className="w-full p-2.5 bg-neutral-50 dark:bg-slate-950 font-black text-xs text-neutral-950 dark:text-slate-100 border-2 border-neutral-900 dark:border-slate-800 rounded-xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none focus:outline-none"
             >
               {AUTOPILOT_CATEGORIES.map(cat => (
                 <option key={cat.name} value={cat.name}>
@@ -407,7 +407,7 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
 
           {/* Timed Session Duration */}
           <div className="space-y-1">
-            <label className="text-[10px] font-black uppercase tracking-wider text-neutral-700 block">
+            <label className="text-[10px] font-black uppercase tracking-wider text-neutral-700 dark:text-slate-300 block">
               3. Timed Session Duration
             </label>
             <select
@@ -415,7 +415,7 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
               value={durationMinutes}
               onChange={(e) => setDurationMinutes(Number(e.target.value))}
               disabled={sessionStats.status === 'running'}
-              className="w-full p-2.5 bg-neutral-50 font-black text-xs text-neutral-950 border-2 border-neutral-900 rounded-xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] focus:outline-none"
+              className="w-full p-2.5 bg-neutral-50 dark:bg-slate-950 font-black text-xs text-neutral-950 dark:text-slate-100 border-2 border-neutral-900 dark:border-slate-800 rounded-xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none focus:outline-none"
             >
               <option value={1}>⚡ 1 Minute Sprint (~40 Probes)</option>
               <option value={3}>⏱️ 3 Minutes Standard (~120 Probes)</option>
@@ -429,13 +429,13 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
           {/* Autonomous Strategy */}
           <div className="space-y-1">
             <div className="flex items-center justify-between">
-              <label className="text-[10px] font-black uppercase tracking-wider text-neutral-700 block">
+              <label className="text-[10px] font-black uppercase tracking-wider text-neutral-700 dark:text-slate-300 block">
                 4. Exploration Strategy
               </label>
               <button
                 type="button"
                 onClick={() => setShowAdvancedConfig(!showAdvancedConfig)}
-                className="text-[9px] font-black uppercase text-indigo-700 hover:text-indigo-900 flex items-center gap-0.5"
+                className="text-[9px] font-black uppercase text-indigo-700 dark:text-indigo-400 hover:text-indigo-900 dark:hover:text-indigo-300 flex items-center gap-0.5"
               >
                 <SlidersHorizontal className="w-3 h-3" />
                 {showAdvancedConfig ? 'Less' : 'Filters'}
@@ -446,7 +446,7 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
               value={strategy}
               onChange={(e) => setStrategy(e.target.value as any)}
               disabled={sessionStats.status === 'running'}
-              className="w-full p-2.5 bg-neutral-50 font-black text-xs text-neutral-950 border-2 border-neutral-900 rounded-xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] focus:outline-none"
+              className="w-full p-2.5 bg-neutral-50 dark:bg-slate-950 font-black text-xs text-neutral-950 dark:text-slate-100 border-2 border-neutral-900 dark:border-slate-800 rounded-xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none focus:outline-none"
             >
               <option value="alphabet-matrix">🔤 Alphabet Matrix (A-Z customer queries)</option>
               <option value="modifier-expansion">⚡ Commercial Modifiers (Organic/Travel/Set)</option>
@@ -459,9 +459,9 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
 
         {/* Collapsible Advanced Filters */}
         {showAdvancedConfig && (
-          <div className="p-4 bg-neutral-50 border-2 border-neutral-300 rounded-2xl grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
+          <div className="p-4 bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-300 dark:border-slate-800 rounded-2xl grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
             <div>
-              <label className="text-[10px] font-black uppercase tracking-wider text-neutral-700 block mb-1">
+              <label className="text-[10px] font-black uppercase tracking-wider text-neutral-700 dark:text-slate-300 block mb-1">
                 Min Relevancy Gap % ({minGapPercent}%)
               </label>
               <input
@@ -474,11 +474,11 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
                 disabled={sessionStats.status === 'running'}
                 className="w-full accent-indigo-600"
               />
-              <span className="text-[10px] text-neutral-500 font-semibold">Flag if ≥{minGapPercent}% missing in title</span>
+              <span className="text-[10px] text-neutral-500 dark:text-slate-400 font-semibold">Flag if ≥{minGapPercent}% missing in title</span>
             </div>
 
             <div>
-              <label className="text-[10px] font-black uppercase tracking-wider text-neutral-700 block mb-1">
+              <label className="text-[10px] font-black uppercase tracking-wider text-neutral-700 dark:text-slate-300 block mb-1">
                 Min Monthly Searches ({minSearchVolume.toLocaleString()})
               </label>
               <input
@@ -491,11 +491,11 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
                 disabled={sessionStats.status === 'running'}
                 className="w-full accent-indigo-600"
               />
-              <span className="text-[10px] text-neutral-500 font-semibold">Min Helium 10/ABA Volume</span>
+              <span className="text-[10px] text-neutral-500 dark:text-slate-400 font-semibold">Min Helium 10/ABA Volume</span>
             </div>
 
             <div>
-              <label className="text-[10px] font-black uppercase tracking-wider text-neutral-700 block mb-1">
+              <label className="text-[10px] font-black uppercase tracking-wider text-neutral-700 dark:text-slate-300 block mb-1">
                 Target Price Range (${targetPriceMin} - ${targetPriceMax})
               </label>
               <div className="flex items-center gap-1.5">
@@ -504,28 +504,28 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
                   value={targetPriceMin}
                   onChange={(e) => setTargetPriceMin(Number(e.target.value))}
                   disabled={sessionStats.status === 'running'}
-                  className="w-16 p-1.5 text-xs font-bold bg-white border border-neutral-300 rounded-lg text-center"
+                  className="w-16 p-1.5 text-xs font-bold bg-white dark:bg-slate-900 border border-neutral-300 dark:border-slate-700 rounded-lg text-center text-neutral-900 dark:text-slate-100"
                 />
-                <span className="text-neutral-500">to</span>
+                <span className="text-neutral-500 dark:text-slate-400">to</span>
                 <input
                   type="number"
                   value={targetPriceMax}
                   onChange={(e) => setTargetPriceMax(Number(e.target.value))}
                   disabled={sessionStats.status === 'running'}
-                  className="w-16 p-1.5 text-xs font-bold bg-white border border-neutral-300 rounded-lg text-center"
+                  className="w-16 p-1.5 text-xs font-bold bg-white dark:bg-slate-900 border border-neutral-300 dark:border-slate-700 rounded-lg text-center text-neutral-900 dark:text-slate-100"
                 />
               </div>
             </div>
 
             <div>
-              <label className="text-[10px] font-black uppercase tracking-wider text-neutral-700 block mb-1">
+              <label className="text-[10px] font-black uppercase tracking-wider text-neutral-700 dark:text-slate-300 block mb-1">
                 Auto-Stop Goal Limit
               </label>
               <select
                 value={stopAfterGapsFound}
                 onChange={(e) => setStopAfterGapsFound(Number(e.target.value))}
                 disabled={sessionStats.status === 'running'}
-                className="w-full p-1.5 text-xs font-bold bg-white border border-neutral-300 rounded-lg"
+                className="w-full p-1.5 text-xs font-bold bg-white dark:bg-slate-900 border border-neutral-300 dark:border-slate-700 rounded-lg text-neutral-900 dark:text-slate-100"
               >
                 <option value={5}>Stop after 5 Prime Gaps</option>
                 <option value={10}>Stop after 10 Prime Gaps</option>
@@ -541,85 +541,85 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
         
         {/* Timer / Status Card */}
-        <div className="p-4 bg-white border-2 border-neutral-900 rounded-2xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
-          <div className="flex items-center justify-between text-neutral-500 mb-1">
+        <div className="p-4 bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-2xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none">
+          <div className="flex items-center justify-between text-neutral-500 dark:text-slate-400 mb-1">
             <span className="text-[10px] font-black uppercase tracking-wider">Mission Clock</span>
-            <Clock className="w-3.5 h-3.5 text-indigo-600" />
+            <Clock className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
           </div>
-          <div className="text-xl font-black text-neutral-950 font-mono">
+          <div className="text-xl font-black text-neutral-950 dark:text-white font-mono">
             {durationMinutes > 0 ? formatTime(sessionStats.remainingSeconds) : formatTime(sessionStats.elapsedSeconds)}
           </div>
-          <div className="text-[10px] font-bold text-neutral-600 mt-0.5">
+          <div className="text-[10px] font-bold text-neutral-600 dark:text-slate-400 mt-0.5">
             {durationMinutes > 0 ? `Elapsed: ${formatTime(sessionStats.elapsedSeconds)}` : 'Continuous Mode'}
           </div>
         </div>
 
         {/* Prime Gaps Found */}
-        <div className="p-4 bg-amber-50 border-2 border-neutral-900 rounded-2xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
+        <div className="p-4 bg-amber-50 dark:bg-amber-950/50 border-2 border-neutral-900 dark:border-amber-800 rounded-2xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none">
           <div className="flex items-center justify-between text-neutral-600 mb-1">
             <span className="text-[10px] font-black uppercase tracking-wider text-amber-900">🎯 Prime Gaps</span>
             <Target className="w-3.5 h-3.5 text-amber-700" />
           </div>
-          <div className="text-xl font-black text-amber-950">
+          <div className="text-xl font-black text-amber-950 dark:text-white">
             {sessionStats.primeGapsFound}
           </div>
-          <div className="text-[10px] font-black text-amber-800 mt-0.5">
+          <div className="text-[10px] font-black text-amber-800 dark:text-amber-400 mt-0.5">
             {sessionStats.gapsFound} Total Gaps Detected
           </div>
         </div>
 
         {/* Amazon Probes Sent */}
-        <div className="p-4 bg-white border-2 border-neutral-900 rounded-2xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
-          <div className="flex items-center justify-between text-neutral-500 mb-1">
+        <div className="p-4 bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-2xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none">
+          <div className="flex items-center justify-between text-neutral-500 dark:text-slate-400 mb-1">
             <span className="text-[10px] font-black uppercase tracking-wider">Amazon Probes</span>
-            <Search className="w-3.5 h-3.5 text-blue-600" />
+            <Search className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
           </div>
-          <div className="text-xl font-black text-neutral-950">
+          <div className="text-xl font-black text-neutral-950 dark:text-white">
             {sessionStats.probesSent}
           </div>
-          <div className="text-[10px] font-bold text-neutral-600 mt-0.5">
+          <div className="text-[10px] font-bold text-neutral-600 dark:text-slate-400 mt-0.5">
             {sessionStats.suggestionsDiscovered} Autocompletes
           </div>
         </div>
 
         {/* First Page Titles Audited */}
-        <div className="p-4 bg-white border-2 border-neutral-900 rounded-2xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
-          <div className="flex items-center justify-between text-neutral-500 mb-1">
+        <div className="p-4 bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-2xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none">
+          <div className="flex items-center justify-between text-neutral-500 dark:text-slate-400 mb-1">
             <span className="text-[10px] font-black uppercase tracking-wider">Competitors Audited</span>
-            <Layers className="w-3.5 h-3.5 text-purple-600" />
+            <Layers className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
           </div>
-          <div className="text-xl font-black text-neutral-950">
+          <div className="text-xl font-black text-neutral-950 dark:text-white">
             {sessionStats.keywordsAudited * 10}
           </div>
-          <div className="text-[10px] font-bold text-neutral-600 mt-0.5">
+          <div className="text-[10px] font-bold text-neutral-600 dark:text-slate-400 mt-0.5">
             {sessionStats.keywordsAudited} Query Phrases
           </div>
         </div>
 
         {/* Avg Gap % */}
-        <div className="p-4 bg-white border-2 border-neutral-900 rounded-2xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
-          <div className="flex items-center justify-between text-neutral-500 mb-1">
+        <div className="p-4 bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-2xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none">
+          <div className="flex items-center justify-between text-neutral-500 dark:text-slate-400 mb-1">
             <span className="text-[10px] font-black uppercase tracking-wider">Avg Title Gap</span>
-            <TrendingUp className="w-3.5 h-3.5 text-emerald-600" />
+            <TrendingUp className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
           </div>
-          <div className="text-xl font-black text-neutral-950">
+          <div className="text-xl font-black text-neutral-950 dark:text-white">
             {sessionStats.averageGapPercent > 0 ? `${sessionStats.averageGapPercent}%` : '—'}
           </div>
-          <div className="text-[10px] font-bold text-neutral-600 mt-0.5">
+          <div className="text-[10px] font-bold text-neutral-600 dark:text-slate-400 mt-0.5">
             Not in Competitor Titles
           </div>
         </div>
 
         {/* Peak Viability */}
-        <div className="p-4 bg-white border-2 border-neutral-900 rounded-2xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
-          <div className="flex items-center justify-between text-neutral-500 mb-1">
+        <div className="p-4 bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-2xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none">
+          <div className="flex items-center justify-between text-neutral-500 dark:text-slate-400 mb-1">
             <span className="text-[10px] font-black uppercase tracking-wider">Top Viability</span>
             <Zap className="w-3.5 h-3.5 text-amber-500" />
           </div>
-          <div className="text-xl font-black text-neutral-950">
+          <div className="text-xl font-black text-neutral-950 dark:text-white">
             {sessionStats.highestViabilityFound > 0 ? `${sessionStats.highestViabilityFound}/100` : '—'}
           </div>
-          <div className="text-[10px] font-bold text-neutral-600 mt-0.5">
+          <div className="text-[10px] font-bold text-neutral-600 dark:text-slate-400 mt-0.5">
             Blue Ocean Method Score
           </div>
         </div>
@@ -631,7 +631,7 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
         
         {/* Left Column: Live Amazon Search Simulation Terminal (5 cols) */}
         <div className="lg:col-span-5 space-y-3">
-          <div className="p-4 bg-neutral-950 text-neutral-100 border-2 border-neutral-900 rounded-3xl shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] flex flex-col h-64 md:h-[580px]">
+          <div className="p-4 bg-neutral-950 text-neutral-100 border-2 border-neutral-900 dark:border-slate-800 rounded-3xl shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none flex flex-col h-64 md:h-[580px]">
             
             {/* Terminal Top Bar */}
             <div className="flex items-center justify-between pb-3 border-b border-neutral-800 shrink-0">
@@ -721,19 +721,19 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
 
         {/* Right Column: Live Discovered Gaps Feed (7 cols) */}
         <div className="lg:col-span-7 space-y-4">
-          <div className="p-6 bg-white border-2 border-neutral-900 rounded-3xl shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] space-y-4">
+          <div className="p-6 bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-3xl shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none space-y-4">
             
             {/* Discovered Gaps Header & Quick Filters */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b-2 border-neutral-200">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b-2 border-neutral-200 dark:border-slate-800">
               <div className="flex items-center gap-2">
-                <span className="p-1.5 bg-amber-300 border-2 border-neutral-900 rounded-xl">
+                <span className="p-1.5 bg-amber-300 border-2 border-neutral-900 dark:border-slate-800 rounded-xl">
                   <Target className="w-4 h-4 text-neutral-950" />
                 </span>
                 <div>
-                  <h3 className="text-base font-black text-neutral-950">
+                  <h3 className="text-base font-black text-neutral-950 dark:text-white">
                     Discovered Product Gaps ({discoveredGaps.length})
                   </h3>
-                  <p className="text-[11px] font-semibold text-neutral-600">
+                  <p className="text-[11px] font-semibold text-neutral-600 dark:text-slate-400">
                     Verified through Blue Ocean Title Relevancy &amp; Helium 10/ABA Volume Models
                   </p>
                 </div>
@@ -744,7 +744,7 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
                 {onSendToBlueOceanFinder && discoveredGaps.length > 0 && (
                   <button
                     onClick={() => onSendToBlueOceanFinder(discoveredGaps)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white rounded-xl text-xs font-black border border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] transition-all"
+                    className="flex items-center gap-1.5 px-3 py-1.5 bg-neutral-900 dark:bg-slate-800 hover:bg-neutral-800 text-white rounded-xl text-xs font-black border border-neutral-900 dark:border-slate-700 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none transition-all"
                   >
                     <ArrowRight className="w-3.5 h-3.5" />
                     Open in Table ({discoveredGaps.length})
@@ -755,7 +755,7 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
                   id="autopilot-export-csv-btn"
                   onClick={handleExportCSV}
                   disabled={discoveredGaps.length === 0}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-neutral-100 hover:bg-neutral-200 disabled:opacity-50 text-neutral-900 rounded-xl text-xs font-black border border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] transition-all cursor-pointer"
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-neutral-100 dark:bg-slate-800 hover:bg-neutral-200 dark:hover:bg-slate-700 disabled:opacity-50 text-neutral-900 dark:text-slate-100 rounded-xl text-xs font-black border border-neutral-900 dark:border-slate-700 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none transition-all cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
                   Export CSV
@@ -952,7 +952,7 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
                             href={`https://www.amazon.${marketplace.toLowerCase() === 'us' ? 'com' : marketplace.toLowerCase()}/s?k=${encodeURIComponent(item.keyword)}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-neutral-700 bg-neutral-100 hover:bg-neutral-200 rounded-lg border border-neutral-300"
+                            className="flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-neutral-700 dark:text-slate-300 bg-neutral-100 dark:bg-slate-800 hover:bg-neutral-200 dark:hover:bg-slate-700 rounded-lg border border-neutral-300 dark:border-slate-700"
                           >
                             <ExternalLink className="w-3 h-3" />
                             Amazon.{marketplace.toLowerCase()}
@@ -963,8 +963,8 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
                               onClick={() => onSaveToWatchlist(item)}
                               className={`flex items-center gap-1 px-2.5 py-1 text-[11px] font-black rounded-lg border transition-all ${
                                 isSaved 
-                                  ? 'bg-amber-300 text-neutral-950 border-neutral-900' 
-                                  : 'bg-white text-neutral-800 border-neutral-400 hover:bg-neutral-100'
+                                  ? 'bg-amber-300 text-neutral-950 border-neutral-900 dark:border-slate-700'
+                                  : 'bg-white dark:bg-slate-800 text-neutral-800 dark:text-slate-200 border-neutral-400 dark:border-slate-700 hover:bg-neutral-100 dark:hover:bg-slate-700'
                               }`}
                             >
                               <Bookmark className={`w-3 h-3 ${isSaved ? 'fill-neutral-950' : ''}`} />
@@ -987,11 +987,11 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
 
       {/* 5. Competitor Title Inspector Modal */}
       {selectedResult && (
-        <div className="fixed inset-0 z-50 bg-neutral-950/70 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white border-2 border-neutral-900 rounded-3xl shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] max-w-3xl w-full overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 bg-neutral-950/80 backdrop-blur-sm dark:bg-black/85 flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-3xl shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] dark:shadow-none max-w-3xl w-full overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             
             {/* Modal Header */}
-            <div className="p-6 bg-neutral-900 text-white flex items-center justify-between">
+            <div className="p-6 bg-neutral-900 dark:bg-slate-950 text-white flex items-center justify-between border-b-2 border-neutral-900 dark:border-slate-800">
               <div>
                 <span className="text-[10px] font-black uppercase tracking-wider text-amber-400 block mb-1">
                   Amazon Product Relevancy Audit
@@ -1005,54 +1005,54 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
               </div>
               <button
                 onClick={() => setSelectedResult(null)}
-                className="w-8 h-8 rounded-full bg-neutral-800 hover:bg-neutral-700 text-white flex items-center justify-center font-bold text-sm cursor-pointer"
+                className="w-8 h-8 rounded-full bg-neutral-800 dark:bg-slate-800 hover:bg-neutral-700 text-white flex items-center justify-center font-bold text-sm cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
             {/* Modal Body */}
-            <div className="p-6 space-y-4 max-h-[65vh] overflow-y-auto bg-neutral-50">
+            <div className="p-6 space-y-4 max-h-[65vh] overflow-y-auto bg-neutral-50 dark:bg-slate-950">
               
               {/* Helium 10 & ABA Evidence Card */}
               {selectedResult.searchVolumeEvidence && (
-                <div className="p-4 bg-white border-2 border-neutral-900 rounded-2xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] space-y-3">
+                <div className="p-4 bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-2xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-black uppercase tracking-wider text-neutral-900 flex items-center gap-1.5">
-                      <TrendingUp className="w-4 h-4 text-purple-600" />
+                    <span className="text-[11px] font-black uppercase tracking-wider text-neutral-900 dark:text-white flex items-center gap-1.5">
+                      <TrendingUp className="w-4 h-4 text-purple-600 dark:text-purple-400" />
                       Helium 10 &amp; Amazon Brand Analytics (ABA) Demand Model
                     </span>
-                    <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-purple-100 text-purple-900 border border-purple-300">
+                    <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-purple-100 text-purple-900 border border-purple-300 dark:bg-purple-950/50 dark:text-purple-300 dark:border-purple-800">
                       {selectedResult.searchVolumeEvidence.sfrTier}
                     </span>
                   </div>
 
-                  <div className="text-xs text-neutral-700 font-medium">
+                  <div className="text-xs text-neutral-700 dark:text-slate-300 font-medium">
                     {selectedResult.searchVolumeEvidence.basis}
                   </div>
 
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2 pt-2 border-t border-neutral-200 text-[11px]">
-                    <div className="p-2 bg-neutral-50 rounded-xl border border-neutral-200">
-                      <span className="text-neutral-500 font-semibold block text-[10px] uppercase">Estimated SFR Rank</span>
-                      <strong className="text-purple-900 text-xs font-black">
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2 pt-2 border-t border-neutral-200 dark:border-slate-800 text-[11px]">
+                    <div className="p-2 bg-neutral-50 dark:bg-slate-950 rounded-xl border border-neutral-200 dark:border-slate-800">
+                      <span className="text-neutral-500 dark:text-slate-400 font-semibold block text-[10px] uppercase">Estimated SFR Rank</span>
+                      <strong className="text-purple-900 dark:text-purple-300 text-xs font-black">
                         #{selectedResult.searchVolumeEvidence.estimatedSFR.toLocaleString()}
                       </strong>
                     </div>
-                    <div className="p-2 bg-neutral-50 rounded-xl border border-neutral-200">
-                      <span className="text-neutral-500 font-semibold block text-[10px] uppercase">Monthly Searches</span>
-                      <strong className="text-neutral-900 text-xs font-black">
+                    <div className="p-2 bg-neutral-50 dark:bg-slate-950 rounded-xl border border-neutral-200 dark:border-slate-800">
+                      <span className="text-neutral-500 dark:text-slate-400 font-semibold block text-[10px] uppercase">Monthly Searches</span>
+                      <strong className="text-neutral-900 dark:text-white text-xs font-black">
                         {selectedResult.estimatedMonthlySearches.toLocaleString()}/mo
                       </strong>
                     </div>
-                    <div className="p-2 bg-neutral-50 rounded-xl border border-neutral-200">
-                      <span className="text-neutral-500 font-semibold block text-[10px] uppercase">Top 3 Click Share</span>
-                      <strong className="text-blue-900 text-xs font-black">
+                    <div className="p-2 bg-neutral-50 dark:bg-slate-950 rounded-xl border border-neutral-200 dark:border-slate-800">
+                      <span className="text-neutral-500 dark:text-slate-400 font-semibold block text-[10px] uppercase">Top 3 Click Share</span>
+                      <strong className="text-blue-900 dark:text-blue-300 text-xs font-black">
                         ~{selectedResult.searchVolumeEvidence.top3ClickShareEst}% of Clicks
                       </strong>
                     </div>
-                    <div className="p-2 bg-neutral-50 rounded-xl border border-neutral-200">
-                      <span className="text-neutral-500 font-semibold block text-[10px] uppercase">Linguistic Validity</span>
-                      <strong className="text-emerald-900 text-xs font-black">
+                    <div className="p-2 bg-neutral-50 dark:bg-slate-950 rounded-xl border border-neutral-200 dark:border-slate-800">
+                      <span className="text-neutral-500 dark:text-slate-400 font-semibold block text-[10px] uppercase">Linguistic Validity</span>
+                      <strong className="text-emerald-900 dark:text-emerald-300 text-xs font-black">
                         {selectedResult.searchVolumeEvidence.linguisticValidity}/100 Valid
                       </strong>
                     </div>
@@ -1062,7 +1062,7 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
 
               {/* Competitor Listing Titles Breakdown */}
               <div className="space-y-2">
-                <h4 className="text-xs font-black uppercase tracking-wider text-neutral-900">
+                <h4 className="text-xs font-black uppercase tracking-wider text-neutral-900 dark:text-white">
                   First Page Search Results ({selectedResult.analyzedProductsCount} Sampled Products)
                 </h4>
                 <div className="space-y-2">
@@ -1071,38 +1071,38 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
                       key={idx}
                       className={`p-3 rounded-xl border-2 flex items-start justify-between gap-3 text-xs ${
                         !p.containsKeyword 
-                          ? 'bg-amber-50 border-amber-400/80 shadow-[1px_1px_0px_0px_rgba(217,119,6,0.3)]'
-                          : 'bg-white border-neutral-300'
+                          ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-400/80 dark:border-amber-800 shadow-[1px_1px_0px_0px_rgba(217,119,6,0.3)] dark:shadow-none'
+                          : 'bg-white dark:bg-slate-900 border-neutral-300 dark:border-slate-800'
                       }`}
                     >
                       <div className="space-y-1">
                         <div className="flex items-center gap-1.5">
-                          <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-neutral-200 text-neutral-800">
+                          <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-neutral-200 dark:bg-slate-800 text-neutral-800 dark:text-slate-300">
                             #{idx + 1}
                           </span>
                           {!p.containsKeyword ? (
-                            <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-400 text-neutral-950 border border-neutral-900">
+                            <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-400 text-neutral-950 border border-neutral-900 dark:border-slate-700">
                               🎯 Title Gap (Missing Keyword)
                             </span>
                           ) : (
-                            <span className="text-[9px] font-bold uppercase px-2 py-0.5 rounded-full bg-neutral-200 text-neutral-700">
+                            <span className="text-[9px] font-bold uppercase px-2 py-0.5 rounded-full bg-neutral-200 dark:bg-slate-800 text-neutral-700 dark:text-slate-300">
                               Exact Match in Title
                             </span>
                           )}
                           {p.sponsored && (
-                            <span className="text-[9px] font-bold uppercase px-1.5 py-0.2 rounded bg-neutral-100 text-neutral-500">
+                            <span className="text-[9px] font-bold uppercase px-1.5 py-0.2 rounded bg-neutral-100 dark:bg-slate-800 text-neutral-500 dark:text-slate-400">
                               Sponsored
                             </span>
                           )}
                         </div>
-                        <p className="font-semibold text-neutral-900 text-xs leading-relaxed">
+                        <p className="font-semibold text-neutral-900 dark:text-slate-100 text-xs leading-relaxed">
                           {p.title}
                         </p>
                       </div>
 
                       <div className="text-right shrink-0 text-xs">
-                        <strong className="block font-black text-neutral-900">${p.price.toFixed(2)}</strong>
-                        <span className="text-[10px] text-neutral-500 font-medium">★ {p.rating} ({p.reviewCount})</span>
+                        <strong className="block font-black text-neutral-900 dark:text-white">${p.price.toFixed(2)}</strong>
+                        <span className="text-[10px] text-neutral-500 dark:text-slate-400 font-medium">★ {p.rating} ({p.reviewCount})</span>
                       </div>
                     </div>
                   ))}
@@ -1112,12 +1112,12 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
             </div>
 
             {/* Modal Footer */}
-            <div className="p-4 bg-white border-t-2 border-neutral-900 flex items-center justify-between">
+            <div className="p-4 bg-white dark:bg-slate-900 border-t-2 border-neutral-900 dark:border-slate-800 flex items-center justify-between">
               <a
                 href={`https://www.amazon.${marketplace.toLowerCase() === 'us' ? 'com' : marketplace.toLowerCase()}/s?k=${encodeURIComponent(selectedResult.keyword)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-1.5 px-4 py-2 bg-neutral-100 hover:bg-neutral-200 text-neutral-900 font-bold text-xs rounded-xl border border-neutral-400"
+                className="flex items-center gap-1.5 px-4 py-2 bg-neutral-100 dark:bg-slate-800 hover:bg-neutral-200 dark:hover:bg-slate-700 text-neutral-900 dark:text-slate-100 font-bold text-xs rounded-xl border border-neutral-400 dark:border-slate-700"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 Open Live Search on Amazon.{marketplace.toLowerCase()}
@@ -1125,7 +1125,7 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
 
               <button
                 onClick={() => setSelectedResult(null)}
-                className="px-5 py-2 bg-neutral-900 text-white font-black text-xs uppercase rounded-xl border border-neutral-900"
+                className="px-5 py-2 bg-neutral-900 dark:bg-slate-800 text-white font-black text-xs uppercase rounded-xl border border-neutral-900 dark:border-slate-700"
               >
                 Close Inspector
               </button>

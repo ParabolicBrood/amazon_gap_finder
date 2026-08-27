@@ -140,11 +140,11 @@ export const CompetitorXRayPpcInspector: React.FC<CompetitorXRayPpcInspectorProp
   return (
     <div className="space-y-6">
       {/* Top Search & Filter Bar */}
-      <div className="bg-white border-2 border-neutral-900 rounded-3xl p-5 sm:p-6 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
+      <div className="bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none">
         <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
           <div className="w-full lg:w-auto flex-1">
-            <label className="block text-xs font-black uppercase tracking-wider text-neutral-600 mb-1.5 flex items-center gap-1.5">
-              <Search className="w-3.5 h-3.5 text-indigo-600" />
+            <label className="block text-xs font-black uppercase tracking-wider text-neutral-600 dark:text-slate-400 mb-1.5 flex items-center gap-1.5">
+              <Search className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
               Target Keyword or Competitor ASIN Niche
             </label>
             <div className="relative">
@@ -153,20 +153,20 @@ export const CompetitorXRayPpcInspector: React.FC<CompetitorXRayPpcInspectorProp
                 value={keywordInput}
                 onChange={(e) => setKeywordInput(e.target.value)}
                 placeholder="e.g. bamboo matcha whisk, silicone cable organizer, pickleball bag..."
-                className="w-full bg-neutral-50 border-2 border-neutral-900 rounded-2xl px-4 py-3 text-sm font-bold text-neutral-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+                className="w-full bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-2xl px-4 py-3 text-sm font-bold text-neutral-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white dark:focus:bg-slate-950 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
               />
             </div>
           </div>
 
           <div className="w-full sm:w-auto flex flex-wrap items-center gap-3">
             <div>
-              <label className="block text-xs font-black uppercase tracking-wider text-neutral-600 mb-1.5">
+              <label className="block text-xs font-black uppercase tracking-wider text-neutral-600 dark:text-slate-400 mb-1.5">
                 Category
               </label>
               <select
                 value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value)}
-                className="bg-neutral-50 border-2 border-neutral-900 rounded-2xl px-3.5 py-3 text-xs font-black text-neutral-900 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] cursor-pointer"
+                className="bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-2xl px-3.5 py-3 text-xs font-black text-neutral-900 dark:text-slate-100 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none cursor-pointer"
               >
                 {Object.keys(CATEGORY_BSR_DECAY_PARAMS).map((cat) => (
                   <option key={cat} value={cat}>{cat}</option>
@@ -175,7 +175,7 @@ export const CompetitorXRayPpcInspector: React.FC<CompetitorXRayPpcInspectorProp
             </div>
 
             <div>
-              <label className="block text-xs font-black uppercase tracking-wider text-neutral-600 mb-1.5">
+              <label className="block text-xs font-black uppercase tracking-wider text-neutral-600 dark:text-slate-400 mb-1.5">
                 Target Selling Price ($)
               </label>
               <input
@@ -185,14 +185,14 @@ export const CompetitorXRayPpcInspector: React.FC<CompetitorXRayPpcInspectorProp
                 max="500"
                 value={targetPrice}
                 onChange={(e) => setTargetPrice(parseFloat(e.target.value) || 29.99)}
-                className="w-28 bg-neutral-50 border-2 border-neutral-900 rounded-2xl px-3.5 py-3 text-xs font-black text-neutral-900 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+                className="w-28 bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-2xl px-3.5 py-3 text-xs font-black text-neutral-900 dark:text-slate-100 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
               />
             </div>
 
             <div className="self-end">
               <button
                 onClick={handleExportCSV}
-                className="px-4 py-3 bg-neutral-900 hover:bg-neutral-800 text-white rounded-2xl text-xs font-black uppercase tracking-tight flex items-center gap-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all"
+                className="px-4 py-3 bg-neutral-900 dark:bg-slate-800 hover:bg-neutral-800 dark:hover:bg-slate-700 text-white rounded-2xl text-xs font-black uppercase tracking-tight flex items-center gap-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none active:translate-x-0.5 active:translate-y-0.5 transition-all"
               >
                 <Download className="w-3.5 h-3.5 text-amber-400" />
                 <span>Export CSV</span>
@@ -202,16 +202,16 @@ export const CompetitorXRayPpcInspector: React.FC<CompetitorXRayPpcInspectorProp
         </div>
 
         {/* Preset quick test tags */}
-        <div className="mt-4 pt-3 border-t border-neutral-200 flex flex-wrap items-center gap-2 text-xs">
-          <span className="font-bold text-neutral-500">Quick Audit Presets:</span>
+        <div className="mt-4 pt-3 border-t border-neutral-200 dark:border-slate-800 flex flex-wrap items-center gap-2 text-xs">
+          <span className="font-bold text-neutral-500 dark:text-slate-400">Quick Audit Presets:</span>
           {['bamboo matcha whisk', 'silicone stretch lids', 'stainless pour over dripper', 'ergonomic knee pillow', 'pickleball lead tape'].map((kw) => (
             <button
               key={kw}
               onClick={() => setKeywordInput(kw)}
-              className={`px-2.5 py-1 rounded-xl font-bold border border-neutral-900 transition-all ${
+              className={`px-2.5 py-1 rounded-xl font-bold border border-neutral-900 dark:border-slate-700 transition-all ${
                 keywordInput === kw 
-                  ? 'bg-indigo-600 text-white shadow-[1px_1px_0px_0px_rgba(0,0,0,1)]' 
-                  : 'bg-neutral-100 hover:bg-neutral-200 text-neutral-800'
+                  ? 'bg-indigo-600 text-white shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] dark:shadow-none'
+                  : 'bg-neutral-100 dark:bg-slate-800 hover:bg-neutral-200 dark:hover:bg-slate-700 text-neutral-800 dark:text-slate-200'
               }`}
             >
               {kw}

@@ -110,7 +110,7 @@ export const SidebarShell: React.FC<SidebarShellProps> = ({
             <button
               id="sidebar-toggle-pin-btn"
               onClick={() => setIsSidebarExpanded((prev) => !prev)}
-              className="hidden md:flex w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white items-center justify-center border border-slate-700 transition-colors shrink-0"
+              className="hidden md:flex w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white items-center justify-center border border-slate-300 dark:border-slate-700 transition-colors shrink-0"
               title={isSidebarExpanded ? "Retract Sidebar" : "Expand Sidebar"}
             >
               <Menu className="w-4 h-4" />
@@ -120,7 +120,7 @@ export const SidebarShell: React.FC<SidebarShellProps> = ({
             <button
               id="mobile-sidebar-toggle-btn"
               onClick={() => setIsMobileSidebarOpen(true)}
-              className="md:hidden w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center border border-slate-700 transition-colors shrink-0"
+              className="md:hidden w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center justify-center border border-slate-300 dark:border-slate-700 transition-colors shrink-0"
             >
               <Menu className="w-4 h-4" />
             </button>
@@ -133,29 +133,29 @@ export const SidebarShell: React.FC<SidebarShellProps> = ({
               <div className="w-9 h-9 bg-indigo-600 border border-indigo-400/30 rounded-xl flex items-center justify-center text-white shadow-lg group-hover:scale-105 transition-transform">
                 <Search className="w-4 h-4 stroke-[2.5]" />
               </div>
-              <span className="font-black text-white tracking-tight text-base sm:text-lg hidden xs:block">
-                Amazon<span className="text-amber-400">GapFinder</span>
+              <span className="font-black text-slate-900 dark:text-white tracking-tight text-base sm:text-lg hidden xs:block">
+                Amazon<span className="text-amber-500 dark:text-amber-400">GapFinder</span>
               </span>
             </button>
 
             {/* Contextual Breadcrumbs (e.g. Discovery > Niche Analysis > Target) */}
-            <div className="hidden lg:flex items-center gap-1.5 text-xs text-slate-400 font-medium border-l border-slate-800 pl-3">
+            <div className="hidden lg:flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 font-medium border-l border-slate-300 dark:border-slate-800 pl-3">
               <span>Discovery</span>
-              <ChevronRight className="w-3 h-3 text-slate-600" />
-              <span className="text-slate-300 font-bold">{tabNamesMap[activeTab]}</span>
+              <ChevronRight className="w-3 h-3 text-slate-400 dark:text-slate-600" />
+              <span className="text-slate-800 dark:text-slate-300 font-bold">{tabNamesMap[activeTab]}</span>
             </div>
           </div>
 
           {/* Quick Search Input */}
           <div className="flex-1 max-w-xs hidden md:block">
             <div className="relative">
-              <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search gap keywords..."
-                className="w-full pl-8 pr-3 py-1.5 text-xs font-semibold bg-slate-950/80 text-slate-200 placeholder:text-slate-500 rounded-xl border border-slate-800 focus:outline-none focus:border-indigo-500 transition-colors"
+                className="w-full pl-8 pr-3 py-1.5 text-xs font-semibold bg-white dark:bg-slate-950/80 text-slate-900 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-xl border border-slate-300 dark:border-slate-800 focus:outline-none focus:border-indigo-500 transition-colors"
               />
             </div>
           </div>
@@ -168,17 +168,17 @@ export const SidebarShell: React.FC<SidebarShellProps> = ({
             </div>
 
             {/* Marketplace selector */}
-            <div className="flex items-center gap-1 text-xs text-slate-300 bg-slate-950 px-2.5 py-1 rounded-xl border border-slate-800">
+            <div className="flex items-center gap-1 text-xs text-slate-800 dark:text-slate-300 bg-white dark:bg-slate-950 px-2.5 py-1 rounded-xl border border-slate-300 dark:border-slate-800">
               <span className="font-bold text-slate-500 text-[10px]">MKT:</span>
               <select
                 value={marketplace}
                 onChange={(e) => setMarketplace(e.target.value)}
-                className="bg-transparent font-bold text-white uppercase focus:outline-none cursor-pointer text-xs"
+                className="bg-transparent font-bold text-slate-900 dark:text-white uppercase focus:outline-none cursor-pointer text-xs"
               >
-                <option value="US" className="bg-slate-900">US</option>
-                <option value="UK" className="bg-slate-900">UK</option>
-                <option value="DE" className="bg-slate-900">DE</option>
-                <option value="CA" className="bg-slate-900">CA</option>
+                <option value="US" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">US</option>
+                <option value="UK" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">UK</option>
+                <option value="DE" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">DE</option>
+                <option value="CA" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">CA</option>
               </select>
             </div>
 
@@ -220,7 +220,7 @@ export const SidebarShell: React.FC<SidebarShellProps> = ({
 
         {/* Left Navigation Sidebar Drawer (Desktop) */}
         <aside
-          className={`hidden md:flex flex-col bg-slate-900 border-r border-slate-800 transition-all duration-300 ease-in-out z-30 shrink-0 h-full ${
+          className={`hidden md:flex flex-col bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 transition-all duration-300 ease-in-out z-30 shrink-0 h-full ${
             isSidebarExpanded ? "w-64" : "w-16"
           }`}
         >
@@ -236,8 +236,8 @@ export const SidebarShell: React.FC<SidebarShellProps> = ({
                   onClick={() => setActiveTab(item.id)}
                   className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition-all group relative ${
                     isActive
-                      ? "bg-indigo-600/20 text-indigo-300 border border-indigo-500/40"
-                      : "text-slate-400 hover:text-white hover:bg-slate-800/60 border border-transparent"
+                      ? "bg-indigo-600/20 text-indigo-700 dark:text-indigo-300 border border-indigo-500/40"
+                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent"
                   }`}
                   title={!isSidebarExpanded ? item.label : undefined}
                 >
@@ -262,13 +262,13 @@ export const SidebarShell: React.FC<SidebarShellProps> = ({
           </div>
 
           {/* Sidebar Footer Collapse Toggle Control */}
-          <div className="p-3 border-t border-slate-800 flex items-center justify-between">
+          <div className="p-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
             {isSidebarExpanded && (
-              <span className="text-[10px] font-mono text-slate-500">v2.4 Executive</span>
+              <span className="text-[10px] font-mono text-slate-400 dark:text-slate-500">v2.4 Executive</span>
             )}
             <button
               onClick={() => setIsSidebarExpanded((prev) => !prev)}
-              className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition-colors mx-auto"
+              className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center justify-center transition-colors mx-auto"
             >
               {isSidebarExpanded ? (
                 <ChevronLeft className="w-4 h-4" />
@@ -283,15 +283,15 @@ export const SidebarShell: React.FC<SidebarShellProps> = ({
         {isMobileSidebarOpen && (
           <div className="fixed inset-0 z-50 md:hidden flex">
             <div
-              className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm"
+              className="fixed inset-0 bg-neutral-950/80 backdrop-blur-sm dark:bg-black/85"
               onClick={() => setIsMobileSidebarOpen(false)}
             />
-            <div className="relative w-64 bg-slate-900 border-r border-slate-800 h-full flex flex-col p-4 space-y-3 z-10 animate-in slide-in-from-left">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-                <span className="font-black text-white text-base">Navigation</span>
+            <div className="relative w-64 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 h-full flex flex-col p-4 space-y-3 z-10 animate-in slide-in-from-left">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+                <span className="font-black text-slate-900 dark:text-white text-base">Navigation</span>
                 <button
                   onClick={() => setIsMobileSidebarOpen(false)}
-                  className="w-8 h-8 rounded-full bg-slate-800 text-slate-400 flex items-center justify-center text-xs"
+                  className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 flex items-center justify-center text-xs"
                 >
                   ✕
                 </button>
@@ -311,7 +311,7 @@ export const SidebarShell: React.FC<SidebarShellProps> = ({
                       className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold ${
                         isActive
                           ? "bg-indigo-600 text-white"
-                          : "text-slate-300 hover:bg-slate-800"
+                          : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
                       }`}
                     >
                       <IconComponent className={`w-4 h-4 ${item.color}`} />

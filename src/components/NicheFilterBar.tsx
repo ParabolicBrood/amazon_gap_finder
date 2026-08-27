@@ -77,11 +77,11 @@ export const NicheFilterBar: React.FC<NicheFilterBarProps> = ({
     filters.searchQuery !== "";
 
   return (
-    <div className="bg-white rounded-3xl border-2 border-neutral-900 p-5 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] mb-8 space-y-4">
+    <div className="bg-white dark:bg-slate-900 rounded-3xl border-2 border-neutral-900 dark:border-slate-800 p-5 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none mb-8 space-y-4">
       {/* Quick Wins Beginner Shortcut Toggle Bar */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b-2 border-neutral-900/10">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b-2 border-neutral-900/10 dark:border-slate-800">
         <div className="flex items-center gap-2.5 flex-wrap">
-          <span className="text-[10px] font-black text-neutral-500 uppercase tracking-widest flex items-center gap-1">
+          <span className="text-[10px] font-black text-neutral-500 dark:text-slate-400 uppercase tracking-widest flex items-center gap-1">
             <Zap className="w-3.5 h-3.5 text-amber-500 fill-amber-400" /> Beginner Shortcut:
           </span>
           <button
@@ -89,24 +89,24 @@ export const NicheFilterBar: React.FC<NicheFilterBarProps> = ({
             onClick={() => setFilters(prev => ({ ...prev, quickWinsOnly: !prev.quickWinsOnly }))}
             className={`px-4 py-2 rounded-2xl text-xs font-black uppercase tracking-tight transition-all flex items-center gap-2 border-2 ${
               filters.quickWinsOnly
-                ? "bg-amber-400 text-neutral-950 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] scale-[1.02]"
-                : "bg-amber-50 hover:bg-amber-100 text-amber-950 border-amber-300 shadow-[1px_1px_0px_0px_rgba(0,0,0,0.3)]"
+                ? "bg-amber-400 text-neutral-950 border-neutral-900 dark:border-slate-700 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none scale-[1.02]"
+                : "bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-amber-950 dark:text-amber-300 border-amber-300 dark:border-amber-800 shadow-[1px_1px_0px_0px_rgba(0,0,0,0.3)] dark:shadow-none"
             }`}
           >
-            <Zap className={`w-3.5 h-3.5 ${filters.quickWinsOnly ? "fill-neutral-950" : "text-amber-600"}`} />
+            <Zap className={`w-3.5 h-3.5 ${filters.quickWinsOnly ? "fill-neutral-950" : "text-amber-600 dark:text-amber-400"}`} />
             <span>⚡ Quick Wins (&lt;100 Reviews &amp; &gt;40% Margin)</span>
-            {filters.quickWinsOnly && <span className="w-2 h-2 rounded-full bg-neutral-950 animate-pulse ml-1" />}
+            {filters.quickWinsOnly && <span className="w-2 h-2 rounded-full bg-neutral-950 dark:bg-white animate-pulse ml-1" />}
           </button>
         </div>
-        <span className="text-[11px] font-bold text-neutral-600">
+        <span className="text-[11px] font-bold text-neutral-600 dark:text-slate-400">
           Instantly highlights most accessible entry points with lowest review barriers.
         </span>
       </div>
 
       {/* Category Pills Slider */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin">
-        <span className="text-[10px] font-black text-neutral-500 uppercase tracking-widest shrink-0 mr-1 flex items-center gap-1">
-          <Filter className="w-3.5 h-3.5 text-neutral-900" /> Category:
+        <span className="text-[10px] font-black text-neutral-500 dark:text-slate-400 uppercase tracking-widest shrink-0 mr-1 flex items-center gap-1">
+          <Filter className="w-3.5 h-3.5 text-neutral-900 dark:text-white" /> Category:
         </span>
         {CATEGORIES.map((cat) => (
           <button
@@ -115,8 +115,8 @@ export const NicheFilterBar: React.FC<NicheFilterBarProps> = ({
             onClick={() => setFilters((prev) => ({ ...prev, category: cat }))}
             className={`px-3 py-1 text-[11px] font-black uppercase tracking-tight rounded-full transition-all whitespace-nowrap border-2 ${
               filters.category === cat
-                ? "bg-neutral-900 text-white border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
-                : "bg-neutral-100 text-neutral-700 hover:text-neutral-950 hover:bg-neutral-200 border-neutral-300"
+                ? "bg-neutral-900 dark:bg-slate-950 text-white border-neutral-900 dark:border-slate-800 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+                : "bg-neutral-100 dark:bg-slate-800 text-neutral-700 dark:text-slate-300 hover:text-neutral-950 dark:hover:text-white hover:bg-neutral-200 dark:hover:bg-slate-700 border-neutral-300 dark:border-slate-700"
             }`}
           >
             {cat}
@@ -125,18 +125,18 @@ export const NicheFilterBar: React.FC<NicheFilterBarProps> = ({
       </div>
 
       {/* Main Filter Controls Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8 gap-3 pt-3 border-t-2 border-neutral-900/10">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8 gap-3 pt-3 border-t-2 border-neutral-900/10 dark:border-slate-800">
         
         {/* Gap Type */}
         <div>
-          <label className="block text-[10px] font-black text-neutral-700 uppercase tracking-wider mb-1">
+          <label className="block text-[10px] font-black text-neutral-700 dark:text-slate-300 uppercase tracking-wider mb-1">
             Gap Pattern
           </label>
           <select
             id="filter-gap-type"
             value={filters.gapType}
             onChange={(e) => setFilters((prev) => ({ ...prev, gapType: e.target.value }))}
-            className="w-full text-xs bg-neutral-50 border-2 border-neutral-900 rounded-xl px-2.5 py-1.5 text-neutral-900 font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+            className="w-full text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl px-2.5 py-1.5 text-neutral-900 dark:text-slate-100 font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
           >
             {GAP_TYPES.map((gap) => (
               <option key={gap} value={gap}>
@@ -148,14 +148,14 @@ export const NicheFilterBar: React.FC<NicheFilterBarProps> = ({
 
         {/* Competition Level */}
         <div>
-          <label className="block text-[10px] font-black text-neutral-700 uppercase tracking-wider mb-1">
+          <label className="block text-[10px] font-black text-neutral-700 dark:text-slate-300 uppercase tracking-wider mb-1">
             Review Ceiling
           </label>
           <select
             id="filter-competition"
             value={filters.competitionLevel}
             onChange={(e) => setFilters((prev) => ({ ...prev, competitionLevel: e.target.value }))}
-            className="w-full text-xs bg-neutral-50 border-2 border-neutral-900 rounded-xl px-2.5 py-1.5 text-neutral-900 font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+            className="w-full text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl px-2.5 py-1.5 text-neutral-900 dark:text-slate-100 font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
           >
             {COMPETITION_LEVELS.map((comp) => (
               <option key={comp} value={comp}>
@@ -167,14 +167,14 @@ export const NicheFilterBar: React.FC<NicheFilterBarProps> = ({
 
         {/* Minimum Net Margin */}
         <div>
-          <label className="block text-[10px] font-black text-neutral-700 uppercase tracking-wider mb-1">
+          <label className="block text-[10px] font-black text-neutral-700 dark:text-slate-300 uppercase tracking-wider mb-1">
             Min Net Margin
           </label>
           <select
             id="filter-margin"
             value={filters.minMargin}
             onChange={(e) => setFilters((prev) => ({ ...prev, minMargin: Number(e.target.value) }))}
-            className="w-full text-xs bg-neutral-50 border-2 border-neutral-900 rounded-xl px-2.5 py-1.5 text-neutral-900 font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+            className="w-full text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl px-2.5 py-1.5 text-neutral-900 dark:text-slate-100 font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
           >
             <option value={0}>Any Margin</option>
             <option value={30}>&ge; 30% Net Margin</option>
@@ -186,14 +186,14 @@ export const NicheFilterBar: React.FC<NicheFilterBarProps> = ({
 
         {/* Min Monthly Search Volume */}
         <div>
-          <label className="block text-[10px] font-black text-neutral-700 uppercase tracking-wider mb-1">
+          <label className="block text-[10px] font-black text-neutral-700 dark:text-slate-300 uppercase tracking-wider mb-1">
             Min Search Demand
           </label>
           <select
             id="filter-volume"
             value={filters.minSearchVolume}
             onChange={(e) => setFilters((prev) => ({ ...prev, minSearchVolume: Number(e.target.value) }))}
-            className="w-full text-xs bg-neutral-50 border-2 border-neutral-900 rounded-xl px-2.5 py-1.5 text-neutral-900 font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+            className="w-full text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl px-2.5 py-1.5 text-neutral-900 dark:text-slate-100 font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
           >
             <option value={0}>Any Search</option>
             <option value={10000}>&ge; 10,000 / mo</option>
@@ -204,14 +204,14 @@ export const NicheFilterBar: React.FC<NicheFilterBarProps> = ({
 
         {/* Min Estimated Monthly Revenue */}
         <div>
-          <label className="block text-[10px] font-black text-neutral-700 uppercase tracking-wider mb-1">
+          <label className="block text-[10px] font-black text-neutral-700 dark:text-slate-300 uppercase tracking-wider mb-1">
             Min Est. Revenue
           </label>
           <select
             id="filter-min-revenue"
             value={filters.minEstRevenue || 0}
             onChange={(e) => setFilters((prev) => ({ ...prev, minEstRevenue: Number(e.target.value) }))}
-            className="w-full text-xs bg-neutral-50 border-2 border-neutral-900 rounded-xl px-2.5 py-1.5 text-neutral-900 font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+            className="w-full text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl px-2.5 py-1.5 text-neutral-900 dark:text-slate-100 font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
           >
             <option value={0}>Any Revenue</option>
             <option value={15000}>&ge; $15k / mo</option>
@@ -223,14 +223,14 @@ export const NicheFilterBar: React.FC<NicheFilterBarProps> = ({
 
         {/* Launch Difficulty KDI */}
         <div>
-          <label className="block text-[10px] font-black text-neutral-700 uppercase tracking-wider mb-1">
+          <label className="block text-[10px] font-black text-neutral-700 dark:text-slate-300 uppercase tracking-wider mb-1">
             Launch Difficulty
           </label>
           <select
             id="filter-difficulty"
             value={filters.launchDifficultyTier || "All Tiers"}
             onChange={(e) => setFilters((prev) => ({ ...prev, launchDifficultyTier: e.target.value }))}
-            className="w-full text-xs bg-neutral-50 border-2 border-neutral-900 rounded-xl px-2.5 py-1.5 text-neutral-900 font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+            className="w-full text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl px-2.5 py-1.5 text-neutral-900 dark:text-slate-100 font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
           >
             <option value="All Tiers">All Tiers</option>
             <option value="Easy">Easy (KDI &lt; 35)</option>
@@ -241,14 +241,14 @@ export const NicheFilterBar: React.FC<NicheFilterBarProps> = ({
 
         {/* Max Top 10 Review Barrier */}
         <div>
-          <label className="block text-[10px] font-black text-neutral-700 uppercase tracking-wider mb-1">
+          <label className="block text-[10px] font-black text-neutral-700 dark:text-slate-300 uppercase tracking-wider mb-1">
             Review Barrier
           </label>
           <select
             id="filter-reviews"
             value={filters.maxReviews}
             onChange={(e) => setFilters((prev) => ({ ...prev, maxReviews: Number(e.target.value) }))}
-            className="w-full text-xs bg-neutral-50 border-2 border-neutral-900 rounded-xl px-2.5 py-1.5 text-neutral-900 font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+            className="w-full text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl px-2.5 py-1.5 text-neutral-900 dark:text-slate-100 font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
           >
             <option value={1000}>Any Review Count</option>
             <option value={150}>&lt; 150 Avg Reviews (Ultra Easy)</option>
@@ -259,14 +259,14 @@ export const NicheFilterBar: React.FC<NicheFilterBarProps> = ({
 
         {/* Sort By */}
         <div>
-          <label className="block text-[10px] font-black text-neutral-700 uppercase tracking-wider mb-1">
+          <label className="block text-[10px] font-black text-neutral-700 dark:text-slate-300 uppercase tracking-wider mb-1">
             Sort Opportunities
           </label>
           <select
             id="filter-sort-by"
             value={filters.sortBy}
             onChange={(e) => setFilters((prev) => ({ ...prev, sortBy: e.target.value as any }))}
-            className="w-full text-xs bg-neutral-50 border-2 border-neutral-900 rounded-xl px-2.5 py-1.5 text-neutral-900 font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+            className="w-full text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl px-2.5 py-1.5 text-neutral-900 dark:text-slate-100 font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
           >
             <option value="score">Opportunity Score</option>
             <option value="margin">Net Profit Margin %</option>
@@ -280,16 +280,16 @@ export const NicheFilterBar: React.FC<NicheFilterBarProps> = ({
       </div>
 
       {/* Summary Strip & Quick Reset */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t-2 border-neutral-900/10 text-xs text-neutral-700">
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t-2 border-neutral-900/10 dark:border-slate-800 text-xs text-neutral-700 dark:text-slate-300">
         <div className="flex items-center gap-2">
           <span className="font-bold">
-            Showing <strong className="text-neutral-950 font-black px-1.5 py-0.5 bg-neutral-100 rounded-md border border-neutral-300">{filteredCount}</strong> of {totalCount} verified gap opportunities
+            Showing <strong className="text-neutral-950 dark:text-white font-black px-1.5 py-0.5 bg-neutral-100 dark:bg-slate-800 rounded-md border border-neutral-300 dark:border-slate-700">{filteredCount}</strong> of {totalCount} verified gap opportunities
           </span>
           {isFiltered && (
             <button
               id="reset-filters-btn"
               onClick={resetFilters}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white font-black uppercase text-[10px] shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] transition-all"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-neutral-900 dark:bg-slate-800 hover:bg-neutral-800 text-white font-black uppercase text-[10px] shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none transition-all"
             >
               <RotateCcw className="w-3 h-3" /> Reset
             </button>
@@ -297,16 +297,16 @@ export const NicheFilterBar: React.FC<NicheFilterBarProps> = ({
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="hidden sm:flex items-center gap-1.5 text-[11px] text-emerald-950 font-bold bg-emerald-100 px-3 py-1 rounded-full border-2 border-emerald-600">
-            <TrendingUp className="w-3.5 h-3.5 text-emerald-700" />
+          <div className="hidden sm:flex items-center gap-1.5 text-[11px] text-emerald-950 dark:text-emerald-300 font-bold bg-emerald-100 dark:bg-emerald-950/50 px-3 py-1 rounded-full border-2 border-emerald-600 dark:border-emerald-800">
+            <TrendingUp className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
             <span>FBA Sweet Spot: $20-$45 Price &amp; &lt;200 Reviews</span>
           </div>
 
           <button
             onClick={openAIGapScanner}
-            className="inline-flex items-center gap-1 text-indigo-700 hover:text-indigo-900 font-black uppercase text-[11px] tracking-wide transition-colors"
+            className="inline-flex items-center gap-1 text-indigo-700 dark:text-indigo-400 hover:text-indigo-900 dark:hover:text-indigo-300 font-black uppercase text-[11px] tracking-wide transition-colors"
           >
-            <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+            <Sparkles className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
             <span>Custom AI Discovery &rarr;</span>
           </button>
         </div>

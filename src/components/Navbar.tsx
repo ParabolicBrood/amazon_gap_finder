@@ -78,12 +78,12 @@ export const Navbar: React.FC<NavbarProps> = ({
               </div>
               <div>
                 <div className="flex items-center gap-1.5 sm:gap-2">
-                  <span className="font-black text-neutral-900 tracking-tight text-base sm:text-xl">AmazonGapFinder</span>
-                  <span className="text-[9px] sm:text-[10px] uppercase font-black px-1.5 sm:px-2 py-0.5 bg-indigo-100 text-indigo-800 border-2 border-indigo-600 rounded-full">
+                  <span className="font-black text-neutral-900 dark:text-white tracking-tight text-base sm:text-xl">AmazonGapFinder</span>
+                  <span className="text-[9px] sm:text-[10px] uppercase font-black px-1.5 sm:px-2 py-0.5 bg-indigo-100 text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300 border-2 border-indigo-600 dark:border-indigo-500 rounded-full">
                     Bento FBA
                   </span>
                 </div>
-                <p className="text-[10px] sm:text-[11px] text-neutral-700 font-semibold tracking-wide hidden xs:block">High-Margin Niche Intelligence</p>
+                <p className="text-[10px] sm:text-[11px] text-neutral-700 dark:text-slate-300 font-semibold tracking-wide hidden xs:block">High-Margin Niche Intelligence</p>
               </div>
             </button>
           </div>
@@ -91,20 +91,20 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Quick Search on Desktop */}
           <div className="flex-1 max-w-sm hidden xl:block">
             <div className="relative">
-              <Search className="w-4 h-4 text-neutral-700 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-neutral-700 dark:text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 id="navbar-search-input"
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search niches, keywords, flaws..."
-                className="w-full pl-9 pr-8 py-1.5 text-xs font-bold bg-white text-neutral-900 placeholder:text-neutral-500 rounded-full border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
+                className="w-full pl-9 pr-8 py-1.5 text-xs font-bold bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 placeholder:text-neutral-500 dark:placeholder:text-slate-400 rounded-full border-2 border-neutral-900 dark:border-slate-700 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
               />
               {searchQuery && (
                 <button
                   id="navbar-clear-search-btn"
                   onClick={() => setSearchQuery("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[9px] uppercase font-black text-neutral-700 hover:text-neutral-950 bg-neutral-100 px-1.5 py-0.5 rounded-full border border-neutral-300"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[9px] uppercase font-black text-neutral-700 dark:text-slate-300 hover:text-neutral-950 dark:hover:text-white bg-neutral-100 dark:bg-slate-800 px-1.5 py-0.5 rounded-full border border-neutral-300 dark:border-slate-700"
                 >
                   ✕
                 </button>
@@ -116,30 +116,30 @@ export const Navbar: React.FC<NavbarProps> = ({
           <div className="flex items-center gap-1.5 sm:gap-2.5 overflow-x-auto py-1 max-w-full [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
             
             {/* Marketplace selector */}
-            <div className="hidden sm:flex items-center gap-1 text-xs text-neutral-800 bg-white px-2.5 py-1 rounded-full border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] shrink-0">
-              <span className="font-black text-neutral-600 text-[9px] uppercase tracking-wider">MKT:</span>
+            <div className="hidden sm:flex items-center gap-1 text-xs text-neutral-800 dark:text-slate-200 bg-white dark:bg-slate-900 px-2.5 py-1 rounded-full border-2 border-neutral-900 dark:border-slate-700 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none shrink-0">
+              <span className="font-black text-neutral-600 dark:text-slate-400 text-[9px] uppercase tracking-wider">MKT:</span>
               <select
                 id="marketplace-select"
                 value={marketplace}
                 onChange={(e) => setMarketplace(e.target.value)}
-                className="bg-transparent font-black text-neutral-900 uppercase focus:outline-none cursor-pointer text-xs"
+                className="bg-transparent font-black text-neutral-900 dark:text-slate-100 uppercase focus:outline-none cursor-pointer text-xs"
               >
-                <option value="US">US</option>
-                <option value="UK">UK</option>
-                <option value="DE">DE</option>
-                <option value="CA">CA</option>
+                <option value="US" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">US</option>
+                <option value="UK" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">UK</option>
+                <option value="DE" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">DE</option>
+                <option value="CA" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">CA</option>
               </select>
             </div>
 
             {/* Navigation Tabs */}
-            <nav className="flex items-center gap-1 bg-neutral-200/90 p-1 rounded-2xl border-2 border-neutral-900 shrink-0 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+            <nav className="flex items-center gap-1 bg-neutral-200/90 dark:bg-slate-800/90 p-1 rounded-2xl border-2 border-neutral-900 dark:border-slate-700 shrink-0 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
               <button
                 id="nav-tab-relevancy"
                 onClick={() => setActiveTab('relevancy-gap')}
                 className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl text-xs font-black transition-all ${
                   activeTab === 'relevancy-gap' 
                     ? 'bg-amber-400 text-neutral-950 border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]' 
-                    : 'text-neutral-700 hover:text-neutral-900 hover:bg-neutral-100 border-2 border-transparent'
+                    : 'text-neutral-700 dark:text-slate-300 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-slate-700 border-2 border-transparent'
                 }`}
               >
                 <Search className="w-3.5 h-3.5" />
@@ -153,10 +153,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                 className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl text-xs font-black transition-all ${
                   activeTab === 'autopilot-hunter' 
                     ? 'bg-amber-400 text-neutral-950 border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]' 
-                    : 'text-neutral-700 hover:text-neutral-900 hover:bg-neutral-100 border-2 border-transparent'
+                    : 'text-neutral-700 dark:text-slate-300 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-slate-700 border-2 border-transparent'
                 }`}
               >
-                <Bot className="w-3.5 h-3.5 text-purple-700" />
+                <Bot className="w-3.5 h-3.5 text-purple-700 dark:text-purple-400" />
                 <span className="hidden sm:inline">Auto-Pilot Hunter</span>
                 <span className="sm:hidden">Auto-Pilot</span>
               </button>
@@ -167,7 +167,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl text-xs font-black transition-all ${
                   activeTab === 'xray-ppc' 
                     ? 'bg-indigo-600 text-white border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]' 
-                    : 'text-neutral-700 hover:text-neutral-900 hover:bg-neutral-100 border-2 border-transparent'
+                    : 'text-neutral-700 dark:text-slate-300 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-slate-700 border-2 border-transparent'
                 }`}
               >
                 <BarChart3 className="w-3.5 h-3.5 text-amber-300" />
@@ -181,10 +181,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                 className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl text-xs font-black transition-all ${
                   activeTab === 'revenue-funnel' 
                     ? 'bg-amber-400 text-neutral-950 border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]' 
-                    : 'text-neutral-700 hover:text-neutral-900 hover:bg-neutral-100 border-2 border-transparent'
+                    : 'text-neutral-700 dark:text-slate-300 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-slate-700 border-2 border-transparent'
                 }`}
               >
-                <TrendingUp className="w-3.5 h-3.5 text-neutral-950" />
+                <TrendingUp className="w-3.5 h-3.5 text-neutral-950 dark:text-amber-400" />
                 <span className="hidden sm:inline">Revenue Funnel</span>
                 <span className="sm:hidden">Funnel</span>
               </button>
@@ -195,7 +195,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl text-xs font-black transition-all ${
                   activeTab === 'validation-workflow' 
                     ? 'bg-indigo-600 text-white border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]' 
-                    : 'text-neutral-700 hover:text-neutral-900 hover:bg-neutral-100 border-2 border-transparent'
+                    : 'text-neutral-700 dark:text-slate-300 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-slate-700 border-2 border-transparent'
                 }`}
               >
                 <ShieldCheck className="w-3.5 h-3.5 text-amber-300" />
@@ -208,8 +208,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                 onClick={() => setActiveTab('explorer')}
                 className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl text-xs font-black transition-all ${
                   activeTab === 'explorer' 
-                    ? 'bg-neutral-900 text-white border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]' 
-                    : 'text-neutral-700 hover:text-neutral-900 hover:bg-neutral-100 border-2 border-transparent'
+                    ? 'bg-neutral-900 dark:bg-slate-900 text-white border-2 border-neutral-900 dark:border-slate-700 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]'
+                    : 'text-neutral-700 dark:text-slate-300 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-slate-700 border-2 border-transparent'
                 }`}
               >
                 <Compass className="w-3.5 h-3.5" />
@@ -222,8 +222,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                 onClick={() => setActiveTab('auditor')}
                 className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl text-xs font-black transition-all ${
                   activeTab === 'auditor' 
-                    ? 'bg-neutral-900 text-white border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]' 
-                    : 'text-neutral-700 hover:text-neutral-900 hover:bg-neutral-100 border-2 border-transparent'
+                    ? 'bg-neutral-900 dark:bg-slate-900 text-white border-2 border-neutral-900 dark:border-slate-700 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]'
+                    : 'text-neutral-700 dark:text-slate-300 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-slate-700 border-2 border-transparent'
                 }`}
               >
                 <Crosshair className="w-3.5 h-3.5 text-amber-400" />
@@ -236,8 +236,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                 onClick={() => setActiveTab('calculator')}
                 className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl text-xs font-black transition-all ${
                   activeTab === 'calculator' 
-                    ? 'bg-neutral-900 text-white border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]' 
-                    : 'text-neutral-700 hover:text-neutral-900 hover:bg-neutral-100 border-2 border-transparent'
+                    ? 'bg-neutral-900 dark:bg-slate-900 text-white border-2 border-neutral-900 dark:border-slate-700 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]'
+                    : 'text-neutral-700 dark:text-slate-300 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-slate-700 border-2 border-transparent'
                 }`}
               >
                 <Calculator className="w-3.5 h-3.5" />
@@ -250,8 +250,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                 onClick={() => setActiveTab('watchlist')}
                 className={`relative flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl text-xs font-black transition-all ${
                   activeTab === 'watchlist' 
-                    ? 'bg-neutral-900 text-white border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]' 
-                    : 'text-neutral-700 hover:text-neutral-900 hover:bg-neutral-100 border-2 border-transparent'
+                    ? 'bg-neutral-900 dark:bg-slate-900 text-white border-2 border-neutral-900 dark:border-slate-700 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]'
+                    : 'text-neutral-700 dark:text-slate-300 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-slate-700 border-2 border-transparent'
                 }`}
               >
                 <Bookmark className="w-3.5 h-3.5" />
@@ -270,11 +270,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                 className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl text-xs font-black transition-all ${
                   activeTab === 'monitoring-alerts' 
                     ? 'bg-amber-400 text-neutral-950 border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]' 
-                    : 'text-neutral-700 hover:text-neutral-900 hover:bg-neutral-100 border-2 border-transparent'
+                    : 'text-neutral-700 dark:text-slate-300 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-slate-700 border-2 border-transparent'
                 }`}
                 title="Durable Monitoring & Change Detection"
               >
-                <Bell className="w-3.5 h-3.5 text-indigo-700" />
+                <Bell className="w-3.5 h-3.5 text-indigo-700 dark:text-indigo-400" />
                 <span className="hidden sm:inline">Monitoring</span>
                 <span className="sm:hidden">Monitor</span>
               </button>
@@ -284,8 +284,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                 onClick={() => setActiveTab('settings')}
                 className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl text-xs font-black transition-all ${
                   activeTab === 'settings' 
-                    ? 'bg-neutral-900 text-white border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]' 
-                    : 'text-neutral-700 hover:text-neutral-900 hover:bg-neutral-100 border-2 border-transparent'
+                    ? 'bg-neutral-900 dark:bg-slate-900 text-white border-2 border-neutral-900 dark:border-slate-700 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]'
+                    : 'text-neutral-700 dark:text-slate-300 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-slate-700 border-2 border-transparent'
                 }`}
                 title="Settings & Webhooks"
               >

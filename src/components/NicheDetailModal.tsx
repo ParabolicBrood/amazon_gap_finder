@@ -109,24 +109,24 @@ export const NicheDetailModal: React.FC<NicheDetailModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-neutral-900/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 md:p-6 animate-in fade-in duration-150">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-neutral-950/80 backdrop-blur-sm dark:bg-black/85 flex items-center justify-center p-3 sm:p-4 md:p-6 animate-in fade-in duration-150">
       <div 
         id="niche-detail-modal"
-        className="relative bg-white w-full max-w-5xl rounded-3xl shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] border-2 border-neutral-900 overflow-hidden flex flex-col max-h-[92vh]"
+        className="relative bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 w-full max-w-5xl rounded-3xl shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] dark:shadow-none border-2 border-neutral-900 dark:border-slate-800 overflow-hidden flex flex-col max-h-[92vh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
-        <div className="p-5 sm:p-6 bg-neutral-900 text-white flex items-start justify-between gap-4 border-b-2 border-neutral-900">
+        <div className="p-5 sm:p-6 bg-neutral-900 dark:bg-slate-950 text-white flex items-start justify-between gap-4 border-b-2 border-neutral-900 dark:border-slate-800">
           <div className="space-y-2 flex-1 pr-4">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[10px] font-black uppercase tracking-widest text-neutral-400">
+              <span className="text-[10px] font-black uppercase tracking-widest text-neutral-400 dark:text-slate-400">
                 {niche.category} &rsaquo; {niche.subCategory}
               </span>
-              <span className="text-neutral-600">•</span>
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-400 text-neutral-950 border border-neutral-900">
+              <span className="text-neutral-600 dark:text-slate-600">•</span>
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-400 text-neutral-950 border border-neutral-900 dark:border-amber-500">
                 {niche.gapType}
               </span>
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-neutral-800 text-neutral-200 border border-neutral-700">
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-neutral-800 dark:bg-slate-800 text-neutral-200 dark:text-slate-300 border border-neutral-700 dark:border-slate-700">
                 FBA Tier: {niche.unitEconomics.fbaSizeTier} ({niche.unitEconomics.packageWeightLbs} lbs)
               </span>
             </div>
@@ -135,7 +135,7 @@ export const NicheDetailModal: React.FC<NicheDetailModalProps> = ({
               {sanitizeDisplayText(niche.title)}
             </h2>
 
-            <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed max-w-3xl font-normal">
+            <p className="text-xs sm:text-sm text-neutral-300 dark:text-slate-400 leading-relaxed max-w-3xl font-normal">
               {sanitizeDisplayText(niche.summary)}
             </p>
           </div>
@@ -149,7 +149,7 @@ export const NicheDetailModal: React.FC<NicheDetailModalProps> = ({
             <button
               id="detail-modal-evidence-btn"
               onClick={() => setIsEvidenceLedgerOpen(true)}
-              className="px-3 py-2 rounded-2xl bg-amber-400 hover:bg-amber-300 text-neutral-950 font-black text-xs uppercase tracking-wider border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] flex items-center gap-1.5 transition-all"
+              className="px-3 py-2 rounded-2xl bg-amber-400 hover:bg-amber-300 text-neutral-950 font-black text-xs uppercase tracking-wider border-2 border-neutral-900 dark:border-amber-500 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none flex items-center gap-1.5 transition-all"
               title="Inspect Evidence Ledger & Provenance Audit"
             >
               <ShieldCheck className="w-4 h-4" />
@@ -159,10 +159,10 @@ export const NicheDetailModal: React.FC<NicheDetailModalProps> = ({
             <button
               id="detail-modal-bookmark-btn"
               onClick={(e) => onToggleBookmark(niche.id, e)}
-              className={`p-2.5 rounded-2xl border-2 border-neutral-900 transition-all ${
+              className={`p-2.5 rounded-2xl border-2 border-neutral-900 dark:border-slate-700 transition-all ${
                 isBookmarked 
-                  ? "bg-amber-400 text-neutral-950 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]" 
-                  : "bg-neutral-800 text-neutral-300 hover:bg-neutral-700 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+                  ? "bg-amber-400 text-neutral-950 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+                  : "bg-neutral-800 dark:bg-slate-800 text-neutral-300 dark:text-slate-300 hover:bg-neutral-700 dark:hover:bg-slate-700 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
               }`}
               title={isBookmarked ? "Saved to Watchlist" : "Save to Watchlist"}
             >
@@ -172,7 +172,7 @@ export const NicheDetailModal: React.FC<NicheDetailModalProps> = ({
             <button
               id="detail-modal-close-btn"
               onClick={onClose}
-              className="p-2.5 rounded-2xl bg-neutral-800 border-2 border-neutral-900 text-neutral-300 hover:text-white hover:bg-neutral-700 transition-colors shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+              className="p-2.5 rounded-2xl bg-neutral-800 dark:bg-slate-800 border-2 border-neutral-900 dark:border-slate-700 text-neutral-300 dark:text-slate-300 hover:text-white hover:bg-neutral-700 transition-colors shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
             >
               <X className="w-5 h-5" />
             </button>
@@ -180,41 +180,41 @@ export const NicheDetailModal: React.FC<NicheDetailModalProps> = ({
         </div>
 
         {/* Quick Snapshot Bento Metrics Bar */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 divide-x-2 divide-neutral-900 bg-amber-50 border-b-2 border-neutral-900 text-neutral-900 text-xs">
+        <div className="grid grid-cols-2 sm:grid-cols-5 divide-x-2 divide-neutral-900 dark:divide-slate-800 bg-amber-50 dark:bg-slate-950 border-b-2 border-neutral-900 dark:border-slate-800 text-neutral-900 dark:text-slate-100 text-xs">
           <div className="p-3.5 text-center">
-            <span className="text-neutral-500 block text-[9px] uppercase font-black tracking-wider">Est. Monthly Sales</span>
-            <span className="text-base font-black text-neutral-900">{formatCurrency(niche.avgMonthlyRevenue)}</span>
+            <span className="text-neutral-500 dark:text-slate-400 block text-[9px] uppercase font-black tracking-wider">Est. Monthly Sales</span>
+            <span className="text-base font-black text-neutral-900 dark:text-white">{formatCurrency(niche.avgMonthlyRevenue)}</span>
           </div>
           <div className="p-3.5 text-center">
-            <span className="text-neutral-500 block text-[9px] uppercase font-black tracking-wider">Search Demand YoY</span>
-            <span className="text-base font-black text-neutral-900">
+            <span className="text-neutral-500 dark:text-slate-400 block text-[9px] uppercase font-black tracking-wider">Search Demand YoY</span>
+            <span className="text-base font-black text-neutral-900 dark:text-white">
               {formatNumber(niche.monthlySearchVolume)}{" "}
-              <span className="text-emerald-700 text-xs font-black">+{niche.searchTrendPercentage}%</span>
+              <span className="text-emerald-700 dark:text-emerald-400 text-xs font-black">+{niche.searchTrendPercentage}%</span>
             </span>
           </div>
           <div className="p-3.5 text-center">
-            <span className="text-neutral-500 block text-[9px] uppercase font-black tracking-wider">Top 10 Reviews</span>
-            <span className="text-base font-black text-neutral-900">{niche.avgReviewsTop10 ?? "N/A"} revs</span>
+            <span className="text-neutral-500 dark:text-slate-400 block text-[9px] uppercase font-black tracking-wider">Top 10 Reviews</span>
+            <span className="text-base font-black text-neutral-900 dark:text-white">{niche.avgReviewsTop10 ?? "N/A"} revs</span>
           </div>
           <div className="p-3.5 text-center">
-            <span className="text-neutral-500 block text-[9px] uppercase font-black tracking-wider">Brand Dominance</span>
-            <span className="text-base font-black text-emerald-800">{niche.brandDominancePercent}% (Low)</span>
+            <span className="text-neutral-500 dark:text-slate-400 block text-[9px] uppercase font-black tracking-wider">Brand Dominance</span>
+            <span className="text-base font-black text-emerald-800 dark:text-emerald-400">{niche.brandDominancePercent}% (Low)</span>
           </div>
-          <div className="p-3.5 text-center col-span-2 sm:col-span-1 bg-emerald-100/70">
-            <span className="text-emerald-900 block text-[9px] uppercase font-black tracking-wider">Target Net Margin</span>
-            <span className="text-base font-black text-emerald-900">{formatPercent(niche.unitEconomics?.netProfitMargin)}</span>
+          <div className="p-3.5 text-center col-span-2 sm:col-span-1 bg-emerald-100/70 dark:bg-emerald-950/40">
+            <span className="text-emerald-900 dark:text-emerald-300 block text-[9px] uppercase font-black tracking-wider">Target Net Margin</span>
+            <span className="text-base font-black text-emerald-900 dark:text-emerald-300">{formatPercent(niche.unitEconomics?.netProfitMargin)}</span>
           </div>
         </div>
 
         {/* Modal Tab Navigation */}
-        <div className="flex border-b-2 border-neutral-900 px-4 bg-neutral-100 overflow-x-auto gap-2 py-2">
+        <div className="flex border-b-2 border-neutral-900 dark:border-slate-800 px-4 bg-neutral-100 dark:bg-slate-950 overflow-x-auto gap-2 py-2">
           <button
             id="tab-btn-gap"
             onClick={() => setActiveTab('gap')}
             className={`flex items-center gap-1.5 py-2 px-3 text-xs font-black uppercase tracking-tight rounded-xl border-2 transition-all whitespace-nowrap ${
               activeTab === 'gap'
-                ? "bg-white border-neutral-900 text-neutral-950 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
-                : "border-transparent text-neutral-600 hover:text-neutral-950 hover:bg-neutral-200"
+                ? "bg-white dark:bg-slate-900 border-neutral-900 dark:border-slate-700 text-neutral-950 dark:text-white shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+                : "border-transparent text-neutral-600 dark:text-slate-400 hover:text-neutral-950 dark:hover:text-white hover:bg-neutral-200 dark:hover:bg-slate-800"
             }`}
           >
             <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
@@ -226,11 +226,11 @@ export const NicheDetailModal: React.FC<NicheDetailModalProps> = ({
             onClick={() => setActiveTab('fba')}
             className={`flex items-center gap-1.5 py-2 px-3 text-xs font-black uppercase tracking-tight rounded-xl border-2 transition-all whitespace-nowrap ${
               activeTab === 'fba'
-                ? "bg-white border-neutral-900 text-neutral-950 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
-                : "border-transparent text-neutral-600 hover:text-neutral-950 hover:bg-neutral-200"
+                ? "bg-white dark:bg-slate-900 border-neutral-900 dark:border-slate-700 text-neutral-950 dark:text-white shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+                : "border-transparent text-neutral-600 dark:text-slate-400 hover:text-neutral-950 dark:hover:text-white hover:bg-neutral-200 dark:hover:bg-slate-800"
             }`}
           >
-            <DollarSign className="w-3.5 h-3.5 text-emerald-600" />
+            <DollarSign className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
             <span>Live FBA Economics</span>
           </button>
 
@@ -239,11 +239,11 @@ export const NicheDetailModal: React.FC<NicheDetailModalProps> = ({
             onClick={() => setActiveTab('sourcing')}
             className={`flex items-center gap-1.5 py-2 px-3 text-xs font-black uppercase tracking-tight rounded-xl border-2 transition-all whitespace-nowrap ${
               activeTab === 'sourcing'
-                ? "bg-white border-neutral-900 text-neutral-950 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
-                : "border-transparent text-neutral-600 hover:text-neutral-950 hover:bg-neutral-200"
+                ? "bg-white dark:bg-slate-900 border-neutral-900 dark:border-slate-700 text-neutral-950 dark:text-white shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+                : "border-transparent text-neutral-600 dark:text-slate-400 hover:text-neutral-950 dark:hover:text-white hover:bg-neutral-200 dark:hover:bg-slate-800"
             }`}
           >
-            <Factory className="w-3.5 h-3.5 text-blue-600" />
+            <Factory className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
             <span>Supplier &amp; Sourcing</span>
           </button>
 
@@ -252,11 +252,11 @@ export const NicheDetailModal: React.FC<NicheDetailModalProps> = ({
             onClick={() => setActiveTab('keywords')}
             className={`flex items-center gap-1.5 py-2 px-3 text-xs font-black uppercase tracking-tight rounded-xl border-2 transition-all whitespace-nowrap ${
               activeTab === 'keywords'
-                ? "bg-white border-neutral-900 text-neutral-950 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
-                : "border-transparent text-neutral-600 hover:text-neutral-950 hover:bg-neutral-200"
+                ? "bg-white dark:bg-slate-900 border-neutral-900 dark:border-slate-700 text-neutral-950 dark:text-white shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+                : "border-transparent text-neutral-600 dark:text-slate-400 hover:text-neutral-950 dark:hover:text-white hover:bg-neutral-200 dark:hover:bg-slate-800"
             }`}
           >
-            <Search className="w-3.5 h-3.5 text-purple-600" />
+            <Search className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
             <span>Keywords &amp; PPC</span>
           </button>
 
@@ -265,17 +265,17 @@ export const NicheDetailModal: React.FC<NicheDetailModalProps> = ({
             onClick={() => setActiveTab('listing')}
             className={`flex items-center gap-1.5 py-2 px-3 text-xs font-black uppercase tracking-tight rounded-xl border-2 transition-all whitespace-nowrap ${
               activeTab === 'listing'
-                ? "bg-white border-neutral-900 text-neutral-950 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
-                : "border-transparent text-neutral-600 hover:text-neutral-950 hover:bg-neutral-200"
+                ? "bg-white dark:bg-slate-900 border-neutral-900 dark:border-slate-700 text-neutral-950 dark:text-white shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+                : "border-transparent text-neutral-600 dark:text-slate-400 hover:text-neutral-950 dark:hover:text-white hover:bg-neutral-200 dark:hover:bg-slate-800"
             }`}
           >
-            <FileText className="w-3.5 h-3.5 text-neutral-700" />
+            <FileText className="w-3.5 h-3.5 text-neutral-700 dark:text-slate-300" />
             <span>Listing Copy &amp; Launch</span>
           </button>
         </div>
 
         {/* Modal Body Container */}
-        <div className="p-6 overflow-y-auto flex-1 bg-neutral-100 space-y-6">
+        <div className="p-6 overflow-y-auto flex-1 bg-neutral-100 dark:bg-slate-950 space-y-6">
 
           {/* TAB 1: REVIEW FLAWS & SOLUTION BLUEPRINT */}
           {activeTab === 'gap' && (

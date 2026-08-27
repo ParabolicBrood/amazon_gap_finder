@@ -217,13 +217,13 @@ bamboo matcha scoop,8200,340`;
   }) || [];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
-      <div className="bg-white border-2 border-neutral-900 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/80 backdrop-blur-sm dark:bg-black/85 p-3 sm:p-4 overflow-y-auto">
+      <div className="bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 border-2 border-neutral-900 dark:border-slate-800 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] dark:shadow-none rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
         
         {/* Header */}
-        <div className="p-4 sm:p-5 border-b-2 border-neutral-900 bg-neutral-900 text-white flex items-center justify-between">
+        <div className="p-4 sm:p-5 border-b-2 border-neutral-900 dark:border-slate-800 bg-neutral-900 dark:bg-slate-950 text-white flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-purple-500 border-2 border-purple-400 text-white flex items-center justify-center font-black shadow-[2px_2px_0px_0px_rgba(255,255,255,0.2)]">
+            <div className="w-10 h-10 rounded-xl bg-purple-500 border-2 border-purple-400 text-white flex items-center justify-center font-black shadow-[2px_2px_0px_0px_rgba(255,255,255,0.2)] dark:shadow-none">
               <FileSpreadsheet className="w-5 h-5" />
             </div>
             <div>
@@ -233,47 +233,47 @@ bamboo matcha scoop,8200,340`;
                   Step {step} of 6
                 </span>
               </div>
-              <p className="text-xs text-neutral-300 mt-0.5">
+              <p className="text-xs text-neutral-300 dark:text-slate-400 mt-0.5">
                 Guided ingestion for Amazon seller reports, advertising exports, approved keyword providers, and custom CSVs with Provenance.
               </p>
             </div>
           </div>
 
-          <button onClick={onClose} className="p-2 rounded-xl text-neutral-400 hover:text-white hover:bg-neutral-800 transition-colors">
+          <button onClick={onClose} className="p-2 rounded-xl text-neutral-400 hover:text-white hover:bg-neutral-800 dark:hover:bg-slate-800 transition-colors">
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Wizard Progress Bar */}
-        <div className="bg-neutral-100 border-b-2 border-neutral-900 px-6 py-2.5 flex items-center justify-between text-xs font-bold text-neutral-700">
-          <div className={`flex items-center gap-1.5 ${step >= 1 ? 'text-purple-700 font-black' : ''}`}>
-            <span className="w-5 h-5 rounded-full bg-neutral-900 text-white text-[10px] flex items-center justify-center">1</span>
+        <div className="bg-neutral-100 dark:bg-slate-950 border-b-2 border-neutral-900 dark:border-slate-800 px-6 py-2.5 flex items-center justify-between text-xs font-bold text-neutral-700 dark:text-slate-300">
+          <div className={`flex items-center gap-1.5 ${step >= 1 ? 'text-purple-700 dark:text-purple-400 font-black' : ''}`}>
+            <span className="w-5 h-5 rounded-full bg-neutral-900 dark:bg-slate-800 text-white text-[10px] flex items-center justify-center">1</span>
             <span>Upload & Source</span>
           </div>
-          <div className={`flex items-center gap-1.5 ${step >= 2 ? 'text-purple-700 font-black' : ''}`}>
-            <span className="w-5 h-5 rounded-full bg-neutral-900 text-white text-[10px] flex items-center justify-center">2</span>
+          <div className={`flex items-center gap-1.5 ${step >= 2 ? 'text-purple-700 dark:text-purple-400 font-black' : ''}`}>
+            <span className="w-5 h-5 rounded-full bg-neutral-900 dark:bg-slate-800 text-white text-[10px] flex items-center justify-center">2</span>
             <span>Header Mapping</span>
           </div>
-          <div className={`flex items-center gap-1.5 ${step >= 3 ? 'text-purple-700 font-black' : ''}`}>
-            <span className="w-5 h-5 rounded-full bg-neutral-900 text-white text-[10px] flex items-center justify-center">3</span>
+          <div className={`flex items-center gap-1.5 ${step >= 3 ? 'text-purple-700 dark:text-purple-400 font-black' : ''}`}>
+            <span className="w-5 h-5 rounded-full bg-neutral-900 dark:bg-slate-800 text-white text-[10px] flex items-center justify-center">3</span>
             <span>Preview & Validation</span>
           </div>
-          <div className={`flex items-center gap-1.5 ${step >= 4 ? 'text-purple-700 font-black' : ''}`}>
-            <span className="w-5 h-5 rounded-full bg-neutral-900 text-white text-[10px] flex items-center justify-center">4</span>
+          <div className={`flex items-center gap-1.5 ${step >= 4 ? 'text-purple-700 dark:text-purple-400 font-black' : ''}`}>
+            <span className="w-5 h-5 rounded-full bg-neutral-900 dark:bg-slate-800 text-white text-[10px] flex items-center justify-center">4</span>
             <span>Marketplace & Provenance</span>
           </div>
-          <div className={`flex items-center gap-1.5 ${step >= 5 ? 'text-purple-700 font-black' : ''}`}>
-            <span className="w-5 h-5 rounded-full bg-neutral-900 text-white text-[10px] flex items-center justify-center">5</span>
+          <div className={`flex items-center gap-1.5 ${step >= 5 ? 'text-purple-700 dark:text-purple-400 font-black' : ''}`}>
+            <span className="w-5 h-5 rounded-full bg-neutral-900 dark:bg-slate-800 text-white text-[10px] flex items-center justify-center">5</span>
             <span>Safe Merge & Conflict</span>
           </div>
-          <div className={`flex items-center gap-1.5 ${step >= 6 ? 'text-purple-700 font-black' : ''}`}>
-            <span className="w-5 h-5 rounded-full bg-neutral-900 text-white text-[10px] flex items-center justify-center">6</span>
+          <div className={`flex items-center gap-1.5 ${step >= 6 ? 'text-purple-700 dark:text-purple-400 font-black' : ''}`}>
+            <span className="w-5 h-5 rounded-full bg-neutral-900 dark:bg-slate-800 text-white text-[10px] flex items-center justify-center">6</span>
             <span>Summary & Inject</span>
           </div>
         </div>
 
         {/* Modal Body */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 bg-neutral-50/50">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 bg-neutral-50/50 dark:bg-slate-950/50">
           
           {/* STEP 1: Upload & Source */}
           {step === 1 && (

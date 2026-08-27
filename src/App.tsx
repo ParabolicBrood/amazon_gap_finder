@@ -540,12 +540,12 @@ export default function App() {
                   ))}
                 </div>
               ) : (
-                <div className="py-16 text-center bg-slate-900 border border-slate-800 rounded-3xl p-8 space-y-4">
-                  <div className="w-14 h-14 rounded-2xl bg-slate-800 border border-slate-700 text-slate-300 mx-auto flex items-center justify-center font-bold">
+                <div className="py-16 text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 space-y-4 shadow-sm">
+                  <div className="w-14 h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 mx-auto flex items-center justify-center font-bold">
                     <Search className="w-6 h-6" />
                   </div>
-                  <h3 className="text-lg font-black text-white">No matching niche gaps found</h3>
-                  <p className="text-xs text-slate-400 max-w-sm mx-auto font-medium">
+                  <h3 className="text-lg font-black text-slate-900 dark:text-white">No matching niche gaps found</h3>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 max-w-sm mx-auto font-medium">
                     Try adjusting the filter sliders or run a custom AI scan for your specific product keyword.
                   </p>
                   <button
@@ -746,12 +746,12 @@ export default function App() {
       )}
 
       {/* Footer */}
-      <footer className="border-t border-slate-800 bg-slate-900 py-8 mt-16 text-slate-400">
+      <footer className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-8 mt-16 text-slate-600 dark:text-slate-400">
         <div className="max-w-7xl mx-auto px-4 text-center text-xs space-y-1 font-medium">
-          <p className="font-black text-white text-sm">
+          <p className="font-black text-slate-900 dark:text-white text-sm">
             AmazonGapFinder • Executive Decision Bento Grid Intelligence
           </p>
-          <p className="text-[11px] text-slate-400">
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">
             Engineered for high-margin Private Label product researchers.
           </p>
         </div>

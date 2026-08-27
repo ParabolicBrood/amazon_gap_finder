@@ -109,17 +109,17 @@ export const NicheCard: React.FC<NicheCardProps> = ({
             onSelect(niche);
           }
         }}
-        className={`relative bg-white rounded-3xl border-2 border-neutral-900 transition-all duration-150 cursor-pointer flex flex-col justify-between overflow-hidden touch-pan-y ${
+        className={`relative bg-white dark:bg-slate-900 rounded-3xl border-2 border-neutral-900 dark:border-slate-800 transition-all duration-150 cursor-pointer flex flex-col justify-between overflow-hidden touch-pan-y ${
           isSelectedForCompare 
-            ? "ring-4 ring-indigo-500/40 shadow-[6px_6px_0px_0px_rgba(79,70,229,1)]" 
-            : "shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] hover:-translate-y-0.5"
+            ? "ring-4 ring-indigo-500/40 shadow-[6px_6px_0px_0px_rgba(79,70,229,1)] dark:shadow-none"
+            : "shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none hover:shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] dark:hover:shadow-none hover:-translate-y-0.5"
         }`}
       >
         {/* Top Header Strip */}
         <div className="p-5 pb-4">
           <div className="flex items-start justify-between gap-2.5 mb-3">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[10px] font-black text-neutral-500 uppercase tracking-widest bg-neutral-100 px-2 py-0.5 rounded-full border border-neutral-300">
+              <span className="text-[10px] font-black text-neutral-500 dark:text-slate-400 uppercase tracking-widest bg-neutral-100 dark:bg-slate-800 px-2 py-0.5 rounded-full border border-neutral-300 dark:border-slate-700">
                 {niche.category}
               </span>
               <span className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full border-2 ${getGapBadgeClass(niche.gapType)}`}>
@@ -135,12 +135,12 @@ export const NicheCard: React.FC<NicheCardProps> = ({
 
             {/* Top Actions: Compare & Bookmark */}
             <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-              <label className="flex items-center gap-1.5 text-[11px] font-black text-neutral-800 hover:text-neutral-950 cursor-pointer bg-neutral-100 hover:bg-neutral-200 px-2.5 py-1 rounded-full border border-neutral-300">
+              <label className="flex items-center gap-1.5 text-[11px] font-black text-neutral-800 dark:text-slate-200 hover:text-neutral-950 dark:hover:text-white cursor-pointer bg-neutral-100 dark:bg-slate-800 hover:bg-neutral-200 dark:hover:bg-slate-700 px-2.5 py-1 rounded-full border border-neutral-300 dark:border-slate-700">
                 <input
                   type="checkbox"
                   checked={isSelectedForCompare}
                   onChange={() => onToggleCompare(niche.id)}
-                  className="w-3.5 h-3.5 rounded text-indigo-600 focus:ring-indigo-500 border-neutral-400"
+                  className="w-3.5 h-3.5 rounded text-indigo-600 focus:ring-indigo-500 border-neutral-400 dark:border-slate-600"
                 />
                 <span className="hidden sm:inline uppercase text-[10px]">Compare</span>
               </label>
@@ -150,10 +150,10 @@ export const NicheCard: React.FC<NicheCardProps> = ({
                 onClick={(e) => onToggleBookmark(niche.id, e)}
                 aria-label={isBookmarked ? "Remove niche from watchlist" : "Save niche to watchlist"}
                 title={isBookmarked ? "Remove from saved" : "Save niche to watchlist"}
-                className={`p-1.5 rounded-xl border-2 border-neutral-900 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 ${
+                className={`p-1.5 rounded-xl border-2 border-neutral-900 dark:border-slate-700 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 ${
                   isBookmarked
-                    ? "bg-amber-400 text-neutral-950 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
-                    : "bg-white text-neutral-700 hover:text-neutral-950 hover:bg-neutral-100 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)]"
+                    ? "bg-amber-400 text-neutral-950 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+                    : "bg-white dark:bg-slate-800 text-neutral-700 dark:text-slate-300 hover:text-neutral-950 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-slate-700 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
                 }`}
               >
                 <Bookmark className={`w-3.5 h-3.5 ${isBookmarked ? "fill-neutral-950 text-neutral-950" : ""}`} />
@@ -163,11 +163,11 @@ export const NicheCard: React.FC<NicheCardProps> = ({
 
           {/* Title & Opportunity Score Pill */}
           <div className="flex items-start justify-between gap-3 mb-2.5">
-            <h3 className="text-base font-black text-neutral-900 leading-snug group-hover:text-indigo-600 transition-colors line-clamp-2">
+            <h3 className="text-base font-black text-neutral-900 dark:text-white leading-snug group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors line-clamp-2">
               {sanitizeDisplayText(niche.title)}
             </h3>
             <div 
-              className={`shrink-0 flex flex-col items-center justify-center px-2.5 py-1 rounded-2xl border-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] ${getScoreColor(niche.opportunityScore)}`}
+              className={`shrink-0 flex flex-col items-center justify-center px-2.5 py-1 rounded-2xl border-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none ${getScoreColor(niche.opportunityScore)}`}
               title="Opportunity Score (out of 100)"
             >
               <span className="text-sm font-black leading-none">{niche.opportunityScore}</span>
@@ -176,62 +176,62 @@ export const NicheCard: React.FC<NicheCardProps> = ({
           </div>
 
           {/* Short Summary */}
-          <p className="text-xs font-medium text-neutral-600 line-clamp-2 leading-relaxed mb-4">
+          <p className="text-xs font-medium text-neutral-600 dark:text-slate-400 line-clamp-2 leading-relaxed mb-4">
             {sanitizeDisplayText(niche.summary)}
           </p>
 
           {/* Bento Metrics 2x2 Grid */}
-          <div className="grid grid-cols-2 gap-2 p-3 bg-neutral-100 rounded-2xl border-2 border-neutral-900 mb-3.5">
-            <div className="bg-white p-2 rounded-xl border border-neutral-300">
-              <div className="text-[9px] uppercase font-black tracking-wider text-neutral-500">Est. Revenue</div>
-              <div className="text-xs font-black text-neutral-900 mt-0.5">
-                ${(niche.avgMonthlyRevenue / 1000).toFixed(1)}k<span className="text-[10px] font-bold text-neutral-500">/mo</span>
+          <div className="grid grid-cols-2 gap-2 p-3 bg-neutral-100 dark:bg-slate-950 rounded-2xl border-2 border-neutral-900 dark:border-slate-800 mb-3.5">
+            <div className="bg-white dark:bg-slate-900 p-2 rounded-xl border border-neutral-300 dark:border-slate-800">
+              <div className="text-[9px] uppercase font-black tracking-wider text-neutral-500 dark:text-slate-400">Est. Revenue</div>
+              <div className="text-xs font-black text-neutral-900 dark:text-white mt-0.5">
+                ${(niche.avgMonthlyRevenue / 1000).toFixed(1)}k<span className="text-[10px] font-bold text-neutral-500 dark:text-slate-400">/mo</span>
               </div>
             </div>
 
-            <div className="bg-white p-2 rounded-xl border border-neutral-300">
-              <div className="text-[9px] uppercase font-black tracking-wider text-neutral-500">Search Demand</div>
-              <div className="text-xs font-black text-neutral-900 mt-0.5 flex items-center justify-between">
+            <div className="bg-white dark:bg-slate-900 p-2 rounded-xl border border-neutral-300 dark:border-slate-800">
+              <div className="text-[9px] uppercase font-black tracking-wider text-neutral-500 dark:text-slate-400">Search Demand</div>
+              <div className="text-xs font-black text-neutral-900 dark:text-white mt-0.5 flex items-center justify-between">
                 <span>{(niche.monthlySearchVolume / 1000).toFixed(1)}k</span>
-                <span className="text-[10px] text-emerald-700 font-black">+{niche.searchTrendPercentage}%</span>
+                <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-black">+{niche.searchTrendPercentage}%</span>
               </div>
             </div>
 
-            <div className="bg-white p-2 rounded-xl border border-neutral-300">
-              <div className="text-[9px] uppercase font-black tracking-wider text-neutral-500">Top 10 Reviews</div>
-              <div className="text-xs font-black text-neutral-900 mt-0.5 flex items-center justify-between">
+            <div className="bg-white dark:bg-slate-900 p-2 rounded-xl border border-neutral-300 dark:border-slate-800">
+              <div className="text-[9px] uppercase font-black tracking-wider text-neutral-500 dark:text-slate-400">Top 10 Reviews</div>
+              <div className="text-xs font-black text-neutral-900 dark:text-white mt-0.5 flex items-center justify-between">
                 <span>{niche.avgReviewsTop10}</span>
-                <span className="text-[9px] font-black uppercase text-indigo-600 bg-indigo-50 px-1 py-0.2 rounded border border-indigo-200">{niche.competitionLevel}</span>
+                <span className="text-[9px] font-black uppercase text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 px-1 py-0.2 rounded border border-indigo-200 dark:border-indigo-800">{niche.competitionLevel}</span>
               </div>
             </div>
 
-            <div className="bg-white p-2 rounded-xl border border-neutral-300">
-              <div className="text-[9px] uppercase font-black tracking-wider text-neutral-500">Net Margin</div>
-              <div className="text-xs font-black text-emerald-700 mt-0.5">
-                {niche.unitEconomics?.netProfitMargin !== undefined ? `${niche.unitEconomics.netProfitMargin.toFixed(1)}%` : "N/A"} <span className="text-[10px] text-neutral-500 font-bold">({formatCurrency(niche.unitEconomics?.netProfitPerUnit)})</span>
+            <div className="bg-white dark:bg-slate-900 p-2 rounded-xl border border-neutral-300 dark:border-slate-800">
+              <div className="text-[9px] uppercase font-black tracking-wider text-neutral-500 dark:text-slate-400">Net Margin</div>
+              <div className="text-xs font-black text-emerald-700 dark:text-emerald-400 mt-0.5">
+                {niche.unitEconomics?.netProfitMargin !== undefined ? `${niche.unitEconomics.netProfitMargin.toFixed(1)}%` : "N/A"} <span className="text-[10px] text-neutral-500 dark:text-slate-400 font-bold">({formatCurrency(niche.unitEconomics?.netProfitPerUnit)})</span>
               </div>
             </div>
           </div>
 
           {/* Flaw vs Solution highlight banner */}
           {topFlaw && (
-            <div className="p-3 rounded-2xl bg-orange-50 border-2 border-orange-600/70 text-[11px] space-y-1.5">
-              <div className="flex items-start gap-1.5 text-neutral-900">
-                <AlertCircle className="w-3.5 h-3.5 text-orange-600 shrink-0 mt-0.5" />
-                <span className="line-clamp-1 text-neutral-800"><strong className="text-orange-950 font-black">Pain ({topFlaw.percentageOfComplaints}%):</strong> {sanitizeDisplayText(topFlaw.flaw)}</span>
+            <div className="p-3 rounded-2xl bg-orange-50 dark:bg-amber-950/40 border-2 border-orange-600/70 dark:border-amber-800 text-[11px] space-y-1.5">
+              <div className="flex items-start gap-1.5 text-neutral-900 dark:text-slate-100">
+                <AlertCircle className="w-3.5 h-3.5 text-orange-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                <span className="line-clamp-1 text-neutral-800 dark:text-slate-200"><strong className="text-orange-950 dark:text-amber-300 font-black">Pain ({topFlaw.percentageOfComplaints}%):</strong> {sanitizeDisplayText(topFlaw.flaw)}</span>
               </div>
-              <div className="flex items-start gap-1.5 text-neutral-900">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5" />
-                <span className="line-clamp-1 text-emerald-950 font-bold"><strong className="text-emerald-900 font-black">Fix:</strong> {sanitizeDisplayText(topFlaw.solutionBlueprint)}</span>
+              <div className="flex items-start gap-1.5 text-neutral-900 dark:text-slate-100">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
+                <span className="line-clamp-1 text-emerald-950 dark:text-emerald-300 font-bold"><strong className="text-emerald-900 dark:text-emerald-200 font-black">Fix:</strong> {sanitizeDisplayText(topFlaw.solutionBlueprint)}</span>
               </div>
             </div>
           )}
         </div>
 
         {/* Card Footer Actions */}
-        <div className="px-5 py-3.5 bg-neutral-100 border-t-2 border-neutral-900 flex items-center justify-between gap-2">
-          <div className="text-[11px] font-bold text-neutral-700">
-            Target Price: <strong className="text-neutral-900 font-black">{formatCurrency(niche.avgSellingPrice)}</strong>
+        <div className="px-5 py-3.5 bg-neutral-100 dark:bg-slate-950 border-t-2 border-neutral-900 dark:border-slate-800 flex items-center justify-between gap-2">
+          <div className="text-[11px] font-bold text-neutral-700 dark:text-slate-300">
+            Target Price: <strong className="text-neutral-900 dark:text-white font-black">{formatCurrency(niche.avgSellingPrice)}</strong>
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2">

@@ -89,13 +89,13 @@ export const ReviewDefectMinerModal: React.FC<ReviewDefectMinerModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
-      <div className="bg-white border-2 border-neutral-900 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] rounded-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/80 backdrop-blur-sm dark:bg-black/85 p-3 sm:p-4 overflow-y-auto">
+      <div className="bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 border-2 border-neutral-900 dark:border-slate-800 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] dark:shadow-none rounded-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
         
         {/* Header */}
-        <div className="p-4 sm:p-5 border-b-2 border-neutral-900 bg-neutral-900 text-white flex items-center justify-between">
+        <div className="p-4 sm:p-5 border-b-2 border-neutral-900 dark:border-slate-800 bg-neutral-900 dark:bg-slate-950 text-white flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-red-500 border-2 border-red-400 text-white flex items-center justify-center font-black shadow-[2px_2px_0px_0px_rgba(255,255,255,0.2)]">
+            <div className="w-10 h-10 rounded-xl bg-red-500 border-2 border-red-400 text-white flex items-center justify-center font-black shadow-[2px_2px_0px_0px_rgba(255,255,255,0.2)] dark:shadow-none">
               <ShieldAlert className="w-5 h-5" />
             </div>
             <div>
@@ -105,7 +105,7 @@ export const ReviewDefectMinerModal: React.FC<ReviewDefectMinerModalProps> = ({
                   Product Teardown
                 </span>
               </div>
-              <p className="text-xs text-neutral-300 mt-0.5">
+              <p className="text-xs text-neutral-300 dark:text-slate-400 mt-0.5">
                 Mines recurring 1-to-3 star customer complaints across top competitors to engineer 4.8+ star market-disrupting product modifications.
               </p>
             </div>
@@ -113,26 +113,26 @@ export const ReviewDefectMinerModal: React.FC<ReviewDefectMinerModalProps> = ({
 
           <button
             onClick={onClose}
-            className="p-2 rounded-xl text-neutral-400 hover:text-white hover:bg-neutral-800 transition-colors"
+            className="p-2 rounded-xl text-neutral-400 hover:text-white hover:bg-neutral-800 dark:hover:bg-slate-800 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Search & Teardown Bar */}
-        <div className="p-4 bg-neutral-100 border-b-2 border-neutral-900 flex flex-wrap items-center justify-between gap-3">
+        <div className="p-4 bg-neutral-100 dark:bg-slate-950 border-b-2 border-neutral-900 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
           <div className="flex-1 min-w-[280px] flex items-center gap-2">
             <input
               type="text"
               value={productQuery}
               onChange={e => setProductQuery(e.target.value)}
-              className="w-full text-xs font-bold px-3.5 py-2.5 bg-white border-2 border-neutral-900 rounded-xl focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+              className="w-full text-xs font-bold px-3.5 py-2.5 bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-700 text-neutral-900 dark:text-slate-100 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
               placeholder="Enter ASIN or competitor product title to teardown..."
             />
             <button
               onClick={handleAnalyzeReviews}
               disabled={loading}
-              className="px-4 py-2.5 bg-neutral-900 text-white rounded-xl text-xs font-black hover:bg-neutral-800 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] flex items-center gap-1.5 shrink-0 disabled:opacity-50"
+              className="px-4 py-2.5 bg-neutral-900 dark:bg-slate-800 text-white rounded-xl text-xs font-black hover:bg-neutral-800 dark:hover:bg-slate-700 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none flex items-center gap-1.5 shrink-0 disabled:opacity-50"
             >
               {loading ? <RefreshCw className="w-3.5 h-3.5 animate-spin text-amber-400" /> : <Flame className="w-3.5 h-3.5 text-amber-400" />}
               <span>Extract Flaws</span>
@@ -148,7 +148,7 @@ export const ReviewDefectMinerModal: React.FC<ReviewDefectMinerModalProps> = ({
                   competitorWeaknesses: report.topComplaintClusters.map(c => c.rootCauseEngineeringAnalysis)
                 });
               }}
-              className="px-3.5 py-2 bg-amber-400 border-2 border-neutral-900 text-neutral-900 rounded-xl text-xs font-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] hover:bg-amber-300 transition-all flex items-center gap-1.5"
+              className="px-3.5 py-2 bg-amber-400 border-2 border-neutral-900 dark:border-amber-500 text-neutral-900 rounded-xl text-xs font-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none hover:bg-amber-300 transition-all flex items-center gap-1.5"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>Send Fixes to AI Listing Builder</span>
@@ -158,7 +158,7 @@ export const ReviewDefectMinerModal: React.FC<ReviewDefectMinerModalProps> = ({
         </div>
 
         {/* Modal Body */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 bg-neutral-50/50">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 bg-neutral-50/50 dark:bg-slate-950/50">
           
           {/* Key Teardown Metrics Header */}
           {report && (

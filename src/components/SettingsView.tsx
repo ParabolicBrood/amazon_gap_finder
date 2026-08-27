@@ -207,27 +207,27 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       )}
 
       {/* Header Banner */}
-      <div className="bg-white border-2 border-neutral-900 rounded-3xl p-6 sm:p-8 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
+      <div className="bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-2">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="px-3 py-0.5 rounded-full text-xs font-black bg-amber-400 text-neutral-950 border border-neutral-900">
+              <span className="px-3 py-0.5 rounded-full text-xs font-black bg-amber-400 text-neutral-950 border border-neutral-900 dark:border-slate-800">
                 System Configuration
               </span>
-              <span className="px-3 py-0.5 rounded-full text-xs font-black bg-purple-100 text-purple-900 border border-neutral-900 flex items-center gap-1">
-                <Webhook className="w-3.5 h-3.5 text-purple-700" />
+              <span className="px-3 py-0.5 rounded-full text-xs font-black bg-purple-100 text-purple-900 border border-neutral-900 dark:bg-purple-950/50 dark:text-purple-300 dark:border-purple-800 flex items-center gap-1">
+                <Webhook className="w-3.5 h-3.5 text-purple-700 dark:text-purple-400" />
                 Live Webhooks &amp; Automations
               </span>
-              <span className="px-3 py-0.5 rounded-full text-xs font-black bg-emerald-100 text-emerald-900 border border-neutral-900 flex items-center gap-1">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />
+              <span className="px-3 py-0.5 rounded-full text-xs font-black bg-emerald-100 text-emerald-900 border border-neutral-900 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800 flex items-center gap-1">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                 Client-Side Encrypted
               </span>
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-neutral-950 uppercase">
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-neutral-950 dark:text-white uppercase">
               Settings, Webhooks &amp; Sourcing Engine
             </h1>
-            <p className="text-xs sm:text-sm font-semibold text-neutral-600 max-w-3xl">
+            <p className="text-xs sm:text-sm font-semibold text-neutral-600 dark:text-slate-400 max-w-3xl">
               Configure automated webhook notifications (Discord, Slack, Zapier, Make), connect external intelligence APIs, and tune statistical parameters for revenue velocity, freight costs, and inventory buffers.
             </p>
           </div>
@@ -235,7 +235,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <div className="flex items-center gap-2 flex-wrap">
             <button
               onClick={handleResetDefaults}
-              className="px-4 py-2.5 rounded-2xl bg-neutral-100 hover:bg-neutral-200 text-neutral-800 text-xs font-black uppercase tracking-tight border-2 border-neutral-900 flex items-center gap-2 transition-all"
+              className="px-4 py-2.5 rounded-2xl bg-neutral-100 dark:bg-slate-800 hover:bg-neutral-200 dark:hover:bg-slate-700 text-neutral-800 dark:text-slate-200 text-xs font-black uppercase tracking-tight border-2 border-neutral-900 dark:border-slate-700 flex items-center gap-2 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset Defaults</span>
@@ -248,22 +248,22 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       <div className="flex items-center gap-2 overflow-x-auto pb-1">
         <button
           onClick={() => setActiveSubTab('ai-tools')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-tight border-2 border-neutral-900 transition-all ${
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-tight border-2 border-neutral-900 dark:border-slate-800 transition-all ${
             activeSubTab === 'ai-tools'
-              ? 'bg-amber-400 text-neutral-950 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]'
-              : 'bg-white text-neutral-700 hover:bg-neutral-50'
+              ? 'bg-amber-400 text-neutral-950 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none'
+              : 'bg-white dark:bg-slate-900 text-neutral-700 dark:text-slate-300 hover:bg-neutral-50 dark:hover:bg-slate-800'
           }`}
         >
-          <Sparkles className="w-4 h-4 text-purple-700" />
+          <Sparkles className="w-4 h-4 text-purple-700 dark:text-purple-400" />
           <span>AI Execution Tools (Listing, RFQ, Defects)</span>
         </button>
 
         <button
           onClick={() => setActiveSubTab('webhooks')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-tight border-2 border-neutral-900 transition-all ${
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-tight border-2 border-neutral-900 dark:border-slate-800 transition-all ${
             activeSubTab === 'webhooks'
-              ? 'bg-amber-400 text-neutral-950 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]'
-              : 'bg-white text-neutral-700 hover:bg-neutral-50'
+              ? 'bg-amber-400 text-neutral-950 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none'
+              : 'bg-white dark:bg-slate-900 text-neutral-700 dark:text-slate-300 hover:bg-neutral-50 dark:hover:bg-slate-800'
           }`}
         >
           <Webhook className="w-4 h-4" />
@@ -272,10 +272,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
         <button
           onClick={() => setActiveSubTab('velocity')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-tight border-2 border-neutral-900 transition-all ${
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-tight border-2 border-neutral-900 dark:border-slate-800 transition-all ${
             activeSubTab === 'velocity'
-              ? 'bg-amber-400 text-neutral-950 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]'
-              : 'bg-white text-neutral-700 hover:bg-neutral-50'
+              ? 'bg-amber-400 text-neutral-950 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none'
+              : 'bg-white dark:bg-slate-900 text-neutral-700 dark:text-slate-300 hover:bg-neutral-50 dark:hover:bg-slate-800'
           }`}
         >
           <Sliders className="w-4 h-4" />
@@ -284,10 +284,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
         <button
           onClick={() => setActiveSubTab('apis')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-tight border-2 border-neutral-900 transition-all ${
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-tight border-2 border-neutral-900 dark:border-slate-800 transition-all ${
             activeSubTab === 'apis'
-              ? 'bg-amber-400 text-neutral-950 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]'
-              : 'bg-white text-neutral-700 hover:bg-neutral-50'
+              ? 'bg-amber-400 text-neutral-950 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none'
+              : 'bg-white dark:bg-slate-900 text-neutral-700 dark:text-slate-300 hover:bg-neutral-50 dark:hover:bg-slate-800'
           }`}
         >
           <Radio className="w-4 h-4" />
@@ -296,10 +296,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
         <button
           onClick={() => setActiveSubTab('general')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-tight border-2 border-neutral-900 transition-all ${
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-tight border-2 border-neutral-900 dark:border-slate-800 transition-all ${
             activeSubTab === 'general'
-              ? 'bg-amber-400 text-neutral-950 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]'
-              : 'bg-white text-neutral-700 hover:bg-neutral-50'
+              ? 'bg-amber-400 text-neutral-950 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none'
+              : 'bg-white dark:bg-slate-900 text-neutral-700 dark:text-slate-300 hover:bg-neutral-50 dark:hover:bg-slate-800'
           }`}
         >
           <Bell className="w-4 h-4" />

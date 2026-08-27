@@ -82,18 +82,18 @@ export const SecureAnalysisProgressPanel: React.FC<SecureAnalysisProgressPanelPr
   }
 
   return (
-    <div className="w-full bg-white border-2 border-neutral-900 rounded-3xl p-6 sm:p-7 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] space-y-5 transition-all duration-300">
+    <div className="w-full bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none space-y-5 transition-all duration-300">
       {/* Transparency & Security Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 bg-emerald-50 border-2 border-neutral-900 rounded-2xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 bg-emerald-50 dark:bg-emerald-950/40 border-2 border-neutral-900 dark:border-emerald-800 rounded-2xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none">
         <div className="flex items-start sm:items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-emerald-400 text-neutral-950 flex items-center justify-center font-black shrink-0 border border-neutral-900">
+          <div className="w-8 h-8 rounded-xl bg-emerald-400 text-neutral-950 flex items-center justify-center font-black shrink-0 border border-neutral-900 dark:border-emerald-700">
             <ShieldCheck className="w-5 h-5" />
           </div>
           <div>
-            <span className="text-xs font-black uppercase text-emerald-950 block tracking-wide">
+            <span className="text-xs font-black uppercase text-emerald-950 dark:text-emerald-300 block tracking-wide">
               Protected Account &amp; Residential IP Shield Active
             </span>
-            <p className="text-[11px] text-emerald-900 font-semibold leading-tight mt-0.5">
+            <p className="text-[11px] text-emerald-900 dark:text-emerald-400 font-semibold leading-tight mt-0.5">
               All Amazon data is fetched through our protected, rotating infrastructure. Your IP address and Amazon account are never used or exposed during analysis.
             </p>
           </div>
@@ -103,14 +103,14 @@ export const SecureAnalysisProgressPanel: React.FC<SecureAnalysisProgressPanelPr
       {/* Initiation & Data Collection Progress State */}
       {isAnalyzing && (
         <div className="space-y-4 animate-fade-in">
-          <div className="flex items-center justify-between text-xs font-black uppercase tracking-tight text-neutral-900">
+          <div className="flex items-center justify-between text-xs font-black uppercase tracking-tight text-neutral-900 dark:text-slate-100">
             <div className="flex items-center gap-2">
               <Loader2 className="w-4 h-4 text-amber-500 animate-spin shrink-0" />
               <span>{stages[currentStageIndex]?.label || "Starting secure analysis..."}</span>
             </div>
-            <span className="text-neutral-600 font-mono">
+            <span className="text-neutral-600 dark:text-slate-400 font-mono">
               {isLongRunning ? (
-                <span className="text-amber-700 font-bold">Still working securely... ({secondsElapsed}s)</span>
+                <span className="text-amber-700 dark:text-amber-400 font-bold">Still working securely... ({secondsElapsed}s)</span>
               ) : (
                 <span>~{estSecondsRemaining}s remaining</span>
               )}
@@ -118,7 +118,7 @@ export const SecureAnalysisProgressPanel: React.FC<SecureAnalysisProgressPanelPr
           </div>
 
           {/* Animated Progress Bar */}
-          <div className="w-full h-3.5 bg-neutral-100 rounded-full border-2 border-neutral-900 overflow-hidden relative shadow-[inset_1px_1px_2px_rgba(0,0,0,0.1)]">
+          <div className="w-full h-3.5 bg-neutral-100 dark:bg-slate-950 rounded-full border-2 border-neutral-900 dark:border-slate-800 overflow-hidden relative shadow-[inset_1px_1px_2px_rgba(0,0,0,0.1)]">
             <div
               className="h-full bg-gradient-to-r from-amber-400 via-amber-300 to-emerald-400 border-r-2 border-neutral-900 transition-all duration-500 ease-out"
               style={{ width: `${progressPct}%` }}
@@ -135,19 +135,19 @@ export const SecureAnalysisProgressPanel: React.FC<SecureAnalysisProgressPanelPr
                   key={stage.id}
                   className={`p-2 rounded-xl border text-[10px] font-bold transition-all ${
                     isDone
-                      ? "bg-emerald-100 border-neutral-900 text-emerald-950"
+                      ? "bg-emerald-100 dark:bg-emerald-950/60 border-neutral-900 dark:border-emerald-800 text-emerald-950 dark:text-emerald-300"
                       : isCurrent
-                      ? "bg-amber-200 border-neutral-900 text-neutral-950 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)]"
-                      : "bg-neutral-50 border-neutral-200 text-neutral-400"
+                      ? "bg-amber-200 dark:bg-amber-900/60 border-neutral-900 dark:border-amber-700 text-neutral-950 dark:text-amber-200 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+                      : "bg-neutral-50 dark:bg-slate-950 border-neutral-200 dark:border-slate-800 text-neutral-400 dark:text-slate-500"
                   }`}
                 >
                   <div className="flex items-center gap-1.5">
                     {isDone ? (
-                      <CheckCircle2 className="w-3 h-3 text-emerald-700 shrink-0" />
+                      <CheckCircle2 className="w-3 h-3 text-emerald-700 dark:text-emerald-400 shrink-0" />
                     ) : isCurrent ? (
-                      <Loader2 className="w-3 h-3 text-neutral-950 animate-spin shrink-0" />
+                      <Loader2 className="w-3 h-3 text-neutral-950 dark:text-amber-300 animate-spin shrink-0" />
                     ) : (
-                      <span className="w-3 h-3 rounded-full bg-neutral-200 text-[8px] flex items-center justify-center font-black">
+                      <span className="w-3 h-3 rounded-full bg-neutral-200 dark:bg-slate-800 text-[8px] flex items-center justify-center font-black">
                         {idx + 1}
                       </span>
                     )}
@@ -162,16 +162,16 @@ export const SecureAnalysisProgressPanel: React.FC<SecureAnalysisProgressPanelPr
 
       {/* Error state fallback */}
       {error && !isAnalyzing && (
-        <div className="p-4 bg-rose-50 border-2 border-neutral-900 rounded-2xl text-xs space-y-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
-          <div className="flex items-center gap-2 text-rose-950 font-black uppercase">
-            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+        <div className="p-4 bg-rose-50 dark:bg-rose-950/40 border-2 border-neutral-900 dark:border-rose-800 rounded-2xl text-xs space-y-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none">
+          <div className="flex items-center gap-2 text-rose-950 dark:text-rose-300 font-black uppercase">
+            <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
             <span>Analysis Disrupted</span>
           </div>
-          <p className="text-neutral-800 font-medium leading-relaxed">{error}</p>
+          <p className="text-neutral-800 dark:text-slate-300 font-medium leading-relaxed">{error}</p>
           {onRefresh && (
             <button
               onClick={onRefresh}
-              className="px-3.5 py-1.5 bg-neutral-900 text-white rounded-xl font-black uppercase text-[10px] flex items-center gap-1.5 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] hover:bg-neutral-800 transition-colors"
+              className="px-3.5 py-1.5 bg-neutral-900 dark:bg-slate-800 text-white rounded-xl font-black uppercase text-[10px] flex items-center gap-1.5 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] dark:shadow-none hover:bg-neutral-800 dark:hover:bg-slate-700 transition-colors"
             >
               <RefreshCw className="w-3 h-3 text-amber-400" />
               <span>Retry via Protected Infrastructure</span>

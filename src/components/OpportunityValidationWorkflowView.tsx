@@ -121,22 +121,22 @@ export const OpportunityValidationWorkflowView: React.FC<OpportunityValidationWo
     <div className="max-w-6xl mx-auto space-y-6 pb-12">
       
       {/* Header Banner */}
-      <div className="bg-white border-2 border-neutral-900 rounded-3xl p-6 sm:p-8 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+      <div className="bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div className="flex items-start gap-4">
-          <div className="w-14 h-14 rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-black shrink-0 border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
+          <div className="w-14 h-14 rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-black shrink-0 border-2 border-neutral-900 dark:border-slate-800 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none">
             <ShieldCheck className="w-7 h-7" />
           </div>
           <div>
             <div className="flex items-center gap-3 flex-wrap">
-              <h2 className="text-xl sm:text-2xl font-black text-neutral-900 tracking-tight">
+              <h2 className="text-xl sm:text-2xl font-black text-neutral-900 dark:text-white tracking-tight">
                 Opportunity Validation Workflow
               </h2>
-              <span className="text-xs font-black px-3 py-1 bg-amber-400 text-neutral-950 rounded-xl border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
+              <span className="text-xs font-black px-3 py-1 bg-amber-400 text-neutral-950 rounded-xl border-2 border-neutral-900 dark:border-slate-800 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none">
                 Score: {workflow.opportunityScore} / 100
               </span>
             </div>
-            <p className="text-xs sm:text-sm text-neutral-600 mt-1 font-medium">
-              Disciplined go/no-decision gateway for <strong className="text-neutral-900">{workflow.nicheTitle}</strong>. High opportunity scores cannot bypass compliance/IP or negative-economics gates.
+            <p className="text-xs sm:text-sm text-neutral-600 dark:text-slate-400 mt-1 font-medium">
+              Disciplined go/no-decision gateway for <strong className="text-neutral-900 dark:text-white">{workflow.nicheTitle}</strong>. High opportunity scores cannot bypass compliance/IP or negative-economics gates.
             </p>
           </div>
         </div>
@@ -145,15 +145,15 @@ export const OpportunityValidationWorkflowView: React.FC<OpportunityValidationWo
         <div className="flex items-center gap-2 flex-wrap shrink-0">
           <button
             onClick={handleCopyMarkdown}
-            className="px-3 py-2 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-900 text-xs font-black uppercase border-2 border-neutral-900 flex items-center gap-1.5 transition-colors shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+            className="px-3 py-2 rounded-xl bg-neutral-100 dark:bg-slate-800 hover:bg-neutral-200 dark:hover:bg-slate-700 text-neutral-900 dark:text-slate-100 text-xs font-black uppercase border-2 border-neutral-900 dark:border-slate-700 flex items-center gap-1.5 transition-colors shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
           >
-            {copiedMarkdown ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+            {copiedMarkdown ? <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
             <span>{copiedMarkdown ? 'Copied Summary!' : 'Copy Summary'}</span>
           </button>
 
           <button
             onClick={handleExportMarkdown}
-            className="px-3 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-black uppercase border-2 border-neutral-900 flex items-center gap-1.5 transition-colors shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+            className="px-3 py-2 rounded-xl bg-neutral-900 dark:bg-slate-800 hover:bg-neutral-800 text-white text-xs font-black uppercase border-2 border-neutral-900 dark:border-slate-700 flex items-center gap-1.5 transition-colors shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Export Report</span>
@@ -162,27 +162,27 @@ export const OpportunityValidationWorkflowView: React.FC<OpportunityValidationWo
       </div>
 
       {/* Prominent Blockers & Gatekeeper Status Alert */}
-      <div className={`p-5 rounded-3xl border-2 border-neutral-900 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] flex flex-col md:flex-row items-start md:items-center justify-between gap-4 ${
-        workflow.isGatekeeperPassed ? 'bg-emerald-50' : 'bg-rose-50'
+      <div className={`p-5 rounded-3xl border-2 border-neutral-900 dark:border-slate-800 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none flex flex-col md:flex-row items-start md:items-center justify-between gap-4 ${
+        workflow.isGatekeeperPassed ? 'bg-emerald-50 dark:bg-emerald-950/40' : 'bg-rose-50 dark:bg-rose-950/40'
       }`}>
         <div className="flex items-start gap-3">
-          <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border-2 border-neutral-900 ${
+          <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border-2 border-neutral-900 dark:border-slate-800 ${
             workflow.isGatekeeperPassed ? 'bg-emerald-400 text-emerald-950' : 'bg-rose-400 text-rose-950'
           }`}>
             {workflow.isGatekeeperPassed ? <Unlock className="w-5 h-5" /> : <Lock className="w-5 h-5" />}
           </div>
           <div>
-            <div className="text-sm font-black text-neutral-900 uppercase">
+            <div className="text-sm font-black text-neutral-900 dark:text-white uppercase">
               {workflow.isGatekeeperPassed ? 'Gatekeeper Status: PASSED (All Critical Gates Approved)' : 'Gatekeeper Status: BLOCKED / PENDING CRITICAL GATES'}
             </div>
             {workflow.blockerSummary.length > 0 ? (
-              <ul className="text-xs text-rose-900 mt-1 space-y-1 list-disc list-inside font-medium">
+              <ul className="text-xs text-rose-900 dark:text-rose-300 mt-1 space-y-1 list-disc list-inside font-medium">
                 {workflow.blockerSummary.map((b, idx) => (
                   <li key={idx}>{b}</li>
                 ))}
               </ul>
             ) : (
-              <p className="text-xs text-emerald-800 mt-0.5 font-medium">
+              <p className="text-xs text-emerald-800 dark:text-emerald-300 mt-0.5 font-medium">
                 All 8 validation stages and compliance/IP checks are clear for launch authorization.
               </p>
             )}
@@ -190,7 +190,7 @@ export const OpportunityValidationWorkflowView: React.FC<OpportunityValidationWo
         </div>
 
         {actionError && (
-          <div className="p-3 bg-rose-200 border-2 border-rose-900 rounded-2xl text-xs font-bold text-rose-950 max-w-md">
+          <div className="p-3 bg-rose-200 dark:bg-rose-950 border-2 border-rose-900 dark:border-rose-800 rounded-2xl text-xs font-bold text-rose-950 dark:text-rose-200 max-w-md">
             ⚠️ {actionError}
           </div>
         )}
@@ -202,11 +202,11 @@ export const OpportunityValidationWorkflowView: React.FC<OpportunityValidationWo
         {/* Left Column: 8 Validation Stages Checklist */}
         <div className="lg:col-span-8 space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-black uppercase tracking-wider text-neutral-900 flex items-center gap-2">
-              <Layers className="w-4 h-4 text-indigo-600" />
+            <h3 className="text-sm font-black uppercase tracking-wider text-neutral-900 dark:text-white flex items-center gap-2">
+              <Layers className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
               9-Stage Validation Workflow Checklist
             </h3>
-            <span className="text-xs font-bold text-neutral-500">
+            <span className="text-xs font-bold text-neutral-500 dark:text-slate-400">
               {(Object.values(workflow.stages) as ValidationStageRecord[]).filter(s => s.status === 'approved').length} / 8 Approved
             </span>
           </div>
@@ -218,44 +218,44 @@ export const OpportunityValidationWorkflowView: React.FC<OpportunityValidationWo
               return (
                 <div 
                   key={stage.stageId}
-                  className={`bg-white border-2 border-neutral-900 rounded-3xl shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition-all overflow-hidden ${
+                  className={`bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-3xl shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none transition-all overflow-hidden ${
                     stage.status === 'blocked' ? 'border-l-8 border-l-rose-500' : stage.status === 'approved' ? 'border-l-8 border-l-emerald-500' : ''
                   }`}
                 >
                   {/* Stage Card Header */}
                   <div 
                     onClick={() => setExpandedStageId(isExpanded ? null : stage.stageId)}
-                    className="p-5 flex items-center justify-between cursor-pointer hover:bg-neutral-50/80 transition-colors"
+                    className="p-5 flex items-center justify-between cursor-pointer hover:bg-neutral-50/80 dark:hover:bg-slate-800/80 transition-colors"
                   >
                     <div className="flex items-center gap-3">
-                      <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-black text-xs border-2 border-neutral-900 ${
-                        stage.status === 'approved' ? 'bg-emerald-400 text-emerald-950' : stage.status === 'blocked' ? 'bg-rose-400 text-rose-950' : 'bg-neutral-100 text-neutral-900'
+                      <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-black text-xs border-2 border-neutral-900 dark:border-slate-700 ${
+                        stage.status === 'approved' ? 'bg-emerald-400 text-emerald-950' : stage.status === 'blocked' ? 'bg-rose-400 text-rose-950' : 'bg-neutral-100 dark:bg-slate-800 text-neutral-900 dark:text-slate-100'
                       }`}>
                         {stage.stageId === 'demand' ? '1' : stage.stageId === 'serp_competitor' ? '2' : stage.stageId === 'trademark_ip' ? '3' : stage.stageId === 'compliance_restriction' ? '4' : stage.stageId === 'supplier_moq' ? '5' : stage.stageId === 'sample_defect' ? '6' : stage.stageId === 'unit_economics' ? '7' : '8'}
                       </div>
                       <div>
-                        <h4 className="text-sm font-black text-neutral-900">{stage.title}</h4>
-                        <p className="text-xs text-neutral-600 line-clamp-1">{stage.description}</p>
+                        <h4 className="text-sm font-black text-neutral-900 dark:text-white">{stage.title}</h4>
+                        <p className="text-xs text-neutral-600 dark:text-slate-400 line-clamp-1">{stage.description}</p>
                       </div>
                     </div>
 
                     <div className="flex items-center gap-3">
                       {getStatusBadge(stage.status)}
-                      {isExpanded ? <ChevronUp className="w-5 h-5 text-neutral-700" /> : <ChevronDown className="w-5 h-5 text-neutral-700" />}
+                      {isExpanded ? <ChevronUp className="w-5 h-5 text-neutral-700 dark:text-slate-300" /> : <ChevronDown className="w-5 h-5 text-neutral-700 dark:text-slate-300" />}
                     </div>
                   </div>
 
                   {/* Expanded Stage Details & Controls */}
                   {isExpanded && (
-                    <div className="px-6 pb-6 pt-2 border-t-2 border-neutral-900 bg-neutral-50/50 space-y-4">
-                      <p className="text-xs text-neutral-700 leading-relaxed font-medium">
+                    <div className="px-6 pb-6 pt-2 border-t-2 border-neutral-900 dark:border-slate-800 bg-neutral-50/50 dark:bg-slate-950/50 space-y-4">
+                      <p className="text-xs text-neutral-700 dark:text-slate-300 leading-relaxed font-medium">
                         {stage.description}
                       </p>
 
                       {/* Legal / Professional Advice Disclaimer if present */}
                       {stage.legalDisclaimer && (
-                        <div className="p-3 bg-amber-50 border-2 border-amber-300 rounded-2xl flex items-start gap-2 text-xs text-amber-950">
-                          <Info className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                        <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border-2 border-amber-300 dark:border-amber-800 rounded-2xl flex items-start gap-2 text-xs text-amber-950 dark:text-amber-300">
+                          <Info className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
                           <p className="font-medium italic leading-relaxed">{stage.legalDisclaimer}</p>
                         </div>
                       )}
@@ -263,11 +263,11 @@ export const OpportunityValidationWorkflowView: React.FC<OpportunityValidationWo
                       {/* Status Selector & Owner */}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-[11px] font-black uppercase text-neutral-700 mb-1">Stage Status</label>
+                          <label className="block text-[11px] font-black uppercase text-neutral-700 dark:text-slate-300 mb-1">Stage Status</label>
                           <select
                             value={stage.status}
                             onChange={(e) => handleStatusChange(stage.stageId, e.target.value as StageStatus)}
-                            className="w-full px-3 py-2 text-xs bg-white border-2 border-neutral-900 rounded-xl font-bold"
+                            className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100"
                           >
                             <option value="unreviewed">⏳ Unreviewed</option>
                             <option value="in_progress">🔄 In Review</option>
@@ -278,26 +278,26 @@ export const OpportunityValidationWorkflowView: React.FC<OpportunityValidationWo
                         </div>
 
                         <div>
-                          <label className="block text-[11px] font-black uppercase text-neutral-700 mb-1">Owner / Lead</label>
+                          <label className="block text-[11px] font-black uppercase text-neutral-700 dark:text-slate-300 mb-1">Owner / Lead</label>
                           <input
                             type="text"
                             value={stage.owner}
                             onChange={(e) => handleFieldChange(stage.stageId, 'owner', e.target.value)}
                             placeholder="e.g. Sarah (Legal) or Alex (Sourcing)"
-                            className="w-full px-3 py-2 text-xs bg-white border-2 border-neutral-900 rounded-xl font-bold"
+                            className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100"
                           />
                         </div>
                       </div>
 
                       {/* Notes / Findings */}
                       <div>
-                        <label className="block text-[11px] font-black uppercase text-neutral-700 mb-1">Review Notes &amp; Findings</label>
+                        <label className="block text-[11px] font-black uppercase text-neutral-700 dark:text-slate-300 mb-1">Review Notes &amp; Findings</label>
                         <textarea
                           rows={3}
                           value={stage.note}
                           onChange={(e) => handleFieldChange(stage.stageId, 'note', e.target.value)}
                           placeholder="Record findings, search query results, supplier quote details, or compliance test certificates..."
-                          className="w-full px-3 py-2 text-xs bg-white border-2 border-neutral-900 rounded-xl font-medium"
+                          className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-medium text-neutral-900 dark:text-slate-100"
                         />
                       </div>
 
@@ -379,17 +379,17 @@ export const OpportunityValidationWorkflowView: React.FC<OpportunityValidationWo
 
         {/* Right Column: Final Decision Stage (Stage 9) */}
         <div className="lg:col-span-4 space-y-6">
-          <div className="bg-white border-2 border-neutral-900 rounded-3xl p-6 sm:p-7 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] space-y-5 sticky top-6">
+          <div className="bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none space-y-5 sticky top-6">
             
-            <div className="flex items-center justify-between pb-3 border-b-2 border-neutral-900">
-              <h3 className="text-xs font-black uppercase tracking-widest text-neutral-900 flex items-center gap-2">
-                <Award className="w-4 h-4 text-amber-600" />
+            <div className="flex items-center justify-between pb-3 border-b-2 border-neutral-900 dark:border-slate-800">
+              <h3 className="text-xs font-black uppercase tracking-widest text-neutral-900 dark:text-white flex items-center gap-2">
+                <Award className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                 9. Final Go/No-Go Decision
               </h3>
               <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${
-                workflow.finalDecision === 'launch' ? 'bg-emerald-100 text-emerald-900 border border-emerald-300' :
-                workflow.finalDecision === 'reject' ? 'bg-rose-100 text-rose-900 border border-rose-300' :
-                'bg-amber-100 text-amber-900 border border-amber-300'
+                workflow.finalDecision === 'launch' ? 'bg-emerald-100 text-emerald-950 border border-emerald-300 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800' :
+                workflow.finalDecision === 'reject' ? 'bg-rose-100 text-rose-950 border border-rose-300 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800' :
+                'bg-amber-100 text-amber-950 border border-amber-300 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800'
               }`}>
                 {workflow.finalDecision}
               </span>
@@ -407,12 +407,12 @@ export const OpportunityValidationWorkflowView: React.FC<OpportunityValidationWo
                     key={dec}
                     onClick={() => !isDisabled && handleDecisionChange(dec)}
                     disabled={isDisabled}
-                    className={`w-full p-3 rounded-2xl border-2 text-left transition-all flex items-center justify-between shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] ${
+                    className={`w-full p-3 rounded-2xl border-2 text-left transition-all flex items-center justify-between shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none ${
                       isSelected 
-                        ? 'bg-neutral-900 text-white border-neutral-900' 
+                        ? 'bg-neutral-900 dark:bg-slate-950 text-white border-neutral-900 dark:border-slate-800'
                         : isDisabled
-                        ? 'bg-neutral-100 text-neutral-400 border-neutral-300 cursor-not-allowed opacity-60'
-                        : 'bg-white text-neutral-900 border-neutral-900 hover:bg-neutral-50'
+                        ? 'bg-neutral-100 dark:bg-slate-850 text-neutral-400 dark:text-slate-600 border-neutral-300 dark:border-slate-800 cursor-not-allowed opacity-60'
+                        : 'bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 border-neutral-900 dark:border-slate-800 hover:bg-neutral-50 dark:hover:bg-slate-800'
                     }`}
                   >
                     <div>
@@ -423,7 +423,7 @@ export const OpportunityValidationWorkflowView: React.FC<OpportunityValidationWo
                         {dec === 'launch' && '🚀 4. Authorize Launch'}
                         {dec === 'reject' && '❌ 5. Reject Opportunity'}
                       </div>
-                      <p className={`text-[11px] mt-0.5 font-medium ${isSelected ? 'text-neutral-300' : 'text-neutral-500'}`}>
+                      <p className={`text-[11px] mt-0.5 font-medium ${isSelected ? 'text-neutral-300 dark:text-slate-300' : 'text-neutral-500 dark:text-slate-400'}`}>
                         {dec === 'research' && 'Gathering initial search & demand data.'}
                         {dec === 'validate' && 'Deep supplier & compliance investigation.'}
                         {dec === 'hold' && 'Paused pending market or cost shifts.'}
@@ -439,30 +439,30 @@ export const OpportunityValidationWorkflowView: React.FC<OpportunityValidationWo
             </div>
 
             {/* Decision Rationale Note */}
-            <div className="space-y-2 pt-2 border-t border-neutral-200">
-              <label className="block text-xs font-bold text-neutral-900">Executive Decision Rationale</label>
+            <div className="space-y-2 pt-2 border-t border-neutral-200 dark:border-slate-800">
+              <label className="block text-xs font-bold text-neutral-900 dark:text-white">Executive Decision Rationale</label>
               <textarea
                 rows={3}
                 value={decisionNoteInput}
                 onChange={(e) => setDecisionNoteInput(e.target.value)}
                 placeholder="Enter executive sign-off summary or reason for hold/rejection..."
-                className="w-full px-3 py-2 text-xs bg-neutral-50 border-2 border-neutral-900 rounded-xl font-medium"
+                className="w-full px-3 py-2 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-medium text-neutral-900 dark:text-slate-100"
               />
               <button
                 onClick={() => handleDecisionChange(workflow.finalDecision)}
-                className="w-full py-2.5 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-black uppercase rounded-xl border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] transition-colors"
+                className="w-full py-2.5 bg-neutral-900 dark:bg-slate-800 hover:bg-neutral-800 dark:hover:bg-slate-700 text-white text-xs font-black uppercase rounded-xl border-2 border-neutral-900 dark:border-slate-700 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none transition-colors"
               >
                 Save Decision Rationale
               </button>
             </div>
 
             {/* Governance Reminder */}
-            <div className="p-3.5 bg-amber-50 rounded-2xl border border-amber-300 text-xs text-amber-950 space-y-1">
+            <div className="p-3.5 bg-amber-50 dark:bg-amber-950/40 rounded-2xl border border-amber-300 dark:border-amber-800 text-xs text-amber-950 dark:text-amber-300 space-y-1">
               <span className="font-bold block flex items-center gap-1">
-                <ShieldCheck className="w-4 h-4 text-amber-700" />
+                <ShieldCheck className="w-4 h-4 text-amber-700 dark:text-amber-400" />
                 Compliance Governance
               </span>
-              <p className="text-[11px] text-amber-900">
+              <p className="text-[11px] text-amber-900 dark:text-amber-300">
                 High opportunity scores cannot bypass IP clearance, product restriction reviews, or unit economics thresholds.
               </p>
             </div>

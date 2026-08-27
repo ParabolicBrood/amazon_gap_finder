@@ -63,32 +63,32 @@ export const NicheComparisonModal: React.FC<NicheComparisonModalProps> = ({
   const productColors = ["#f59e0b", "#10b981", "#6366f1"];
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-neutral-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 md:p-6 animate-in fade-in duration-150">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-neutral-950/80 backdrop-blur-sm dark:bg-black/85 flex items-center justify-center p-3 sm:p-4 md:p-6 animate-in fade-in duration-150">
       <div 
         id="niche-comparison-modal"
-        className="relative bg-white w-full max-w-5xl rounded-3xl shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] border-2 border-neutral-900 overflow-hidden flex flex-col max-h-[95vh] my-4"
+        className="relative bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 w-full max-w-5xl rounded-3xl shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] dark:shadow-none border-2 border-neutral-900 dark:border-slate-800 overflow-hidden flex flex-col max-h-[95vh] my-4"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="p-6 bg-neutral-900 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b-2 border-neutral-900">
+        <div className="p-6 bg-neutral-900 dark:bg-slate-950 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b-2 border-neutral-900 dark:border-slate-800">
           <div>
             <div className="flex items-center gap-2">
               <span className="px-2 py-0.5 rounded-full bg-amber-400 text-neutral-950 text-[10px] font-black uppercase tracking-wider">
                 Multi-Product Lab
               </span>
-              <span className="text-xs text-neutral-400 font-bold">{niches.length} / 3 Selected</span>
+              <span className="text-xs text-neutral-400 dark:text-slate-400 font-bold">{niches.length} / 3 Selected</span>
             </div>
             <h3 className="text-xl font-black tracking-tight text-white mt-1">Side-by-Side Niche Comparison</h3>
           </div>
 
           <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
-            <div className="bg-neutral-800 p-1 rounded-xl border border-neutral-700 flex items-center gap-1">
+            <div className="bg-neutral-800 dark:bg-slate-800 p-1 rounded-xl border border-neutral-700 dark:border-slate-700 flex items-center gap-1">
               <button
                 onClick={() => setActiveTab("cards")}
                 className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-tight transition-all flex items-center gap-1.5 ${
                   activeTab === "cards" 
-                    ? "bg-amber-400 text-neutral-950 shadow-[2px_2px_0px_0px_rgba(0,0,0,0.5)]" 
-                    : "text-neutral-300 hover:text-white"
+                    ? "bg-amber-400 text-neutral-950 shadow-[2px_2px_0px_0px_rgba(0,0,0,0.5)] dark:shadow-none"
+                    : "text-neutral-300 dark:text-slate-400 hover:text-white"
                 }`}
               >
                 <Scale className="w-3.5 h-3.5" />
@@ -98,8 +98,8 @@ export const NicheComparisonModal: React.FC<NicheComparisonModalProps> = ({
                 onClick={() => setActiveTab("chart")}
                 className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-tight transition-all flex items-center gap-1.5 ${
                   activeTab === "chart" 
-                    ? "bg-amber-400 text-neutral-950 shadow-[2px_2px_0px_0px_rgba(0,0,0,0.5)]" 
-                    : "text-neutral-300 hover:text-white"
+                    ? "bg-amber-400 text-neutral-950 shadow-[2px_2px_0px_0px_rgba(0,0,0,0.5)] dark:shadow-none"
+                    : "text-neutral-300 dark:text-slate-400 hover:text-white"
                 }`}
               >
                 <BarChart3 className="w-3.5 h-3.5" />
@@ -109,7 +109,7 @@ export const NicheComparisonModal: React.FC<NicheComparisonModalProps> = ({
 
             <button
               onClick={onClose}
-              className="p-2 rounded-xl bg-neutral-800 border-2 border-neutral-700 text-neutral-300 hover:text-white hover:bg-neutral-700 transition-colors"
+              className="p-2 rounded-xl bg-neutral-800 dark:bg-slate-800 border-2 border-neutral-700 dark:border-slate-700 text-neutral-300 dark:text-slate-400 hover:text-white hover:bg-neutral-700 transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
@@ -117,7 +117,7 @@ export const NicheComparisonModal: React.FC<NicheComparisonModalProps> = ({
         </div>
 
         {/* Content Body */}
-        <div className="p-6 sm:p-8 overflow-y-auto flex-1 bg-neutral-50 [scrollbar-width:thin]">
+        <div className="p-6 sm:p-8 overflow-y-auto flex-1 bg-neutral-50 dark:bg-slate-950/50 [scrollbar-width:thin]">
           {activeTab === "cards" ? (
             <div className="overflow-x-auto snap-x">
               <div className="grid grid-cols-1 md:grid-flow-col gap-4 min-w-[650px]">
