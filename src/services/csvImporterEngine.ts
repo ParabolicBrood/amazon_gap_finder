@@ -4,6 +4,7 @@
 import { BlueOceanKeywordResult } from "../types";
 import { analyzeBlueOceanKeyword, calculateViabilityScore, classifyOpportunity } from "./blueOceanMethodEngine";
 import { createProvenancedMetric } from "./provenanceEngine";
+import { sanitizeText, sanitizeNumber } from "./dataSanitizer";
 
 export type ReportSourceType = 
   | 'Amazon Seller Report' 
@@ -249,7 +250,7 @@ export function parseAndScoreCsvKeywordsAdvanced(
     const cols = parseCsvLine(lines[i]);
     if (cols.length === 0) continue;
 
-    const rawKeyword = cols[mapping.keywordCol] ? cols[mapping.keywordCol].replace(/^["']|["']$/g, '').trim() : '';
+    const rawKeyword = cols[mapping.keywordCol] ? sanitizeText(cols[mapping.keywordCol].replace(/^["']|["']$/g, '')) : '';
     
     // Validation check
     if (!rawKeyword || rawKeyword.length < 2 || rawKeyword.toLowerCase() === 'keyword phrase' || rawKeyword.toLowerCase() === 'search term') {
@@ -266,32 +267,32 @@ export function parseAndScoreCsvKeywordsAdvanced(
 
     let volume: number | undefined = undefined;
     if (mapping.volumeCol >= 0 && cols[mapping.volumeCol]) {
-      const v = parseInt(cols[mapping.volumeCol].replace(/[^0-9]/g, ''), 10);
-      if (!isNaN(v) && v >= 0) volume = v;
+      const v = sanitizeNumber(cols[mapping.volumeCol], { fallback: -1, allowNegative: false });
+      if (v >= 0) volume = v;
     }
 
     let sfr: number | undefined = undefined;
     if (mapping.sfrCol >= 0 && cols[mapping.sfrCol]) {
-      const s = parseInt(cols[mapping.sfrCol].replace(/[^0-9]/g, ''), 10);
-      if (!isNaN(s) && s > 0) sfr = s;
+      const s = sanitizeNumber(cols[mapping.sfrCol], { fallback: -1, allowNegative: false });
+      if (s > 0) sfr = s;
     }
 
     let clicks: number | undefined = undefined;
     if (mapping.clicksCol >= 0 && cols[mapping.clicksCol]) {
-      const c = parseInt(cols[mapping.clicksCol].replace(/[^0-9]/g, ''), 10);
-      if (!isNaN(c)) clicks = c;
+      const c = sanitizeNumber(cols[mapping.clicksCol], { fallback: -1, allowNegative: false });
+      if (c >= 0) clicks = c;
     }
 
     let conversionRate: number | undefined = undefined;
     if (mapping.convRateCol >= 0 && cols[mapping.convRateCol]) {
       const cr = parseFloat(cols[mapping.convRateCol].replace(/[^0-9.]/g, ''));
-      if (!isNaN(cr)) conversionRate = cr;
+      if (!isNaN(cr)) conversionRate = sanitizeNumber(cr, { allowNegative: false, max: 100 });
     }
 
     let price: number | undefined = undefined;
     if (mapping.priceCol >= 0 && cols[mapping.priceCol]) {
       const p = parseFloat(cols[mapping.priceCol].replace(/[^0-9.]/g, ''));
-      if (!isNaN(p)) price = p;
+      if (!isNaN(p)) price = sanitizeNumber(p, { allowNegative: false, roundDecimals: 2 });
     }
 
     const keyLower = rawKeyword.toLowerCase();
