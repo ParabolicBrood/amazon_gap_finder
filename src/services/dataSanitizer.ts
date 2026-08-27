@@ -141,3 +141,235 @@ export function sanitizeFinancialBounds(
     reasons
   };
 }
+
+/**
+ * Calculates Damerau-Levenshtein edit distance between two strings,
+ * accounting for insertions, deletions, substitutions, and transpositions of adjacent characters.
+ */
+export function damerauLevenshteinDistance(a: string, b: string): number {
+  const strA = a.toLowerCase().trim();
+  const strB = b.toLowerCase().trim();
+  const lenA = strA.length;
+  const lenB = strB.length;
+
+  if (lenA === 0) return lenB;
+  if (lenB === 0) return lenA;
+
+  const d: number[][] = Array.from({ length: lenA + 1 }, () => Array(lenB + 1).fill(0));
+
+  for (let i = 0; i <= lenA; i++) d[i][0] = i;
+  for (let j = 0; j <= lenB; j++) d[0][j] = j;
+
+  for (let i = 1; i <= lenA; i++) {
+    for (let j = 1; j <= lenB; j++) {
+      const cost = strA[i - 1] === strB[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(
+        d[i - 1][j] + 1,       // deletion
+        d[i][j - 1] + 1,       // insertion
+        d[i - 1][j - 1] + cost // substitution
+      );
+
+      // Adjacent Transposition
+      if (i > 1 && j > 1 && strA[i - 1] === strB[j - 2] && strA[i - 2] === strB[j - 1]) {
+        d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + cost);
+      }
+    }
+  }
+
+  return d[lenA][lenB];
+}
+
+export interface QueryTypoResult {
+  originalQuery: string;
+  normalizedQuery: string;
+  isCorrected: boolean;
+  isInvalidOrGibberish: boolean;
+  statusTag: '✅ Valid / Clean Query' | '🔧 Corrected Typo' | '⚠️ Invalid / High Typo Error - Discarded from Discovery Tree';
+  correctionSource?: 'live-serp-suggestion' | 'damerau-levenshtein-fuzzy' | 'none';
+  editDistance: number;
+  reason: string;
+}
+
+const KNOWN_COMMERCIAL_DICTIONARY = new Set([
+  "berberine", "powder", "organic", "turmeric", "apigenin", "ergothioneine", "spermidine",
+  "electrolytes", "electrolyte", "supplement", "supplements", "creatine", "protein", "vitamins",
+  "vitamin", "magnesium", "collagen", "ashwagandha", "zinc", "drops", "gummies", "extract",
+  "probiotics", "oil", "serum", "cream", "capsules", "capsule", "tea", "dhm", "warmer",
+  "stand", "holder", "dispenser", "scrubber", "mat", "tray", "grinder", "scale", "press",
+  "maker", "bottle", "tumbler", "mug", "pan", "pot", "knife", "rack", "organizer",
+  "pitcher", "spoon", "fork", "spatula", "container", "box", "ramp", "perch", "bowl",
+  "feeder", "bed", "collar", "leash", "harness", "toy", "scratcher", "fountain", "carrier",
+  "crate", "litter", "clipper", "shampoo", "hooks", "hook", "case", "pouch", "bag",
+  "backpack", "shelf", "caddy", "divider", "hanger", "cover", "cushion", "pillow",
+  "blanket", "curtain", "lamp", "light", "charger", "cable", "adapter", "mount", "strap",
+  "pad", "cleaner", "brush", "best", "top", "natural", "pure", "pro", "premium", "sugar free",
+  "portable", "travel", "mini", "compact", "small", "large", "heavy duty", "stainless steel",
+  "wooden", "silicone", "magnetic", "cordless", "rechargeable", "set", "kit", "pack",
+  "handle", "grip", "ergonomic", "phytosome", "carnivore", "unflavored", "keto", "vegan",
+  "raw", "crochet", "espresso", "puck", "screen", "sourdough", "walnut", "couch",
+  "cast", "iron", "pour", "over"
+]);
+
+function isLinguisticallyValidWord(word: string): boolean {
+  if (!word || word.length <= 3) return true;
+  if (/^\d+(mm|mg|oz|lb|g|kg|ml|pack|ct)?$/i.test(word)) return true;
+  // Must contain at least one vowel
+  if (!/[aeiouy]/i.test(word)) return false;
+  // Cannot have 5+ consecutive consonants
+  if (/[bcdfghjklmnpqrstvwxyz]{5,}/i.test(word)) return false;
+  // Cannot be keyboard smash
+  if (/^[asdfghjkl]+$/i.test(word) || /^[qwertyuiop]+$/i.test(word) || /^[zxcvbnm]+$/i.test(word)) return false;
+  return true;
+}
+
+/**
+ * Validates, normalizes, and spell-checks a search query.
+ * Fixes minor real-world buyer typos (edit distance <= 2 for words > 4 chars).
+ * Rejects random keyboard smashing and severe edit distance (> 2) as invalid gibberish.
+ */
+export function normalizeAndCheckQueryTypo(
+  query: string,
+  liveCorrection?: string | null
+): QueryTypoResult {
+  const original = query ? query.trim() : "";
+  const clean = original.toLowerCase();
+
+  if (!clean || clean.length < 2) {
+    return {
+      originalQuery: original,
+      normalizedQuery: original,
+      isCorrected: false,
+      isInvalidOrGibberish: true,
+      statusTag: '⚠️ Invalid / High Typo Error - Discarded from Discovery Tree',
+      correctionSource: 'none',
+      editDistance: 0,
+      reason: 'Query is empty or too short.'
+    };
+  }
+
+  // Keyboard smash & unnatural character pattern tests
+  const keyboardSmashPatterns = [
+    /^[asdfghjkl]+$/i,
+    /^[qwertyuiop]+$/i,
+    /^[zxcvbnm]+$/i,
+    /(.)\1{2,}/i, // 3+ repeated characters (e.g. bbbrrrberin, aaaaa)
+    /[bcdfghjklmnpqrstvwxyz]{5,}/i // 5+ consecutive consonants
+  ];
+
+  for (const pattern of keyboardSmashPatterns) {
+    if (pattern.test(clean)) {
+      return {
+        originalQuery: original,
+        normalizedQuery: original,
+        isCorrected: false,
+        isInvalidOrGibberish: true,
+        statusTag: '⚠️ Invalid / High Typo Error - Discarded from Discovery Tree',
+        correctionSource: 'none',
+        editDistance: 99,
+        reason: 'Detected keyboard smashing or unnatural character repetition.'
+      };
+    }
+  }
+
+  // If Amazon live "Showing results for..." suggestion is provided
+  if (liveCorrection && liveCorrection.trim()) {
+    const cleanLive = liveCorrection.trim().toLowerCase();
+    const totalDist = damerauLevenshteinDistance(clean, cleanLive);
+    if (totalDist > 0 && totalDist <= 4) {
+      return {
+        originalQuery: original,
+        normalizedQuery: cleanLive,
+        isCorrected: true,
+        isInvalidOrGibberish: false,
+        statusTag: '🔧 Corrected Typo',
+        correctionSource: 'live-serp-suggestion',
+        editDistance: totalDist,
+        reason: `Normalized via Amazon live SERP correction ("Showing results for ${cleanLive}").`
+      };
+    }
+  }
+
+  // Token-level Fuzzy Edit Distance Normalization
+  const tokens = clean.split(/\s+/).filter(Boolean);
+  const normalizedTokens: string[] = [];
+  let totalEditDistance = 0;
+  let correctedAny = false;
+  let hasUncorrectableGibberish = false;
+
+  for (const token of tokens) {
+    // If token is number/measurement or short word, keep as-is
+    if (/^\d+(mg|g|oz|lb|ml|pack|ct)?$/i.test(token) || token.length <= 3) {
+      normalizedTokens.push(token);
+      continue;
+    }
+
+    if (KNOWN_COMMERCIAL_DICTIONARY.has(token)) {
+      normalizedTokens.push(token);
+      continue;
+    }
+
+    // Check if token is a typo of a known commercial dictionary term
+    let bestMatch: string | null = null;
+    let minDistance = 99;
+
+    for (const dictWord of KNOWN_COMMERCIAL_DICTIONARY) {
+      const dist = damerauLevenshteinDistance(token, dictWord);
+      if (dist <= 2 && dist < minDistance) {
+        minDistance = dist;
+        bestMatch = dictWord;
+      }
+    }
+
+    if (bestMatch && minDistance <= 2) {
+      normalizedTokens.push(bestMatch);
+      totalEditDistance += minDistance;
+      correctedAny = true;
+    } else if (isLinguisticallyValidWord(token)) {
+      // Valid English token not in dictionary
+      normalizedTokens.push(token);
+    } else {
+      // Token fails linguistic validity and has edit distance > 2
+      hasUncorrectableGibberish = true;
+      normalizedTokens.push(token);
+    }
+  }
+
+  if (hasUncorrectableGibberish) {
+    return {
+      originalQuery: original,
+      normalizedQuery: original,
+      isCorrected: false,
+      isInvalidOrGibberish: true,
+      statusTag: '⚠️ Invalid / High Typo Error - Discarded from Discovery Tree',
+      correctionSource: 'none',
+      editDistance: totalEditDistance || 99,
+      reason: 'Contains uncorrectable typo or gibberish tokens (edit distance > 2).'
+    };
+  }
+
+  const normalizedQuery = normalizedTokens.join(" ");
+
+  if (correctedAny && normalizedQuery !== clean) {
+    return {
+      originalQuery: original,
+      normalizedQuery,
+      isCorrected: true,
+      isInvalidOrGibberish: false,
+      statusTag: '🔧 Corrected Typo',
+      correctionSource: 'damerau-levenshtein-fuzzy',
+      editDistance: totalEditDistance,
+      reason: `Corrected typo using Damerau-Levenshtein distance (<= 2 edits): "${original}" -> "${normalizedQuery}".`
+    };
+  }
+
+  return {
+    originalQuery: original,
+    normalizedQuery: clean,
+    isCorrected: false,
+    isInvalidOrGibberish: false,
+    statusTag: '✅ Valid / Clean Query',
+    correctionSource: 'none',
+    editDistance: 0,
+    reason: 'Valid commercial search query.'
+  };
+}

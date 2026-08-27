@@ -140,6 +140,43 @@ export function parseAmazonSerpHtml(html: string): ScrapedListing[] {
 }
 
 /**
+ * Extracts Amazon's live "Showing results for..." or "Did you mean..." spell correction from SERP HTML.
+ */
+export function extractAmazonSpellCorrection(html: string): string | null {
+  if (!html) return null;
+
+  if (typeof DOMParser !== 'undefined') {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(html, 'text/html');
+
+    const spellEl = doc.querySelector('.s-spell-check-link, #spell-check-link, a[href*="/s?k="].a-link-normal.a-text-bold');
+    if (spellEl && spellEl.textContent) {
+      const txt = spellEl.textContent.trim();
+      if (txt) return txt;
+    }
+
+    const textNodes = doc.querySelectorAll('span, div, a, p');
+    for (const node of textNodes) {
+      const txt = node.textContent?.trim() || '';
+      if (/showing\s+results\s+for/i.test(txt) || /did\s+you\s+mean/i.test(txt)) {
+        const match = txt.match(/(?:showing\s+results\s+for|did\s+you\s+mean)\s+["'‘`“]?([^"'’`”<>\n]+)/i);
+        if (match && match[1]) {
+          return match[1].trim();
+        }
+      }
+    }
+  }
+
+  const match = html.match(/(?:showing\s+results\s+for|did\s+you\s+mean)\s+["'‘`“]?([^"'’`”<>\n]+)/i);
+  if (match && match[1]) {
+    const cleanMatch = match[1].replace(/<[^>]*>/g, '').trim();
+    if (cleanMatch) return cleanMatch;
+  }
+
+  return null;
+}
+
+/**
  * Executes direct browser live scrape with fallback to `/api/proxy/stream-serp`.
  */
 export async function scrapeLiveAmazonSerp(
@@ -151,6 +188,7 @@ export async function scrapeLiveAmazonSerp(
   isObservedLive: boolean;
   sourceUrl: string;
   timestamp: number;
+  spellCorrection?: string | null;
 }> {
   const tldMap: Record<string, string> = {
     US: 'com',
@@ -176,11 +214,13 @@ export async function scrapeLiveAmazonSerp(
       const html = await response.text();
       const listings = parseAmazonSerpHtml(html);
       if (listings.length > 0) {
+        const spellCorrection = extractAmazonSpellCorrection(html);
         return {
           listings,
           isObservedLive: true,
           sourceUrl: targetUrl,
-          timestamp: Date.now()
+          timestamp: Date.now(),
+          spellCorrection
         };
       }
     }
@@ -196,11 +236,13 @@ export async function scrapeLiveAmazonSerp(
       const html = await proxyRes.text();
       const listings = parseAmazonSerpHtml(html);
       if (listings.length > 0) {
+        const spellCorrection = extractAmazonSpellCorrection(html);
         return {
           listings,
           isObservedLive: true,
           sourceUrl: targetUrl,
-          timestamp: Date.now()
+          timestamp: Date.now(),
+          spellCorrection
         };
       }
     }

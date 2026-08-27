@@ -254,6 +254,21 @@ export interface SampleProductTitle {
   rating: number;
   reviewCount: number;
   sponsored?: boolean;
+  boughtPastMonth?: number;
+}
+
+export interface SupplyVoidOpportunityResult {
+  isSupplyVoidGap: boolean;
+  directSellersCount: number;
+  totalDirectSales: number;
+  avgDirectSalesPerSeller: number;
+  baseMarketShare: number;
+  conservativeProjectedSales: number;
+  optimisticProjectedSales: number;
+  statusBadge: string;
+  statusText: string;
+  projectedSalesText: string;
+  categorySpilloverText: string;
 }
 
 export interface BlueOceanKeywordResult {
@@ -279,6 +294,9 @@ export interface BlueOceanKeywordResult {
   autocompleteRank?: number;
   sampleTitles: SampleProductTitle[];
   timestamp: number;
+  supplyVoidOpportunity?: SupplyVoidOpportunityResult;
+  typoStatus?: string;
+  typoResult?: import('./services/dataSanitizer').QueryTypoResult;
   searchVolumeEvidence?: {
     confidence: 'Verified High' | 'Verified Medium' | 'Estimated Long-Tail' | 'Low / Unindexed' | 'Invalid / Nonsense';
     basis: string;

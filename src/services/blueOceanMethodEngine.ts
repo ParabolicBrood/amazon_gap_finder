@@ -1,6 +1,7 @@
-import { BlueOceanKeywordResult, BlueOceanEngineConfig, SampleProductTitle } from "../types";
+import { BlueOceanKeywordResult, BlueOceanEngineConfig, SampleProductTitle, SupplyVoidOpportunityResult } from "../types";
 import { calculateViabilityScorecard } from "./viabilityScorecardEngine";
 import { classifyListingIntent, extractIntentTokens, KNOWN_FORM_FACTORS } from "./transformersIntentEngine";
+import { normalizeAndCheckQueryTypo, QueryTypoResult } from "./dataSanitizer";
 
 // High-volume keywords indicators (Section 23)
 const HIGH_VOLUME_INDICATORS = [
@@ -80,6 +81,57 @@ export interface CompetitorSegmentationBreakdown {
   formattedBreakdownText: string;
   isHighUnmetDemand: boolean;
   unmetDemandMessage?: string;
+  supplyVoidOpportunity: SupplyVoidOpportunityResult;
+}
+
+/**
+ * Calculates Supply-Void Gap opportunity and projects sales for a new 4th entrant.
+ */
+export function calculateSupplyVoidOpportunity(
+  directSellersCount: number,
+  totalDirectSales: number,
+  substituteInjectionsCount: number = 0,
+  substituteFormFactors: string[] = []
+): SupplyVoidOpportunityResult {
+  const avgDirectSalesPerSeller = directSellersCount > 0 ? Math.round(totalDirectSales / directSellersCount) : 0;
+
+  // Scarcity condition: <= 3 direct sellers with strong monthly sales (>= 300 units/mo average or totalDirectSales >= 300)
+  const isSupplyVoidGap = directSellersCount > 0 && directSellersCount <= 3 && (avgDirectSalesPerSeller >= 300 || totalDirectSales >= 300);
+
+  const denom = directSellersCount + 1;
+  const baseMarketShare = denom > 0 ? totalDirectSales / denom : 0;
+
+  const conservativeProjectedSales = Math.max(100, Math.round(baseMarketShare * 0.65));
+  const optimisticProjectedSales = Math.max(conservativeProjectedSales, Math.round(baseMarketShare * 1.10));
+
+  const statusBadge = isSupplyVoidGap
+    ? '🎯 PRIME SUPPLY-VOID GAP (High Underserved Demand)'
+    : (directSellersCount <= 3 ? '⚡ SCARCE SUPPLY (Moderate Void)' : '⚠️ SATURATED SUPPLY');
+
+  const statusText = isSupplyVoidGap
+    ? `Supply-Void Status: Extreme Gap (Only ${directSellersCount} direct seller${directSellersCount === 1 ? '' : 's'} on Page 1)`
+    : `Supply-Void Status: Standard Supply (${directSellersCount} direct sellers on Page 1)`;
+
+  const projectedSalesText = `Projected 4th Entrant Sales: ~${conservativeProjectedSales} – ${optimisticProjectedSales} units/mo (Minimum baseline)`;
+
+  const substitutesText = substituteFormFactors.length > 0 ? substituteFormFactors.join('/') : 'capsules/gummies';
+  const categorySpilloverText = substituteInjectionsCount > 0 || isSupplyVoidGap
+    ? `Category Spillover: Strong substitute demand from ${substitutesText}`
+    : `Category Spillover: Balanced substitute demand`;
+
+  return {
+    isSupplyVoidGap,
+    directSellersCount,
+    totalDirectSales,
+    avgDirectSalesPerSeller,
+    baseMarketShare,
+    conservativeProjectedSales,
+    optimisticProjectedSales,
+    statusBadge,
+    statusText,
+    projectedSalesText,
+    categorySpilloverText
+  };
 }
 
 export interface DemandReverseEngineeringResult {
@@ -208,6 +260,13 @@ export function segmentPage1Competitors(
     unmetDemandMessage = `🎯 HIGH UNMET DEMAND – Amazon is forced to show ${substituteFormFactors.join('/') || 'substitutes'} because direct supply is scarce.`;
   }
 
+  const supplyVoidOpportunity = calculateSupplyVoidOpportunity(
+    directCompetitorsCount,
+    directCompetitorMonthlySales,
+    substituteInjectionsCount,
+    substituteFormFactors
+  );
+
   const formattedBreakdownText = `
 PAGE 1 COMPETITOR BREAKDOWN
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -220,6 +279,7 @@ Irrelevant/Noise:            ${irrelevantNoiseCount} ASINs (${totalPage1Count > 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Total Page 1:                ${totalPage1Count} visible listings
 ${unmetDemandMessage}
+${supplyVoidOpportunity.statusBadge}
 `.trim();
 
   return {
@@ -235,7 +295,8 @@ ${unmetDemandMessage}
     substituteMonthlySales,
     formattedBreakdownText,
     isHighUnmetDemand,
-    unmetDemandMessage
+    unmetDemandMessage,
+    supplyVoidOpportunity
   };
 }
 
@@ -749,13 +810,15 @@ export function generateMarketplaceProductResults(
     const title = `${brand} ${capitalizePhrase(keyword)} - High Absorption Formula with Added Minerals (60 Servings)`;
     const matchType = classifyTitleMatch(title, keyword);
     const containsKeyword = matchType === 'Exact Match' || matchType === 'Normalized Semantic Match';
+    const boughtPastMonth = 320 + (i * 80);
     results.push({
       title,
       containsKeyword,
       price: Number(price.toFixed(2)),
       rating: 4.2 + (i * 0.1),
       reviewCount: 85 + (i * 120),
-      sponsored: i === 0
+      sponsored: i === 0,
+      boughtPastMonth
     });
   }
 
@@ -779,13 +842,15 @@ export function generateMarketplaceProductResults(
     const title = `${brand} ${substitute}`;
     const matchType = classifyTitleMatch(title, keyword);
     const containsKeyword = matchType === 'Exact Match' || matchType === 'Normalized Semantic Match';
+    const boughtPastMonth = 600 + (i * 150);
     results.push({
       title,
       containsKeyword,
       price: Number(price.toFixed(2)),
       rating: 3.8 + ((i * 0.2) % 1.0),
       reviewCount: 450 + (i * 380),
-      sponsored: i === 1
+      sponsored: i === 1,
+      boughtPastMonth
     });
   }
 
@@ -892,7 +957,46 @@ export function analyzeBlueOceanKeyword(
   parentKeyword?: string,
   liveSuggestConfirmed: boolean = false
 ): BlueOceanKeywordResult {
-  const clean = keyword.trim();
+  const typoCheck = normalizeAndCheckQueryTypo(keyword);
+  if (typoCheck.isInvalidOrGibberish) {
+    return {
+      id: `blue-ocean-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+      keyword: keyword.trim(),
+      viabilityScore: 0,
+      estimatedMonthlySearches: 0,
+      estimatedSearchFrequencyRank: 5000000,
+      notInTitlePercent: 0,
+      avgPrice: 0,
+      priceCategory: 'Low Margin Risk (<$15)',
+      isEvergreen: false,
+      evergreenStatus: 'Seasonal',
+      opportunityLevel: 'Low / Saturated',
+      status: '❌ LOW DEMAND',
+      depth,
+      parentKeyword,
+      category: 'Invalid / Discarded',
+      details: `⚠️ Invalid / High Typo Error - Discarded from Discovery Tree: ${typoCheck.reason}`,
+      analyzedProductsCount: 0,
+      productsWithoutKeywordCount: 0,
+      coreNoun: '',
+      sampleTitles: [],
+      timestamp: Date.now(),
+      typoStatus: typoCheck.statusTag,
+      typoResult: typoCheck,
+      searchVolumeEvidence: {
+        confidence: 'Invalid / Nonsense',
+        basis: `❌ ${typoCheck.statusTag}: ${typoCheck.reason}`,
+        linguisticValidity: 0,
+        hasLiveSuggestEvidence: false,
+        intentType: 'Nonsense / Invalid',
+        estimatedSFR: 5000000,
+        sfrTier: 'Unindexed (Gibberish)',
+        top3ClickShareEst: 0
+      }
+    };
+  }
+
+  const clean = typoCheck.normalizedQuery;
   const coreNoun = extractCoreNoun(clean);
   const isEvergreen = isEvergreenKeyword(clean);
 
@@ -914,6 +1018,9 @@ export function analyzeBlueOceanKeyword(
   } else if (avgPrice < 15) {
     priceCategory = 'Low Margin Risk (<$15)';
   }
+
+  const segmentation = segmentPage1Competitors(sampleTitles, clean);
+  const supplyVoidOpportunity = segmentation.supplyVoidOpportunity;
 
   const scorecard = calculateViabilityScorecard({
     searchVolume: estimatedSearches,
@@ -937,6 +1044,10 @@ export function analyzeBlueOceanKeyword(
     details = `⚡ MODERATE GAP: ${notInTitlePercent}% title miss rate with ~${estimatedSearches.toLocaleString()} searches/mo. Specialized formulations or bundles can win rankings.`;
   } else {
     details = `⚠️ SATURATED: ${100 - notInTitlePercent}% of top 10 competitors already include exact phrase in title. PPC bids are elevated.`;
+  }
+
+  if (typoCheck.isCorrected) {
+    details = `[🔧 Corrected Typo from "${keyword.trim()}"]: ${details}`;
   }
 
   if (scorecard.isConfidenceCapped) {
@@ -966,6 +1077,9 @@ export function analyzeBlueOceanKeyword(
     autocompleteRank,
     sampleTitles,
     timestamp: Date.now(),
+    supplyVoidOpportunity,
+    typoStatus: typoCheck.statusTag,
+    typoResult: typoCheck,
     scorecard,
     searchVolumeEvidence: {
       confidence: volAnalysis.evidenceConfidence,
@@ -1066,6 +1180,12 @@ export async function runBFSRelevancyDiscovery(
     }
     processedSet.add(norm);
 
+    const typoCheck = normalizeAndCheckQueryTypo(current.keyword);
+    if (typoCheck.isInvalidOrGibberish) {
+      // Discard gibberish tokens from Discovery Tree completely
+      continue;
+    }
+
     const analysis = analyzeBlueOceanKeyword(
       current.keyword, 
       current.depth, 
@@ -1073,6 +1193,11 @@ export async function runBFSRelevancyDiscovery(
       current.parent,
       current.liveConfirmed
     );
+
+    if (analysis.typoResult?.isInvalidOrGibberish) {
+      continue;
+    }
+
     results.push(analysis);
 
     if (onProgress) {

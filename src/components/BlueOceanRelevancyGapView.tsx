@@ -654,13 +654,23 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
                     >
                       {/* 1. Keyword */}
                       <td className="p-3.5">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-black text-neutral-900 text-sm">
                             {sanitizeDisplayText(item.keyword)}
                           </span>
                           {item.depth > 0 && (
                             <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-neutral-200 text-neutral-800">
                               D{item.depth}
+                            </span>
+                          )}
+                          {item.typoStatus && item.typoStatus.includes('Corrected') && (
+                            <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-blue-100 text-blue-900 border border-blue-200" title={item.details}>
+                              🔧 Typo Corrected
+                            </span>
+                          )}
+                          {item.supplyVoidOpportunity?.isSupplyVoidGap && (
+                            <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-amber-300 text-neutral-950 border border-neutral-900 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)]">
+                              🎯 Supply-Void Gap
                             </span>
                           )}
                         </div>
@@ -942,6 +952,42 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
             {/* Modal Body: First-Page Product Title Breakdown */}
             <div className="p-6 space-y-4 max-h-[65vh] overflow-y-auto bg-neutral-50">
               
+              {/* Supply-Void Opportunity & 4th Entrant Sales Model Card */}
+              {selectedResult.supplyVoidOpportunity && (
+                <div className="p-4 bg-amber-50 border-2 border-neutral-900 rounded-2xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] space-y-2.5">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <span className="text-xs font-black uppercase tracking-wider text-amber-950 flex items-center gap-1.5">
+                      <Sparkles className="w-4 h-4 text-amber-600" />
+                      Supply-Void Gap Opportunity &amp; New Entrant Sales Model
+                    </span>
+                    <span className={`text-[10px] font-black px-2.5 py-1 rounded-full border-2 border-neutral-900 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] ${
+                      selectedResult.supplyVoidOpportunity.isSupplyVoidGap
+                        ? 'bg-amber-400 text-neutral-950'
+                        : 'bg-neutral-200 text-neutral-800'
+                    }`}>
+                      {selectedResult.supplyVoidOpportunity.statusBadge}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs pt-1">
+                    <div className="p-2.5 bg-white rounded-xl border border-neutral-300 font-medium space-y-0.5">
+                      <div className="text-[10px] uppercase font-bold text-neutral-500">Supply-Void Status</div>
+                      <div className="font-bold text-neutral-900">{selectedResult.supplyVoidOpportunity.statusText}</div>
+                    </div>
+
+                    <div className="p-2.5 bg-white rounded-xl border border-neutral-300 font-medium space-y-0.5">
+                      <div className="text-[10px] uppercase font-bold text-neutral-500">Projected 4th Entrant Sales</div>
+                      <div className="font-bold text-emerald-800">{selectedResult.supplyVoidOpportunity.projectedSalesText}</div>
+                    </div>
+
+                    <div className="p-2.5 bg-white rounded-xl border border-neutral-300 font-medium space-y-0.5">
+                      <div className="text-[10px] uppercase font-bold text-neutral-500">Category Spillover</div>
+                      <div className="font-bold text-indigo-900">{selectedResult.supplyVoidOpportunity.categorySpilloverText}</div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* Helium 10 & Amazon Brand Analytics (ABA) Calibration Model Card */}
               {selectedResult.searchVolumeEvidence && (
                 <div className="p-4 bg-white border-2 border-neutral-900 rounded-2xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] space-y-3">
