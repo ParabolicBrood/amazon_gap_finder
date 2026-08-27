@@ -258,6 +258,16 @@ export function getFallbackSerpListings(query: string): ScrapedListing[] {
     ];
   }
 
+  if (clean.includes('gluta tea')) {
+    return [
+      { asin: 'B095550001', title: 'Gluta Herbal Detox Tea Bags 30ct Organic Infusion', price: 24.99, rating: 4.4, reviewCount: 210, boughtPastMonth: 50, isSponsored: false, badges: ["Amazon's Choice"], brand: 'Gluta Detox' },
+      { asin: 'B095550002', title: 'Cleanse & Glow Gluta Herbal Infusion Loose Tea 100g', price: 22.50, rating: 4.2, reviewCount: 95, boughtPastMonth: 20, isSponsored: false, badges: [], brand: 'Cleanse & Glow' },
+      { asin: 'B095550003', title: 'Relumins Gluta Oral Capsules 1000mg High Absorption', price: 39.95, rating: 4.5, reviewCount: 3400, boughtPastMonth: 2500, isSponsored: true, badges: ["Best Seller"], brand: 'Relumins' },
+      { asin: 'B095550004', title: 'Kojic Gluta Skin Radiance Soap Bar 3-Pack', price: 14.99, rating: 4.3, reviewCount: 5100, boughtPastMonth: 4000, isSponsored: false, badges: [], brand: 'Kojic Gluta' },
+      { asin: 'B095550005', title: 'Gluta Collagen Gummies 60ct Radiant Glow Blend', price: 21.99, rating: 4.4, reviewCount: 1600, boughtPastMonth: 1800, isSponsored: false, badges: [], brand: 'Gluta Glow' }
+    ];
+  }
+
   return [
     { asin: 'B099990001', title: `Aura Organic ${query} High Potency`, price: 24.99, rating: 4.3, reviewCount: 350, boughtPastMonth: 100, isSponsored: false, badges: ["Amazon's Choice"], brand: 'Aura' },
     { asin: 'B099990002', title: `ProLife Premium ${query} Supplement`, price: 29.99, rating: 4.1, reviewCount: 120, boughtPastMonth: 50, isSponsored: false, badges: [], brand: 'ProLife' },
