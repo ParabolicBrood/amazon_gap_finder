@@ -85,7 +85,7 @@ export const UsageProgress: React.FC<UsageProgressProps> = ({ onUpgradeClick }) 
         <button
           onClick={onUpgradeClick || (() => alert("Redirecting to Stripe Checkout ($29.99/mo)..."))}
           className="flex items-center gap-1 px-2.5 py-1 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-[10px] font-black uppercase tracking-tight border border-neutral-900 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] transition-all active:translate-x-0.5 active:translate-y-0.5"
-          title="Upgrade to Pro for unlimited client-side scans"
+          title="Upgrade to Pro for unlimited protected proxy scans"
         >
           <span>Upgrade</span>
           <ArrowUpRight className="w-3 h-3" />

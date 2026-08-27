@@ -52,26 +52,22 @@ async function handleExtensionRequest(request, sendResponse) {
       await humanDelay();
 
       const { query, marketplace = "US" } = request;
-      let domain = "completion.amazon.com";
-      let mid = "ATVPDKIKX0DER";
 
-      if (marketplace === "UK") { domain = "completion.amazon.co.uk"; mid = "A1F83G8C2ARO7P"; }
-      if (marketplace === "CA") { domain = "completion.amazon.ca"; mid = "A2EUQ1WTGCTBG2"; }
-
-      const url = `https://${domain}/api/2017/suggestions?mid=${mid}&alias=aps&prefix=${encodeURIComponent(query)}`;
+      // MANDATORY ARCHITECTURAL RULE: Never fetch directly from amazon.com in browser/extension.
+      // Route all queries strictly through our protected backend proxy layer.
+      const backendUrl = `/api/amazon-autocomplete?q=${encodeURIComponent(query)}&marketplace=${encodeURIComponent(marketplace)}`;
       
-      const response = await fetch(url, {
+      const response = await fetch(backendUrl, {
         method: "GET",
-        credentials: "include",
         headers: { "Accept": "application/json" }
       });
 
       if (!response.ok) {
-        throw new Error(`Amazon autocomplete status: ${response.status}`);
+        throw new Error(`Protected proxy autocomplete status: ${response.status}`);
       }
 
       const data = await response.json();
-      const suggestions = (data.suggestions || []).map(s => s.value).filter(Boolean);
+      const suggestions = (data.suggestions || []);
 
       sendResponse({ success: true, suggestions });
     } catch (err) {

@@ -14,6 +14,7 @@ import {
 import confetti from "canvas-confetti";
 import { scanNicheAI } from "../services/api";
 import { NicheOpportunity } from "../types";
+import { SecureAnalysisProgressPanel } from "./common/SecureAnalysisProgressPanel";
 
 interface AIGapScannerModalProps {
   isOpen: boolean;
@@ -248,15 +249,19 @@ export const AIGapScannerModal: React.FC<AIGapScannerModalProps> = ({
             </div>
           </div>
 
-          {/* Status & Error / 402 Limit Reached state */}
+          {/* Status & Continuous Secure Analysis Feedback */}
           {isLoading && (
-            <div className="p-4 rounded-2xl bg-amber-100 border-2 border-neutral-900 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] flex items-center gap-3">
-              <Loader2 className="w-5 h-5 text-neutral-950 animate-spin shrink-0" />
-              <div className="text-xs text-neutral-950">
-                <span className="font-black uppercase tracking-tight block">Analyzing Amazon Marketplace Data with Gemini AI</span>
-                <span className="text-neutral-700 font-semibold">{scanStep || "Processing request..."}</span>
-              </div>
-            </div>
+            <SecureAnalysisProgressPanel
+              isAnalyzing={isLoading}
+              isComplete={false}
+              stages={[
+                { id: "init", label: "Connecting to secure proxy infrastructure..." },
+                { id: "market", label: "Retrieving live marketplace data..." },
+                { id: "serp", label: "Analyzing Page 1 competitors & title gaps..." },
+                { id: "reviews", label: "Mining competitor 1-star customer complaints..." },
+                { id: "econ", label: "Running unit economics & risk models..." }
+              ]}
+            />
           )}
 
           {isOutOfCredits ? (
@@ -266,7 +271,7 @@ export const AIGapScannerModal: React.FC<AIGapScannerModalProps> = ({
                 <h4 className="font-black text-sm uppercase tracking-tight">Daily Limit Reached (402 Payment Required)</h4>
               </div>
               <p className="text-xs text-neutral-700 font-medium leading-relaxed">
-                You have reached your daily free scan limit. To continue running unlimited client-side distributed Amazon scans and 1688 sourcing analysis, upgrade to Pro for $29.99/mo.
+                You have reached your daily free scan limit. To continue running unlimited protected proxy Amazon scans and 1688 sourcing analysis, upgrade to Pro for $29.99/mo.
               </p>
               <button
                 type="button"
