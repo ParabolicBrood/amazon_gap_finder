@@ -133,6 +133,14 @@ function evaluateChannelFunnel(
   * Runs the complete multi-stage revenue and PPC funnel analysis with P10/P50/P90 ranges
   */
 export function generateRevenueFunnelAnalysis(assumptions: FunnelAssumptions): RevenueFunnelAnalysis {
+  // Normalize monetary inputs if cent values are passed
+  const isCentPayload = assumptions.sellingPrice > 200 && assumptions.sellingPrice <= 4000 && (assumptions.sellingPrice % 100 !== 0);
+  const normPrice = isCentPayload ? assumptions.sellingPrice / 100 : assumptions.sellingPrice;
+  const normLandedCost = isCentPayload || (assumptions.landedCostPerUnit > 100 && assumptions.landedCostPerUnit % 100 !== 0) ? assumptions.landedCostPerUnit / 100 : assumptions.landedCostPerUnit;
+  const normAmazonFees = isCentPayload || (assumptions.amazonFeesPerUnit > 100 && assumptions.amazonFeesPerUnit % 100 !== 0) ? assumptions.amazonFeesPerUnit / 100 : assumptions.amazonFeesPerUnit;
+  const normReturnOtherCost = isCentPayload || (assumptions.returnAndOtherCostPerUnit > 100 && assumptions.returnAndOtherCostPerUnit % 100 !== 0) ? assumptions.returnAndOtherCostPerUnit / 100 : assumptions.returnAndOtherCostPerUnit;
+  const normTargetCpc = assumptions.targetCpc > 20 && (assumptions.targetCpc % 100 !== 0) ? assumptions.targetCpc / 100 : assumptions.targetCpc;
+
   // Determine Lifecycle Phase Multipliers based on Product Age
   let launchMultiplier = 1.0;
   let phaseName: FunnelForecastScenario['lifecyclePhase'] = 'Mature Ranking (6m+)';
@@ -149,16 +157,17 @@ export function generateRevenueFunnelAnalysis(assumptions: FunnelAssumptions): R
     assumptions.monthlySearchVolume * assumptions.seasonalityMultiplier * assumptions.historicalCalibrationFactor
   );
 
-  const unitCostTotal = assumptions.landedCostPerUnit + assumptions.amazonFeesPerUnit + assumptions.returnAndOtherCostPerUnit;
-  const contributionMarginPerUnit = assumptions.sellingPrice - unitCostTotal;
+  const unitCostTotal = normLandedCost + normAmazonFees + normReturnOtherCost;
+  const contributionMarginPerUnit = normPrice - unitCostTotal;
 
   // Break-even Calculations
-  const breakEvenCpc = contributionMarginPerUnit > 0 
-    ? Math.round(contributionMarginPerUnit * (assumptions.organicCvrPct / 100) * 100) / 100 
+  const rawBreakEvenCpc = contributionMarginPerUnit > 0
+    ? contributionMarginPerUnit * (assumptions.organicCvrPct / 100)
     : 0;
+  const breakEvenCpc = Math.round(Math.min(rawBreakEvenCpc, normPrice * 0.50, 15.00) * 100) / 100;
   
-  const breakEvenConversionRatePct = (contributionMarginPerUnit > 0 && assumptions.targetCpc > 0)
-    ? Math.round(((assumptions.targetCpc / contributionMarginPerUnit) * 100) * 10) / 10
+  const breakEvenConversionRatePct = (contributionMarginPerUnit > 0 && normTargetCpc > 0)
+    ? Math.round(((normTargetCpc / contributionMarginPerUnit) * 100) * 10) / 10
     : 99.9;
 
   const maxAllowableCpc = Math.round(breakEvenCpc * 0.85 * 100) / 100;
@@ -184,9 +193,9 @@ export function generateRevenueFunnelAnalysis(assumptions: FunnelAssumptions): R
       orgShare,
       orgCtr,
       orgCvr,
-      assumptions.sellingPrice,
+      normPrice,
       contributionMarginPerUnit,
-      assumptions.targetCpc,
+      normTargetCpc,
       false
     );
 
@@ -194,14 +203,14 @@ export function generateRevenueFunnelAnalysis(assumptions: FunnelAssumptions): R
     const paidShare = Math.min(40, assumptions.paidClickSharePct * paidShareScale * (name === 'p10_bearish' ? 1.2 : name === 'p90_bullish' ? 0.9 : (2 - launchMultiplier)));
     const paidCtr = assumptions.paidCtrPct * (name === 'p10_bearish' ? 0.9 : name === 'p90_bullish' ? 1.1 : 1.0);
     const paidCvr = assumptions.paidCvrPct * cvrScale * (name === 'p10_bearish' ? 0.85 : name === 'p90_bullish' ? 1.1 : 1.0);
-    const effectiveCpc = assumptions.targetCpc * (name === 'p10_bearish' ? 1.15 : name === 'p90_bullish' ? 0.90 : 1.0);
+    const effectiveCpc = normTargetCpc * (name === 'p10_bearish' ? 1.15 : name === 'p90_bullish' ? 0.90 : 1.0);
 
     const paid = evaluateChannelFunnel(
       scaledSearches,
       paidShare,
       paidCtr,
       paidCvr,
-      assumptions.sellingPrice,
+      normPrice,
       contributionMarginPerUnit,
       effectiveCpc,
       true
