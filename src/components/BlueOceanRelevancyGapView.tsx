@@ -683,6 +683,10 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
                           <span className="inline-block px-2 py-1 rounded-xl text-[10px] font-black bg-emerald-100 text-emerald-950 border border-emerald-300 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800 shadow-sm" title="Search volume calculated from actual bought in past month units">
                             [LIVE SERP VERIFIED]
                           </span>
+                        ) : item.dataSourceBadge === '[UNAVAILABLE - NO LIVE SERP DATA]' ? (
+                          <span className="inline-block px-2 py-1 rounded-xl text-[10px] font-black bg-rose-100 text-rose-950 border border-rose-300 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800 shadow-sm" title="Live Amazon request was rate-limited or challenged. Please retry or upload a CSV.">
+                            [UNAVAILABLE - RATE LIMITED]
+                          </span>
                         ) : (
                           <span className="inline-block px-2 py-1 rounded-xl text-[10px] font-black bg-blue-100 text-blue-900 border border-blue-300 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800 shadow-sm" title="Verified Amazon search suggestion with calibrated long-tail volume">
                             [AUTOCOMPLETE SUGGESTION]

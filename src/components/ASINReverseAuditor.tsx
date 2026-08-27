@@ -153,7 +153,7 @@ export const ASINReverseAuditor: React.FC = () => {
 
         {errorMessage && (
           <div className="mt-4 p-3.5 rounded-2xl bg-rose-100 dark:bg-rose-950/50 border-2 border-neutral-900 dark:border-rose-800 text-xs font-bold text-rose-950 dark:text-rose-200 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none">
-            {errorMessage}
+            [Live Reviews Unavailable - Rate Limited]: {errorMessage}
           </div>
         )}
       </div>

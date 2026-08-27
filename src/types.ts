@@ -292,7 +292,7 @@ export interface BlueOceanKeywordResult {
     sfrTier: string;
     top3ClickShareEst: number; // Estimated % of clicks captured by top 3 ASINs (ABA standard)
   };
-  dataSourceBadge?: '[LIVE SERP VERIFIED]' | '[AUTOCOMPLETE SUGGESTION]';
+  dataSourceBadge?: '[LIVE SERP VERIFIED]' | '[AUTOCOMPLETE SUGGESTION]' | '[UNAVAILABLE - NO LIVE SERP DATA]';
   isLiveSerpVerified?: boolean;
   substituteSpillover?: boolean;
   directMonthlySales?: number;

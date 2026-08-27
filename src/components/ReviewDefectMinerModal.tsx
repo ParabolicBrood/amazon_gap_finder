@@ -57,8 +57,7 @@ export const ReviewDefectMinerModal: React.FC<ReviewDefectMinerModalProps> = ({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           targetProductOrAsin: productQuery,
-          category,
-          materials: ["6061 Anodized Aluminum", "Food-Grade Silicone", "Reinforced Polycarbonate"]
+          category
         })
       });
 
@@ -302,7 +301,7 @@ export const ReviewDefectMinerModal: React.FC<ReviewDefectMinerModalProps> = ({
                 <div className="p-4 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-900 space-y-1">
                   <span className="font-bold block">Summary Recommendation for Product Launch:</span>
                   <p className="leading-relaxed">
-                    By investing an estimated <strong>+$0.80 to +$1.40</strong> per unit in reinforced CNC metal joints and custom EVA packaging, you eliminate 70%+ of negative competitor reviews, allowing you to price at a <strong>15-20% premium</strong> with an organic 4.7+ star review trajectory.
+                    By investing an estimated <strong>+$0.80 to +$1.40</strong> per unit in category-aware packaging and material upgrades, you eliminate 70%+ of negative competitor reviews, allowing you to price at a <strong>15-20% premium</strong> with an organic 4.7+ star review trajectory.
                   </p>
                 </div>
               </div>

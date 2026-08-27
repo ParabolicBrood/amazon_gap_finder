@@ -34,6 +34,7 @@ export interface ReviewTeardownReport {
     roiImpact: 'Critical' | 'High' | 'Moderate';
   }[];
   generatedAt: number;
+  statusNote?: string;
 }
 
 export type ProductDomainType = 'INGESTIBLE_FOOD_POWDER' | 'BEAUTY_PERSONAL_CARE' | 'PET_SUPPLIES' | 'HARDWARE_DURABLE' | 'GENERAL_CONSUMER';
@@ -427,7 +428,8 @@ export function generateReviewTeardownAnalysis(
     topComplaintClusters: clusters,
     customerWishlistFeatures,
     criticalFixPriorities,
-    generatedAt: Date.now()
+    generatedAt: Date.now(),
+    statusNote: "[Live Reviews Unavailable - Rate Limited or Synthetic Mode Disabled]"
   };
 }
 
