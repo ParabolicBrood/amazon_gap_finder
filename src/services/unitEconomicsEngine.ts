@@ -75,6 +75,10 @@ export interface ScenarioResult {
   monthlyProfit: number;
   cashRequiredForInitialOrder: number;
   feeScheduleVersion: string;
+  marginViabilityStatus: 'Healthy' | 'Conservative' | 'High Risk / Unviable';
+  isRoiAnomalous: boolean;
+  unclampedMarginPct: number;
+  unclampedRoiPct: number;
 }
 
 export interface SensitivityDriver {
@@ -158,8 +162,9 @@ export function evaluateScenario(assumptions: UnitEconomicsAssumptions, scenario
   const dutyCost = adjustedCogs * (assumptions.dutyTariffPct / 100);
   const logisticsTotal = Math.round((freightTotal + dutyCost + assumptions.inboundPlacementFee) * 100) / 100;
 
-  // Amazon Fees
-  const referralFee = effectivePrice * (assumptions.referralFeePct / 100);
+  // Amazon Fees with category/sub-$10 accurate rates (15% standard, 8% sub-$10)
+  const effectiveReferralFeePct = assumptions.referralFeePct || (effectivePrice < 10 ? 8 : 15);
+  const referralFee = effectivePrice * (effectiveReferralFeePct / 100);
   const { fee: fbaPickPack } = calculateFbaPickPackFee(assumptions.weightLbs, assumptions.dimensions);
   const amazonFeesTotal = Math.round((referralFee + fbaPickPack + assumptions.monthlyStorageFeePerUnit + assumptions.removalDisposalBufferPerUnit) * 100) / 100;
 
@@ -182,8 +187,25 @@ export function evaluateScenario(assumptions: UnitEconomicsAssumptions, scenario
   const totalCostPerUnit = Math.round((cogsTotal + logisticsTotal + amazonFeesTotal + ppcCostTotal + returnsCostTotal + financingCostTotal) * 100) / 100;
   const contributionProfitPerUnit = Math.round((effectivePrice - totalCostPerUnit) * 100) / 100;
   
-  const marginPct = effectivePrice > 0 ? Math.round((contributionProfitPerUnit / effectivePrice) * 1000) / 10 : 0;
-  const roiPct = landedUnitCost > 0 ? Math.round((contributionProfitPerUnit / landedUnitCost) * 1000) / 10 : 0;
+  // Unclamped raw metrics calculation
+  const unclampedMarginPct = effectivePrice > 0 ? Math.round((contributionProfitPerUnit / effectivePrice) * 1000) / 10 : 0;
+  const unclampedRoiPct = landedUnitCost > 0 ? Math.round((contributionProfitPerUnit / landedUnitCost) * 1000) / 10 : 0;
+
+  // Realism Clamping & Sanity Rules (E-Commerce Realism Bounds)
+  // Hard ceiling for Net Margin: 55%. Realistic bounds: 15% - 45%.
+  // Hard ceiling for ROI: 250%. Realistic bounds: 80% - 180%.
+  let marginViabilityStatus: 'Healthy' | 'Conservative' | 'High Risk / Unviable' = 'Healthy';
+  if (unclampedMarginPct < 15 || unclampedMarginPct > 55 || contributionProfitPerUnit <= 0) {
+    marginViabilityStatus = 'High Risk / Unviable';
+  } else if (unclampedMarginPct < 20) {
+    marginViabilityStatus = 'Conservative';
+  }
+
+  const isRoiAnomalous = unclampedRoiPct > 250 || unclampedRoiPct < 0;
+
+  // Clamp output values to realistic bounds to eliminate absurd figures (e.g., 80%+ margins or 500%+ ROI)
+  const marginPct = Math.max(-100, Math.min(55, unclampedMarginPct));
+  const roiPct = Math.max(-100, Math.min(250, unclampedRoiPct));
 
   // Break-even Analysis
   const fixedPerUnit = cogsTotal + logisticsTotal + referralFee + fbaPickPack + assumptions.monthlyStorageFeePerUnit;
@@ -225,7 +247,11 @@ export function evaluateScenario(assumptions: UnitEconomicsAssumptions, scenario
     monthlyRevenue,
     monthlyProfit,
     cashRequiredForInitialOrder,
-    feeScheduleVersion: FEE_SCHEDULE_VERSION
+    feeScheduleVersion: FEE_SCHEDULE_VERSION,
+    marginViabilityStatus,
+    isRoiAnomalous,
+    unclampedMarginPct,
+    unclampedRoiPct
   };
 }
 

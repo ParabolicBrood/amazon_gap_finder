@@ -113,10 +113,10 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
     };
   }, []);
 
-  // Auto-scroll terminal log
+  // Auto-scroll terminal log within its container without scrolling the main window
   useEffect(() => {
     if (autoScroll && terminalEndRef.current) {
-      terminalEndRef.current.scrollIntoView({ behavior: "smooth" });
+      terminalEndRef.current.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
     }
   }, [logs, autoScroll]);
 
