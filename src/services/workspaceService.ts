@@ -101,6 +101,9 @@ export function setActiveWorkspaceId(id: string): void {
 export async function getWorkspaces(userId?: string): Promise<Workspace[]> {
   try {
     if (!isSupabaseConfigured || !supabase) {
+      if (typeof localStorage === 'undefined') {
+        return memoryWorkspaces;
+      }
       const stored = localStorage.getItem(LS_WORKSPACES_KEY);
       if (!stored) {
         localStorage.setItem(LS_WORKSPACES_KEY, JSON.stringify(memoryWorkspaces));
@@ -202,7 +205,7 @@ function saveWorkspacesToLocal(workspaces: Workspace[], memberships: WorkspaceMe
 export async function getWorkspaceMembers(workspaceId: string): Promise<WorkspaceMembership[]> {
   try {
     if (!isSupabaseConfigured || !supabase) {
-      const stored = localStorage.getItem(LS_MEMBERSHIPS_KEY);
+      const stored = typeof localStorage !== 'undefined' ? localStorage.getItem(LS_MEMBERSHIPS_KEY) : null;
       const members: WorkspaceMembership[] = stored ? JSON.parse(stored) : memoryMemberships;
       return members.filter(m => m.workspaceId === workspaceId);
     }
@@ -302,7 +305,7 @@ export async function removeMember(workspaceId: string, userId: string): Promise
 export async function getWorkspaceComments(workspaceId: string, targetId: string): Promise<WorkspaceComment[]> {
   try {
     if (!isSupabaseConfigured || !supabase) {
-      const stored = localStorage.getItem(LS_COMMENTS_KEY);
+      const stored = typeof localStorage !== 'undefined' ? localStorage.getItem(LS_COMMENTS_KEY) : null;
       const comments: WorkspaceComment[] = stored ? JSON.parse(stored) : memoryComments;
       return comments.filter(c => c.workspaceId === workspaceId && c.targetId === targetId);
     }
@@ -374,7 +377,7 @@ export async function addComment(commentInput: Omit<WorkspaceComment, 'id' | 'cr
 export async function getAuditLogs(workspaceId: string): Promise<AuditLogEvent[]> {
   try {
     if (!isSupabaseConfigured || !supabase) {
-      const stored = localStorage.getItem(LS_AUDIT_LOGS_KEY);
+      const stored = typeof localStorage !== 'undefined' ? localStorage.getItem(LS_AUDIT_LOGS_KEY) : null;
       const logs: AuditLogEvent[] = stored ? JSON.parse(stored) : memoryAuditLogs;
       return logs.filter(l => l.workspaceId === workspaceId).sort((a, b) => b.timestamp - a.timestamp);
     }
