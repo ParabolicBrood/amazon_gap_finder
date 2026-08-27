@@ -8,6 +8,7 @@ import stealth from "puppeteer-extra-plugin-stealth";
 import { proxyManager } from "./src/services/proxyManager";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { LicensedApiSERPProvider, calculateSERPGaps } from "./src/services/serpSnapshotEngine";
 
 dotenv.config();
 
@@ -142,6 +143,12 @@ const autocompleteQuerySchema = z.object({
   q: z.string().max(100).optional(),
   marketplace: z.enum(["US", "UK", "DE", "CA"]).default("US"),
   alias: z.string().max(50).default("aps"),
+});
+
+const licensedSerpSchema = z.object({
+  keyword: z.string().min(1, "Keyword is required").max(200),
+  marketplace: z.enum(["US", "UK", "DE", "CA"]).default("US"),
+  category: z.string().max(100).optional(),
 });
 
 function validateBody(schema: z.ZodSchema) {
@@ -720,6 +727,38 @@ Return a structured JSON object.`;
   app.post("/api/generate-listing", (req, res) => {
     return res.json({ success: true, synthesized: true, source: "deterministic-math-engine" });
   });
+
+  // Licensed Data Provider SERP Endpoint with Validation, Credit Check, Rate Limiting
+  app.post(
+    "/api/licensed-provider/serp",
+    createAiRateLimiter(30),
+    validateBody(licensedSerpSchema),
+    async (req: Request, res: Response) => {
+      if (!await checkAndConsumeCredit(req, res)) return;
+
+      const { keyword, marketplace, category } = req.body;
+      const apiKey = process.env.LICENSED_DATA_PROVIDER_KEY || process.env.RAINFOREST_API_KEY || process.env.SERP_API_KEY;
+
+      const provider = new LicensedApiSERPProvider("Licensed Amazon Data API (Rainforest / Helium 10)", apiKey || undefined);
+      try {
+        const snapshot = await provider.fetchSnapshot(keyword, marketplace, category);
+        const gaps = calculateSERPGaps(snapshot);
+        return res.json({
+          success: true,
+          data: {
+            snapshot,
+            gaps
+          },
+          hasApiKey: Boolean(apiKey)
+        });
+      } catch (err: any) {
+        return res.status(500).json({
+          success: false,
+          error: err?.message || "Failed to fetch licensed SERP snapshot."
+        });
+      }
+    }
+  );
 
   // Competitor Review Defect Miner Endpoint with Validation, Credit Check, 72h Caching & Rate Limiting
   app.post("/api/mine-reviews", createAiRateLimiter(30), validateBody(mineReviewsSchema), async (req, res) => {

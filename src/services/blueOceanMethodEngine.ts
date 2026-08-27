@@ -785,7 +785,9 @@ export async function runBFSRelevancyDiscovery(
   const startTime = Date.now();
   const timeLimitMs = config.timerLimitSeconds > 0 ? config.timerLimitSeconds * 1000 : Infinity;
 
-  // 2. BFS Process Loop
+  // 2. BFS Process Loop (Batching concurrent network fetches to avoid sequential stall)
+  const batchSize = 5;
+
   while (queue.length > 0) {
     if (Date.now() - startTime >= timeLimitMs) {
       break;
@@ -794,58 +796,82 @@ export async function runBFSRelevancyDiscovery(
       break;
     }
 
-    const current = queue.shift()!;
-    const norm = current.keyword.toLowerCase();
+    // Dequeue a batch of unprocessed items up to maxKeywords remaining
+    const remainingCount = config.maxKeywords - results.length;
+    const currentBatch: typeof queue = [];
 
-    if (processedSet.has(norm)) {
+    while (queue.length > 0 && currentBatch.length < Math.min(batchSize, remainingCount)) {
+      const item = queue.shift()!;
+      const norm = item.keyword.toLowerCase();
+      if (!processedSet.has(norm)) {
+        processedSet.add(norm);
+        currentBatch.push(item);
+      }
+    }
+
+    if (currentBatch.length === 0) {
       continue;
     }
-    processedSet.add(norm);
 
-    // Analyze current keyword
-    const analysis = analyzeBlueOceanKeyword(
-      current.keyword, 
-      current.depth, 
-      current.rank, 
-      current.parent,
-      current.liveConfirmed
-    );
-    results.push(analysis);
+    // Analyze batch items synchronously
+    const batchAnalyses = currentBatch.map(item => ({
+      item,
+      analysis: analyzeBlueOceanKeyword(
+        item.keyword,
+        item.depth,
+        item.rank,
+        item.parent,
+        item.liveConfirmed
+      )
+    }));
 
-    // Trigger progress callback
-    if (onProgress) {
-      onProgress({
-        processedCount: results.length,
-        currentKeyword: current.keyword,
-        queueLength: queue.length,
-        results: [...results]
-      });
-    }
+    // Concurrently fetch suggestions for batch items that require network autocomplete
+    const suggestionPromises = batchAnalyses.map(async ({ item, analysis }) => {
+      if (item.depth < config.maxDepth && analysis.estimatedMonthlySearches > 0) {
+        try {
+          return await fetchLiveAmazonSuggestions(item.keyword, config.marketplace);
+        } catch {
+          return getOfflineAutocompleteSuggestions(item.keyword);
+        }
+      }
+      return [];
+    });
 
-    // 3. Autocomplete expansion if within maxDepth (Section 10, 11)
-    if (current.depth < config.maxDepth && analysis.estimatedMonthlySearches > 0) {
-      let suggestions: string[] = [];
-      try {
-        suggestions = await fetchLiveAmazonSuggestions(current.keyword, config.marketplace);
-      } catch {
-        suggestions = getOfflineAutocompleteSuggestions(current.keyword);
+    const batchSuggestions = await Promise.all(suggestionPromises);
+
+    // Collect results and enqueue discovered suggestions sequentially
+    for (let i = 0; i < batchAnalyses.length; i++) {
+      if (results.length >= config.maxKeywords) {
+        break;
+      }
+      const { item, analysis } = batchAnalyses[i];
+      results.push(analysis);
+
+      if (onProgress) {
+        onProgress({
+          processedCount: results.length,
+          currentKeyword: item.keyword,
+          queueLength: queue.length,
+          results: [...results]
+        });
       }
 
+      const suggestions = batchSuggestions[i];
       suggestions.forEach((sug, idx) => {
         const sugNorm = sug.toLowerCase();
         if (!processedSet.has(sugNorm) && queue.length < 50) {
           queue.push({
             keyword: sug,
-            depth: current.depth + 1,
+            depth: item.depth + 1,
             rank: idx + 1,
-            parent: current.keyword,
+            parent: item.keyword,
             liveConfirmed: true
           });
         }
       });
     }
 
-    // Small delay to allow UI to breathe
+    // Small delay between batches to allow UI to breathe
     await new Promise(res => setTimeout(res, 60));
   }
 

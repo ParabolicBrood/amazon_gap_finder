@@ -10,6 +10,12 @@ const LS_KEYS = {
   MIGRATION_DONE: 'amazon_gap_finder_migration_completed'
 };
 
+export type OutboxAction =
+  | { type: 'SAVE_OPPORTUNITY'; payload: NicheOpportunity }
+  | { type: 'REMOVE_OPPORTUNITY'; payload: string }
+  | { type: 'UPSERT_NOTE'; payload: { nicheId: string; notes: string } }
+  | { type: 'UPDATE_SETTINGS'; payload: Record<string, any> };
+
 export interface DurableUserData {
   savedIds: string[];
   nicheNotes: Record<string, string>;

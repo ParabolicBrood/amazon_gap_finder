@@ -74,4 +74,40 @@ describe("Backend Hardening & Security Integration Tests", () => {
     expect(res.body.fromCache).toBe(true);
     expect(res.body.data.targetProduct).toBe("Cached ASIN");
   });
+
+  it("validates input payload on /api/licensed-provider/serp", async () => {
+    // Missing required keyword
+    const res = await request(app)
+      .post("/api/licensed-provider/serp")
+      .set("Content-Type", "application/json")
+      .send({ marketplace: "US" });
+
+    expect(res.status).toBe(400);
+    expect(res.body.success).toBe(false);
+    expect(res.body.error).toBe("Invalid request payload");
+    expect(res.body.details).toBeDefined();
+
+    // Invalid marketplace enum
+    const resInvalidMp = await request(app)
+      .post("/api/licensed-provider/serp")
+      .set("Content-Type", "application/json")
+      .send({ keyword: "coffee grinder", marketplace: "INVALID" });
+
+    expect(resInvalidMp.status).toBe(400);
+    expect(resInvalidMp.body.success).toBe(false);
+  });
+
+  it("successfully processes valid requests on /api/licensed-provider/serp", async () => {
+    const res = await request(app)
+      .post("/api/licensed-provider/serp")
+      .set("Content-Type", "application/json")
+      .send({ keyword: "espresso tamper", marketplace: "US", category: "Home & Kitchen" });
+
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.data).toBeDefined();
+    expect(res.body.data.snapshot).toBeDefined();
+    expect(res.body.data.gaps).toBeDefined();
+    expect(res.body.data.snapshot.sourceType).toBe("licensed-api");
+  });
 });
