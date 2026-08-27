@@ -6,10 +6,26 @@ import {
   detectSubstituteSpillover,
   analyzeBlueOceanKeyword
 } from "../../src/services/blueOceanMethodEngine";
-import { getFallbackSerpListings } from "../../src/services/clientLiveScraper";
+import { ScrapedListing } from "../../src/services/clientLiveScraper";
 import { generateProductionBlueprint } from "../../src/services/autopilotHunterEngine";
 
 describe("Live Validation & Search Volume Calibration Audit", () => {
+  const mockBerberinePowderListings: ScrapedListing[] = [
+    { asin: 'B071110001', title: 'BulkSupplements Pure Berberine HCl Powder 100g', price: 28.99, rating: 4.5, reviewCount: 850, boughtPastMonth: 100, isSponsored: false, badges: ["Amazon's Choice"], brand: 'BulkSupplements' },
+    { asin: 'B071110002', title: 'PureNature Organic Berberine Powder 250g', price: 34.50, rating: 4.3, reviewCount: 320, boughtPastMonth: 60, isSponsored: false, badges: [], brand: 'PureNature' },
+    { asin: 'B071110003', title: 'NutraLife Berberine Capsules 1200mg High Potency', price: 24.95, rating: 4.6, reviewCount: 4200, boughtPastMonth: 5000, isSponsored: true, badges: ["Best Seller"], brand: 'NutraLife' },
+    { asin: 'B071110004', title: 'GummyVites Berberine Gummies 60ct Sugar Free', price: 19.99, rating: 4.4, reviewCount: 1800, boughtPastMonth: 3000, isSponsored: false, badges: [], brand: 'GummyVites' },
+    { asin: 'B071110005', title: 'Herbal Blood Sugar Support Berberine Capsules 60ct', price: 22.00, rating: 4.1, reviewCount: 950, boughtPastMonth: 2000, isSponsored: false, badges: [], brand: 'Herbal' }
+  ];
+
+  const mockGlutaTeaListings: ScrapedListing[] = [
+    { asin: 'B095550001', title: 'Gluta Herbal Detox Tea Bags 30ct Organic Infusion', price: 24.99, rating: 4.4, reviewCount: 210, boughtPastMonth: 50, isSponsored: false, badges: ["Amazon's Choice"], brand: 'Gluta Detox' },
+    { asin: 'B095550002', title: 'Cleanse & Glow Gluta Herbal Infusion Loose Tea 100g', price: 22.50, rating: 4.2, reviewCount: 95, boughtPastMonth: 20, isSponsored: false, badges: [], brand: 'Cleanse & Glow' },
+    { asin: 'B095550003', title: 'Relumins Gluta Oral Capsules 1000mg High Absorption', price: 39.95, rating: 4.5, reviewCount: 3400, boughtPastMonth: 2500, isSponsored: true, badges: ["Best Seller"], brand: 'Relumins' },
+    { asin: 'B095550004', title: 'Kojic Gluta Skin Radiance Soap Bar 3-Pack', price: 14.99, rating: 4.3, reviewCount: 5100, boughtPastMonth: 4000, isSponsored: false, badges: [], brand: 'Kojic Gluta' },
+    { asin: 'B095550005', title: 'Gluta Collagen Gummies 60ct Radiant Glow Blend', price: 21.99, rating: 4.4, reviewCount: 1600, boughtPastMonth: 1800, isSponsored: false, badges: [], brand: 'Gluta Glow' }
+  ];
+
   describe("Query 1: berberine powder", () => {
     it("Step 1: Path B Regulatory Gate evaluates safe grocery/herbal powder format vs purged supplement claims", () => {
       const cleanGate = evaluatePathBRegulatoryGate("berberine powder");
@@ -24,8 +40,7 @@ describe("Live Validation & Search Volume Calibration Audit", () => {
     });
 
     it("Step 2 & 3: Live SERP Segmentation separates Group A (Direct) and Group B (Substitutes)", () => {
-      const listings = getFallbackSerpListings("berberine powder");
-      const breakdown = segmentPage1Competitors(listings, "berberine powder");
+      const breakdown = segmentPage1Competitors(mockBerberinePowderListings, "berberine powder");
 
       expect(breakdown.directCompetitorsCount).toBe(2);
       expect(breakdown.substituteInjectionsCount).toBe(3);
@@ -51,7 +66,7 @@ describe("Live Validation & Search Volume Calibration Audit", () => {
     });
 
     it("Step 4: Projects 4th entrant baseline sales floor (>= 100 units/mo)", () => {
-      const analysis = analyzeBlueOceanKeyword("berberine powder");
+      const analysis = analyzeBlueOceanKeyword("berberine powder", 0, 1, undefined, true, mockBerberinePowderListings);
       expect(analysis.isLiveSerpVerified).toBe(true);
       expect(analysis.estimatedMonthlySearches).toBe(1600);
       expect(analysis.substituteSpillover).toBe(true);
@@ -74,8 +89,7 @@ describe("Live Validation & Search Volume Calibration Audit", () => {
     });
 
     it("Step 2 & 3: Live SERP Segmentation separates Group A (Direct) and Group B (Substitutes)", () => {
-      const listings = getFallbackSerpListings("gluta tea");
-      const breakdown = segmentPage1Competitors(listings, "gluta tea");
+      const breakdown = segmentPage1Competitors(mockGlutaTeaListings, "gluta tea");
 
       expect(breakdown.directCompetitorsCount).toBe(2);
       expect(breakdown.substituteInjectionsCount).toBe(3);
@@ -99,7 +113,7 @@ describe("Live Validation & Search Volume Calibration Audit", () => {
     });
 
     it("Step 4: Projects 4th entrant baseline sales floor (>= 100 units/mo)", () => {
-      const analysis = analyzeBlueOceanKeyword("gluta tea");
+      const analysis = analyzeBlueOceanKeyword("gluta tea", 0, 1, undefined, true, mockGlutaTeaListings);
       expect(analysis.isLiveSerpVerified).toBe(true);
       expect(analysis.estimatedMonthlySearches).toBe(700);
       expect(analysis.substituteSpillover).toBe(true);
