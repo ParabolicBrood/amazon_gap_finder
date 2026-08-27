@@ -1,24 +1,18 @@
 // src/components/CsvDataImporterModal.tsx
-// Production-Quality Guided Import Wizard Modal with Header Mapping, Validation, Provenance & Conflict Resolution
+// Hardened Production-Quality Guided Import Wizard Modal with Dynamic Mapping, Validation, Provenance & Conflict Resolution
 
 import React, { useState, useRef } from "react";
 import {
   X,
   Upload,
   FileSpreadsheet,
-  Check,
   AlertCircle,
   Sparkles,
   ArrowRight,
   ArrowLeft,
   ShieldCheck,
-  Calendar,
   Layers,
-  FileText,
-  Filter,
-  CheckCircle2,
-  Copy,
-  AlertTriangle
+  CheckCircle2
 } from "lucide-react";
 import {
   AdvancedImportResult,
@@ -27,7 +21,8 @@ import {
   ImportProfile,
   parseAndScoreCsvKeywordsAdvanced,
   getSavedImportProfiles,
-  saveImportProfile
+  saveImportProfile,
+  cleanCsvText
 } from "../services/csvImporterEngine";
 import { BlueOceanKeywordResult } from "../types";
 
@@ -61,7 +56,13 @@ export const CsvDataImporterModal: React.FC<CsvDataImporterModalProps> = ({
     sfrCol: 2,
     clicksCol: -1,
     convRateCol: -1,
-    priceCol: -1
+    priceCol: -1,
+    competingProductsCol: -1,
+    titleDensityCol: -1,
+    cprCol: -1,
+    topClickedAsinCol: -1,
+    topClickShareCol: -1,
+    topConvShareCol: -1
   });
 
   const [importResult, setImportResult] = useState<AdvancedImportResult | null>(null);
@@ -74,23 +75,25 @@ export const CsvDataImporterModal: React.FC<CsvDataImporterModalProps> = ({
   if (!isOpen) return null;
 
   const handleFileLoaded = (text: string, name: string) => {
-    setRawFileContent(text);
+    const cleanedText = cleanCsvText(text);
+    setRawFileContent(cleanedText);
     setFileName(name);
     setError(null);
 
     // Auto-detect source type
-    if (name.toLowerCase().includes('cerebro')) setSourceType('Helium 10 Cerebro');
-    else if (name.toLowerCase().includes('magnet')) setSourceType('Helium 10 Magnet');
-    else if (name.toLowerCase().includes('brand') || name.toLowerCase().includes('aba') || name.toLowerCase().includes('frequency')) setSourceType('Amazon Seller Report');
-    else if (name.toLowerCase().includes('ad') || name.toLowerCase().includes('search_term')) setSourceType('Advertising Search-Term Export');
-    else if (name.toLowerCase().includes('jungle')) setSourceType('Jungle Scout');
+    const lowerName = name.toLowerCase();
+    if (lowerName.includes('cerebro') || lowerName.includes('blackbox')) setSourceType('Helium 10 Cerebro');
+    else if (lowerName.includes('magnet')) setSourceType('Helium 10 Magnet');
+    else if (lowerName.includes('brand') || lowerName.includes('aba') || lowerName.includes('frequency')) setSourceType('Amazon Seller Report');
+    else if (lowerName.includes('ad') || lowerName.includes('search_term')) setSourceType('Advertising Search-Term Export');
+    else if (lowerName.includes('jungle')) setSourceType('Jungle Scout');
     
     // Parse preliminary
     const existingMap = new Map<string, any>();
     existingKeywords.forEach(k => existingMap.set(k.toLowerCase(), { keyword: k }));
 
     const res = parseAndScoreCsvKeywordsAdvanced(
-      text,
+      cleanedText,
       name,
       sourceType,
       customMapping,
@@ -107,18 +110,27 @@ export const CsvDataImporterModal: React.FC<CsvDataImporterModalProps> = ({
     const reader = new FileReader();
     reader.onload = (e) => {
       try {
-        const text = String(e.target?.result || "");
-        if (!text.trim()) {
-          setError("Uploaded file is empty.");
+        let text = "";
+        const result = e.target?.result;
+        if (result instanceof ArrayBuffer) {
+          const decoder = new TextDecoder("utf-8");
+          text = decoder.decode(result);
+        } else {
+          text = String(result || "");
+        }
+
+        const cleaned = cleanCsvText(text);
+        if (!cleaned.trim()) {
+          setError("Uploaded file is empty or contains no valid rows.");
           return;
         }
-        handleFileLoaded(text, file.name);
+        handleFileLoaded(cleaned, file.name);
       } catch (err: any) {
         setError(err?.message || "Failed to read CSV file.");
       }
     };
     reader.onerror = () => setError("Error reading file.");
-    reader.readAsText(file);
+    reader.readAsArrayBuffer(file);
   };
 
   const handleDrag = (e: React.DragEvent) => {
@@ -141,26 +153,26 @@ export const CsvDataImporterModal: React.FC<CsvDataImporterModalProps> = ({
     let sampleText = "";
     let name = "";
     if (type === 'Helium 10 Cerebro') {
-      name = "Sample_H10_Cerebro_Export.csv";
-      sampleText = `Keyword Phrase,Search Volume,Cerebro IQ Score,CPR,Competing Products
-anti fatigue silicone handle grip,14200,820,12,3
-ergonomic replacement handle for tool,8900,640,8,2
-slip resistant aluminum latch grip,6700,550,6,1
-heavy duty travel handle sleeve,4500,410,4,0
-custom fitted case for grip tool,3200,380,3,1
-portable kitchen grip silicone,2800,290,2,4`;
+      name = "Sample_H10_Cerebro_BlackBox_Export.csv";
+      sampleText = `Keyword Phrase,Search Volume,Search Volume (Exact),Competing Products,Title Density,CPR
+anti fatigue silicone handle grip,14200,14200,3,1,12
+ergonomic replacement handle for tool,8900,8900,2,2,8
+slip resistant aluminum latch grip,6700,6700,1,0,6
+heavy duty travel handle sleeve,4500,4500,0,1,4
+custom fitted case for grip tool,3200,3200,1,0,3
+portable kitchen grip silicone,2800,2800,4,2,2`;
     } else if (type === 'Amazon Seller Report') {
       name = "Sample_Amazon_Brand_Analytics.csv";
-      sampleText = `Department,Search Frequency Rank,Query,Click Share,Conversion Share
-All Departments,120,"silicone handle grip",3.4%,12.5%
-All Departments,450,"ergonomic tool sleeve",1.8%,8.2%
-All Departments,890,"travel storage case",0.9%,4.1%`;
+      sampleText = `Search Term,Search Frequency Rank (SFR),#1 Clicked ASIN,#1 Click Share,#1 Conversion Share
+"silicone handle grip",120,B08N5WRWNW,3.4%,12.5%
+"ergonomic tool sleeve",450,B07X8YZ123,1.8%,8.2%
+"travel storage case",890,B09ABC4567,0.9%,4.1%`;
     } else {
       name = "Sample_Generic_Keywords.csv";
       sampleText = `keyword,monthly_search_volume,sfr
-matcha whisk set,18500,120
-organic ceremonial matcha powder,24000,85
-bamboo matcha scoop,8200,340`;
+matcha whisk set,"$18,500",120
+organic ceremonial matcha powder,"$24,000",85
+bamboo matcha scoop,"$8,200",340`;
     }
     setSourceType(type);
     handleFileLoaded(sampleText, name);
@@ -234,7 +246,7 @@ bamboo matcha scoop,8200,340`;
                 </span>
               </div>
               <p className="text-xs text-neutral-300 dark:text-slate-400 mt-0.5">
-                Guided ingestion for Amazon seller reports, advertising exports, approved keyword providers, and custom CSVs with Provenance.
+                Guided ingestion for Helium 10 (Cerebro/BlackBox), Amazon Brand Analytics (ABA), ad campaigns, and custom CSVs with Provenance.
               </p>
             </div>
           </div>
@@ -286,9 +298,9 @@ bamboo matcha scoop,8200,340`;
                     onChange={e => setSourceType(e.target.value as ReportSourceType)}
                     className="w-full p-2.5 bg-white border-2 border-neutral-900 rounded-xl text-xs font-bold"
                   >
-                    <option value="Helium 10 Cerebro">Helium 10 Cerebro Export</option>
+                    <option value="Helium 10 Cerebro">Helium 10 Cerebro / BlackBox Export</option>
                     <option value="Helium 10 Magnet">Helium 10 Magnet Export</option>
-                    <option value="Amazon Seller Report">Amazon Brand Analytics / Seller Report</option>
+                    <option value="Amazon Seller Report">Amazon Brand Analytics (ABA) / Seller Report</option>
                     <option value="Advertising Search-Term Export">Advertising Search-Term Export</option>
                     <option value="Jungle Scout">Jungle Scout Keyword Export</option>
                     <option value="Generic Keyword CSV / Plain Text">Generic Keyword CSV / Plain Text</option>
@@ -345,7 +357,7 @@ bamboo matcha scoop,8200,340`;
 
                 <h3 className="text-sm font-black text-neutral-900">Drag and drop report CSV or browse file</h3>
                 <p className="text-xs text-neutral-500 mt-1 max-w-md mx-auto">
-                  Supports UTF-8 CSV exports from Helium 10, Amazon Brand Analytics, Seller Central, and ad campaigns.
+                  Supports UTF-8 and UTF-16 BOM exports from Helium 10 (Cerebro/BlackBox), Amazon Brand Analytics (ABA), Seller Central, and ad campaigns.
                 </p>
 
                 <button
@@ -371,13 +383,13 @@ bamboo matcha scoop,8200,340`;
                     onClick={() => loadSampleFile('Helium 10 Cerebro')}
                     className="px-3 py-2 bg-purple-100 hover:bg-purple-200 text-purple-900 border border-purple-300 rounded-xl text-xs font-bold transition-colors"
                   >
-                    Load Sample Helium 10 Cerebro CSV
+                    Load Sample Helium 10 Cerebro / BlackBox CSV
                   </button>
                   <button
                     onClick={() => loadSampleFile('Amazon Seller Report')}
                     className="px-3 py-2 bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-300 rounded-xl text-xs font-bold transition-colors"
                   >
-                    Load Sample Amazon Brand Analytics CSV
+                    Load Sample Amazon Brand Analytics (ABA) CSV
                   </button>
                   <button
                     onClick={() => loadSampleFile('Generic Keyword CSV / Plain Text')}
@@ -396,8 +408,8 @@ bamboo matcha scoop,8200,340`;
               <div className="p-4 bg-white border-2 border-neutral-900 rounded-xl space-y-3 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="text-xs font-black text-neutral-900 uppercase tracking-wider">Header Mapping Configuration</h3>
-                    <p className="text-[11px] text-neutral-500">Map CSV column indices (0-indexed) to required metrics for accurate ingestion.</p>
+                    <h3 className="text-xs font-black text-neutral-900 uppercase tracking-wider">Dynamic Header Mapping Configuration</h3>
+                    <p className="text-[11px] text-neutral-500">Map CSV column indices (0-indexed) to Helium 10, ABA, or custom metrics for accurate ingestion.</p>
                   </div>
                   {savedProfiles.length > 0 && (
                     <div className="flex items-center gap-2">
@@ -419,7 +431,7 @@ bamboo matcha scoop,8200,340`;
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2">
                   <div>
-                    <label className="block text-[11px] font-black text-neutral-700 mb-1">Keyword / Query Column Index</label>
+                    <label className="block text-[11px] font-black text-neutral-700 mb-1">Keyword / Search Term Column Index</label>
                     <input
                       type="number"
                       value={customMapping.keywordCol}
@@ -428,7 +440,7 @@ bamboo matcha scoop,8200,340`;
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-black text-neutral-700 mb-1">Search Volume / Impressions Index</label>
+                    <label className="block text-[11px] font-black text-neutral-700 mb-1">Search Volume / Exact Volume Index</label>
                     <input
                       type="number"
                       value={customMapping.volumeCol}
@@ -446,20 +458,56 @@ bamboo matcha scoop,8200,340`;
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-black text-neutral-700 mb-1">Clicks Column Index (-1 if none)</label>
+                    <label className="block text-[11px] font-black text-neutral-700 mb-1">Competing Products Index (-1 if none)</label>
                     <input
                       type="number"
-                      value={customMapping.clicksCol}
-                      onChange={e => setCustomMapping({...customMapping, clicksCol: parseInt(e.target.value) || -1})}
+                      value={customMapping.competingProductsCol ?? -1}
+                      onChange={e => setCustomMapping({...customMapping, competingProductsCol: parseInt(e.target.value) || -1})}
                       className="w-full p-2 bg-neutral-50 border border-neutral-300 rounded-lg text-xs font-bold"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-black text-neutral-700 mb-1">Conversion Rate Index (-1 if none)</label>
+                    <label className="block text-[11px] font-black text-neutral-700 mb-1">Title Density Index (-1 if none)</label>
                     <input
                       type="number"
-                      value={customMapping.convRateCol}
-                      onChange={e => setCustomMapping({...customMapping, convRateCol: parseInt(e.target.value) || -1})}
+                      value={customMapping.titleDensityCol ?? -1}
+                      onChange={e => setCustomMapping({...customMapping, titleDensityCol: parseInt(e.target.value) || -1})}
+                      className="w-full p-2 bg-neutral-50 border border-neutral-300 rounded-lg text-xs font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-black text-neutral-700 mb-1">CPR Index (-1 if none)</label>
+                    <input
+                      type="number"
+                      value={customMapping.cprCol ?? -1}
+                      onChange={e => setCustomMapping({...customMapping, cprCol: parseInt(e.target.value) || -1})}
+                      className="w-full p-2 bg-neutral-50 border border-neutral-300 rounded-lg text-xs font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-black text-neutral-700 mb-1">ABA #1 Clicked ASIN Index (-1 if none)</label>
+                    <input
+                      type="number"
+                      value={customMapping.topClickedAsinCol ?? -1}
+                      onChange={e => setCustomMapping({...customMapping, topClickedAsinCol: parseInt(e.target.value) || -1})}
+                      className="w-full p-2 bg-neutral-50 border border-neutral-300 rounded-lg text-xs font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-black text-neutral-700 mb-1">ABA #1 Click Share Index (-1 if none)</label>
+                    <input
+                      type="number"
+                      value={customMapping.topClickShareCol ?? -1}
+                      onChange={e => setCustomMapping({...customMapping, topClickShareCol: parseInt(e.target.value) || -1})}
+                      className="w-full p-2 bg-neutral-50 border border-neutral-300 rounded-lg text-xs font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-black text-neutral-700 mb-1">ABA #1 Conversion Share Index (-1 if none)</label>
+                    <input
+                      type="number"
+                      value={customMapping.topConvShareCol ?? -1}
+                      onChange={e => setCustomMapping({...customMapping, topConvShareCol: parseInt(e.target.value) || -1})}
                       className="w-full p-2 bg-neutral-50 border border-neutral-300 rounded-lg text-xs font-bold"
                     />
                   </div>
@@ -468,7 +516,7 @@ bamboo matcha scoop,8200,340`;
                 <div className="pt-2 border-t border-neutral-200 flex items-center gap-2">
                   <input
                     type="text"
-                    placeholder="Save profile name (e.g. My Cerebro Template)"
+                    placeholder="Save profile name (e.g. My Cerebro/BlackBox Template)"
                     value={profileName}
                     onChange={e => setProfileName(e.target.value)}
                     className="flex-1 p-2 bg-neutral-50 border border-neutral-300 rounded-lg text-xs"
@@ -547,7 +595,7 @@ bamboo matcha scoop,8200,340`;
                     <thead className="sticky top-0 bg-neutral-200 border-b border-neutral-300 font-black text-[10px] uppercase text-neutral-700">
                       <tr>
                         <th className="py-2 px-3">Row #</th>
-                        <th className="py-2 px-3">Keyword Phrase</th>
+                        <th className="py-2 px-3">Keyword / Search Term</th>
                         <th className="py-2 px-3">Search Volume</th>
                         <th className="py-2 px-3">SFR</th>
                         <th className="py-2 px-3">Status</th>
