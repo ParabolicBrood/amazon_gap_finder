@@ -35,11 +35,15 @@ export function parseBoughtPastMonth(text: string | null | undefined): number {
   if (!text) return 0;
   const clean = text.trim();
 
-  // Regex for "X+ bought in past month" or "X bought in past month"
-  const match = clean.match(/([\d.]+\s*[kM]?)\+?\s*bought\s+in\s+past\s+month/i) || clean.match(/([\d.]+\s*[kM]?)\+?/i);
+  // Match "X+ bought in past month" or standalone quantity badges "10K+", "50K+", "800+"
+  let match = clean.match(/([\d.,]+\s*[kM]?)\+?\s*bought\s+in\s+past\s+month/i);
+  if (!match) {
+    match = clean.match(/^([\d.,]+\s*[kM]?)\+?$/i) || clean.match(/^([\d.,]+\s*[kM]?)\+?\s*bought/i);
+  }
+
   if (!match) return 0;
 
-  const rawNum = match[1].toUpperCase().replace(/\s+/g, '');
+  const rawNum = match[1].toUpperCase().replace(/\s+/g, '').replace(/,/g, '');
   if (rawNum.endsWith('K')) {
     const val = parseFloat(rawNum.replace('K', ''));
     return isNaN(val) ? 0 : Math.round(val * 1000);
@@ -48,7 +52,7 @@ export function parseBoughtPastMonth(text: string | null | undefined): number {
     return isNaN(val) ? 0 : Math.round(val * 1000000);
   }
 
-  const num = parseInt(rawNum.replace(/,/g, ''), 10);
+  const num = parseInt(rawNum, 10);
   return isNaN(num) ? 0 : num;
 }
 

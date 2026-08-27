@@ -47,18 +47,6 @@ const COMMERCIAL_MODIFIERS = new Set([
   "with handle", "with case", "with lid", "anti slip", "ergonomic", "automatic"
 ]);
 
-const MEGA_KEYWORDS: Record<string, number> = {
-  "water bottle": 185000,
-  "air fryer": 220000,
-  "iphone charger": 310000,
-  "yoga mat": 145000,
-  "protein powder": 160000,
-  "creatine monohydrate": 95000,
-  "standing desk mat": 42000,
-  "ergonomic office chair": 68000,
-  "resistance bands": 58000,
-  "wireless earbuds": 280000
-};
 
 export type CompetitorCategory =
   | 'TRUE DIRECT COMPETITOR'
@@ -567,29 +555,6 @@ export function calculateEstimatedSearchVolume(
     };
   }
 
-  if (MEGA_KEYWORDS[clean]) {
-    const vol = MEGA_KEYWORDS[clean];
-    let knownSFR = 250;
-    if (vol >= 200000) knownSFR = 85;
-    else if (vol >= 100000) knownSFR = 320;
-    else if (vol >= 50000) knownSFR = 980;
-    else knownSFR = 2400;
-
-    const lowRange = Math.round(vol * 0.85 / 500) * 500;
-    const highRange = Math.round(vol * 1.15 / 500) * 500;
-    return {
-      estimatedVolume: vol,
-      estimatedSFR: knownSFR,
-      sfrTier: 'Top 0.05% (Amazon Super-Head Query)',
-      top3ClickShareEst: 28,
-      evidenceConfidence: 'Verified High',
-      evidenceBasis: `Amazon Brand Analytics (ABA) Top-Rank Anchor #SFR ${knownSFR.toLocaleString()} (${vol.toLocaleString()} est/mo)`,
-      linguisticScore: 100,
-      intentType: 'Commercial Product',
-      volumeRangeFormatted: `${lowRange.toLocaleString()} – ${highRange.toLocaleString()} / mo`,
-      calibrationBadge: 'Helium 10 / ABA Benchmark Calibrated'
-    };
-  }
 
   const commercial = evaluateCommercialIntent(clean);
   const words = clean.split(/\s+/);
@@ -826,19 +791,30 @@ export function analyzeBlueOceanKeyword(
     dataSourceBadge = '[LIVE SERP VERIFIED]';
   }
 
+  const tokens = extractIntentTokens(clean);
+  const isBroadRoot = !tokens.formFactor;
+
   const volAnalysis = calculateEstimatedSearchVolume(clean, autocompleteRank, depth, liveSuggestConfirmed);
 
-  // Clamped search volume calculation:
-  // Direct Search Volume = round(Direct Units Sold / 0.10)
+  // Search volume calculation:
+  // For Broad Root Keywords (e.g. "berberine", "glutathione"): Root Volume = sum(All Page 1 Purchases) / 0.12
+  // For Format-Specific Queries (e.g. "berberine powder"): Direct Volume = sum(Group A Purchases) / 0.10
   let estimatedSearches = volAnalysis.estimatedVolume;
   if (volAnalysis.linguisticScore < 30) {
     estimatedSearches = 0;
-  } else if (isLiveSerpVerified && directMonthlySales > 0) {
-    estimatedSearches = Math.round(directMonthlySales / 0.10);
+  } else if (isLiveSerpVerified) {
+    if (isBroadRoot) {
+      const totalPage1Purchases = activeListings.reduce((sum, item) => sum + (item.boughtPastMonth || 0), 0);
+      if (totalPage1Purchases > 0) {
+        estimatedSearches = Math.round(totalPage1Purchases / 0.12);
+      }
+    } else if (directMonthlySales > 0) {
+      estimatedSearches = Math.round(directMonthlySales / 0.10);
+    }
   }
 
-  // Substitute spillover: substitute sales outnumber direct sales by >5x
-  const substituteSpillover = substituteMonthlySales > (5 * directMonthlySales) && substituteMonthlySales > 0;
+  // Substitute spillover: for format-specific queries, substitute sales outnumber direct sales by >5x
+  const substituteSpillover = !isBroadRoot && substituteMonthlySales > (5 * directMonthlySales) && substituteMonthlySales > 0;
 
   const sampleTitles = activeListings && activeListings.length > 0
     ? activeListings.map(item => {
