@@ -35,9 +35,9 @@ export function getCategorySearchAlias(categoryNameOrAlias: string): string {
   const norm = categoryNameOrAlias.toLowerCase().trim();
   if (norm.includes("grocery") || norm.includes("food")) return "grocery";
   if (norm.includes("coffee") || norm.includes("barista")) return "kitchen";
-  if (norm.includes("kitchen") || norm.includes("dining") || norm.includes("home & kitchen")) return "kitchen";
-  if (norm.includes("beauty")) return "beauty";
-  if (norm.includes("health") || norm.includes("supplement") || norm === "hpc" || norm.includes("household") || norm.includes("personal care")) return "hpc";
+  if (norm.includes("kitchen") || norm.includes("dining") || norm.includes("home & kitchen") || norm.includes("home and kitchen")) return "kitchen";
+  if (norm.includes("beauty") || norm.includes("personal care")) return "beauty";
+  if (norm.includes("health") || norm.includes("supplement") || norm === "hpc" || norm.includes("household")) return "hpc";
   if (norm.includes("pet")) return "pets";
   if (norm.includes("industrial") || norm.includes("scientific")) return "industrial";
   if (norm.includes("tool") || norm.includes("hardware") || norm.includes("home improvement")) return "tools";
