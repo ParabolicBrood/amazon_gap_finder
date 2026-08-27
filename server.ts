@@ -846,11 +846,11 @@ Return JSON.`;
 
   // Real Amazon Live Autocomplete Proxy with Validation & Separate Rate Limiter (60 calls/min)
   app.get("/api/amazon-autocomplete", createAiRateLimiter(60), validateQuery(autocompleteQuerySchema), async (req, res) => {
-    let browser: any = null;
     try {
       const q = String(req.query.q || "").trim();
       const marketplace = String(req.query.marketplace || "US").toUpperCase();
-      const alias = String(req.query.alias || "aps").trim();
+      const rawAlias = String(req.query.alias || "aps").trim();
+      const alias = (rawAlias !== "aps" && !rawAlias.startsWith("i=")) ? `i=${rawAlias}` : rawAlias;
 
       if (!q) {
         return res.json({ success: false, suggestions: [], prefix: "", live: false });
@@ -870,62 +870,78 @@ Return JSON.`;
         domain = "completion.amazon.ca";
       }
 
-      const proxySettings = proxyManager.getPlaywrightProxySettings();
-      const userAgent = getRandomUserAgent();
+      const fetchSuggestionsForAlias = async (targetAlias: string): Promise<string[]> => {
+        let fetchBrowser: any = null;
+        try {
+          const proxySettings = proxyManager.getPlaywrightProxySettings();
+          const userAgent = getRandomUserAgent();
 
-      browser = await chromium.launch({
-        headless: true,
-        args: [
-          '--disable-gpu',
-          '--no-sandbox',
-          '--disable-setuid-sandbox',
-          '--disable-dev-shm-usage',
-          '--disable-blink-features=AutomationControlled'
-        ],
-        proxy: proxySettings.server ? {
-          server: proxySettings.server,
-          username: proxySettings.username,
-          password: proxySettings.password
-        } : undefined
-      });
+          fetchBrowser = await chromium.launch({
+            headless: true,
+            args: [
+              '--disable-gpu',
+              '--no-sandbox',
+              '--disable-setuid-sandbox',
+              '--disable-dev-shm-usage',
+              '--disable-blink-features=AutomationControlled'
+            ],
+            proxy: proxySettings.server ? {
+              server: proxySettings.server,
+              username: proxySettings.username,
+              password: proxySettings.password
+            } : undefined
+          });
 
-      const context = await browser.newContext({
-        userAgent,
-        viewport: { width: 1920, height: 1080 },
-        locale: 'en-US',
-        timezoneId: 'America/New_York'
-      });
+          const context = await fetchBrowser.newContext({
+            userAgent,
+            viewport: { width: 1920, height: 1080 },
+            locale: 'en-US',
+            timezoneId: 'America/New_York'
+          });
 
-      await context.addInitScript(() => {
-        Object.defineProperty(navigator, 'webdriver', { get: () => false });
-      });
+          await context.addInitScript(() => {
+            Object.defineProperty(navigator, 'webdriver', { get: () => false });
+          });
 
-      const page = await context.newPage();
-      const amazonSuggestUrl = `https://${domain}/api/2017/suggestions?mid=${mid}&alias=${encodeURIComponent(alias)}&prefix=${encodeURIComponent(q)}`;
+          const page = await context.newPage();
+          const amazonSuggestUrl = `https://${domain}/api/2017/suggestions?mid=${mid}&alias=${encodeURIComponent(targetAlias)}&prefix=${encodeURIComponent(q)}`;
 
-      const response = await page.goto(amazonSuggestUrl, { timeout: 6000, waitUntil: 'domcontentloaded' });
-      if (!response || !response.ok()) {
-        await browser.close();
-        return res.json({ success: false, suggestions: [], prefix: q, live: false, alias });
-      }
-
-      const text = await page.evaluate(() => document.body.innerText);
-      await browser.close();
-
-      const data = JSON.parse(text);
-      const suggestions: string[] = [];
-      if (data && Array.isArray(data.suggestions)) {
-        for (const item of data.suggestions) {
-          if (item && item.value && typeof item.value === "string") {
-            suggestions.push(item.value);
+          const response = await page.goto(amazonSuggestUrl, { timeout: 6000, waitUntil: 'domcontentloaded' });
+          if (!response || !response.ok()) {
+            await fetchBrowser.close();
+            return [];
           }
+
+          const text = await page.evaluate(() => document.body.innerText);
+          await fetchBrowser.close();
+
+          const data = JSON.parse(text);
+          const suggestionsList: string[] = [];
+          if (data && Array.isArray(data.suggestions)) {
+            for (const item of data.suggestions) {
+              if (item && item.value && typeof item.value === "string") {
+                suggestionsList.push(item.value);
+              }
+            }
+          }
+          return suggestionsList;
+        } catch (e) {
+          if (fetchBrowser) {
+            try { await fetchBrowser.close(); } catch {}
+          }
+          return [];
         }
+      };
+
+      let suggestions = await fetchSuggestionsForAlias(alias);
+
+      // Smart Fallback: if department-specific alias returns 0 suggestions, retry with alias=aps
+      if (suggestions.length === 0 && alias !== "aps") {
+        suggestions = await fetchSuggestionsForAlias("aps");
       }
+
       return res.json({ success: true, suggestions, prefix: q, live: true, alias });
     } catch (error) {
-      if (browser) {
-        try { await browser.close(); } catch {}
-      }
       return res.json({ success: false, suggestions: [], prefix: String(req.query.q || ""), live: false });
     }
   });
