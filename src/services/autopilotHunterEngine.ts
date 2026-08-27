@@ -237,6 +237,15 @@ export const COMMERCIAL_MODIFIERS_MATRIX = [
   "single serve", "ergonomic", "anti slip", "foldable", "multi use"
 ];
 
+export const COMMERCIAL_ROOT_PREFIXES = [
+  "organic", "instant", "sugar free", "pure", "single serve", "travel", "portable",
+  "heavy duty", "stainless steel", "natural", "premium", "compact", "mini", "unflavored"
+];
+
+export const COMMERCIAL_COMMON_SUFFIXES = [
+  "for", "with", "packets", "sugar free", "stick pack", "kit", "set", "pack", "powder", "drops", "box"
+];
+
 const ALPHABET = "abcdefghijklmnopqrstuvwxyz".split("");
 
 export class AutoPilotHunterSession {
@@ -299,6 +308,12 @@ export class AutoPilotHunterSession {
     // Build probes based on strategy using clean natural phrases
     if (this.config.explorationStrategy === 'alphabet-matrix') {
       for (const root of safeRoots) {
+        for (const prefix of COMMERCIAL_ROOT_PREFIXES) {
+          this.currentProbeQueue.push(`${prefix} ${root}`);
+        }
+        for (const suffix of COMMERCIAL_COMMON_SUFFIXES) {
+          this.currentProbeQueue.push(`${root} ${suffix}`);
+        }
         for (const letter of ALPHABET) {
           this.currentProbeQueue.push(`${root} ${letter}`);
         }
@@ -317,6 +332,10 @@ export class AutoPilotHunterSession {
         this.currentProbeQueue.push(`organic ${root}`);
         this.currentProbeQueue.push(`${root} kit`);
         this.currentProbeQueue.push(`${root} set`);
+        this.currentProbeQueue.push(`${root} for`);
+        this.currentProbeQueue.push(`${root} with`);
+        this.currentProbeQueue.push(`instant ${root}`);
+        this.currentProbeQueue.push(`pure ${root}`);
       }
     } else if (this.config.explorationStrategy === 'high-margin-probe') {
       for (const root of safeRoots) {
@@ -325,10 +344,18 @@ export class AutoPilotHunterSession {
         this.currentProbeQueue.push(`${root} professional`);
         this.currentProbeQueue.push(`${root} magnetic`);
         this.currentProbeQueue.push(`${root} accessories`);
+        this.currentProbeQueue.push(`single serve ${root}`);
+        this.currentProbeQueue.push(`${root} stick pack`);
       }
     } else {
       for (const root of safeRoots) {
         this.currentProbeQueue.push(root);
+        for (const prefix of COMMERCIAL_ROOT_PREFIXES.slice(0, 3)) {
+          this.currentProbeQueue.push(`${prefix} ${root}`);
+        }
+        for (const suffix of COMMERCIAL_COMMON_SUFFIXES.slice(0, 3)) {
+          this.currentProbeQueue.push(`${root} ${suffix}`);
+        }
         const l1 = ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
         const l2 = ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
         this.currentProbeQueue.push(`${root} ${l1}`);

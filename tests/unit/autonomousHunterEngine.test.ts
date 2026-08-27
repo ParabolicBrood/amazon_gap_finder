@@ -188,5 +188,33 @@ describe("AutoPilot Hunter Engine & Dynamic Alias Binding", () => {
 
       fetchSpy.mockRestore();
     });
+
+    it("executes smart fallback to alias=aps when department alias returns 0 suggestions", async () => {
+      // Mock global fetch: first call with alias=i=grocery returns [], second call with alias=aps returns suggestions
+      const originalFetch = globalThis.fetch;
+      const mockFetch = vi.fn().mockImplementation((url: string) => {
+        if (url.includes("alias=i%3Dgrocery") || url.includes("alias=grocery")) {
+          return Promise.resolve({
+            ok: true,
+            json: async () => ({ success: true, suggestions: [] })
+          });
+        }
+        if (url.includes("alias=aps")) {
+          return Promise.resolve({
+            ok: true,
+            json: async () => ({ success: true, suggestions: ["organic berberine powder sachet", "berberine tea packets"] })
+          });
+        }
+        return Promise.resolve({ ok: false });
+      });
+      globalThis.fetch = mockFetch as any;
+
+      const suggestions = await blueOceanModule.fetchLiveAmazonSuggestions("extract g", "US", "grocery");
+
+      expect(mockFetch).toHaveBeenCalledTimes(2);
+      expect(suggestions).toEqual(["organic berberine powder sachet", "berberine tea packets"]);
+
+      globalThis.fetch = originalFetch;
+    });
   });
 });

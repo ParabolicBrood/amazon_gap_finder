@@ -50,4 +50,58 @@ describe("blueOceanMethodEngine - Root Keyword Volume Calibration & Intent Filte
     const res2 = calculateEstimatedSearchVolume("berberine tea", 1, 0, true);
     expect(res2.estimatedVolume).toBeLessThan(5000);
   });
+
+  describe("Dynamic Keyword Metric Variation (Eliminate Cloned Data)", () => {
+    it("produces distinct non-identical search volumes, SFRs, and prices across different keywords", () => {
+      const resTurmeric = analyzeBlueOceanKeyword("turmeric");
+      const resBerberineTea = analyzeBlueOceanKeyword("berberine tea");
+      const resApigeninPowder = analyzeBlueOceanKeyword("apigenin powder");
+      const resPuckScreen = analyzeBlueOceanKeyword("puck screen");
+
+      // Assert high demand root ("turmeric") yields higher volume tier (5k–40k/mo)
+      expect(resTurmeric.estimatedMonthlySearches).toBeGreaterThanOrEqual(5000);
+      expect(resTurmeric.estimatedMonthlySearches).toBeLessThanOrEqual(40000);
+
+      // Assert niche long-tail queries ("apigenin powder", "berberine tea") yield calibrated long-tail ranges (900–3,500/mo)
+      expect(resBerberineTea.estimatedMonthlySearches).toBeGreaterThanOrEqual(900);
+      expect(resBerberineTea.estimatedMonthlySearches).toBeLessThanOrEqual(3500);
+
+      expect(resApigeninPowder.estimatedMonthlySearches).toBeGreaterThanOrEqual(900);
+      expect(resApigeninPowder.estimatedMonthlySearches).toBeLessThanOrEqual(3500);
+
+      // Assert distinct search volumes
+      const volumes = [
+        resTurmeric.estimatedMonthlySearches,
+        resBerberineTea.estimatedMonthlySearches,
+        resApigeninPowder.estimatedMonthlySearches,
+        resPuckScreen.estimatedMonthlySearches
+      ];
+      const uniqueVolumes = new Set(volumes);
+      expect(uniqueVolumes.size).toBe(volumes.length);
+
+      // Assert distinct SFRs
+      const sfrs = [
+        resTurmeric.estimatedSearchFrequencyRank,
+        resBerberineTea.estimatedSearchFrequencyRank,
+        resApigeninPowder.estimatedSearchFrequencyRank,
+        resPuckScreen.estimatedSearchFrequencyRank
+      ];
+      const uniqueSfrs = new Set(sfrs);
+      expect(uniqueSfrs.size).toBe(sfrs.length);
+
+      // Assert distinct prices and none equal cloned float $34.27
+      const prices = [
+        resTurmeric.avgPrice,
+        resBerberineTea.avgPrice,
+        resApigeninPowder.avgPrice,
+        resPuckScreen.avgPrice
+      ];
+      const uniquePrices = new Set(prices);
+      expect(uniquePrices.size).toBe(prices.length);
+
+      for (const p of prices) {
+        expect(p).not.toBe(34.27);
+      }
+    });
+  });
 });
