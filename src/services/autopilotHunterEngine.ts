@@ -554,8 +554,7 @@ export class AutoPilotHunterSession {
         // Flag as Prime Blue Ocean Gap when direct listings <= 3 and search volume >= 800
         const isPrimeGap = (result.notInTitlePercent >= this.config.minGapPercent || directListingsCount <= 3) &&
                            result.estimatedMonthlySearches >= this.config.minSearchVolume &&
-                           result.avgPrice >= this.config.targetPriceMin &&
-                           result.avgPrice <= this.config.targetPriceMax &&
+                           (result.avgPrice === 0 || (result.avgPrice >= this.config.targetPriceMin && result.avgPrice <= this.config.targetPriceMax)) &&
                            isA9TopPosition;
 
         const isStrongOpportunity = result.notInTitlePercent >= (this.config.minGapPercent - 15) && 

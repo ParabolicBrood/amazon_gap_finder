@@ -643,103 +643,6 @@ export function calculateEstimatedSearchVolume(
   };
 }
 
-export function generateMarketplaceProductResults(
-  keyword: string,
-  targetNotTitlePct?: number
-): SampleProductTitle[] {
-  const clean = keyword.toLowerCase().trim();
-  const hash = hashKeyword(clean);
-  const count = 10;
-
-  // Determine realistic base price by category / keyword domain
-  let basePrice = 24.99;
-  if (/puck screen|tamper|jig|caliper|portafilter|wdt|funnel|barista/i.test(clean)) {
-    basePrice = 18.50 + ((hash % 2200) / 100); // $18.50 - $40.50
-  } else if (/berberine|apigenin|ergothioneine|spermidine|resveratrol|nmn/i.test(clean)) {
-    basePrice = 26.00 + ((hash % 2400) / 100); // $26.00 - $50.00
-  } else if (/tea|powder|syrup|drink mix|seasoning|spice|extract/i.test(clean)) {
-    basePrice = 14.99 + ((hash % 1800) / 100); // $14.99 - $32.99
-  } else if (/lick mat|slow feeder|tray|organizer|mat|brush/i.test(clean)) {
-    basePrice = 12.99 + ((hash % 1600) / 100); // $12.99 - $28.99
-  } else {
-    basePrice = 17.50 + ((hash % 2500) / 100); // $17.50 - $42.50
-  }
-
-  let gapPct = targetNotTitlePct;
-  if (gapPct === undefined) {
-    if (clean.includes("carnivore") || clean.includes("berberine") || clean.includes("ergothioneine") || clean.includes("apigenin") || clean.includes("spermidine")) {
-      gapPct = 80 + (hash % 15);
-    } else if (clean.includes("travel") || clean.includes("crochet") || clean.includes("espresso") || clean.includes("ramp") || clean.includes("sourdough")) {
-      gapPct = 70 + (hash % 15);
-    } else if (clean.includes("water bottle") || clean.includes("yoga mat") || clean.includes("iphone charger") || clean.includes("air fryer")) {
-      gapPct = 10 + (hash % 15);
-    } else {
-      gapPct = 35 + ((hash * 7) % 55);
-    }
-  }
-
-  const missCount = Math.min(count, Math.max(0, Math.round((gapPct / 100) * count)));
-  const hitCount = count - missCount;
-
-  const results: SampleProductTitle[] = [];
-
-  for (let i = 0; i < hitCount; i++) {
-    const brand = ["NutraPure", "PeakForm", "Zenith Labs", "ProLife", "AeroCraft", "PureBotanicals", "CoreGear", "ApexCraft"][(hash + i) % 8];
-    const itemPriceVar = (((hash * (i + 1) * 37) % 800) - 400) / 100;
-    const price = Math.max(9.99, Number((basePrice + itemPriceVar).toFixed(2)));
-    const title = `${brand} ${capitalizePhrase(keyword)} - Premium High Performance Formula (60 Servings)`;
-    const matchType = classifyTitleMatch(title, keyword);
-    const containsKeyword = matchType === 'Exact Match' || matchType === 'Normalized Semantic Match';
-    results.push({
-      title,
-      containsKeyword,
-      price,
-      rating: Number((4.1 + (((hash + i * 3) % 8) / 10)).toFixed(1)),
-      reviewCount: 120 + ((hash * (i + 1) * 13) % 1800),
-      sponsored: i === 0,
-      boughtPastMonth: 400 + ((hash * (i + 1) * 23) % 2500)
-    });
-  }
-
-  const genericSubstitutes = [
-    `Generic Multi-Mineral Daily Hydration Formula Powder`,
-    `Standard Organic Herbal Extract Complex for Bioavailability`,
-    `Everyday All-Purpose Kitchen Organizer Tray with Removable Dividers`,
-    `Universal Portable Travel Accessory Pouch with Zip Enclosure`,
-    `Heavy Duty Multi-Purpose Household Fastening Tool and Hardware`,
-    `High Potency Clean Energy Supplement Boosters with Essential Trace Elements`,
-    `Professional Grade Ergonomic Grip Tool Set for Home Craftsmen`,
-    `Compact Lightweight Daily Gear Case with Water-Resistant Nylon`,
-    `Advanced Hydration Replacement Sticks - Lemon Lime Flavor (30ct)`,
-    `Pure Herbal Infusion Loose Leaves - Caffeine Free Wellness Blend`
-  ];
-
-  const tokens = extractIntentTokens(clean);
-
-  for (let i = 0; i < missCount; i++) {
-    const substitute = genericSubstitutes[(hash + i) % genericSubstitutes.length];
-    const brand = ["NatureWell", "FitDaily", "HomeBasics", "PrimeChoice", "VitaMax", "OmniGear", "UrbanCraft"][(hash + i * 5) % 7];
-    const itemPriceVar = (((hash * (i + 3) * 41) % 900) - 450) / 100;
-    const price = Math.max(8.99, Number((basePrice * 0.9 + itemPriceVar).toFixed(2)));
-    const subTitle = tokens.formFactor && tokens.coreNoun
-      ? `${brand} ${capitalizePhrase(tokens.coreNoun)} HCl 1200mg Premium Capsules - 120 Veggie Caps`
-      : `${brand} ${substitute}`;
-    const title = subTitle;
-    const matchType = classifyTitleMatch(title, keyword);
-    const containsKeyword = matchType === 'Exact Match' || matchType === 'Normalized Semantic Match';
-    results.push({
-      title,
-      containsKeyword,
-      price,
-      rating: Number((3.7 + (((hash + i * 2) % 10) / 10)).toFixed(1)),
-      reviewCount: 250 + ((hash * (i + 2) * 17) % 3200),
-      sponsored: i === 1,
-      boughtPastMonth: 600 + ((hash * (i + 2) * 29) % 3500)
-    });
-  }
-
-  return results.sort((a, b) => (a.sponsored ? -1 : 1));
-}
 
 export function calculateViabilityScore(params: {
   searchVolume: number;
@@ -903,15 +806,12 @@ export function analyzeBlueOceanKeyword(
           sponsored: item.isSponsored || false
         };
       })
-    : generateMarketplaceProductResults(clean);
+    : [];
 
   const totalProducts = sampleTitles.length;
   const productsWithoutKeyword = sampleTitles.filter(p => !p.containsKeyword).length;
-  const notInTitlePercent = Math.round((productsWithoutKeyword / totalProducts) * 100);
-
-  const avgPrice = Number(
-    (sampleTitles.reduce((acc, p) => acc + p.price, 0) / totalProducts).toFixed(2)
-  );
+  const notInTitlePercent = totalProducts > 0 ? Math.round((productsWithoutKeyword / totalProducts) * 100) : 0;
+  const avgPrice = totalProducts > 0 ? Number((sampleTitles.reduce((acc, p) => acc + p.price, 0) / totalProducts).toFixed(2)) : 0;
 
   let priceCategory: BlueOceanKeywordResult['priceCategory'] = 'Suitable ($15-$25)';
   if (avgPrice >= 25 && avgPrice <= 85) {

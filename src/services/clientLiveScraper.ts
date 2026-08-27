@@ -156,12 +156,14 @@ export async function scrapeLiveAmazonSerp(
   marketplace: string = 'US',
   categoryAlias: string = 'aps'
 ): Promise<{
+  success: boolean;
   listings: ScrapedListing[];
   isObservedLive: boolean;
   sourceUrl: string;
   timestamp: number;
   status?: string;
   error?: string;
+  message?: string;
 }> {
   const tldMap: Record<string, string> = {
     US: 'com',
@@ -188,6 +190,7 @@ export async function scrapeLiveAmazonSerp(
       const listings = parseAmazonSerpHtml(html);
       if (listings.length > 0) {
         return {
+          success: true,
           listings,
           isObservedLive: true,
           sourceUrl: targetUrl,
@@ -208,6 +211,7 @@ export async function scrapeLiveAmazonSerp(
       const listings = parseAmazonSerpHtml(html);
       if (listings.length > 0) {
         return {
+          success: true,
           listings,
           isObservedLive: true,
           sourceUrl: targetUrl,
@@ -220,12 +224,14 @@ export async function scrapeLiveAmazonSerp(
   }
 
   return {
+    success: false,
     listings: [],
     isObservedLive: false,
     sourceUrl: targetUrl,
     timestamp: Date.now(),
     status: '[UNAVAILABLE - PROXY FAILED]',
-    error: 'Live SERP scraping unavailable and proxy connection failed.'
+    error: 'SERP_UNAVAILABLE',
+    message: 'Live scraping unavailable. Please upload a verified CSV or retry.'
   };
 }
 
