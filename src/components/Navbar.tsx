@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { 
   Compass, 
   Sparkles, 
@@ -14,10 +14,13 @@ import {
   TrendingUp,
   ShieldCheck,
   Bell,
-  Settings
+  Settings,
+  Sun,
+  Moon
 } from "lucide-react";
 import { ActiveTab } from "../types";
 import { UsageProgress } from "./UsageProgress";
+import { getInitialTheme, applyTheme, ThemeMode } from "../utils/theme";
 
 interface NavbarProps {
   activeTab: ActiveTab;
@@ -42,8 +45,20 @@ export const Navbar: React.FC<NavbarProps> = ({
   setMarketplace,
   onUpgradeClick,
 }) => {
+  const [theme, setTheme] = useState<ThemeMode>(getInitialTheme());
+
+  useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
+
+  const toggleTheme = () => {
+    const nextTheme = theme === 'dark' ? 'light' : 'dark';
+    setTheme(nextTheme);
+    applyTheme(nextTheme);
+  };
+
   return (
-    <header className="sticky top-0 z-40 bg-neutral-100/95 backdrop-blur-md border-b-2 border-neutral-900 py-2.5">
+    <header className="sticky top-0 z-40 bg-slate-50/95 dark:bg-slate-900/95 backdrop-blur-md border-b-2 border-slate-200 dark:border-slate-800 py-2.5 text-slate-900 dark:text-slate-100">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
         <div className="flex flex-wrap md:flex-nowrap items-center justify-between gap-2.5 sm:gap-4">
           
@@ -274,6 +289,16 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <span className="hidden sm:inline">Settings</span>
               </button>
             </nav>
+
+            {/* Theme Toggle Button */}
+            <button
+              id="theme-toggle-btn"
+              onClick={toggleTheme}
+              className="p-2 rounded-2xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border-2 border-slate-900 dark:border-slate-700 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none transition-all cursor-pointer shrink-0"
+              title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            >
+              {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-indigo-600" />}
+            </button>
 
             {/* Usage Progress Widget */}
             <UsageProgress onUpgradeClick={onUpgradeClick} />

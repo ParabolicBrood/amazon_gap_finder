@@ -113,12 +113,12 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
     };
   }, []);
 
-  // Auto-scroll terminal log
-  useEffect(() => {
-    if (autoScroll && terminalEndRef.current) {
-      terminalEndRef.current.scrollIntoView({ behavior: "smooth" });
+  // Manual scroll to latest terminal log on explicit user click
+  const handleJumpToLatestLog = () => {
+    if (terminalEndRef.current) {
+      terminalEndRef.current.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
     }
-  }, [logs, autoScroll]);
+  };
 
   // Audio tone synthesizer for gap alerts
   const playAlertChime = () => {
@@ -648,13 +648,11 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
               </div>
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => setAutoScroll(!autoScroll)}
-                  className={`text-[9px] font-black uppercase px-2 py-0.5 rounded border ${
-                    autoScroll ? 'bg-neutral-800 text-emerald-400 border-emerald-500/40' : 'bg-neutral-900 text-neutral-500 border-neutral-700'
-                  }`}
-                  title="Toggle Auto-Scroll"
+                  onClick={handleJumpToLatestLog}
+                  className="text-[9px] font-black uppercase px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 hover:bg-emerald-900 border border-emerald-500/40 cursor-pointer"
+                  title="Jump to Latest Terminal Log"
                 >
-                  Auto-Scroll: {autoScroll ? 'ON' : 'OFF'}
+                  Jump to Latest
                 </button>
                 <button
                   onClick={() => setLogs([])}
