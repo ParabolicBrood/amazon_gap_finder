@@ -4,5 +4,14 @@ dist/
 coverage/
 .DS_Store
 *.log
-.env*
+
+# Environment Variable Files
+.env
+.env.local
+.env.*
 !.env.example
+
+# Custom Certificates & Key Files
+*.pem
+*.key
+*.crt

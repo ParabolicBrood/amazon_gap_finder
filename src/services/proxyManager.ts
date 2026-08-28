@@ -18,9 +18,9 @@ export class ProxyManager {
   private provider: 'brightdata' | 'smartproxy' | 'iproyal' | 'custom';
 
   constructor() {
-    this.defaultServer = process.env.RESIDENTIAL_PROXY_URL || "brd.superproxy.io:33335";
-    this.defaultUser = process.env.RESIDENTIAL_PROXY_USER || "brd-customer-hl_abc123-zone-residential";
-    this.defaultPass = process.env.RESIDENTIAL_PROXY_PASS || "proxy_secret_key";
+    this.defaultServer = process.env.RESIDENTIAL_PROXY_URL || process.env.SCRAPING_PROXY_URL || "brd.superproxy.io:33335";
+    this.defaultUser = process.env.RESIDENTIAL_PROXY_USER || process.env.SCRAPING_PROXY_USER || "";
+    this.defaultPass = process.env.RESIDENTIAL_PROXY_PASS || process.env.SCRAPING_PROXY_PASS || "";
     this.provider = (process.env.PROXY_PROVIDER as any) || "brightdata";
   }
 
