@@ -34,8 +34,9 @@ export const MobileBottomNavbar: React.FC<MobileBottomNavbarProps> = ({
       {/* 1. Blue Ocean Relevancy Gap */}
       <button
         id="mobile-tab-blue-ocean"
+        aria-label="Blue Ocean Finder"
         onClick={() => setActiveTab('relevancy-gap')}
-        className={`flex flex-col items-center justify-center min-h-[44px] min-w-[48px] px-2 py-1 rounded-xl transition-all ${
+        className={`flex flex-col items-center justify-center min-h-[44px] min-w-[48px] px-2 py-1 rounded-xl focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none transition-all ${
           activeTab === 'relevancy-gap'
             ? 'bg-amber-400 text-neutral-950 font-black border-2 border-neutral-950 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)]'
             : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-bold'
@@ -48,8 +49,9 @@ export const MobileBottomNavbar: React.FC<MobileBottomNavbarProps> = ({
       {/* 2. Auto-Pilot Hunter */}
       <button
         id="mobile-tab-autopilot"
+        aria-label="Auto-Pilot Hunter"
         onClick={() => setActiveTab('autopilot-hunter')}
-        className={`flex flex-col items-center justify-center min-h-[44px] min-w-[48px] px-2 py-1 rounded-xl transition-all ${
+        className={`flex flex-col items-center justify-center min-h-[44px] min-w-[48px] px-2 py-1 rounded-xl focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none transition-all ${
           activeTab === 'autopilot-hunter'
             ? 'bg-amber-400 text-neutral-950 font-black border-2 border-neutral-950 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)]'
             : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-bold'
@@ -64,7 +66,7 @@ export const MobileBottomNavbar: React.FC<MobileBottomNavbarProps> = ({
         id="mobile-ai-scanner-btn"
         onClick={openAIGapScanner}
         aria-label="Open AI Niche Scanner"
-        className="flex flex-col items-center justify-center min-h-[44px] min-w-[52px] px-2.5 py-1 rounded-2xl bg-amber-400 hover:bg-amber-300 text-neutral-950 font-black border-2 border-neutral-950 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:scale-95 transition-all -translate-y-1"
+        className="flex flex-col items-center justify-center min-h-[44px] min-w-[52px] px-2.5 py-1 rounded-2xl bg-amber-400 hover:bg-amber-300 text-neutral-950 font-black border-2 border-neutral-950 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:scale-95 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none transition-all -translate-y-1"
       >
         <Sparkles className="w-5 h-5 text-neutral-950 fill-neutral-950" />
         <span className="text-[9px] font-black tracking-tight">AI Scan</span>
@@ -73,8 +75,9 @@ export const MobileBottomNavbar: React.FC<MobileBottomNavbarProps> = ({
       {/* 4. Watchlist */}
       <button
         id="mobile-tab-watchlist"
+        aria-label="Watchlist"
         onClick={() => setActiveTab('watchlist')}
-        className={`relative flex flex-col items-center justify-center min-h-[44px] min-w-[48px] px-2 py-1 rounded-xl transition-all ${
+        className={`relative flex flex-col items-center justify-center min-h-[44px] min-w-[48px] px-2 py-1 rounded-xl focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none transition-all ${
           activeTab === 'watchlist'
             ? 'bg-amber-400 text-neutral-950 font-black border-2 border-neutral-950 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)]'
             : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-bold'
@@ -94,8 +97,9 @@ export const MobileBottomNavbar: React.FC<MobileBottomNavbarProps> = ({
       {/* 5. Explorer / More */}
       <button
         id="mobile-tab-explorer"
+        aria-label="Niche Dossiers"
         onClick={() => setActiveTab('explorer')}
-        className={`flex flex-col items-center justify-center min-h-[44px] min-w-[48px] px-2 py-1 rounded-xl transition-all ${
+        className={`flex flex-col items-center justify-center min-h-[44px] min-w-[48px] px-2 py-1 rounded-xl focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none transition-all ${
           activeTab === 'explorer'
             ? 'bg-amber-400 text-neutral-950 font-black border-2 border-neutral-950 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)]'
             : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-bold'
@@ -108,8 +112,9 @@ export const MobileBottomNavbar: React.FC<MobileBottomNavbarProps> = ({
       {/* 6. Settings */}
       <button
         id="mobile-tab-settings"
+        aria-label="Settings"
         onClick={() => setActiveTab('settings')}
-        className={`flex flex-col items-center justify-center min-h-[44px] min-w-[44px] px-1.5 py-1 rounded-xl transition-all ${
+        className={`flex flex-col items-center justify-center min-h-[44px] min-w-[44px] px-1.5 py-1 rounded-xl focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none transition-all ${
           activeTab === 'settings'
             ? 'bg-amber-400 text-neutral-950 font-black border-2 border-neutral-950 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)]'
             : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-bold'
