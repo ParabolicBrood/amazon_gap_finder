@@ -135,18 +135,34 @@ describe("Enterprise Category Calibration & Price Elasticity", () => {
 
   it("satisfies lead quant calibration requirements for specific benchmark keywords", () => {
     const berberine = calculateSearchVolumeEstimate({ keyword: "berberine", autocompleteRank: 1 });
-    // "berberine" (SFR #1.3k) yields > 120,000 / mo
-    expect(berberine.volumeP50).toBeGreaterThan(120000);
+    // "berberine" (ground truth: 107,309 / mo; target: 93,000 – 120,000 / mo)
+    expect(berberine.volumeP50).toBeGreaterThanOrEqual(93000);
+    expect(berberine.volumeP50).toBeLessThanOrEqual(120000);
 
-    const berberinePowder = calculateSearchVolumeEstimate({ keyword: "berberine powder", autocompleteRank: 4 });
-    // "berberine powder" (SFR #22.5k) yields between 7,500 and 12,500 / mo
-    expect(berberinePowder.volumeP50).toBeGreaterThanOrEqual(7500);
-    expect(berberinePowder.volumeP50).toBeLessThanOrEqual(12500);
+    const apigenin = calculateSearchVolumeEstimate({ keyword: "apigenin", autocompleteRank: 1 });
+    // "apigenin" (ground truth: 120,801 / mo; target: 105,000 – 138,000 / mo)
+    expect(apigenin.volumeP50).toBeGreaterThanOrEqual(105000);
+    expect(apigenin.volumeP50).toBeLessThanOrEqual(138000);
 
-    const tangerineTea = calculateSearchVolumeEstimate({ keyword: "tangerine tea", autocompleteRank: 8 });
-    // "tangerine tea" (SFR #70.6k) yields between 1,800 and 3,200 / mo
-    expect(tangerineTea.volumeP50).toBeGreaterThanOrEqual(1800);
-    expect(tangerineTea.volumeP50).toBeLessThanOrEqual(3200);
+    const chaiSyrup = calculateSearchVolumeEstimate({ keyword: "chai syrup", autocompleteRank: 1 });
+    // "chai syrup" (ground truth: 11,270 / mo; target: 9,800 – 12,900 / mo)
+    expect(chaiSyrup.volumeP50).toBeGreaterThanOrEqual(9800);
+    expect(chaiSyrup.volumeP50).toBeLessThanOrEqual(12900);
+
+    const berberineTea = calculateSearchVolumeEstimate({ keyword: "berberine tea", autocompleteRank: 1 });
+    // "berberine tea" (ground truth: 2,406 / mo; target: 2,100 – 2,750 / mo)
+    expect(berberineTea.volumeP50).toBeGreaterThanOrEqual(2100);
+    expect(berberineTea.volumeP50).toBeLessThanOrEqual(2750);
+
+    const apigeninTea = calculateSearchVolumeEstimate({ keyword: "apigenin tea", autocompleteRank: 1 });
+    // "apigenin tea" (ground truth: <50 / mo; target: 0 – 350 / mo)
+    expect(apigeninTea.volumeP50).toBeGreaterThanOrEqual(0);
+    expect(apigeninTea.volumeP50).toBeLessThanOrEqual(350);
+
+    const tangerinePwoder = calculateSearchVolumeEstimate({ keyword: "tangerine pwoder", autocompleteRank: 1 });
+    // "tangerine pwoder" (ground truth: <100 / mo; target: 0 – 250 / mo)
+    expect(tangerinePwoder.volumeP50).toBeGreaterThanOrEqual(0);
+    expect(tangerinePwoder.volumeP50).toBeLessThanOrEqual(250);
   });
 
   it("verifies that NO two keywords with different SFRs share identical search volumes", () => {
