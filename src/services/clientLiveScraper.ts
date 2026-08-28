@@ -4,6 +4,8 @@
  * Extracts complete Page 1 listings directly from the browser to avoid server IP bans.
  */
 
+import { parseHtmlDocument } from '../utils/sanitizeText';
+
 export interface ScrapedListing {
   asin: string;
   title: string;
@@ -81,9 +83,8 @@ function stripTags(html: string): string {
 export function parseAmazonSerpHtml(html: string): ScrapedListing[] {
   const listings: ScrapedListing[] = [];
 
-  if (typeof DOMParser !== 'undefined') {
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(html, 'text/html');
+  if (typeof window !== 'undefined' && typeof DOMParser !== 'undefined') {
+    const doc = parseHtmlDocument(html);
 
     let items = doc.querySelectorAll('div[data-component-type="s-search-result"]');
     if (items.length === 0) {

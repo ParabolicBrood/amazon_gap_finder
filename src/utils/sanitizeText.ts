@@ -1,5 +1,4 @@
 import DOMPurify from 'dompurify';
-import { JSDOM } from 'jsdom';
 
 /**
  * Robust text and data sanitization utilities for Amazon Gap Finder.
@@ -8,19 +7,43 @@ import { JSDOM } from 'jsdom';
 
 let nodeDOMPurifyInstance: any = null;
 
+/**
+ * Parses an HTML string into a Document object using browser-native DOMParser,
+ * with a dynamic JSDOM require fallback only when running in pure Node.js environments.
+ */
+export function parseHtmlDocument(html: string): Document {
+  if (typeof window !== "undefined" && typeof DOMParser !== "undefined") {
+    return new DOMParser().parseFromString(html, "text/html");
+  }
+  // Fallback only if running in pure Node environment
+  try {
+    const getNodeModule = new Function('moduleName', 'return require(moduleName)');
+    const { JSDOM } = getNodeModule("jsdom");
+    return new JSDOM(html).window.document;
+  } catch {
+    throw new Error("DOMParser and JSDOM are not available in this environment.");
+  }
+}
+
 function getPurifier(): any {
   if (typeof window !== "undefined" && typeof (DOMPurify as any).sanitize === "function") {
     return DOMPurify;
   }
   if (!nodeDOMPurifyInstance) {
-    const dom = new JSDOM("<!DOCTYPE html>");
-    nodeDOMPurifyInstance = (DOMPurify as any)(dom.window);
+    try {
+      const getNodeModule = new Function('moduleName', 'return require(moduleName)');
+      const { JSDOM } = getNodeModule("jsdom");
+      const dom = new JSDOM("<!DOCTYPE html>");
+      nodeDOMPurifyInstance = (DOMPurify as any)(dom.window);
+    } catch {
+      return null;
+    }
   }
   return nodeDOMPurifyInstance;
 }
 
 /**
- * Strips HTML/script tags using DOMPurify, decodes common HTML entities, and collapses abnormal whitespace.
+ * Strips HTML/script tags, decodes common HTML entities, and collapses abnormal whitespace.
  * Ensures user-supplied text from imported CSVs, search inputs, and scraped titles is safe before rendering into the DOM.
  */
 export function sanitizeDisplayText(text?: string | null): string {
@@ -29,7 +52,11 @@ export function sanitizeDisplayText(text?: string | null): string {
 
   let cleaned = text;
 
-  // Use DOMPurify to strip all HTML tags and executable scripts/handlers safely
+  // Strip script/style tags and their contents completely first
+  cleaned = cleaned.replace(/<script\b[^<]*>([\s\S]*?)<\/script>/gi, " ");
+  cleaned = cleaned.replace(/<style\b[^<]*>([\s\S]*?)<\/style>/gi, " ");
+
+  // Use DOMPurify if available in browser DOM environment
   try {
     const purifier = getPurifier();
     if (purifier && typeof purifier.sanitize === "function") {
