@@ -1,4 +1,4 @@
-import * as React from "react";
+import React, { Component } from "react";
 import { AlertTriangle, RotateCcw } from "lucide-react";
 
 export interface ErrorBoundaryProps {

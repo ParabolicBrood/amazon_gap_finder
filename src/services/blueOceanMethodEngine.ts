@@ -3,6 +3,7 @@ import { calculateViabilityScorecard } from "./viabilityScorecardEngine";
 import { classifyListingIntent, extractIntentTokens, KNOWN_FORM_FACTORS } from "./transformersIntentEngine";
 import { ScrapedListing, getFallbackSerpListings } from "./clientLiveScraper";
 import { evaluatePathBRegulatoryGate } from "./dataSanitizer";
+import { isEvergreenKeyword } from "./volatilityDetection";
 import {
   cleanAmazonTitle,
   classifyTitleMatch,
@@ -478,13 +479,7 @@ export function extractCoreNoun(keyword: string): string {
 }
 
 
-export function isEvergreenKeyword(keyword: string): boolean {
-  const clean = keyword.toLowerCase();
-  for (const s of SEASONAL_KEYWORDS) {
-    if (clean.includes(s)) return false;
-  }
-  return true;
-}
+export { isEvergreenKeyword };
 
 export function hashKeyword(keyword: string): number {
   let hash = 0;
