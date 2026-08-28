@@ -58,6 +58,33 @@ describe("Backend Hardening & Security Integration Tests", () => {
     expect(res.headers["x-request-id"]).toBeDefined();
   });
 
+  it("enforces security headers and hides x-powered-by header", async () => {
+    const res = await request(app).get("/api/health");
+
+    expect(res.headers["x-content-type-options"]).toBe("nosniff");
+    expect(res.headers["x-frame-options"]).toBe("DENY");
+    expect(res.headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+    expect(res.headers["x-powered-by"]).toBeUndefined();
+  });
+
+  it("sanitizes tld input parameter in /api/amazon/taxonomy to prevent SSRF", async () => {
+    const originalFetch = global.fetch;
+    let fetchedUrl = "";
+    global.fetch = (async (url: string) => {
+      fetchedUrl = url;
+      return new Response("<html><body>directory</body></html>", { status: 200 });
+    }) as any;
+
+    try {
+      const res = await request(app).get("/api/amazon/taxonomy?tld=malicious.domain.com");
+      expect(res.status).toBe(200);
+      expect(res.body.tld).toBe("com");
+      expect(fetchedUrl).toContain("https://www.amazon.com/gp/site-directory");
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+
   it("serves cached competitor audits with fromCache: true", async () => {
     competitorAuditCache.set("audit:cachedasin:general", {
       targetProduct: "Cached ASIN",

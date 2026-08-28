@@ -445,7 +445,16 @@ function synthesizeAuditFallback(asinOrTitle: string, category?: string) {
 export function createExpressApp(): express.Application {
   const app = express();
   app.set("trust proxy", 1);
+  app.disable("x-powered-by");
   app.use(express.json({ limit: "10mb" }));
+
+  // Security Headers Middleware
+  app.use((_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-Frame-Options", "DENY");
+    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    next();
+  });
 
   // Request ID and Operational Logging Middleware
   app.use((req: Request, res: Response, next: NextFunction) => {
@@ -707,7 +716,9 @@ Return a structured JSON object adhering strictly to the schema.`;
 
   // Live Amazon Taxonomy Extraction Endpoint
   app.get("/api/amazon/taxonomy", async (req: Request, res: Response) => {
-    const tld = String(req.query.tld || "com").toLowerCase();
+    const ALLOWED_TLDS = new Set(["com", "co.uk", "de", "ca", "co.jp"]);
+    const rawTld = String(req.query.tld || "com").toLowerCase().trim();
+    const tld = ALLOWED_TLDS.has(rawTld) ? rawTld : "com";
 
     try {
       const siteDirUrl = `https://www.amazon.${tld}/gp/site-directory`;
