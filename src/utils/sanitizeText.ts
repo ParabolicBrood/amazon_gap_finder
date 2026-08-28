@@ -1,26 +1,13 @@
 import DOMPurify from 'dompurify';
-import { JSDOM } from 'jsdom';
 
 /**
  * Robust text and data sanitization utilities for Amazon Gap Finder.
  * Prevents HTML entity leaks, cross-site injection (XSS), formula injection, and handles abnormal/null data gracefully.
  */
 
-let nodeDOMPurifyInstance: any = null;
-
-function getPurifier(): any {
-  if (typeof window !== "undefined" && typeof (DOMPurify as any).sanitize === "function") {
-    return DOMPurify;
-  }
-  if (!nodeDOMPurifyInstance) {
-    const dom = new JSDOM("<!DOCTYPE html>");
-    nodeDOMPurifyInstance = (DOMPurify as any)(dom.window);
-  }
-  return nodeDOMPurifyInstance;
-}
-
 /**
- * Strips HTML/script tags using DOMPurify, decodes common HTML entities, and collapses abnormal whitespace.
+ * Strips HTML/script tags using DOMPurify in browser environments or high-performance regex in SSR/Node,
+ * decodes common HTML entities, and collapses abnormal whitespace.
  * Ensures user-supplied text from imported CSVs, search inputs, and scraped titles is safe before rendering into the DOM.
  */
 export function sanitizeDisplayText(text?: string | null): string {
@@ -29,16 +16,21 @@ export function sanitizeDisplayText(text?: string | null): string {
 
   let cleaned = text;
 
-  // Use DOMPurify to strip all HTML tags and executable scripts/handlers safely
+  // Use DOMPurify when DOM window is present, or robust regex stripping in SSR/Node
   try {
-    const purifier = getPurifier();
-    if (purifier && typeof purifier.sanitize === "function") {
-      cleaned = purifier.sanitize(cleaned, { ALLOWED_TAGS: [], ALLOWED_ATTR: [] });
+    if (typeof window !== "undefined" && typeof (DOMPurify as any).sanitize === "function") {
+      cleaned = (DOMPurify as any).sanitize(cleaned, { ALLOWED_TAGS: [], ALLOWED_ATTR: [] });
     } else {
-      cleaned = cleaned.replace(/<[^>]*>/g, " ");
+      cleaned = cleaned
+        .replace(/<script\b[^<]*>([\s\S]*?)<\/script>/gi, "")
+        .replace(/<style\b[^<]*>([\s\S]*?)<\/style>/gi, "")
+        .replace(/<[^>]*>/g, " ");
     }
   } catch {
-    cleaned = cleaned.replace(/<[^>]*>/g, " ");
+    cleaned = cleaned
+      .replace(/<script\b[^<]*>([\s\S]*?)<\/script>/gi, "")
+      .replace(/<style\b[^<]*>([\s\S]*?)<\/style>/gi, "")
+      .replace(/<[^>]*>/g, " ");
   }
 
   // Decode common HTML entities that might remain as literal strings

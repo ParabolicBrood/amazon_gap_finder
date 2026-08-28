@@ -11,6 +11,14 @@ export default defineConfig(() => {
         '@': path.resolve(__dirname, '.'),
       },
     },
+    optimizeDeps: {
+      exclude: ['jsdom', 'undici'],
+    },
+    build: {
+      rollupOptions: {
+        external: ['jsdom', 'undici'],
+      },
+    },
     server: {
       host: '0.0.0.0',
       port: 3000,

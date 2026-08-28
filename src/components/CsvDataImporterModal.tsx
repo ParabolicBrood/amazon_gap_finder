@@ -29,7 +29,8 @@ import { BlueOceanKeywordResult } from "../types";
 interface CsvDataImporterModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onImportGaps: (results: BlueOceanKeywordResult[]) => void;
+  onImportGaps?: (results: BlueOceanKeywordResult[]) => void;
+  onImportComplete?: (imported: any) => void;
   existingKeywords?: string[];
 }
 
@@ -37,6 +38,7 @@ export const CsvDataImporterModal: React.FC<CsvDataImporterModalProps> = ({
   isOpen,
   onClose,
   onImportGaps,
+  onImportComplete,
   existingKeywords = []
 }) => {
   const [step, setStep] = useState<1 | 2 | 3 | 4 | 5 | 6>(1);
@@ -218,7 +220,11 @@ bamboo matcha scoop,"$8,200",340`;
 
   const handleFinalInject = () => {
     if (importResult && importResult.results.length > 0) {
-      onImportGaps(importResult.results);
+      if (onImportComplete) {
+        onImportComplete(importResult.results);
+      } else if (onImportGaps) {
+        onImportGaps(importResult.results);
+      }
       onClose();
     }
   };

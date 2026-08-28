@@ -16,6 +16,7 @@ export interface ScrapedListing {
   bsr?: number;
   seller?: string;
   brand?: string;
+  category?: string;
   listingAgeYears?: number;
   hasAplusContent?: boolean;
   hasVideo?: boolean;

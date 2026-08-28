@@ -20,6 +20,7 @@ interface ReviewDefectMinerModalProps {
   onClose: () => void;
   targetProductOrAsin?: string;
   category?: string;
+  initialParams?: any;
   onOpenListingOptimizer?: (params: {
     productTitle: string;
     competitorWeaknesses: string[];
@@ -29,12 +30,15 @@ interface ReviewDefectMinerModalProps {
 export const ReviewDefectMinerModal: React.FC<ReviewDefectMinerModalProps> = ({
   isOpen,
   onClose,
-  targetProductOrAsin = "Top 10 Competitor Best Sellers",
+  targetProductOrAsin: propTarget,
   category: initialCategory,
+  initialParams,
   onOpenListingOptimizer
 }) => {
-  const [productQuery, setProductQuery] = useState(targetProductOrAsin);
-  const [selectedCategory, setSelectedCategory] = useState(initialCategory || autoDetectCategory(targetProductOrAsin));
+  const effectiveTarget = initialParams?.productTitle || initialParams?.coreKeyword || propTarget || "Top 10 Competitor Best Sellers";
+  const effectiveCat = initialParams?.category || initialCategory;
+  const [productQuery, setProductQuery] = useState(effectiveTarget);
+  const [selectedCategory, setSelectedCategory] = useState(effectiveCat || autoDetectCategory(effectiveTarget));
   const [isCategoryUserSelected, setIsCategoryUserSelected] = useState(false);
   const [report, setReport] = useState<ReviewTeardownReport | null>(null);
   const [loading, setLoading] = useState(false);
@@ -42,12 +46,13 @@ export const ReviewDefectMinerModal: React.FC<ReviewDefectMinerModalProps> = ({
 
   useEffect(() => {
     if (isOpen) {
-      const initialCat = initialCategory || autoDetectCategory(targetProductOrAsin);
-      setSelectedCategory(initialCat);
-      setProductQuery(targetProductOrAsin);
-      handleAnalyzeReviews(targetProductOrAsin, initialCat);
+      const query = initialParams?.productTitle || initialParams?.coreKeyword || propTarget || "Top 10 Competitor Best Sellers";
+      const cat = initialParams?.category || initialCategory || autoDetectCategory(query);
+      setSelectedCategory(cat);
+      setProductQuery(query);
+      handleAnalyzeReviews(query, cat);
     }
-  }, [isOpen, targetProductOrAsin, initialCategory]);
+  }, [isOpen, propTarget, initialCategory, initialParams]);
 
   useEffect(() => {
     if (productQuery.trim() && !isCategoryUserSelected) {

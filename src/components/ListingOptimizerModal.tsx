@@ -23,6 +23,7 @@ import {
 interface ListingOptimizerModalProps {
   isOpen: boolean;
   onClose: () => void;
+  initialParams?: any;
   initialInput?: {
     productTitle?: string;
     coreKeyword?: string;
@@ -36,15 +37,17 @@ interface ListingOptimizerModalProps {
 export const ListingOptimizerModal: React.FC<ListingOptimizerModalProps> = ({
   isOpen,
   onClose,
+  initialParams,
   initialInput
 }) => {
-  const [productTitle, setProductTitle] = useState(initialInput?.productTitle || initialInput?.coreKeyword || "Ergonomic Silicone Handle Grip");
-  const [coreKeyword, setCoreKeyword] = useState(initialInput?.coreKeyword || "silicone grip");
-  const [category, setCategory] = useState(initialInput?.category || "Sports & Outdoors");
+  const input = initialParams || initialInput;
+  const [productTitle, setProductTitle] = useState(input?.productTitle || input?.coreKeyword || "Ergonomic Silicone Handle Grip");
+  const [coreKeyword, setCoreKeyword] = useState(input?.coreKeyword || "silicone grip");
+  const [category, setCategory] = useState(input?.category || "Sports & Outdoors");
   const [brandName, setBrandName] = useState("AURA");
-  const [materials, setMaterials] = useState(initialInput?.materials?.join(", ") || "6061 Aerospace Aluminum, Food-Grade Silicone");
+  const [materials, setMaterials] = useState(input?.materials?.join(", ") || "6061 Aerospace Aluminum, Food-Grade Silicone");
   const [gapKeywordsText, setGapKeywordsText] = useState(
-    initialInput?.gapKeywords?.join("\n") || 
+    input?.gapKeywords?.join("\n") ||
     "anti fatigue handle\nheavy duty replacement grip\nslip resistant tool sleeve\nquick release aluminum latch\nportable carry case"
   );
   const [isGenerating, setIsGenerating] = useState(false);
@@ -57,7 +60,7 @@ export const ListingOptimizerModal: React.FC<ListingOptimizerModalProps> = ({
     if (isOpen) {
       handleGenerateListing();
     }
-  }, [isOpen, initialInput]);
+  }, [isOpen, initialParams, initialInput]);
 
   const handleGenerateListing = async () => {
     setIsGenerating(true);
@@ -66,6 +69,7 @@ export const ListingOptimizerModal: React.FC<ListingOptimizerModalProps> = ({
       .map(k => k.trim())
       .filter(k => k.length > 0);
 
+    const activeInput = initialParams || initialInput;
     const inputData: ListingOptimizationInput = {
       productTitle,
       coreKeyword: coreKeyword || productTitle,
@@ -73,7 +77,7 @@ export const ListingOptimizerModal: React.FC<ListingOptimizerModalProps> = ({
       brandName,
       materials: materials.split(",").map(m => m.trim()).filter(Boolean),
       gapKeywords,
-      competitorWeaknesses: initialInput?.competitorWeaknesses || [
+      competitorWeaknesses: activeInput?.competitorWeaknesses || [
         "Fragile plastic hinges snap under normal load",
         "Slippery surface during moisture exposure",
         "Arrives in generic brown unbranded packaging without travel case"

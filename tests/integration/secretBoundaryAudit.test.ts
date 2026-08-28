@@ -4,11 +4,11 @@ import path from "path";
 import { execSync } from "child_process";
 
 describe("Secret Key Boundary & Frontend Bundle Audit", () => {
-  it("certifies zero backend secrets leak into frontend production JavaScript bundles", () => {
+  it("certifies zero backend secrets leak into frontend production JavaScript bundles", async () => {
     // Build production distribution if dist/assets doesn't exist
     const distAssetsDir = path.resolve(__dirname, "../../dist/assets");
     if (!fs.existsSync(distAssetsDir)) {
-      execSync("pnpm run build", { stdio: "inherit" });
+      execSync("npm run build", { stdio: "inherit" });
     }
 
     const files = fs.readdirSync(distAssetsDir);
@@ -44,7 +44,7 @@ describe("Secret Key Boundary & Frontend Bundle Audit", () => {
     }
 
     expect(leakedSecretsFound).toEqual([]);
-  });
+  }, 60000);
 
   it("verifies gitignore rules prevent committing sensitive .env and certificate files", () => {
     const gitignorePath = path.resolve(__dirname, "../../.gitignore");
