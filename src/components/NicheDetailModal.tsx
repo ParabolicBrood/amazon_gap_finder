@@ -115,11 +115,11 @@ export const NicheDetailModal: React.FC<NicheDetailModalProps> = ({
     <div className="fixed inset-0 z-50 overflow-y-auto bg-neutral-950/80 backdrop-blur-sm dark:bg-black/85 flex items-center justify-center p-3 sm:p-4 md:p-6 animate-in fade-in duration-150">
       <div 
         id="niche-detail-modal"
-        className="relative bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 w-full max-w-5xl rounded-3xl shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] dark:shadow-none border-2 border-neutral-900 dark:border-slate-800 overflow-hidden flex flex-col max-h-[92vh]"
+        className="relative bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 w-full max-w-5xl rounded-3xl shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] dark:shadow-none border-2 border-neutral-900 dark:border-slate-800 overflow-hidden flex flex-col max-h-[90vh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
-        <div className="p-5 sm:p-6 bg-neutral-900 dark:bg-slate-950 text-white flex items-start justify-between gap-4 border-b-2 border-neutral-900 dark:border-slate-800">
+        <div className="p-5 sm:p-6 bg-neutral-900 dark:bg-slate-950 text-white flex items-start justify-between gap-4 border-b-2 border-neutral-900 dark:border-slate-800 shrink-0">
           <div className="space-y-2 flex-1 pr-4">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[10px] font-black uppercase tracking-widest text-neutral-400 dark:text-slate-400">
@@ -152,7 +152,7 @@ export const NicheDetailModal: React.FC<NicheDetailModalProps> = ({
             <button
               id="detail-modal-evidence-btn"
               onClick={() => setIsEvidenceLedgerOpen(true)}
-              className="px-3 py-2 rounded-2xl bg-amber-400 hover:bg-amber-300 text-neutral-950 font-black text-xs uppercase tracking-wider border-2 border-neutral-900 dark:border-amber-500 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none flex items-center gap-1.5 transition-all"
+              className="px-3 py-2 rounded-2xl bg-amber-400 hover:bg-amber-300 text-neutral-950 font-black text-xs uppercase tracking-wider border-2 border-neutral-900 dark:border-amber-500 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none flex items-center gap-1.5 transition-all min-h-[44px]"
               title="Inspect Evidence Ledger & Provenance Audit"
             >
               <ShieldCheck className="w-4 h-4" />
@@ -162,7 +162,7 @@ export const NicheDetailModal: React.FC<NicheDetailModalProps> = ({
             <button
               id="detail-modal-bookmark-btn"
               onClick={(e) => onToggleBookmark(niche.id, e)}
-              className={`p-2.5 rounded-2xl border-2 border-neutral-900 dark:border-slate-700 transition-all ${
+              className={`p-2.5 rounded-2xl border-2 border-neutral-900 dark:border-slate-700 transition-all min-h-[44px] min-w-[44px] flex items-center justify-center ${
                 isBookmarked 
                   ? "bg-amber-400 text-neutral-950 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
                   : "bg-neutral-800 dark:bg-slate-800 text-neutral-300 dark:text-slate-300 hover:bg-neutral-700 dark:hover:bg-slate-700 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
@@ -175,7 +175,7 @@ export const NicheDetailModal: React.FC<NicheDetailModalProps> = ({
             <button
               id="detail-modal-close-btn"
               onClick={onClose}
-              className="p-2.5 rounded-2xl bg-neutral-800 dark:bg-slate-800 border-2 border-neutral-900 dark:border-slate-700 text-neutral-300 dark:text-slate-300 hover:text-white hover:bg-neutral-700 transition-colors shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+              className="p-2.5 rounded-2xl bg-neutral-800 dark:bg-slate-800 border-2 border-neutral-900 dark:border-slate-700 text-neutral-300 dark:text-slate-300 hover:text-white hover:bg-neutral-700 transition-colors shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none min-h-[44px] min-w-[44px] flex items-center justify-center"
             >
               <X className="w-5 h-5" />
             </button>
@@ -184,7 +184,7 @@ export const NicheDetailModal: React.FC<NicheDetailModalProps> = ({
 
         {/* Regulatory & Compliance Amber Warning Badge */}
         {regGateResult.isPurged && (
-          <div className="p-4 px-6 bg-amber-100 dark:bg-amber-950/60 border-b-2 border-neutral-900 dark:border-slate-800 flex items-start gap-3 text-xs">
+          <div className="p-4 px-6 bg-amber-100 dark:bg-amber-950/60 border-b-2 border-neutral-900 dark:border-slate-800 flex items-start gap-3 text-xs shrink-0">
             <div className="w-8 h-8 rounded-xl bg-amber-400 text-neutral-950 flex items-center justify-center shrink-0 border border-neutral-900 font-black">
               <AlertTriangle className="w-4 h-4 text-neutral-950" />
             </div>
@@ -210,7 +210,7 @@ export const NicheDetailModal: React.FC<NicheDetailModalProps> = ({
         )}
 
         {/* Quick Snapshot Bento Metrics Bar */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 divide-x-2 divide-neutral-900 dark:divide-slate-800 bg-amber-50 dark:bg-slate-950 border-b-2 border-neutral-900 dark:border-slate-800 text-neutral-900 dark:text-slate-100 text-xs">
+        <div className="grid grid-cols-2 sm:grid-cols-5 divide-x-2 divide-neutral-900 dark:divide-slate-800 bg-amber-50 dark:bg-slate-950 border-b-2 border-neutral-900 dark:border-slate-800 text-neutral-900 dark:text-slate-100 text-xs shrink-0">
           <div className="p-3.5 text-center">
             <span className="text-neutral-500 dark:text-slate-400 block text-[9px] uppercase font-black tracking-wider">Est. Monthly Sales</span>
             <span className="text-base font-black text-neutral-900 dark:text-white">{formatCurrency(niche.avgMonthlyRevenue)}</span>
@@ -237,11 +237,11 @@ export const NicheDetailModal: React.FC<NicheDetailModalProps> = ({
         </div>
 
         {/* Modal Tab Navigation */}
-        <div className="flex border-b-2 border-neutral-900 dark:border-slate-800 px-4 bg-neutral-100 dark:bg-slate-950 overflow-x-auto gap-2 py-2">
+        <div className="flex border-b-2 border-neutral-900 dark:border-slate-800 px-4 bg-neutral-100 dark:bg-slate-950 overflow-x-auto gap-2 py-2 shrink-0">
           <button
             id="tab-btn-gap"
             onClick={() => setActiveTab('gap')}
-            className={`flex items-center gap-1.5 py-2 px-3 text-xs font-black uppercase tracking-tight rounded-xl border-2 transition-all whitespace-nowrap ${
+            className={`flex items-center gap-1.5 py-2 px-3 text-xs font-black uppercase tracking-tight rounded-xl border-2 transition-all whitespace-nowrap min-h-[44px] ${
               activeTab === 'gap'
                 ? "bg-white dark:bg-slate-900 border-neutral-900 dark:border-slate-700 text-neutral-950 dark:text-white shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
                 : "border-transparent text-neutral-600 dark:text-slate-400 hover:text-neutral-950 dark:hover:text-white hover:bg-neutral-200 dark:hover:bg-slate-800"
@@ -254,7 +254,7 @@ export const NicheDetailModal: React.FC<NicheDetailModalProps> = ({
           <button
             id="tab-btn-fba"
             onClick={() => setActiveTab('fba')}
-            className={`flex items-center gap-1.5 py-2 px-3 text-xs font-black uppercase tracking-tight rounded-xl border-2 transition-all whitespace-nowrap ${
+            className={`flex items-center gap-1.5 py-2 px-3 text-xs font-black uppercase tracking-tight rounded-xl border-2 transition-all whitespace-nowrap min-h-[44px] ${
               activeTab === 'fba'
                 ? "bg-white dark:bg-slate-900 border-neutral-900 dark:border-slate-700 text-neutral-950 dark:text-white shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
                 : "border-transparent text-neutral-600 dark:text-slate-400 hover:text-neutral-950 dark:hover:text-white hover:bg-neutral-200 dark:hover:bg-slate-800"
@@ -267,7 +267,7 @@ export const NicheDetailModal: React.FC<NicheDetailModalProps> = ({
           <button
             id="tab-btn-sourcing"
             onClick={() => setActiveTab('sourcing')}
-            className={`flex items-center gap-1.5 py-2 px-3 text-xs font-black uppercase tracking-tight rounded-xl border-2 transition-all whitespace-nowrap ${
+            className={`flex items-center gap-1.5 py-2 px-3 text-xs font-black uppercase tracking-tight rounded-xl border-2 transition-all whitespace-nowrap min-h-[44px] ${
               activeTab === 'sourcing'
                 ? "bg-white dark:bg-slate-900 border-neutral-900 dark:border-slate-700 text-neutral-950 dark:text-white shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
                 : "border-transparent text-neutral-600 dark:text-slate-400 hover:text-neutral-950 dark:hover:text-white hover:bg-neutral-200 dark:hover:bg-slate-800"
@@ -280,7 +280,7 @@ export const NicheDetailModal: React.FC<NicheDetailModalProps> = ({
           <button
             id="tab-btn-keywords"
             onClick={() => setActiveTab('keywords')}
-            className={`flex items-center gap-1.5 py-2 px-3 text-xs font-black uppercase tracking-tight rounded-xl border-2 transition-all whitespace-nowrap ${
+            className={`flex items-center gap-1.5 py-2 px-3 text-xs font-black uppercase tracking-tight rounded-xl border-2 transition-all whitespace-nowrap min-h-[44px] ${
               activeTab === 'keywords'
                 ? "bg-white dark:bg-slate-900 border-neutral-900 dark:border-slate-700 text-neutral-950 dark:text-white shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
                 : "border-transparent text-neutral-600 dark:text-slate-400 hover:text-neutral-950 dark:hover:text-white hover:bg-neutral-200 dark:hover:bg-slate-800"
@@ -293,7 +293,7 @@ export const NicheDetailModal: React.FC<NicheDetailModalProps> = ({
           <button
             id="tab-btn-listing"
             onClick={() => setActiveTab('listing')}
-            className={`flex items-center gap-1.5 py-2 px-3 text-xs font-black uppercase tracking-tight rounded-xl border-2 transition-all whitespace-nowrap ${
+            className={`flex items-center gap-1.5 py-2 px-3 text-xs font-black uppercase tracking-tight rounded-xl border-2 transition-all whitespace-nowrap min-h-[44px] ${
               activeTab === 'listing'
                 ? "bg-white dark:bg-slate-900 border-neutral-900 dark:border-slate-700 text-neutral-950 dark:text-white shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
                 : "border-transparent text-neutral-600 dark:text-slate-400 hover:text-neutral-950 dark:hover:text-white hover:bg-neutral-200 dark:hover:bg-slate-800"
@@ -305,7 +305,7 @@ export const NicheDetailModal: React.FC<NicheDetailModalProps> = ({
         </div>
 
         {/* Modal Body Container */}
-        <div className="p-6 overflow-y-auto flex-1 bg-neutral-100 dark:bg-slate-950 space-y-6">
+        <div className="p-6 overflow-y-auto [-webkit-overflow-scrolling:touch] flex-1 bg-neutral-100 dark:bg-slate-950 space-y-6">
 
           {/* TAB 1: REVIEW FLAWS & SOLUTION BLUEPRINT */}
           {activeTab === 'gap' && (
@@ -874,15 +874,15 @@ export const NicheDetailModal: React.FC<NicheDetailModalProps> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className="p-4 px-6 bg-white border-t-2 border-neutral-900 flex items-center justify-between gap-4">
-          <div className="text-xs text-neutral-600 font-semibold">
-            Opportunity Score: <strong className="text-neutral-900 font-black">{niche.opportunityScore}/100</strong> • Gap Type: <strong className="text-neutral-900 font-black">{niche.gapType}</strong>
+        <div className="p-4 px-6 bg-white dark:bg-slate-900 border-t-2 border-neutral-900 dark:border-slate-800 flex items-center justify-between gap-4 shrink-0">
+          <div className="text-xs text-neutral-600 dark:text-slate-400 font-semibold">
+            Opportunity Score: <strong className="text-neutral-900 dark:text-white font-black">{niche.opportunityScore}/100</strong> • Gap Type: <strong className="text-neutral-900 dark:text-white font-black">{niche.gapType}</strong>
           </div>
 
           <div className="flex items-center gap-3">
             <button
               onClick={onClose}
-              className="px-4 py-2 text-xs font-bold text-neutral-700 hover:text-neutral-950 hover:bg-neutral-100 rounded-xl transition-colors"
+              className="px-4 py-2 text-xs font-bold text-neutral-700 dark:text-slate-300 hover:text-neutral-950 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-slate-800 rounded-xl transition-colors min-h-[44px]"
             >
               Close Dossier
             </button>
@@ -890,10 +890,10 @@ export const NicheDetailModal: React.FC<NicheDetailModalProps> = ({
               onClick={(e) => {
                 onToggleBookmark(niche.id, e);
               }}
-              className={`px-4 py-2 text-xs font-black uppercase tracking-wide rounded-xl border-2 border-neutral-900 transition-all flex items-center gap-1.5 ${
+              className={`px-4 py-2 text-xs font-black uppercase tracking-wide rounded-xl border-2 border-neutral-900 dark:border-slate-700 transition-all flex items-center gap-1.5 min-h-[44px] ${
                 isBookmarked 
-                  ? "bg-neutral-900 text-white hover:bg-neutral-800 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]" 
-                  : "bg-amber-400 hover:bg-amber-300 text-neutral-950 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+                  ? "bg-neutral-900 text-white hover:bg-neutral-800 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+                  : "bg-amber-400 hover:bg-amber-300 text-neutral-950 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
               }`}
             >
               <Bookmark className={`w-3.5 h-3.5 ${isBookmarked ? "fill-white" : ""}`} />

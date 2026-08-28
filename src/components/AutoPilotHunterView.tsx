@@ -1035,10 +1035,10 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
       {/* 5. Competitor Title Inspector Modal */}
       {selectedResult && (
         <div className="fixed inset-0 z-50 bg-neutral-950/80 backdrop-blur-sm dark:bg-black/85 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-3xl shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] dark:shadow-none max-w-3xl w-full overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+          <div className="bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-3xl shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] dark:shadow-none max-w-3xl w-full overflow-hidden flex flex-col max-h-[90vh] animate-in fade-in zoom-in-95 duration-150">
             
             {/* Modal Header */}
-            <div className="p-6 bg-neutral-900 dark:bg-slate-950 text-white flex items-center justify-between border-b-2 border-neutral-900 dark:border-slate-800">
+            <div className="p-6 bg-neutral-900 dark:bg-slate-950 text-white flex items-center justify-between border-b-2 border-neutral-900 dark:border-slate-800 shrink-0">
               <div>
                 <span className="text-[10px] font-black uppercase tracking-wider text-amber-400 block mb-1">
                   Amazon Product Relevancy Audit
@@ -1052,14 +1052,14 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
               </div>
               <button
                 onClick={() => setSelectedResult(null)}
-                className="w-8 h-8 rounded-full bg-neutral-800 dark:bg-slate-800 hover:bg-neutral-700 text-white flex items-center justify-center font-bold text-sm cursor-pointer"
+                className="w-8 h-8 rounded-full bg-neutral-800 dark:bg-slate-800 hover:bg-neutral-700 text-white flex items-center justify-center font-bold text-sm cursor-pointer min-h-[44px] min-w-[44px]"
               >
                 ✕
               </button>
             </div>
 
             {/* Modal Body */}
-            <div className="p-6 space-y-4 max-h-[65vh] overflow-y-auto bg-neutral-50 dark:bg-slate-950">
+            <div className="p-6 space-y-4 flex-1 overflow-y-auto [-webkit-overflow-scrolling:touch] bg-neutral-50 dark:bg-slate-950">
               
               {/* Production Blueprint & Sourcing Output Card */}
               {selectedResult.productionBlueprint && (
@@ -1230,12 +1230,12 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
             </div>
 
             {/* Modal Footer */}
-            <div className="p-4 bg-white dark:bg-slate-900 border-t-2 border-neutral-900 dark:border-slate-800 flex items-center justify-between">
+            <div className="p-4 bg-white dark:bg-slate-900 border-t-2 border-neutral-900 dark:border-slate-800 flex items-center justify-between shrink-0">
               <a
                 href={`https://www.amazon.${marketplace.toLowerCase() === 'us' ? 'com' : marketplace.toLowerCase()}/s?k=${encodeURIComponent(selectedResult.keyword)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-1.5 px-4 py-2 bg-neutral-100 dark:bg-slate-800 hover:bg-neutral-200 dark:hover:bg-slate-700 text-neutral-900 dark:text-slate-100 font-bold text-xs rounded-xl border border-neutral-400 dark:border-slate-700"
+                className="flex items-center gap-1.5 px-4 py-2 bg-neutral-100 dark:bg-slate-800 hover:bg-neutral-200 dark:hover:bg-slate-700 text-neutral-900 dark:text-slate-100 font-bold text-xs rounded-xl border border-neutral-400 dark:border-slate-700 min-h-[44px]"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 Open Live Search on Amazon.{marketplace.toLowerCase()}
@@ -1243,7 +1243,7 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
 
               <button
                 onClick={() => setSelectedResult(null)}
-                className="px-5 py-2 bg-neutral-900 dark:bg-slate-800 text-white font-black text-xs uppercase rounded-xl border border-neutral-900 dark:border-slate-700"
+                className="px-5 py-2 bg-neutral-900 dark:bg-slate-800 text-white font-black text-xs uppercase rounded-xl border border-neutral-900 dark:border-slate-700 min-h-[44px]"
               >
                 Close Inspector
               </button>
