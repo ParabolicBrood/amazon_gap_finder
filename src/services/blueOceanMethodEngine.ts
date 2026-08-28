@@ -1135,40 +1135,53 @@ export async function runBFSRelevancyDiscovery(
   return results;
 }
 
-export function generateSanitizedCSV(results: BlueOceanKeywordResult[]): string {
+import { sanitizeCsvCell } from "../utils/sanitizeText";
+
+export function generateSanitizedCSV(results: BlueOceanKeywordResult[], defaultMarketplace: string = "US"): string {
   const headers = [
     "Keyword",
+    "Marketplace",
+    "Category",
+    "Est Search Volume",
+    "SFR Rank",
+    "Relevancy Gap %",
+    "Competitor Review Barrier",
+    "Landed Net Margin %",
+    "Break-Even CPC",
     "Viability Score",
-    "Estimated Monthly Searches",
-    "Estimated SFR (Search Frequency Rank)",
-    "ABA Top 3 Click Share %",
-    "Search Evidence Confidence",
-    "Evidence Basis",
-    "Not in Title %",
-    "Average Price",
-    "Price Category",
-    "Evergreen Status",
-    "Opportunity Level",
-    "Status",
-    "Details"
+    "Opportunity Type"
   ];
 
-  const rows = results.map(r => [
-    `"${r.keyword.replace(/"/g, '""')}"`,
-    r.viabilityScore,
-    r.estimatedMonthlySearches,
-    r.estimatedSearchFrequencyRank ? `#${r.estimatedSearchFrequencyRank.toLocaleString()}` : 'N/A',
-    r.searchVolumeEvidence?.top3ClickShareEst ? `${r.searchVolumeEvidence.top3ClickShareEst}%` : 'N/A',
-    `"${r.searchVolumeEvidence?.confidence || 'Estimated'}"`,
-    `"${(r.searchVolumeEvidence?.basis || '').replace(/"/g, '""')}"`,
-    `${r.notInTitlePercent}%`,
-    `$${r.avgPrice.toFixed(2)}`,
-    `"${r.priceCategory}"`,
-    r.evergreenStatus,
-    `"${r.opportunityLevel}"`,
-    `"${r.status}"`,
-    `"${r.details.replace(/"/g, '""')}"`
-  ]);
+  const rows = results.map(r => {
+    // Competitor Review Barrier calculation
+    const avgReviews = r.sampleTitles && r.sampleTitles.length > 0
+      ? Math.round(r.sampleTitles.reduce((acc, p) => acc + (p.reviewCount || 0), 0) / r.sampleTitles.length)
+      : 150;
+    const reviewBarrier = avgReviews < 200 ? "Low (<200 revs)" : avgReviews < 500 ? "Moderate (<500 revs)" : "High (500+ revs)";
+
+    // Landed Net Margin %
+    const netMarginPct = r.productionBlueprint?.landedEconomics?.netMarginPct
+      ? r.productionBlueprint.landedEconomics.netMarginPct
+      : 38;
+
+    // Break-Even CPC = Contribution Margin * Target CVR (10%)
+    const marginPerUnit = r.avgPrice * (netMarginPct / 100);
+    const breakEvenCpc = Number((marginPerUnit * 0.10).toFixed(2));
+
+    return [
+      sanitizeCsvCell(r.keyword),
+      sanitizeCsvCell(defaultMarketplace),
+      sanitizeCsvCell(r.category || "Grocery & Gourmet Food"),
+      r.estimatedMonthlySearches,
+      sanitizeCsvCell(r.estimatedSearchFrequencyRank ? `#${r.estimatedSearchFrequencyRank.toLocaleString()}` : 'N/A'),
+      sanitizeCsvCell(`${r.notInTitlePercent}%`),
+      sanitizeCsvCell(reviewBarrier),
+      sanitizeCsvCell(`${netMarginPct}%`),
+      sanitizeCsvCell(`$${breakEvenCpc.toFixed(2)}`),
+      r.viabilityScore,
+      sanitizeCsvCell(r.opportunityLevel || r.status)
+    ];
+  });
 
   return [headers.join(","), ...rows.map(row => row.join(","))].join("\n");
 }
