@@ -55,18 +55,30 @@ describe("ASIN Reverse Auditor & Teardown Engine", () => {
   });
 
   describe("Review Sentiment Extraction & Semantic Token Clustering", () => {
-    it("clusters live 1-star and 2-star reviews using powder semantic tokens", () => {
+    it("clusters live 1-star and 2-star reviews using TF-IDF / N-gram tokens into 4 core functional buckets", () => {
       const liveReviews = [
-        "1-star: Clumps horribly in cold water, leaves a bitter aftertaste.",
-        "2-star: The pouch zip seal broke on day 2 and fine green powder went everywhere.",
-        "1-star: No measuring scoop included, impossible to measure accurately."
+        { rating: 1, text: "Clumps horribly in cold water, leaves a bitter aftertaste." },
+        { rating: 2, text: "The pouch zip seal broke on day 2 and fine green powder spilled everywhere." },
+        { rating: 1, text: "No measuring scoop included, bottle size was much smaller than expected photo." },
+        { rating: 1, text: "Caused bad stomach upset, nausea, and bloating after drinking." }
       ];
 
       const clusters = extractReviewSentimentClusters(liveReviews, "Grocery & Gourmet Food", "Organic Matcha Powder");
-      expect(clusters.length).toBeGreaterThan(0);
+      expect(clusters.length).toBe(4);
 
-      const jsonStr = JSON.stringify(clusters).toLowerCase();
-      expect(jsonStr).toMatch(/clump|bitter|seal|scoop/);
+      const categories = clusters.map(c => c.category);
+      expect(categories).toContain("Product Quality / Performance Failures");
+      expect(categories).toContain("Packaging / Logistics Failures");
+      expect(categories).toContain("Expectation / Sizing Mismatches");
+      expect(categories).toContain("Safety / Adverse Effects");
+
+      // Verify percentage weights sum to 100%
+      const totalPct = clusters.reduce((sum, c) => sum + c.frequencyPercent, 0);
+      expect(totalPct).toBe(100);
+
+      // Verify star impact estimates
+      const safetyCluster = clusters.find(c => c.category === "Safety / Adverse Effects");
+      expect(safetyCluster?.starImpactEstimate).toBe(-1.4);
     });
 
     it("defines standard semantic tokens for each product domain", () => {
