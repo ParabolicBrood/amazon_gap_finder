@@ -272,6 +272,8 @@ export function generateCompetitorXRayAnalysis(
     ];
     const title = `${brand} ${keyword.toUpperCase()} - ${titleModifiers[i % titleModifiers.length]}, Perfect for Daily Use`;
 
+    const fulfillmentType: 'FBA' | 'FBM' | 'Amazon' = i === 2 ? 'Amazon' : (i === 8 ? 'FBM' : 'FBA');
+
     items.push({
       asin,
       title,
@@ -284,7 +286,8 @@ export function generateCompetitorXRayAnalysis(
       reviewVelocityWeekly: reviewVelocity,
       estimatedDailySalesUnits: dailySales,
       estimatedMonthlyRevenue: monthlyRev,
-      isFBA: i !== 8, // 90% FBA
+      isFBA: fulfillmentType === 'FBA',
+      fulfillment: fulfillmentType,
       isSponsored,
       listingQualityScore: Math.min(10, Math.max(5.5, Math.round((9.4 - i * 0.35) * 10) / 10)),
       imagesCount,

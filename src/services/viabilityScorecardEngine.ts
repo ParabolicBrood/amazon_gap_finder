@@ -136,6 +136,178 @@ export const WEIGHTING_PROFILES: Record<ScoringProfileName, WeightingProfile> = 
   }
 };
 
+export interface BrandShareInput {
+  brand: string;
+  salesVolume?: number;
+  revenue?: number;
+}
+
+export type HHIClassification = 'Highly Fragmented' | 'Moderately Concentrated' | 'Dominated / High Risk';
+
+export interface HHIResult {
+  hhi: number;
+  classification: HHIClassification;
+  description: string;
+  isHighRisk: boolean;
+  brandShares: Array<{
+    brand: string;
+    sharePercent: number;
+    contributionToHHI: number;
+  }>;
+}
+
+export interface SellerListingInput {
+  fulfillment?: 'FBA' | 'FBM' | 'Amazon' | '1P' | string;
+  isAmazon1P?: boolean;
+  salesVolume?: number;
+  revenue?: number;
+}
+
+export interface SellerFulfillmentShareResult {
+  fbaPercent: number;
+  fbmPercent: number;
+  amazon1pPercent: number;
+  isAmazon1PRisk: boolean;
+  riskAlertMessage?: string;
+}
+
+/**
+ * Calculates Herfindahl-Hirschman Index (HHI) for brand market dominance.
+ * HHI = sum((Brand Share %)^2)
+ * Thresholds:
+ * - HHI < 1,500: Highly fragmented market (Ideal for Private Label entry)
+ * - 1,500 <= HHI <= 2,500: Moderately concentrated
+ * - HHI > 2,500: Dominated by 1-2 mega-brands (High Risk / Gatekeeper Warning)
+ */
+export function calculateBrandHHI(items: BrandShareInput[]): HHIResult {
+  if (!items || items.length === 0) {
+    return {
+      hhi: 0,
+      classification: 'Highly Fragmented',
+      description: 'No brand data provided.',
+      isHighRisk: false,
+      brandShares: []
+    };
+  }
+
+  // Aggregate total sales or revenue per brand
+  const brandTotals: Record<string, number> = {};
+  let totalVolume = 0;
+
+  items.forEach(item => {
+    const val = item.salesVolume ?? item.revenue ?? 1;
+    const brandName = (item.brand || 'Unknown').trim();
+    brandTotals[brandName] = (brandTotals[brandName] || 0) + val;
+    totalVolume += val;
+  });
+
+  if (totalVolume <= 0) {
+    return {
+      hhi: 0,
+      classification: 'Highly Fragmented',
+      description: 'Zero total sales volume across brands.',
+      isHighRisk: false,
+      brandShares: []
+    };
+  }
+
+  const brandShares = Object.entries(brandTotals).map(([brand, volume]) => {
+    const sharePercent = (volume / totalVolume) * 100;
+    const contributionToHHI = Math.pow(sharePercent, 2);
+    return {
+      brand,
+      sharePercent: Math.round(sharePercent * 10) / 10,
+      contributionToHHI: Math.round(contributionToHHI * 10) / 10
+    };
+  }).sort((a, b) => b.sharePercent - a.sharePercent);
+
+  const rawHHI = brandShares.reduce((acc, b) => acc + Math.pow(b.sharePercent, 2), 0);
+  const hhi = Math.round(rawHHI);
+
+  let classification: HHIClassification = 'Highly Fragmented';
+  let description = 'Highly fragmented market (Ideal for Private Label entry).';
+  let isHighRisk = false;
+
+  if (hhi > 2500) {
+    classification = 'Dominated / High Risk';
+    description = 'Dominated by 1–2 mega-brands (High Risk / Gatekeeper Warning).';
+    isHighRisk = true;
+  } else if (hhi >= 1500) {
+    classification = 'Moderately Concentrated';
+    description = 'Moderately concentrated market structure.';
+    isHighRisk = false;
+  }
+
+  return {
+    hhi,
+    classification,
+    description,
+    isHighRisk,
+    brandShares
+  };
+}
+
+/**
+ * Calculates FBA vs. FBM vs. Amazon 1P Vendor Share across Page 1 listings.
+ * Flags an instant risk alert if Amazon 1P occupies >40% of Page 1 sales velocity.
+ */
+export function calculateSellerFulfillmentShare(items: SellerListingInput[]): SellerFulfillmentShareResult {
+  if (!items || items.length === 0) {
+    return {
+      fbaPercent: 0,
+      fbmPercent: 0,
+      amazon1pPercent: 0,
+      isAmazon1PRisk: false
+    };
+  }
+
+  let totalWeight = 0;
+  let fbaWeight = 0;
+  let fbmWeight = 0;
+  let amazon1pWeight = 0;
+
+  items.forEach(item => {
+    const w = item.salesVolume ?? item.revenue ?? 1;
+    totalWeight += w;
+
+    const ful = (item.fulfillment || '').toUpperCase();
+    const is1P = item.isAmazon1P || ful === 'AMAZON' || ful === '1P' || ful.includes('AMAZON.COM');
+
+    if (is1P) {
+      amazon1pWeight += w;
+    } else if (ful === 'FBM' || ful === 'MERCHANT') {
+      fbmWeight += w;
+    } else {
+      // Default to FBA
+      fbaWeight += w;
+    }
+  });
+
+  if (totalWeight <= 0) {
+    return {
+      fbaPercent: 0,
+      fbmPercent: 0,
+      amazon1pPercent: 0,
+      isAmazon1PRisk: false
+    };
+  }
+
+  const fbaPercent = Math.round((fbaWeight / totalWeight) * 100);
+  const fbmPercent = Math.round((fbmWeight / totalWeight) * 100);
+  const amazon1pPercent = Math.round((amazon1pWeight / totalWeight) * 100);
+  const isAmazon1PRisk = amazon1pPercent > 40;
+
+  return {
+    fbaPercent,
+    fbmPercent,
+    amazon1pPercent,
+    isAmazon1PRisk,
+    riskAlertMessage: isAmazon1PRisk
+      ? `🚨 Instant Risk Alert: Amazon 1P Vendor occupies ${amazon1pPercent}% (>40%) of Page 1 sales velocity. High Buy-Box suppression & pricing squeeze risk!`
+      : undefined
+  };
+}
+
 export interface ScorecardInputParams {
   searchVolume?: number;
   searchVolumeSource?: string;

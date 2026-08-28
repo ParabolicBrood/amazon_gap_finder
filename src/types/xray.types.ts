@@ -22,6 +22,7 @@ export interface CompetitorXRayItem {
   estimatedDailySalesUnits: number;
   estimatedMonthlyRevenue: number;
   isFBA: boolean;
+  fulfillment?: 'FBA' | 'FBM' | 'Amazon';
   isSponsored?: boolean;
   listingQualityScore: number; // 0 - 10 (LQS)
   imagesCount: number;

@@ -26,6 +26,10 @@ import {
 } from '../../services/xrayIntelligence';
 import { calculatePPCIntelligence } from '../../services/ppcIntelligence';
 import { calculatePricingElasticity } from '../../services/pricingElasticity';
+import {
+  calculateBrandHHI,
+  calculateSellerFulfillmentShare
+} from '../../services/viabilityScorecardEngine';
 import { CompetitorXRayItem } from '../../types/xray.types';
 
 interface CompetitorXRayPpcInspectorProps {
@@ -81,6 +85,28 @@ export const CompetitorXRayPpcInspector: React.FC<CompetitorXRayPpcInspectorProp
       Math.round(xrayData.totalEstMonthlySalesUnits / 30 / 10)
     );
   }, [targetPrice, selectedCategory, xrayData]);
+
+  // Brand Monopoly Index (HHI)
+  const hhiResult = useMemo(() => {
+    return calculateBrandHHI(
+      xrayData.items.map(item => ({
+        brand: item.brand,
+        revenue: item.estimatedMonthlyRevenue,
+        salesVolume: item.estimatedDailySalesUnits * 30
+      }))
+    );
+  }, [xrayData.items]);
+
+  // Seller Fulfillment Breakdown (FBA vs FBM vs 1P)
+  const sellerShareResult = useMemo(() => {
+    return calculateSellerFulfillmentShare(
+      xrayData.items.map(item => ({
+        fulfillment: item.fulfillment || (item.isFBA ? 'FBA' : 'FBM'),
+        revenue: item.estimatedMonthlyRevenue,
+        salesVolume: item.estimatedDailySalesUnits * 30
+      }))
+    );
+  }, [xrayData.items]);
 
   // Sorted items
   const sortedItems = useMemo(() => {
@@ -204,6 +230,17 @@ export const CompetitorXRayPpcInspector: React.FC<CompetitorXRayPpcInspectorProp
 
       </div>
 
+      {/* Instant Amazon 1P Risk Alert Banner */}
+      {sellerShareResult.isAmazon1PRisk && (
+        <div className="bg-rose-50 border-2 border-rose-900 rounded-3xl p-4 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] text-rose-950 flex items-center gap-3">
+          <AlertTriangle className="w-6 h-6 text-rose-600 flex-shrink-0" />
+          <div className="text-xs font-bold">
+            <span className="font-black uppercase tracking-wider block text-rose-900 text-sm">Amazon 1P Vendor Dominance Alert</span>
+            {sellerShareResult.riskAlertMessage}
+          </div>
+        </div>
+      )}
+
       {/* Top Metric Bento HUD */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         {/* Card 1: Total Niche Monthly Revenue */}
@@ -272,17 +309,24 @@ export const CompetitorXRayPpcInspector: React.FC<CompetitorXRayPpcInspectorProp
           </div>
         </div>
 
-        {/* Card 5: Listing Asset Gaps */}
+        {/* Card 5: Brand Monopoly Index (HHI) & Seller Share */}
         <div className="bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-3xl p-5 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none">
           <span className="text-xs font-black uppercase tracking-wider text-neutral-500 dark:text-slate-400">
-            Competitor Asset Gaps
+            Brand Concentration (HHI)
           </span>
-          <div className="text-2xl sm:text-3xl font-black text-amber-600 dark:text-amber-400 mt-2">
-            {xrayData.assetGapSummary.missingVideoPct}%
+          <div className="text-2xl sm:text-3xl font-black text-neutral-950 dark:text-slate-100 mt-2 flex items-baseline gap-2">
+            <span>{hhiResult.hhi.toLocaleString()}</span>
+            <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded border ${
+              hhiResult.hhi < 1500 ? 'bg-emerald-100 text-emerald-950 border-emerald-900' :
+              hhiResult.hhi <= 2500 ? 'bg-amber-100 text-amber-950 border-amber-900' :
+              'bg-rose-100 text-rose-950 border-rose-900'
+            }`}>
+              {hhiResult.classification}
+            </span>
           </div>
           <div className="text-[11px] font-bold text-neutral-600 dark:text-slate-400 mt-1 space-y-0.5">
-            <div>Missing Video: <strong>{xrayData.assetGapSummary.missingVideoPct}%</strong></div>
-            <div>&lt;6 Images: <strong>{xrayData.assetGapSummary.lessThan6ImagesPct}%</strong> | No A+: <strong>{xrayData.assetGapSummary.missingAplusPct}%</strong></div>
+            <div>FBA: <strong>{sellerShareResult.fbaPercent}%</strong> | FBM: <strong>{sellerShareResult.fbmPercent}%</strong></div>
+            <div>Amazon 1P: <strong className={sellerShareResult.isAmazon1PRisk ? "text-rose-600 font-black" : ""}>{sellerShareResult.amazon1pPercent}%</strong></div>
           </div>
         </div>
       </div>
