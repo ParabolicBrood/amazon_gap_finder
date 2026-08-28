@@ -63,7 +63,7 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
 
   const [rfqPackage, setRfqPackage] = useState<SupplierRfqPackage | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'rfq_en' | 'rfq_cn' | 'carton' | 'freight'>('rfq_en');
+  const [activeTab, setActiveTab] = useState<'rfq_en' | 'rfq_cn' | 'carton' | 'freight' | 'outlay'>('rfq_en');
 
   // Sync category or title changes
   useEffect(() => {
@@ -317,21 +317,25 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
               <div className="bg-blue-50 border-2 border-blue-900/40 rounded-xl p-4 shadow-[2px_2px_0px_0px_rgba(59,130,246,0.3)] space-y-2.5 text-xs text-blue-900 dark:bg-blue-950/40 dark:border-blue-800 dark:text-blue-200">
                 <span className="font-black text-xs text-blue-950 dark:text-blue-100 flex items-center gap-1.5">
                   <DollarSign className="w-4 h-4 text-blue-700 dark:text-blue-300" />
-                  Estimated Landed Unit Cost
+                  Estimated Landed Unit Cost & Multiplier
                 </span>
 
                 <div className="space-y-1">
                   <div className="flex justify-between">
-                    <span>FOB Factory Unit:</span>
-                    <strong className="font-mono">${rfqPackage.targetFobPriceUsd.toFixed(2)}</strong>
+                    <span>FOB Factory Unit ({moq} units):</span>
+                    <strong className="font-mono">${rfqPackage.capitalOutlayProjection.fobUnitCost.toFixed(2)}</strong>
                   </div>
                   <div className="flex justify-between">
                     <span>Sea Freight DDP (CBM):</span>
                     <strong className="font-mono">${rfqPackage.freightEstimates[0].freightCostPerUnitUsd.toFixed(2)}</strong>
                   </div>
                   <div className="flex justify-between">
-                    <span>Customs Duty ({rfqPackage.customsDutyRatePercent}%):</span>
+                    <span>Customs Tariff ({rfqPackage.customsDutyRatePercent}%):</span>
                     <strong className="font-mono">${rfqPackage.customsDutyPerUnitUsd.toFixed(2)}</strong>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Commercial Payment Buffer (3%):</span>
+                    <strong className="font-mono">${rfqPackage.commercialBufferPerUnitUsd.toFixed(2)}</strong>
                   </div>
                   <div className="flex justify-between pt-1 border-t border-blue-200 dark:border-blue-800 font-bold text-sm text-blue-950 dark:text-blue-100">
                     <span>Total Landed (Sea DDP):</span>
@@ -369,6 +373,14 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
                   中文询价函 (Mandarin)
                 </button>
                 <button
+                  onClick={() => setActiveTab('outlay')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all ${
+                    activeTab === 'outlay' ? 'bg-emerald-600 text-white shadow-xs' : 'text-neutral-600 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-slate-200'
+                  }`}
+                >
+                  Capital Outlay & MOQ Tiers
+                </button>
+                <button
                   onClick={() => setActiveTab('carton')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all ${
                     activeTab === 'carton' ? 'bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 shadow-xs' : 'text-neutral-600 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-slate-200'
@@ -386,7 +398,7 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
                 </button>
               </div>
 
-              {rfqPackage && (
+              {rfqPackage && (activeTab === 'rfq_en' || activeTab === 'rfq_cn') && (
                 <button
                   onClick={() => copyToClipboard(
                     activeTab === 'rfq_cn' ? rfqPackage.bilingualRfqTemplateChinese : rfqPackage.bilingualRfqTemplateEnglish,
@@ -514,12 +526,130 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
               </div>
             )}
 
-            {/* TAB 4: FREIGHT MODE MATRIX */}
+            {/* TAB 3: CAPITAL OUTLAY & MOQ TIERS */}
+            {activeTab === 'outlay' && rfqPackage && (
+              <div className="space-y-4">
+                {/* Total Initial Capital Outlay Projection */}
+                <div className="bg-emerald-950 text-white border-2 border-emerald-700 rounded-xl p-5 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none space-y-4">
+                  <div className="flex items-center justify-between border-b border-emerald-800 pb-3">
+                    <div className="flex items-center gap-2">
+                      <DollarSign className="w-5 h-5 text-emerald-400" />
+                      <div>
+                        <h4 className="text-sm font-black uppercase tracking-wider text-emerald-100">
+                          Total Initial Capital Outlay Projection
+                        </h4>
+                        <p className="text-[11px] text-emerald-300">
+                          First Production Run Budget ({rfqPackage.capitalOutlayProjection.initialOrderQty.toLocaleString()} units via {rfqPackage.capitalOutlayProjection.selectedFreightModeName})
+                        </p>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-2xl font-black font-mono text-emerald-400">
+                        ${rfqPackage.capitalOutlayProjection.totalCapitalOutlayUsd.toLocaleString()}
+                      </span>
+                      <span className="block text-[10px] font-mono text-emerald-300">
+                        (${rfqPackage.capitalOutlayProjection.capitalOutlayPerUnitUsd.toFixed(2)} / unit landed)
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+                    <div className="p-3 bg-emerald-900/60 border border-emerald-700 rounded-lg space-y-1">
+                      <span className="text-[10px] uppercase font-black text-emerald-300">1. FOB Factory Cost</span>
+                      <p className="text-base font-black font-mono text-white">
+                        ${rfqPackage.capitalOutlayProjection.totalInventoryCost.toLocaleString()}
+                      </p>
+                      <span className="text-[10px] text-emerald-300 font-mono">
+                        {rfqPackage.capitalOutlayProjection.initialOrderQty} units @ ${rfqPackage.capitalOutlayProjection.fobUnitCost.toFixed(2)}
+                      </span>
+                    </div>
+
+                    <div className="p-3 bg-emerald-900/60 border border-emerald-700 rounded-lg space-y-1">
+                      <span className="text-[10px] uppercase font-black text-emerald-300">2. Tooling / Mold Fee</span>
+                      <p className="text-base font-black font-mono text-white">
+                        ${rfqPackage.capitalOutlayProjection.toolingOrMoldFeeUsd.toLocaleString()}
+                      </p>
+                      <span className="text-[10px] text-emerald-300 font-mono">
+                        {rfqPackage.capitalOutlayProjection.toolingOrMoldFeeUsd > 0 ? "NRE Tooling Fee" : "Waived / Standard"}
+                      </span>
+                    </div>
+
+                    <div className="p-3 bg-emerald-900/60 border border-emerald-700 rounded-lg space-y-1">
+                      <span className="text-[10px] uppercase font-black text-emerald-300">3. Freight Shipping</span>
+                      <p className="text-base font-black font-mono text-white">
+                        ${rfqPackage.capitalOutlayProjection.totalFreightCostUsd.toLocaleString()}
+                      </p>
+                      <span className="text-[10px] text-emerald-300 font-mono">
+                        Ocean DDP @ $220/CBM
+                      </span>
+                    </div>
+
+                    <div className="p-3 bg-emerald-900/60 border border-emerald-700 rounded-lg space-y-1">
+                      <span className="text-[10px] uppercase font-black text-emerald-300">4. Customs Duty</span>
+                      <p className="text-base font-black font-mono text-white">
+                        ${rfqPackage.capitalOutlayProjection.totalCustomsDutyUsd.toLocaleString()}
+                      </p>
+                      <span className="text-[10px] text-emerald-300 font-mono">
+                        HTS Tariff @ {rfqPackage.capitalOutlayProjection.customsDutyRatePercent}%
+                      </span>
+                    </div>
+
+                    <div className="p-3 bg-emerald-900/60 border border-emerald-700 rounded-lg space-y-1">
+                      <span className="text-[10px] uppercase font-black text-emerald-300">5. Payment Buffer</span>
+                      <p className="text-base font-black font-mono text-white">
+                        ${rfqPackage.capitalOutlayProjection.commercialBufferUsd.toLocaleString()}
+                      </p>
+                      <span className="text-[10px] text-emerald-300 font-mono">
+                        3% Escrow & Wire Buffer
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Tiered Volume FOB Pricing Matrix */}
+                <div className="bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-xl p-5 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] dark:shadow-none space-y-3">
+                  <h4 className="text-xs font-black uppercase tracking-wider text-neutral-700 dark:text-slate-300 flex items-center gap-2">
+                    <Scale className="w-4 h-4 text-neutral-600 dark:text-slate-400" />
+                    Tiered Volume FOB Pricing Matrix (MOQ Multipliers)
+                  </h4>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    {rfqPackage.tieredPricingEstimate.map((tier, idx) => (
+                      <div
+                        key={idx}
+                        className={`p-4 rounded-xl border-2 transition-all ${
+                          moq === tier.moqTier
+                            ? "bg-blue-50 border-blue-600 text-blue-950 dark:bg-blue-950/60 dark:border-blue-500 dark:text-blue-100 shadow-[2px_2px_0px_0px_rgba(37,99,235,1)]"
+                            : "bg-neutral-50 border-neutral-200 text-neutral-900 dark:bg-slate-950 dark:border-slate-800 dark:text-slate-100"
+                        }`}
+                      >
+                        <div className="flex justify-between items-center mb-1">
+                          <span className="text-xs font-black uppercase">{tier.tierLabel}</span>
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-black font-mono bg-neutral-200 text-neutral-800 dark:bg-slate-800 dark:text-slate-200">
+                            ×{tier.multiplier.toFixed(2)}
+                          </span>
+                        </div>
+                        <div className="mt-2 space-y-1">
+                          <p className="text-lg font-black font-mono text-emerald-600 dark:text-emerald-400">
+                            ${tier.estimatedFobPerUnit.toFixed(2)} <span className="text-xs text-neutral-500 dark:text-slate-400 font-normal">/ unit</span>
+                          </p>
+                          <p className="text-[11px] font-mono text-neutral-600 dark:text-slate-400">
+                            Total Inventory PO: ${tier.totalInventoryCost.toLocaleString()}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 5: FREIGHT MODE MATRIX */}
             {activeTab === 'freight' && rfqPackage && (
               <div className="bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-xl p-5 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] dark:shadow-none space-y-4">
                 <h4 className="text-sm font-black text-neutral-900 dark:text-slate-100 flex items-center gap-2">
                   <Ship className="w-4 h-4 text-neutral-700 dark:text-slate-300" />
-                  Freight Shipping Mode Comparison (Sea DDP $180–$260/CBM vs. Air DDP $6–$9/kg)
+                  International Freight Mode Matrix (Air Express $7.50/kg | Air Freight $5.20/kg | Ocean DDP $220/CBM)
                 </h4>
 
                 <div className="space-y-3">

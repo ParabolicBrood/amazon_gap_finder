@@ -75,7 +75,7 @@ describe('Alibaba Sourcing Engine - Category Tailored RFQ & Freight Economics', 
     expect(cnText).toContain('样品交付周期');
   });
 
-  it('calculates Sea DDP ($180-$260/CBM) and Air DDP ($6-$9/kg) economics accurately', () => {
+  it('calculates tiered volume pricing, freight mode matrix, 3% buffer, and capital outlay accurately', () => {
     const pkg = generateSupplierRfqPackage({
       productTitle: 'Ergonomic Grip Tool',
       category: 'Sports & Outdoors',
@@ -88,24 +88,42 @@ describe('Alibaba Sourcing Engine - Category Tailored RFQ & Freight Economics', 
       packagingType: 'Foldable Matte Box'
     });
 
-    // Check Sea DDP rates ($180 - $260 / CBM)
-    const seaStandardMode = pkg.freightEstimates.find(m => m.modeName.includes('Sea DDP'));
+    // Tiered Volume Pricing multipliers check (Low: x1.35, Med: x1.00, High: x0.82)
+    expect(pkg.tieredPricingEstimate[0].multiplier).toBe(1.35);
+    expect(pkg.tieredPricingEstimate[1].multiplier).toBe(1.00);
+    expect(pkg.tieredPricingEstimate[2].multiplier).toBe(0.82);
+
+    // Check Ocean Sea DDP rates (~$220 / CBM)
+    const seaStandardMode = pkg.freightEstimates.find(m => m.modeName.includes('Ocean Sea DDP'));
     expect(seaStandardMode).toBeDefined();
-    expect(seaStandardMode?.ratePerCbmUsd).toBeGreaterThanOrEqual(180);
-    expect(seaStandardMode?.ratePerCbmUsd).toBeLessThanOrEqual(260);
+    expect(seaStandardMode?.ratePerCbmUsd).toBe(220.00);
 
-    // Check Air DDP rates ($6 - $9 / kg)
-    const airExpressMode = pkg.freightEstimates.find(m => m.modeName.includes('Air Express DDP'));
+    // Check Air Express rates ($7.50 / kg)
+    const airExpressMode = pkg.freightEstimates.find(m => m.modeName.includes('Air Express'));
     expect(airExpressMode).toBeDefined();
-    expect(airExpressMode?.ratePerKgUsd).toBeGreaterThanOrEqual(6.00);
-    expect(airExpressMode?.ratePerKgUsd).toBeLessThanOrEqual(9.00);
+    expect(airExpressMode?.ratePerKgUsd).toBe(7.50);
 
-    // Check Landed Cost calculation logic
-    // Landed = Target FOB + Freight per Unit + Customs Duty
+    // Check Air Freight rates ($5.20 / kg)
+    const airFreightMode = pkg.freightEstimates.find(m => m.modeName.includes('Air Freight'));
+    expect(airFreightMode).toBeDefined();
+    expect(airFreightMode?.ratePerKgUsd).toBe(5.20);
+
+    // Check 3% Commercial Buffer & Customs Duty (Hardware ~4.5%)
+    expect(pkg.commercialBufferRatePercent).toBe(3.0);
+    expect(pkg.customsDutyRatePercent).toBe(4.5);
+
+    // Landed Cost = FOB + Sea Freight per Unit + Customs Duty + Commercial Buffer
     const seaFreightPerUnit = seaStandardMode!.freightCostPerUnitUsd;
     const customsDutyPerUnit = pkg.customsDutyPerUnitUsd;
-    const expectedLandedSea = Number((5.00 + seaFreightPerUnit + customsDutyPerUnit).toFixed(2));
+    const bufferPerUnit = pkg.commercialBufferPerUnitUsd;
+    const expectedLandedSea = Number((5.00 + seaFreightPerUnit + customsDutyPerUnit + bufferPerUnit).toFixed(2));
 
     expect(pkg.totalLandedCostPerUnitSea).toBe(expectedLandedSea);
+
+    // Total Initial Capital Outlay Projection
+    const capitalOutlay = pkg.capitalOutlayProjection;
+    expect(capitalOutlay.initialOrderQty).toBe(1000);
+    expect(capitalOutlay.commercialBufferRatePercent).toBe(3.0);
+    expect(capitalOutlay.totalCapitalOutlayUsd).toBeGreaterThan(0);
   });
 });

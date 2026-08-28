@@ -35,6 +35,21 @@ export interface FreightModeEstimate {
   recommendedFor: string;
 }
 
+export interface CapitalOutlayProjection {
+  initialOrderQty: number;
+  fobUnitCost: number;
+  totalInventoryCost: number;
+  toolingOrMoldFeeUsd: number;
+  selectedFreightModeName: string;
+  totalFreightCostUsd: number;
+  customsDutyRatePercent: number;
+  totalCustomsDutyUsd: number;
+  commercialBufferRatePercent: number; // 3% commercial payment buffer
+  commercialBufferUsd: number;
+  totalCapitalOutlayUsd: number;
+  capitalOutlayPerUnitUsd: number;
+}
+
 export interface SupplierRfqPackage {
   productTitle: string;
   category: string;
@@ -42,6 +57,8 @@ export interface SupplierRfqPackage {
   targetFobPriceUsd: number;
   tieredPricingEstimate: {
     moqTier: number;
+    tierLabel: string;
+    multiplier: number;
     estimatedFobPerUnit: number;
     totalInventoryCost: number;
     toolingOrMoldFeeUsd: number;
@@ -63,11 +80,30 @@ export interface SupplierRfqPackage {
   freightEstimates: FreightModeEstimate[];
   customsDutyRatePercent: number;
   customsDutyPerUnitUsd: number;
+  commercialBufferRatePercent: number;
+  commercialBufferPerUnitUsd: number;
   totalLandedCostPerUnitSea: number;
   totalLandedCostPerUnitAir: number;
   netMarginAtLandedSea: number;
+  capitalOutlayProjection: CapitalOutlayProjection;
   bilingualRfqTemplateEnglish: string;
   bilingualRfqTemplateChinese: string;
+}
+
+/**
+ * Calculates volume FOB pricing multiplier based on MOQ tiers:
+ * Low MOQ (100–500 units): 1.35x
+ * Medium MOQ (500–2,000 units): 1.00x
+ * High MOQ (2,000–5,000+ units): 0.82x
+ */
+export function getMoqTierMultiplier(moq: number): { multiplier: number; tierLabel: string } {
+  if (moq < 500) {
+    return { multiplier: 1.35, tierLabel: "Low MOQ (100–500 units)" };
+  } else if (moq < 2000) {
+    return { multiplier: 1.00, tierLabel: "Medium MOQ (500–2,000 units)" };
+  } else {
+    return { multiplier: 0.82, tierLabel: "High MOQ (2,000–5,000+ units)" };
+  }
 }
 
 export function isIngestibleCategory(category: string, productTitle: string): boolean {
@@ -152,83 +188,121 @@ export function generateSupplierRfqPackage(params: SupplierRfqParams): SupplierR
   const containerFit20Ft = Math.floor((28 / cartonCbm) * unitsPerCarton);
   const containerFit40Ft = Math.floor((58 / cartonCbm) * unitsPerCarton);
 
-  // Tiered pricing
+  // Tiered Volume FOB Pricing:
+  // Low MOQ (100–500 units): Baseline Supplier Cost × 1.35
+  // Medium MOQ (500–2,000 units): Baseline Supplier Cost × 1.00
+  // High MOQ (2,000–5,000+ units): Baseline Supplier Cost × 0.82
   const tieredPricingEstimate = [
     {
-      moqTier: 500,
-      estimatedFobPerUnit: Number((targetFob * 1.15).toFixed(2)),
-      totalInventoryCost: Number((500 * targetFob * 1.15).toFixed(2)),
+      moqTier: 300,
+      tierLabel: "Low MOQ (100–500 units)",
+      multiplier: 1.35,
+      estimatedFobPerUnit: Number((targetFob * 1.35).toFixed(2)),
+      totalInventoryCost: Number((300 * targetFob * 1.35).toFixed(2)),
       toolingOrMoldFeeUsd: isIngestible ? 0 : 350
     },
     {
       moqTier: 1000,
-      estimatedFobPerUnit: Number(targetFob.toFixed(2)),
-      totalInventoryCost: Number((1000 * targetFob).toFixed(2)),
+      tierLabel: "Medium MOQ (500–2,000 units)",
+      multiplier: 1.00,
+      estimatedFobPerUnit: Number((targetFob * 1.00).toFixed(2)),
+      totalInventoryCost: Number((1000 * targetFob * 1.00).toFixed(2)),
       toolingOrMoldFeeUsd: 0
     },
     {
       moqTier: 3000,
-      estimatedFobPerUnit: Number((targetFob * 0.90).toFixed(2)),
-      totalInventoryCost: Number((3000 * targetFob * 0.90).toFixed(2)),
-      toolingOrMoldFeeUsd: 0
-    },
-    {
-      moqTier: 5000,
+      tierLabel: "High MOQ (2,000–5,000+ units)",
+      multiplier: 0.82,
       estimatedFobPerUnit: Number((targetFob * 0.82).toFixed(2)),
-      totalInventoryCost: Number((5000 * targetFob * 0.82).toFixed(2)),
+      totalInventoryCost: Number((3000 * targetFob * 0.82).toFixed(2)),
       toolingOrMoldFeeUsd: 0
     }
   ];
 
-  // Freight mode rates:
-  // Sea DDP Shipping: $180 - $260 / CBM range
-  // Air DDP Shipping: $6 - $9 / KG range
-  const seaStandardCbmRate = 200.00; // $200/CBM (Standard Sea DDP)
-  const seaExpressCbmRate = 250.00;  // $250/CBM (Matson Fast Sea DDP)
-  const airExpressKgRate = 7.50;     // $7.50/kg (Air Express DDP)
+  // Current order FOB per unit based on MOQ multiplier
+  const { multiplier: moqMultiplier } = getMoqTierMultiplier(moq);
+  const currentFobPerUnit = Number((targetFob * moqMultiplier).toFixed(2));
+  const totalFobInventoryCost = Number((moq * currentFobPerUnit).toFixed(2));
+  const toolingOrMoldFeeUsd = (moq < 500 && !isIngestible) ? 350 : 0;
 
-  const seaStandardTotalCost = Number((Math.max(1, totalShipmentCbm) * seaStandardCbmRate).toFixed(2));
-  const seaExpressTotalCost = Number((Math.max(1, totalShipmentCbm) * seaExpressCbmRate).toFixed(2));
+  // International Freight Estimates:
+  // Air Express (3–7 days): ~$7.50 / kg
+  // Air Freight (10–14 days): ~$5.20 / kg
+  // Ocean Sea DDP (25–40 days): ~$220 / CBM
+  const airExpressKgRate = 7.50; // $7.50 / kg (Air Express 3-7 days)
+  const airFreightKgRate = 5.20; // $5.20 / kg (Air Freight 10-14 days)
+  const seaDdpCbmRate = 220.00;  // $220 / CBM (Ocean Sea DDP 25-40 days)
+
   const airExpressTotalCost = Number((chargeableWeightKg * airExpressKgRate).toFixed(2));
+  const airFreightTotalCost = Number((chargeableWeightKg * airFreightKgRate).toFixed(2));
+  const seaDdpTotalCost = Number((Math.max(1, totalShipmentCbm) * seaDdpCbmRate).toFixed(2));
 
   const freightEstimates: FreightModeEstimate[] = [
     {
-      modeName: "Sea DDP (Standard Ocean Freight)",
-      transitDays: "28 - 35 Days",
-      ratePerCbmUsd: seaStandardCbmRate,
-      rateDisplay: `$${seaStandardCbmRate.toFixed(2)} / CBM`,
-      totalFreightCostUsd: seaStandardTotalCost,
-      freightCostPerUnitUsd: Number((seaStandardTotalCost / moq).toFixed(2)),
+      modeName: "Ocean Sea DDP (25–40 days)",
+      transitDays: "25 - 40 Days",
+      ratePerCbmUsd: seaDdpCbmRate,
+      rateDisplay: `$${seaDdpCbmRate.toFixed(2)} / CBM`,
+      totalFreightCostUsd: seaDdpTotalCost,
+      freightCostPerUnitUsd: Number((seaDdpTotalCost / moq).toFixed(2)),
       recommendedFor: "Optimal for standard ocean reorders & high volume catalog scale"
     },
     {
-      modeName: "Matson CLX Sea Express DDP",
-      transitDays: "14 - 18 Days",
-      ratePerCbmUsd: seaExpressCbmRate,
-      rateDisplay: `$${seaExpressCbmRate.toFixed(2)} / CBM`,
-      totalFreightCostUsd: seaExpressTotalCost,
-      freightCostPerUnitUsd: Number((seaExpressTotalCost / moq).toFixed(2)),
-      recommendedFor: "Fast replenishment during Q4 holiday spikes"
+      modeName: "Air Freight (10–14 days)",
+      transitDays: "10 - 14 Days",
+      ratePerKgUsd: airFreightKgRate,
+      rateDisplay: `$${airFreightKgRate.toFixed(2)} / kg`,
+      totalFreightCostUsd: airFreightTotalCost,
+      freightCostPerUnitUsd: Number((airFreightTotalCost / moq).toFixed(2)),
+      recommendedFor: "Balanced speed and cost for initial scale or rapid stock replenishment"
     },
     {
-      modeName: "Air Express DDP (DHL / FedEx / UPS)",
-      transitDays: "5 - 7 Days",
+      modeName: "Air Express (3–7 days)",
+      transitDays: "3 - 7 Days",
       ratePerKgUsd: airExpressKgRate,
       rateDisplay: `$${airExpressKgRate.toFixed(2)} / kg`,
       totalFreightCostUsd: airExpressTotalCost,
       freightCostPerUnitUsd: Number((airExpressTotalCost / moq).toFixed(2)),
-      recommendedFor: "Initial 200-500 unit test batch or emergency stockout mitigation"
+      recommendedFor: "Initial sample batches, test launches, or emergency stockout mitigation"
     }
   ];
 
   const customsDutyRatePercent = isIngestible ? 3.0 : 4.5; // Food/Supplements average HTS ~3%, Hardware ~4.5%
-  const customsDutyPerUnitUsd = Number((targetFob * (customsDutyRatePercent / 100)).toFixed(2));
+  const customsDutyPerUnitUsd = Number((currentFobPerUnit * (customsDutyRatePercent / 100)).toFixed(2));
+  const totalCustomsDutyUsd = Number((totalFobInventoryCost * (customsDutyRatePercent / 100)).toFixed(2));
+
+  // 3% commercial payment buffer (wire/escrow/payment processing/currency buffer)
+  const commercialBufferRatePercent = 3.0;
+  const commercialBufferPerUnitUsd = Number((currentFobPerUnit * (commercialBufferRatePercent / 100)).toFixed(2));
+  const commercialBufferUsd = Number(((totalFobInventoryCost + toolingOrMoldFeeUsd) * (commercialBufferRatePercent / 100)).toFixed(2));
 
   const freightSeaPerUnit = freightEstimates[0].freightCostPerUnitUsd;
   const freightAirPerUnit = freightEstimates[2].freightCostPerUnitUsd;
 
-  const totalLandedCostPerUnitSea = Number((targetFob + freightSeaPerUnit + customsDutyPerUnitUsd).toFixed(2));
-  const totalLandedCostPerUnitAir = Number((targetFob + freightAirPerUnit + customsDutyPerUnitUsd).toFixed(2));
+  const totalLandedCostPerUnitSea = Number((currentFobPerUnit + freightSeaPerUnit + customsDutyPerUnitUsd + commercialBufferPerUnitUsd).toFixed(2));
+  const totalLandedCostPerUnitAir = Number((currentFobPerUnit + freightAirPerUnit + customsDutyPerUnitUsd + commercialBufferPerUnitUsd).toFixed(2));
+
+  // Capital Outlay Projection for First Production Run (Sea DDP default)
+  const selectedFreight = freightEstimates[0]; // Ocean Sea DDP default
+  const totalCapitalOutlayUsd = Number(
+    (totalFobInventoryCost + toolingOrMoldFeeUsd + selectedFreight.totalFreightCostUsd + totalCustomsDutyUsd + commercialBufferUsd).toFixed(2)
+  );
+  const capitalOutlayPerUnitUsd = Number((totalCapitalOutlayUsd / moq).toFixed(2));
+
+  const capitalOutlayProjection: CapitalOutlayProjection = {
+    initialOrderQty: moq,
+    fobUnitCost: currentFobPerUnit,
+    totalInventoryCost: totalFobInventoryCost,
+    toolingOrMoldFeeUsd,
+    selectedFreightModeName: selectedFreight.modeName,
+    totalFreightCostUsd: selectedFreight.totalFreightCostUsd,
+    customsDutyRatePercent,
+    totalCustomsDutyUsd,
+    commercialBufferRatePercent,
+    commercialBufferUsd,
+    totalCapitalOutlayUsd,
+    capitalOutlayPerUnitUsd
+  };
 
   // Amazon FBA fee estimations
   const referralFee = params.retailPriceUsd * 0.15;
@@ -393,9 +467,12 @@ ${(params.customFeatures || []).map(f => `   - ${f}`).join('\n') || '   - 连结
     freightEstimates,
     customsDutyRatePercent,
     customsDutyPerUnitUsd,
+    commercialBufferRatePercent,
+    commercialBufferPerUnitUsd,
     totalLandedCostPerUnitSea,
     totalLandedCostPerUnitAir,
     netMarginAtLandedSea,
+    capitalOutlayProjection,
     bilingualRfqTemplateEnglish,
     bilingualRfqTemplateChinese
   };
