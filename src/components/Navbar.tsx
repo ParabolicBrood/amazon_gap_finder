@@ -103,8 +103,9 @@ export const Navbar: React.FC<NavbarProps> = ({
               {searchQuery && (
                 <button
                   id="navbar-clear-search-btn"
+                  aria-label="Clear search"
                   onClick={() => setSearchQuery("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[9px] uppercase font-black text-neutral-700 dark:text-slate-300 hover:text-neutral-950 dark:hover:text-white bg-neutral-100 dark:bg-slate-800 px-1.5 py-0.5 rounded-full border border-neutral-300 dark:border-slate-700"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[9px] uppercase font-black text-neutral-700 dark:text-slate-300 hover:text-neutral-950 dark:hover:text-white bg-neutral-100 dark:bg-slate-800 px-1.5 py-0.5 rounded-full border border-neutral-300 dark:border-slate-700 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
                 >
                   ✕
                 </button>
@@ -120,9 +121,10 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span className="font-black text-neutral-600 dark:text-slate-400 text-[9px] uppercase tracking-wider">MKT:</span>
               <select
                 id="marketplace-select"
+                aria-label="Select Marketplace"
                 value={marketplace}
                 onChange={(e) => setMarketplace(e.target.value)}
-                className="bg-transparent font-black text-neutral-900 dark:text-slate-100 uppercase focus:outline-none cursor-pointer text-xs"
+                className="bg-transparent font-black text-neutral-900 dark:text-slate-100 uppercase focus:outline-none cursor-pointer text-xs focus-visible:ring-2 focus-visible:ring-indigo-500 rounded"
               >
                 <option value="US" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">US</option>
                 <option value="UK" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">UK</option>
@@ -297,8 +299,9 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* Theme Toggle Button */}
             <button
               id="theme-toggle-btn"
+              aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
               onClick={toggleTheme}
-              className="p-2 rounded-2xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border-2 border-slate-900 dark:border-slate-700 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none transition-all cursor-pointer shrink-0"
+              className="p-2 rounded-2xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border-2 border-slate-900 dark:border-slate-700 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none transition-all cursor-pointer shrink-0"
               title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             >
               {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-indigo-600" />}
