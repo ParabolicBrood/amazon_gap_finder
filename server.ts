@@ -8,7 +8,7 @@ import stealth from "puppeteer-extra-plugin-stealth";
 import { proxyManager } from "./src/services/proxyManager";
 import { DEFAULT_AMAZON_TAXONOMY, parseAmazonDirectoryHtml } from "./src/services/amazonTaxonomyCrawler";
 import { generateCategoryAwareAudit, generateReviewTeardownAnalysis } from "./src/services/reviewDefectMiningEngine";
-import { parseAmazonSerpHtml, DEFAULT_BROWSER_HEADERS } from "./src/services/clientLiveScraper";
+import { parseAmazonSerpHtml, DEFAULT_BROWSER_HEADERS, MODERN_USER_AGENTS, getRandomUserAgentProfile, getRandomUserAgent, getRotatedBrowserHeaders, isAmazonBlockedOrCaptcha, calculateBackoffDelay } from "./src/services/clientLiveScraper";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
@@ -16,17 +16,7 @@ dotenv.config();
 
 chromium.use(stealth());
 
-const USER_AGENTS = [
-  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
-  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36 Edg/122.0.2365.92",
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.2.1 Safari/605.1.15",
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36 Edg/121.0.2277.128"
-];
-
-function getRandomUserAgent(): string {
-  return USER_AGENTS[Math.floor(Math.random() * USER_AGENTS.length)];
-}
+export { MODERN_USER_AGENTS, getRandomUserAgentProfile, getRandomUserAgent, getRotatedBrowserHeaders };
 
 // ==========================================
 // FINOPS LAYER: IN-MEMORY LRU CACHE WITH TTL
@@ -878,50 +868,47 @@ Return JSON.`;
     const tld = tldMap[marketplace] || "com";
     const targetUrl = `https://www.amazon.${tld}/s?k=${encodeURIComponent(query)}&i=${encodeURIComponent(categoryAlias)}`;
 
-    try {
-      const response = await fetch(targetUrl, {
-        method: "GET",
-        headers: DEFAULT_BROWSER_HEADERS,
-        signal: AbortSignal.timeout(8000)
-      });
-
-      if (response.status === 503 || response.status === 429 || response.status === 403) {
-        return res.status(503).json({
-          success: false,
-          error: "AMAZON_BLOCKED",
-          message: "Amazon rate-limited the live request. Switch to CSV import or retry shortly."
-        });
+    const maxRetries = 3;
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      if (attempt > 0) {
+        await calculateBackoffDelay(attempt);
       }
 
-      const html = await response.text();
+      const headers = getRotatedBrowserHeaders();
 
-      // Check for Amazon block / captcha signatures in HTML
-      const isBlocked = /validateCaptcha|captcha|robot check|enter the characters you see below|type the characters you see in the image|server busy/i.test(html);
-      if (isBlocked) {
-        return res.status(503).json({
-          success: false,
-          error: "AMAZON_BLOCKED",
-          message: "Amazon rate-limited the live request. Switch to CSV import or retry shortly."
+      try {
+        const response = await fetch(targetUrl, {
+          method: "GET",
+          headers,
+          signal: AbortSignal.timeout(8000)
         });
+
+        const html = response.ok ? await response.text() : "";
+        const blocked = isAmazonBlockedOrCaptcha(response.status, html);
+
+        if (!blocked && response.ok) {
+          const listings = parseAmazonSerpHtml(html);
+          return res.json({
+            success: true,
+            listings,
+            query,
+            marketplace,
+            categoryAlias,
+            timestamp: Date.now()
+          });
+        }
+      } catch (err: any) {
+        // Retry attempt failed
       }
-
-      const listings = parseAmazonSerpHtml(html);
-
-      return res.json({
-        success: true,
-        listings,
-        query,
-        marketplace,
-        categoryAlias,
-        timestamp: Date.now()
-      });
-    } catch (err: any) {
-      return res.status(503).json({
-        success: false,
-        error: "AMAZON_BLOCKED",
-        message: "Amazon rate-limited the live request. Switch to CSV import or retry shortly."
-      });
     }
+
+    return res.status(503).json({
+      success: false,
+      status: 503,
+      error: "AMAZON_RATE_LIMIT",
+      retryAfter: 15,
+      message: "Amazon rate-limited the live probe. Switching to cached snapshot / manual CSV mode."
+    });
   };
 
   app.get("/api/scrape/live-serp", handleLiveSerpScrape);

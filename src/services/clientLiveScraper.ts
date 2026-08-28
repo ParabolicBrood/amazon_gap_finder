@@ -23,14 +23,115 @@ export interface ScrapedListing {
   sellerRatingPct?: number;
 }
 
-export const DEFAULT_BROWSER_HEADERS = {
-  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
-  'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
-  'Accept-Language': 'en-US,en;q=0.9',
-  'Sec-Ch-Ua': '"Chromium";v="122", "Not(A:Brand";v="24", "Google Chrome";v="122"',
-  'Sec-Ch-Ua-Mobile': '?0',
-  'Sec-Ch-Ua-Platform': '"Windows"'
-};
+export interface UserAgentProfile {
+  userAgent: string;
+  secChUa: string;
+  secChUaMobile: string;
+  secChUaPlatform: string;
+}
+
+export const MODERN_USER_AGENTS: UserAgentProfile[] = [
+  {
+    userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36',
+    secChUa: '"Google Chrome";v="125", "Chromium";v="125", "Not=A?Brand";v="24"',
+    secChUaMobile: '?0',
+    secChUaPlatform: '"Windows"'
+  },
+  {
+    userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+    secChUa: '"Not/A)Brand";v="8", "Chromium";v="126", "Google Chrome";v="126"',
+    secChUaMobile: '?0',
+    secChUaPlatform: '"Windows"'
+  },
+  {
+    userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+    secChUa: '"Not/A)Brand";v="8", "Chromium";v="126", "Google Chrome";v="126"',
+    secChUaMobile: '?0',
+    secChUaPlatform: '"macOS"'
+  },
+  {
+    userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36 Edg/125.0.0.0',
+    secChUa: '"Not/A)Brand";v="99", "Microsoft Edge";v="125", "Chromium";v="125"',
+    secChUaMobile: '?0',
+    secChUaPlatform: '"Windows"'
+  },
+  {
+    userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36 Edg/126.0.0.0',
+    secChUa: '"Not/A)Brand";v="8", "Chromium";v="126", "Microsoft Edge";v="126"',
+    secChUaMobile: '?0',
+    secChUaPlatform: '"macOS"'
+  },
+  {
+    userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4.1 Safari/605.1.15',
+    secChUa: '"Not_A Brand";v="8", "Chromium";v="125", "Safari";v="17"',
+    secChUaMobile: '?0',
+    secChUaPlatform: '"macOS"'
+  },
+  {
+    userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15',
+    secChUa: '"Not_A Brand";v="99", "Safari";v="17", "Apple Safari";v="17"',
+    secChUaMobile: '?0',
+    secChUaPlatform: '"macOS"'
+  },
+  {
+    userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Safari/537.36',
+    secChUa: '"Not)A;Brand";v="99", "Google Chrome";v="127", "Chromium";v="127"',
+    secChUaMobile: '?0',
+    secChUaPlatform: '"Windows"'
+  }
+];
+
+export function getRandomUserAgentProfile(): UserAgentProfile {
+  return MODERN_USER_AGENTS[Math.floor(Math.random() * MODERN_USER_AGENTS.length)];
+}
+
+export function getRandomUserAgent(): string {
+  return getRandomUserAgentProfile().userAgent;
+}
+
+export function randomizeHeaderOrder(headers: Record<string, string>): Record<string, string> {
+  const entries = Object.entries(headers);
+  for (let i = entries.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [entries[i], entries[j]] = [entries[j], entries[i]];
+  }
+  return Object.fromEntries(entries);
+}
+
+export function getRotatedBrowserHeaders(profileOverride?: UserAgentProfile): Record<string, string> {
+  const profile = profileOverride || getRandomUserAgentProfile();
+  const rawHeaders: Record<string, string> = {
+    'User-Agent': profile.userAgent,
+    'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+    'Accept-Language': 'en-US,en;q=0.9',
+    'Sec-Fetch-Dest': 'document',
+    'Sec-Fetch-Mode': 'navigate',
+    'Sec-Fetch-Site': 'none',
+    'Sec-Fetch-User': '?1',
+    'Upgrade-Insecure-Requests': '1',
+    'sec-ch-ua': profile.secChUa,
+    'sec-ch-ua-mobile': profile.secChUaMobile,
+    'sec-ch-ua-platform': profile.secChUaPlatform
+  };
+  return randomizeHeaderOrder(rawHeaders);
+}
+
+export const DEFAULT_BROWSER_HEADERS = getRotatedBrowserHeaders(MODERN_USER_AGENTS[0]);
+
+export function isAmazonBlockedOrCaptcha(status: number, html: string): boolean {
+  if (status === 429 || status === 503 || status === 403) return true;
+  if (!html) return false;
+  return /validateCaptcha|captcha|robot check|enter the characters you see below|type the characters you see in the image|server busy/i.test(html);
+}
+
+export async function calculateBackoffDelay(attempt: number): Promise<number> {
+  const baseDelays = [1500, 3200, 5800];
+  const base = baseDelays[attempt - 1] || 5800;
+  const jitter = Math.floor(Math.random() * 400) - 200; // ±200ms jitter
+  const delayMs = process.env.NODE_ENV === 'test' ? 10 : Math.max(500, base + jitter);
+  await new Promise((resolve) => setTimeout(resolve, delayMs));
+  return delayMs;
+}
 
 /**
  * Parses exact social proof badge strings into integer values:
@@ -244,14 +345,17 @@ export function parseAmazonSerpHtml(html: string): ScrapedListing[] {
 export async function scrapeLiveAmazonSerp(
   query: string,
   marketplace: string = 'US',
-  categoryAlias: string = 'aps'
+  categoryAlias: string = 'aps',
+  maxRetries: number = 3
 ): Promise<{
   listings: ScrapedListing[];
   isObservedLive: boolean;
   sourceUrl: string;
   timestamp: number;
-  status?: string;
+  status?: number | string;
   error?: string;
+  retryAfter?: number;
+  message?: string;
 }> {
   const tldMap: Record<string, string> = {
     US: 'com',
@@ -263,47 +367,58 @@ export async function scrapeLiveAmazonSerp(
   const tld = tldMap[marketplace] || 'com';
   const targetUrl = `https://www.amazon.${tld}/s?k=${encodeURIComponent(query)}&i=${encodeURIComponent(categoryAlias)}`;
 
-  try {
-    // Attempt direct residential browser fetch with full modern browser headers
-    const response = await fetch(targetUrl, {
-      method: 'GET',
-      headers: DEFAULT_BROWSER_HEADERS
-    });
-
-    if (response.ok) {
-      const html = await response.text();
-      const listings = parseAmazonSerpHtml(html);
-      if (listings.length > 0) {
-        return {
-          listings,
-          isObservedLive: true,
-          sourceUrl: targetUrl,
-          timestamp: Date.now()
-        };
-      }
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    if (attempt > 0) {
+      await calculateBackoffDelay(attempt);
     }
-  } catch (err) {
-    // Direct fetch blocked by CORS or network rule - fall through to CORS Proxy
-  }
 
-  // CORS Proxy Fallback
-  try {
-    const proxyUrl = `/api/proxy/stream-serp?url=${encodeURIComponent(targetUrl)}`;
-    const proxyRes = await fetch(proxyUrl);
-    if (proxyRes.ok) {
-      const html = await proxyRes.text();
-      const listings = parseAmazonSerpHtml(html);
-      if (listings.length > 0) {
-        return {
-          listings,
-          isObservedLive: true,
-          sourceUrl: targetUrl,
-          timestamp: Date.now()
-        };
+    const headers = getRotatedBrowserHeaders();
+
+    try {
+      const response = await fetch(targetUrl, {
+        method: 'GET',
+        headers
+      });
+
+      const html = response.ok ? await response.text() : '';
+      const blocked = isAmazonBlockedOrCaptcha(response.status, html);
+
+      if (!blocked && response.ok) {
+        const listings = parseAmazonSerpHtml(html);
+        if (listings.length > 0) {
+          return {
+            listings,
+            isObservedLive: true,
+            sourceUrl: targetUrl,
+            timestamp: Date.now()
+          };
+        }
       }
+    } catch (err) {
+      // Direct fetch failed
     }
-  } catch (proxyErr) {
-    // Proxy fallback failed or offline environment
+
+    // CORS Proxy Fallback
+    try {
+      const proxyUrl = `/api/proxy/stream-serp?url=${encodeURIComponent(targetUrl)}`;
+      const proxyRes = await fetch(proxyUrl, { headers });
+      const html = proxyRes.ok ? await proxyRes.text() : '';
+      const blocked = isAmazonBlockedOrCaptcha(proxyRes.status, html);
+
+      if (!blocked && proxyRes.ok) {
+        const listings = parseAmazonSerpHtml(html);
+        if (listings.length > 0) {
+          return {
+            listings,
+            isObservedLive: true,
+            sourceUrl: targetUrl,
+            timestamp: Date.now()
+          };
+        }
+      }
+    } catch (proxyErr) {
+      // Proxy fallback failed
+    }
   }
 
   return {
@@ -311,8 +426,10 @@ export async function scrapeLiveAmazonSerp(
     isObservedLive: false,
     sourceUrl: targetUrl,
     timestamp: Date.now(),
-    status: '[UNAVAILABLE - PROXY FAILED]',
-    error: 'Live SERP scraping unavailable and proxy connection failed.'
+    status: 503,
+    error: 'AMAZON_RATE_LIMIT',
+    retryAfter: 15,
+    message: 'Amazon rate-limited the live probe. Switching to cached snapshot / manual CSV mode.'
   };
 }
 

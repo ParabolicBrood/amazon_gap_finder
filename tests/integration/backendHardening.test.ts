@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import request from "supertest";
-import { createExpressApp, userRequestTrackers, competitorAuditCache } from "../../server";
+import { createExpressApp, userRequestTrackers, competitorAuditCache, MODERN_USER_AGENTS, getRotatedBrowserHeaders } from "../../server";
+import { scrapeLiveAmazonSerp } from "../../src/services/clientLiveScraper";
 
 describe("Backend Hardening & Security Integration Tests", () => {
   const app = createExpressApp();
@@ -85,10 +86,31 @@ describe("Backend Hardening & Security Integration Tests", () => {
       expect(res.body.error).toBe("Keyword is required");
     });
 
-    it("handles live SERP block/rate-limit error gracefully with AMAZON_BLOCKED status", async () => {
-      // Mock global fetch to simulate Amazon 503 block
+    it("rotates modern User-Agent strings and includes Sec-CH client hints with randomized header order", () => {
+      const headers1 = getRotatedBrowserHeaders();
+      const headers2 = getRotatedBrowserHeaders();
+
+      expect(headers1['User-Agent'] || headers1['user-agent']).toBeDefined();
+      expect(headers1['sec-ch-ua']).toBeDefined();
+      expect(headers1['sec-ch-ua-mobile']).toBe('?0');
+      expect(['"Windows"', '"macOS"']).toContain(headers1['sec-ch-ua-platform']);
+
+      const validUAs = MODERN_USER_AGENTS.map(p => p.userAgent);
+      expect(validUAs).toContain(headers1['User-Agent']);
+      expect(validUAs).toContain(headers2['User-Agent']);
+    });
+
+    it("handles live SERP rate-limit error after 3 retries with exponential backoff and returns AMAZON_RATE_LIMIT", async () => {
       const originalFetch = global.fetch;
-      global.fetch = (async () => {
+      let attemptCount = 0;
+      const capturedUserAgents: string[] = [];
+
+      global.fetch = (async (url: string, init?: RequestInit) => {
+        attemptCount++;
+        const headers = init?.headers as Record<string, string>;
+        if (headers && headers['User-Agent']) {
+          capturedUserAgents.push(headers['User-Agent']);
+        }
         return new Response("<html><body>Service Unavailable</body></html>", {
           status: 503,
           statusText: "Service Unavailable"
@@ -99,18 +121,25 @@ describe("Backend Hardening & Security Integration Tests", () => {
         const res = await request(app)
           .get("/api/scrape/live-serp?keyword=berberine");
 
+        expect(attemptCount).toBe(4); // Initial try + 3 retries
         expect(res.status).toBe(503);
         expect(res.body.success).toBe(false);
-        expect(res.body.error).toBe("AMAZON_BLOCKED");
-        expect(res.body.message).toBe("Amazon rate-limited the live request. Switch to CSV import or retry shortly.");
+        expect(res.body.status).toBe(503);
+        expect(res.body.error).toBe("AMAZON_RATE_LIMIT");
+        expect(res.body.retryAfter).toBe(15);
+        expect(res.body.message).toBe("Amazon rate-limited the live probe. Switching to cached snapshot / manual CSV mode.");
+        expect(capturedUserAgents.length).toBeGreaterThanOrEqual(4);
       } finally {
         global.fetch = originalFetch;
       }
     });
 
-    it("handles CAPTCHA response with AMAZON_BLOCKED status", async () => {
+    it("handles CAPTCHA response after 3 retries with AMAZON_RATE_LIMIT status in clientLiveScraper", async () => {
       const originalFetch = global.fetch;
+      let attemptCount = 0;
+
       global.fetch = (async () => {
+        attemptCount++;
         return new Response("<html><body>Type the characters you see in the image below to continue</body></html>", {
           status: 200,
           statusText: "OK"
@@ -118,13 +147,14 @@ describe("Backend Hardening & Security Integration Tests", () => {
       }) as any;
 
       try {
-        const res = await request(app)
-          .get("/api/scrape/live-serp?q=tea");
+        const result = await scrapeLiveAmazonSerp("berberine powder", "US", "aps", 3);
 
-        expect(res.status).toBe(503);
-        expect(res.body.success).toBe(false);
-        expect(res.body.error).toBe("AMAZON_BLOCKED");
-        expect(res.body.message).toBe("Amazon rate-limited the live request. Switch to CSV import or retry shortly.");
+        expect(attemptCount).toBe(8); // (1 direct + 1 proxy) * (1 initial + 3 retries) = 8
+        expect(result.isObservedLive).toBe(false);
+        expect(result.status).toBe(503);
+        expect(result.error).toBe("AMAZON_RATE_LIMIT");
+        expect(result.retryAfter).toBe(15);
+        expect(result.message).toBe("Amazon rate-limited the live probe. Switching to cached snapshot / manual CSV mode.");
       } finally {
         global.fetch = originalFetch;
       }
