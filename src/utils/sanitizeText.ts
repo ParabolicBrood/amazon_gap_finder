@@ -1,5 +1,4 @@
 import DOMPurify from 'dompurify';
-import { JSDOM } from 'jsdom';
 
 /**
  * Robust text and data sanitization utilities for Amazon Gap Finder.
@@ -13,10 +12,29 @@ function getPurifier(): any {
     return DOMPurify;
   }
   if (!nodeDOMPurifyInstance) {
-    const dom = new JSDOM("<!DOCTYPE html>");
-    nodeDOMPurifyInstance = (DOMPurify as any)(dom.window);
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      const { JSDOM } = require('jsdom');
+      const dom = new JSDOM("<!DOCTYPE html>");
+      nodeDOMPurifyInstance = (DOMPurify as any)(dom.window);
+    } catch {
+      nodeDOMPurifyInstance = null;
+    }
   }
   return nodeDOMPurifyInstance;
+}
+
+/**
+ * Browser-safe HTML string parsing helper with server-only JSDOM fallback.
+ */
+export function parseHtml(html: string): Document {
+  if (typeof window !== 'undefined' && typeof DOMParser !== 'undefined') {
+    return new DOMParser().parseFromString(html, 'text/html');
+  }
+  // Server-only runtime fallback
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { JSDOM } = require('jsdom');
+  return new JSDOM(html).window.document;
 }
 
 /**

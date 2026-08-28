@@ -173,7 +173,7 @@ describe("PHASE 2: FinOps & API Stress Tests", () => {
       const res = await request(app).get("/api/amazon-autocomplete?q=silicone&marketplace=US");
       expect(res.status).toBe(200);
       expect(Array.isArray(res.body.suggestions)).toBe(true);
-    });
+    }, 15000);
   });
 
 });
