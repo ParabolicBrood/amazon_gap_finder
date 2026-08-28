@@ -1,10 +1,27 @@
-/**
- * Robust text and data sanitization utilities for Amazon Gap Finder.
- * Prevents HTML entity leaks, cross-site injection, unescaped tags, and handles abnormal/null data gracefully.
- */
+import DOMPurify from 'dompurify';
+import { JSDOM } from 'jsdom';
 
 /**
- * Strips HTML tags, decodes common HTML entities, and collapses abnormal whitespace.
+ * Robust text and data sanitization utilities for Amazon Gap Finder.
+ * Prevents HTML entity leaks, cross-site injection (XSS), formula injection, and handles abnormal/null data gracefully.
+ */
+
+let nodeDOMPurifyInstance: any = null;
+
+function getPurifier(): any {
+  if (typeof window !== "undefined" && typeof (DOMPurify as any).sanitize === "function") {
+    return DOMPurify;
+  }
+  if (!nodeDOMPurifyInstance) {
+    const dom = new JSDOM("<!DOCTYPE html>");
+    nodeDOMPurifyInstance = (DOMPurify as any)(dom.window);
+  }
+  return nodeDOMPurifyInstance;
+}
+
+/**
+ * Strips HTML/script tags using DOMPurify, decodes common HTML entities, and collapses abnormal whitespace.
+ * Ensures user-supplied text from imported CSVs, search inputs, and scraped titles is safe before rendering into the DOM.
  */
 export function sanitizeDisplayText(text?: string | null): string {
   if (text === null || text === undefined) return "";
@@ -12,10 +29,19 @@ export function sanitizeDisplayText(text?: string | null): string {
 
   let cleaned = text;
 
-  // Replace common HTML tags (e.g., <b>, <span>, <div>, <br>, <script>)
-  cleaned = cleaned.replace(/<[^>]*>/g, " ");
+  // Use DOMPurify to strip all HTML tags and executable scripts/handlers safely
+  try {
+    const purifier = getPurifier();
+    if (purifier && typeof purifier.sanitize === "function") {
+      cleaned = purifier.sanitize(cleaned, { ALLOWED_TAGS: [], ALLOWED_ATTR: [] });
+    } else {
+      cleaned = cleaned.replace(/<[^>]*>/g, " ");
+    }
+  } catch {
+    cleaned = cleaned.replace(/<[^>]*>/g, " ");
+  }
 
-  // Decode common HTML entities
+  // Decode common HTML entities that might remain as literal strings
   cleaned = cleaned
     .replace(/&amp;/gi, "&")
     .replace(/&lt;/gi, "<")
@@ -66,7 +92,7 @@ export function formatPercent(val?: number | null, fallback = "N/A"): string {
 }
 
 /**
- * Sanitizes a cell value for CSV export to prevent CSV injection vulnerabilities.
+ * Sanitizes a cell value for CSV export to prevent CSV formula injection vulnerabilities.
  * Prepends a single quote `'` if the string starts with formula triggers (=, +, -, @).
  */
 export function sanitizeCsvCell(val: any): string {

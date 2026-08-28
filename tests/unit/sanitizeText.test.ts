@@ -1,11 +1,19 @@
 import { describe, it, expect } from "vitest";
-import { sanitizeDisplayText, formatCurrency, formatNumber, formatPercent, isInvalidOrGibberish } from "../../src/utils/sanitizeText";
+import { sanitizeDisplayText, formatCurrency, formatNumber, formatPercent, sanitizeCsvCell, isInvalidOrGibberish } from "../../src/utils/sanitizeText";
 
 describe("SanitizeText & Data Formatting Utilities", () => {
-  it("should strip HTML tags and decode common entities cleanly", () => {
-    const raw = "<b>Stainless Steel</b> &amp; BPA-Free &quot;Eco&quot; Travel Mug &#39;Special&#39; Edition";
+  it("should strip HTML tags, script vectors and decode common entities cleanly with DOMPurify", () => {
+    const raw = "<b>Stainless Steel</b> <script>alert('XSS')</script><img src=x onerror=alert(1)> &amp; BPA-Free &quot;Eco&quot; Travel Mug &#39;Special&#39; Edition";
     const cleaned = sanitizeDisplayText(raw);
     expect(cleaned).toBe('Stainless Steel & BPA-Free "Eco" Travel Mug \'Special\' Edition');
+  });
+
+  it("should sanitize CSV cell values against spreadsheet formula injection", () => {
+    expect(sanitizeCsvCell("=SUM(1,2)")).toBe('"\'=SUM(1,2)"');
+    expect(sanitizeCsvCell("+100")).toBe('"\' +100"'.replace(" ", ""));
+    expect(sanitizeCsvCell("-50")).toBe('"\' -50"'.replace(" ", ""));
+    expect(sanitizeCsvCell("@SUM")).toBe('"\'@SUM"');
+    expect(sanitizeCsvCell('Normal "Title" Text')).toBe('"Normal ""Title"" Text"');
   });
 
   it("should handle null and undefined safely without throwing", () => {

@@ -31,6 +31,7 @@ import {
   calculateSellerFulfillmentShare
 } from '../../services/viabilityScorecardEngine';
 import { CompetitorXRayItem } from '../../types/xray.types';
+import { sanitizeCsvCell } from '../../utils/sanitizeText';
 
 interface CompetitorXRayPpcInspectorProps {
   initialKeyword?: string;
@@ -139,19 +140,19 @@ export const CompetitorXRayPpcInspector: React.FC<CompetitorXRayPpcInspectorProp
       'Size Tier', 'FBA Total Fee ($)', 'Net Margin (%)'
     ];
     const rows = sortedItems.map(item => [
-      item.asin,
-      `"${item.brand}"`,
-      `"${item.title.replace(/"/g, '""')}"`,
-      item.price.toFixed(2),
+      sanitizeCsvCell(item.asin),
+      sanitizeCsvCell(item.brand),
+      sanitizeCsvCell(item.title),
+      sanitizeCsvCell(item.price.toFixed(2)),
       item.bsr,
       item.estimatedDailySalesUnits,
       item.estimatedMonthlyRevenue,
       item.reviewCount,
       item.reviewVelocityWeekly,
       item.rating,
-      `"${item.sizeTier}"`,
-      item.fbaFees.totalFbaFee.toFixed(2),
-      `${item.netProfitMargin}%`
+      sanitizeCsvCell(item.sizeTier),
+      sanitizeCsvCell(item.fbaFees.totalFbaFee.toFixed(2)),
+      sanitizeCsvCell(`${item.netProfitMargin}%`)
     ]);
 
     const csvContent = "data:text/csv;charset=utf-8," + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
