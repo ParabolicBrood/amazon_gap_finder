@@ -9,6 +9,7 @@ import { proxyManager } from "./src/services/proxyManager";
 import { DEFAULT_AMAZON_TAXONOMY, parseAmazonDirectoryHtml } from "./src/services/amazonTaxonomyCrawler";
 import { generateCategoryAwareAudit, generateReviewTeardownAnalysis } from "./src/services/reviewDefectMiningEngine";
 import { parseAmazonSerpHtml, DEFAULT_BROWSER_HEADERS } from "./src/services/clientLiveScraper";
+import { serpSnapshotCacheManager, generateSnapshotCacheKey } from "./src/services/serpSnapshotEngine";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
@@ -853,7 +854,7 @@ Return JSON.`;
     }
   });
 
-  // Backend Amazon Live SERP Scraper Endpoint
+  // Backend Amazon Live SERP Scraper Endpoint with TTL Caching & Request Deduplication
   const handleLiveSerpScrape = async (req: Request, res: Response) => {
     const query = String(req.query.keyword || req.query.q || req.body.keyword || req.body.q || "").trim();
     const marketplace = String(req.query.marketplace || req.body.marketplace || "US").toUpperCase();
@@ -861,6 +862,7 @@ Return JSON.`;
     const categoryAlias = (rawAlias !== "aps" && !rawAlias.startsWith("i=")) ? `i=${rawAlias}` : rawAlias;
 
     if (!query) {
+      res.setHeader("X-Cache-Status", "MISS");
       return res.status(400).json({
         success: false,
         error: "Keyword is required",
@@ -868,54 +870,57 @@ Return JSON.`;
       });
     }
 
-    const tldMap: Record<string, string> = {
-      US: "com",
-      UK: "co.uk",
-      DE: "de",
-      CA: "ca",
-      JP: "co.jp"
-    };
-    const tld = tldMap[marketplace] || "com";
-    const targetUrl = `https://www.amazon.${tld}/s?k=${encodeURIComponent(query)}&i=${encodeURIComponent(categoryAlias)}`;
+    const cacheKey = generateSnapshotCacheKey(marketplace, categoryAlias, query);
 
     try {
-      const response = await fetch(targetUrl, {
-        method: "GET",
-        headers: DEFAULT_BROWSER_HEADERS,
-        signal: AbortSignal.timeout(8000)
-      });
+      const { data, cacheStatus } = await serpSnapshotCacheManager.fetchOrDeduplicate(
+        cacheKey,
+        async () => {
+          const tldMap: Record<string, string> = {
+            US: "com",
+            UK: "co.uk",
+            DE: "de",
+            CA: "ca",
+            JP: "co.jp"
+          };
+          const tld = tldMap[marketplace] || "com";
+          const targetUrl = `https://www.amazon.${tld}/s?k=${encodeURIComponent(query)}&i=${encodeURIComponent(categoryAlias)}`;
 
-      if (response.status === 503 || response.status === 429 || response.status === 403) {
-        return res.status(503).json({
-          success: false,
-          error: "AMAZON_BLOCKED",
-          message: "Amazon rate-limited the live request. Switch to CSV import or retry shortly."
-        });
-      }
+          const response = await fetch(targetUrl, {
+            method: "GET",
+            headers: DEFAULT_BROWSER_HEADERS,
+            signal: AbortSignal.timeout(8000)
+          });
 
-      const html = await response.text();
+          if (response.status === 503 || response.status === 429 || response.status === 403) {
+            throw new Error("AMAZON_BLOCKED");
+          }
 
-      // Check for Amazon block / captcha signatures in HTML
-      const isBlocked = /validateCaptcha|captcha|robot check|enter the characters you see below|type the characters you see in the image|server busy/i.test(html);
-      if (isBlocked) {
-        return res.status(503).json({
-          success: false,
-          error: "AMAZON_BLOCKED",
-          message: "Amazon rate-limited the live request. Switch to CSV import or retry shortly."
-        });
-      }
+          const html = await response.text();
 
-      const listings = parseAmazonSerpHtml(html);
+          // Check for Amazon block / captcha signatures in HTML
+          const isBlocked = /validateCaptcha|captcha|robot check|enter the characters you see below|type the characters you see in the image|server busy/i.test(html);
+          if (isBlocked) {
+            throw new Error("AMAZON_BLOCKED");
+          }
 
-      return res.json({
-        success: true,
-        listings,
-        query,
-        marketplace,
-        categoryAlias,
-        timestamp: Date.now()
-      });
+          const listings = parseAmazonSerpHtml(html);
+
+          return {
+            success: true,
+            listings,
+            query,
+            marketplace,
+            categoryAlias,
+            timestamp: Date.now()
+          };
+        }
+      );
+
+      res.setHeader("X-Cache-Status", cacheStatus);
+      return res.json(data);
     } catch (err: any) {
+      res.setHeader("X-Cache-Status", "MISS");
       return res.status(503).json({
         success: false,
         error: "AMAZON_BLOCKED",
