@@ -5,6 +5,24 @@
 
 export const FEE_SCHEDULE_VERSION = "Amazon FBA Fee Schedule v2026.1 (Effective Feb 2026)";
 
+export interface SeasonalStorageFeeBreakdown {
+  cubicFeet: number;
+  isOversize: boolean;
+  tierName: string;
+  monthlyStorageFeeNormal: number; // Jan - Sep ($0.87 / cu ft standard, $0.56 / cu ft oversize)
+  monthlyStorageFeeQ4: number;     // Oct - Dec ($2.40 / cu ft standard, $1.40 / cu ft oversize)
+  monthlyStorageFeeBlended: number; // Annual weighted average (9*Normal + 3*Q4) / 12
+  effectiveFeePerUnit: number;
+}
+
+export interface AgedInventoryRiskForecast {
+  cubicFeet: number;
+  isOversize: boolean;
+  day181To270SurchargePerUnit: number; // $1.50 / cu ft
+  day271To365SurchargePerUnit: number; // $3.80 / cu ft
+  day365PlusSurchargePerUnit: number;  // $6.90 / cu ft (min $0.15/unit floor)
+}
+
 export interface UnitEconomicsAssumptions {
   productTitle: string;
   category: string;
@@ -32,6 +50,7 @@ export interface UnitEconomicsAssumptions {
   // Amazon FBA & Referral Fees
   referralFeePct?: number; // Override if explicitly specified
   monthlyStorageFeePerUnit: number;
+  storageSeason?: 'standard' | 'q4' | 'blended';
   removalDisposalBufferPerUnit: number;
   
   // Returns & Refunds
@@ -82,6 +101,8 @@ export interface ScenarioResult {
   cogsGuardrailWarning?: string;
   unclampedMarginPct: number;
   unclampedRoiPct: number;
+  storageFeeBreakdown: SeasonalStorageFeeBreakdown;
+  agedInventoryRiskForecast: AgedInventoryRiskForecast;
 }
 
 export interface SensitivityDriver {
@@ -137,6 +158,76 @@ export function calculateCategoryReferralFee(price: number, category: string = '
   return {
     fee: Math.round(fee * 100) / 100,
     effectivePct
+  };
+}
+
+/**
+ * Calculates FBA Pick & Pack fee based on weight and dimension standard tiers (Section 4.1).
+ */
+/**
+ * Calculates seasonal monthly FBA storage fees per unit based on package volume and size tier.
+ */
+export function calculateSeasonalMonthlyStorageFee(
+  dimensions: { length: number; width: number; height: number },
+  weightLbs: number,
+  selectedSeason: 'standard' | 'q4' | 'blended' = 'standard'
+): SeasonalStorageFeeBreakdown {
+  const cubicFeet = Math.max(0.0001, (dimensions.length * dimensions.width * dimensions.height) / 1728);
+  const maxDim = Math.max(dimensions.length, dimensions.width, dimensions.height);
+  const isOversize = maxDim > 18 || weightLbs > 20;
+
+  const normalRatePerCuFt = isOversize ? 0.56 : 0.87;
+  const q4RatePerCuFt = isOversize ? 1.40 : 2.40;
+
+  const monthlyStorageFeeNormal = Math.round(cubicFeet * normalRatePerCuFt * 100) / 100;
+  const monthlyStorageFeeQ4 = Math.round(cubicFeet * q4RatePerCuFt * 100) / 100;
+  const monthlyStorageFeeBlended = Math.round(((9 * monthlyStorageFeeNormal + 3 * monthlyStorageFeeQ4) / 12) * 100) / 100;
+
+  let effectiveFeePerUnit = monthlyStorageFeeNormal;
+  if (selectedSeason === 'q4') {
+    effectiveFeePerUnit = monthlyStorageFeeQ4;
+  } else if (selectedSeason === 'blended') {
+    effectiveFeePerUnit = monthlyStorageFeeBlended;
+  }
+
+  return {
+    cubicFeet: Math.round(cubicFeet * 1000) / 1000,
+    isOversize,
+    tierName: isOversize ? 'Oversize Tier' : 'Standard-Size Tier',
+    monthlyStorageFeeNormal,
+    monthlyStorageFeeQ4,
+    monthlyStorageFeeBlended,
+    effectiveFeePerUnit
+  };
+}
+
+/**
+ * Calculates Aged Inventory Surcharge risk for inventory aging past 181, 271, and 365 days.
+ */
+export function calculateAgedInventorySurchargeForecast(
+  dimensions: { length: number; width: number; height: number },
+  weightLbs: number
+): AgedInventoryRiskForecast {
+  const cubicFeet = Math.max(0.0001, (dimensions.length * dimensions.width * dimensions.height) / 1728);
+  const maxDim = Math.max(dimensions.length, dimensions.width, dimensions.height);
+  const isOversize = maxDim > 18 || weightLbs > 20;
+
+  // Rates per cubic foot
+  const day181To270Rate = 1.50;
+  const day271To365Rate = 3.80;
+  const day365PlusRate = 6.90;
+
+  const day181To270SurchargePerUnit = Math.round(cubicFeet * day181To270Rate * 100) / 100;
+  const day271To365SurchargePerUnit = Math.round(cubicFeet * day271To365Rate * 100) / 100;
+  const raw365Plus = cubicFeet * day365PlusRate;
+  const day365PlusSurchargePerUnit = Math.round(Math.max(0.15, raw365Plus) * 100) / 100;
+
+  return {
+    cubicFeet: Math.round(cubicFeet * 1000) / 1000,
+    isOversize,
+    day181To270SurchargePerUnit,
+    day271To365SurchargePerUnit,
+    day365PlusSurchargePerUnit
   };
 }
 
@@ -281,8 +372,23 @@ export function evaluateScenario(
     referralFeeAmount = calculateCategoryReferralFee(effectivePrice, assumptions.category).fee;
   }
 
+  const storageFeeBreakdown = calculateSeasonalMonthlyStorageFee(
+    assumptions.dimensions,
+    assumptions.weightLbs,
+    assumptions.storageSeason || 'standard'
+  );
+
+  const agedInventoryRiskForecast = calculateAgedInventorySurchargeForecast(
+    assumptions.dimensions,
+    assumptions.weightLbs
+  );
+
+  const effectiveStorageFeePerUnit = (assumptions.monthlyStorageFeePerUnit !== undefined && assumptions.monthlyStorageFeePerUnit > 0)
+    ? assumptions.monthlyStorageFeePerUnit
+    : storageFeeBreakdown.effectiveFeePerUnit;
+
   const { fee: fbaFulfillmentFeeAmount } = calculateFbaPickPackFee(assumptions.weightLbs, assumptions.dimensions);
-  const amazonFeesTotal = Math.round((referralFeeAmount + fbaFulfillmentFeeAmount + assumptions.monthlyStorageFeePerUnit + assumptions.removalDisposalBufferPerUnit) * 100) / 100;
+  const amazonFeesTotal = Math.round((referralFeeAmount + fbaFulfillmentFeeAmount + effectiveStorageFeePerUnit + assumptions.removalDisposalBufferPerUnit) * 100) / 100;
 
   // PPC & Advertising
   const convRate = Math.max(1, assumptions.targetConversionRatePct * conversionMultiplier);
@@ -324,7 +430,7 @@ export function evaluateScenario(
   const cogsGuardrail = validateLandedCogsGuardrail(cogsTotal, effectivePrice);
 
   // Break-even Analysis
-  const fixedPerUnit = cogsTotal + logisticsTotal + referralFeeAmount + fbaFulfillmentFeeAmount + assumptions.monthlyStorageFeePerUnit;
+  const fixedPerUnit = cogsTotal + logisticsTotal + referralFeeAmount + fbaFulfillmentFeeAmount + effectiveStorageFeePerUnit;
   const breakEvenSellingPrice = Math.round((fixedPerUnit / (1 - 0.15)) * 100) / 100;
 
   const marginBeforePpc = effectivePrice - (cogsTotal + logisticsTotal + amazonFeesTotal + returnsCostTotal + financingCostTotal);
@@ -372,7 +478,9 @@ export function evaluateScenario(
     isRoiAnomalous,
     cogsGuardrailWarning: cogsGuardrail.warningMessage,
     unclampedMarginPct,
-    unclampedRoiPct
+    unclampedRoiPct,
+    storageFeeBreakdown,
+    agedInventoryRiskForecast
   };
 }
 
