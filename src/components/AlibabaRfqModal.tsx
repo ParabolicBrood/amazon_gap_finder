@@ -115,10 +115,10 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/80 backdrop-blur-sm dark:bg-black/85 p-3 sm:p-4 overflow-y-auto">
-      <div className="bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 border-2 border-neutral-900 dark:border-slate-800 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] dark:shadow-none rounded-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      <div className="bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 border-2 border-neutral-900 dark:border-slate-800 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] dark:shadow-none rounded-2xl w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
         
         {/* Header */}
-        <div className="p-4 sm:p-5 border-b-2 border-neutral-900 dark:border-slate-800 bg-neutral-900 dark:bg-slate-950 text-white flex items-center justify-between">
+        <div className="p-4 sm:p-5 border-b-2 border-neutral-900 dark:border-slate-800 bg-neutral-900 dark:bg-slate-950 text-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-blue-500 border-2 border-blue-400 text-white flex items-center justify-center font-black shadow-[2px_2px_0px_0px_rgba(255,255,255,0.2)] dark:shadow-none">
               <Package className="w-5 h-5" />
@@ -157,14 +157,14 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
 
           <button
             onClick={onClose}
-            className="p-2 rounded-xl text-neutral-400 hover:text-white hover:bg-neutral-800 dark:hover:bg-slate-800 transition-colors"
+            className="p-2 rounded-xl text-neutral-400 hover:text-white hover:bg-neutral-800 dark:hover:bg-slate-800 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Modal Body */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 bg-neutral-50/50 dark:bg-slate-950/50">
+        <div className="flex-1 overflow-y-auto [-webkit-overflow-scrolling:touch] p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 bg-neutral-50/50 dark:bg-slate-950/50">
           
           {/* Left Column: Sourcing Parameters */}
           <div className="lg:col-span-4 space-y-4">
@@ -179,7 +179,7 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
                 <select
                   value={category}
                   onChange={e => setCategory(e.target.value)}
-                  className="w-full text-xs font-bold px-3 py-2 border-2 border-neutral-300 dark:border-slate-700 rounded-lg focus:border-neutral-900 dark:focus:border-slate-500 focus:outline-none bg-white dark:bg-slate-950 text-neutral-900 dark:text-slate-100"
+                  className="w-full text-xs font-bold px-3 py-2 border-2 border-neutral-300 dark:border-slate-700 rounded-lg focus:border-neutral-900 dark:focus:border-slate-500 focus:outline-none bg-white dark:bg-slate-950 text-neutral-900 dark:text-slate-100 min-h-[44px]"
                 >
                   <option value="Health & Household">Health & Household (Supplements / Ingestibles)</option>
                   <option value="Grocery & Gourmet Food">Grocery & Gourmet Food (Ingestible / Food)</option>
@@ -198,7 +198,7 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
                   type="text"
                   value={productTitle}
                   onChange={e => setProductTitle(e.target.value)}
-                  className="w-full text-xs font-bold px-3 py-2 border-2 border-neutral-300 dark:border-slate-700 rounded-lg bg-neutral-50 dark:bg-slate-950 text-neutral-900 dark:text-slate-100 focus:border-neutral-900 dark:focus:border-slate-500 focus:outline-none"
+                  className="w-full text-xs font-bold px-3 py-2 border-2 border-neutral-300 dark:border-slate-700 rounded-lg bg-neutral-50 dark:bg-slate-950 text-neutral-900 dark:text-slate-100 focus:border-neutral-900 dark:focus:border-slate-500 focus:outline-none min-h-[44px]"
                 />
               </div>
 
@@ -209,7 +209,7 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
                   value={materials}
                   onChange={e => setMaterials(e.target.value)}
                   placeholder="e.g., 6061 Aluminum or Micro-encapsulated Botanical Powder"
-                  className="w-full text-xs font-bold px-3 py-2 border-2 border-neutral-300 dark:border-slate-700 rounded-lg bg-neutral-50 dark:bg-slate-950 text-neutral-900 dark:text-slate-100 focus:border-neutral-900 dark:focus:border-slate-500 focus:outline-none"
+                  className="w-full text-xs font-bold px-3 py-2 border-2 border-neutral-300 dark:border-slate-700 rounded-lg bg-neutral-50 dark:bg-slate-950 text-neutral-900 dark:text-slate-100 focus:border-neutral-900 dark:focus:border-slate-500 focus:outline-none min-h-[44px]"
                 />
               </div>
 
@@ -248,7 +248,7 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
                 <select
                   value={moq}
                   onChange={e => setMoq(parseInt(e.target.value, 10))}
-                  className="w-full text-xs font-bold px-3 py-2 border-2 border-neutral-300 dark:border-slate-700 rounded-lg focus:border-neutral-900 dark:focus:border-slate-500 focus:outline-none bg-white dark:bg-slate-950 text-neutral-900 dark:text-slate-100"
+                  className="w-full text-xs font-bold px-3 py-2 border-2 border-neutral-300 dark:border-slate-700 rounded-lg focus:border-neutral-900 dark:focus:border-slate-500 focus:outline-none bg-white dark:bg-slate-950 text-neutral-900 dark:text-slate-100 min-h-[44px]"
                 >
                   <option value={500}>500 Units (Test Batch)</option>
                   <option value={1000}>1,000 Units (Standard First PO)</option>
@@ -262,7 +262,7 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
                 <select
                   value={packagingType}
                   onChange={e => setPackagingType(e.target.value as any)}
-                  className="w-full text-xs font-bold px-3 py-2 border-2 border-neutral-300 dark:border-slate-700 rounded-lg focus:border-neutral-900 dark:focus:border-slate-500 focus:outline-none bg-white dark:bg-slate-950 text-neutral-900 dark:text-slate-100"
+                  className="w-full text-xs font-bold px-3 py-2 border-2 border-neutral-300 dark:border-slate-700 rounded-lg focus:border-neutral-900 dark:focus:border-slate-500 focus:outline-none bg-white dark:bg-slate-950 text-neutral-900 dark:text-slate-100 min-h-[44px]"
                 >
                   <option value="Custom Color Gift Box + EVA">Custom Color Gift Box + EVA Foam Insert</option>
                   <option value="Foldable Matte Box">Foldable Matte Box (Space Saver)</option>
@@ -354,11 +354,11 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
           <div className="lg:col-span-8 space-y-4">
             
             {/* Tab Navigation */}
-            <div className="flex items-center justify-between border-b-2 border-neutral-200 dark:border-slate-800 pb-2">
-              <div className="flex items-center gap-1.5 bg-neutral-200 dark:bg-slate-800 p-1 rounded-xl">
+            <div className="flex flex-wrap items-center justify-between border-b-2 border-neutral-200 dark:border-slate-800 pb-2 gap-2 shrink-0">
+              <div className="flex items-center gap-1.5 bg-neutral-200 dark:bg-slate-800 p-1 rounded-xl overflow-x-auto">
                 <button
                   onClick={() => setActiveTab('rfq_en')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all whitespace-nowrap min-h-[44px] ${
                     activeTab === 'rfq_en' ? 'bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 shadow-xs' : 'text-neutral-600 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-slate-200'
                   }`}
                 >
@@ -366,7 +366,7 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
                 </button>
                 <button
                   onClick={() => setActiveTab('rfq_cn')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all whitespace-nowrap min-h-[44px] ${
                     activeTab === 'rfq_cn' ? 'bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 shadow-xs' : 'text-neutral-600 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-slate-200'
                   }`}
                 >
@@ -374,7 +374,7 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
                 </button>
                 <button
                   onClick={() => setActiveTab('outlay')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all whitespace-nowrap min-h-[44px] ${
                     activeTab === 'outlay' ? 'bg-emerald-600 text-white shadow-xs' : 'text-neutral-600 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-slate-200'
                   }`}
                 >
@@ -382,7 +382,7 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
                 </button>
                 <button
                   onClick={() => setActiveTab('carton')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all whitespace-nowrap min-h-[44px] ${
                     activeTab === 'carton' ? 'bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 shadow-xs' : 'text-neutral-600 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-slate-200'
                   }`}
                 >
@@ -390,7 +390,7 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
                 </button>
                 <button
                   onClick={() => setActiveTab('freight')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all whitespace-nowrap min-h-[44px] ${
                     activeTab === 'freight' ? 'bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 shadow-xs' : 'text-neutral-600 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-slate-200'
                   }`}
                 >
@@ -404,7 +404,7 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
                     activeTab === 'rfq_cn' ? rfqPackage.bilingualRfqTemplateChinese : rfqPackage.bilingualRfqTemplateEnglish,
                     activeTab
                   )}
-                  className="px-3 py-1.5 bg-neutral-900 text-white dark:bg-slate-100 dark:text-slate-900 rounded-lg text-xs font-black hover:bg-neutral-800 dark:hover:bg-slate-200 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none transition-all flex items-center gap-1.5"
+                  className="px-3 py-1.5 bg-neutral-900 text-white dark:bg-slate-100 dark:text-slate-900 rounded-lg text-xs font-black hover:bg-neutral-800 dark:hover:bg-slate-200 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none transition-all flex items-center gap-1.5 min-h-[44px]"
                 >
                   {copiedKey === activeTab ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-amber-400" />}
                   <span>{copiedKey === activeTab ? 'Copied to Clipboard!' : 'Copy Template'}</span>
@@ -684,7 +684,7 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t-2 border-neutral-900 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between">
+        <div className="p-4 border-t-2 border-neutral-900 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between shrink-0">
           <span className="text-xs text-neutral-500 dark:text-slate-400">
             FOB Ningbo / Shenzhen Freight & Volumetric Model (Sea DDP $180–$260/CBM | Air DDP $6–$9/kg)
           </span>
@@ -692,7 +692,7 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
           <div className="flex items-center gap-2">
             <button
               onClick={onClose}
-              className="px-4 py-2 text-xs font-bold text-neutral-700 dark:text-slate-300 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-slate-800 rounded-xl transition-colors"
+              className="px-4 py-2 text-xs font-bold text-neutral-700 dark:text-slate-300 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-slate-800 rounded-xl transition-colors min-h-[44px]"
             >
               Close
             </button>

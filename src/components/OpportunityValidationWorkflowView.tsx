@@ -148,7 +148,7 @@ export const OpportunityValidationWorkflowView: React.FC<OpportunityValidationWo
         <div className="flex items-center gap-2 flex-wrap shrink-0">
           <button
             onClick={handleCopyMarkdown}
-            className="px-3 py-2 rounded-xl bg-neutral-100 dark:bg-slate-800 hover:bg-neutral-200 dark:hover:bg-slate-700 text-neutral-900 dark:text-slate-100 text-xs font-black uppercase border-2 border-neutral-900 dark:border-slate-700 flex items-center gap-1.5 transition-colors shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+            className="px-3 py-2 rounded-xl bg-neutral-100 dark:bg-slate-800 hover:bg-neutral-200 dark:hover:bg-slate-700 text-neutral-900 dark:text-slate-100 text-xs font-black uppercase border-2 border-neutral-900 dark:border-slate-700 flex items-center gap-1.5 transition-colors shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none min-h-[44px]"
           >
             {copiedMarkdown ? <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
             <span>{copiedMarkdown ? 'Copied Summary!' : 'Copy Summary'}</span>
@@ -156,7 +156,7 @@ export const OpportunityValidationWorkflowView: React.FC<OpportunityValidationWo
 
           <button
             onClick={handleExportMarkdown}
-            className="px-3 py-2 rounded-xl bg-neutral-900 dark:bg-slate-800 hover:bg-neutral-800 text-white text-xs font-black uppercase border-2 border-neutral-900 dark:border-slate-700 flex items-center gap-1.5 transition-colors shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+            className="px-3 py-2 rounded-xl bg-neutral-900 dark:bg-slate-800 hover:bg-neutral-800 text-white text-xs font-black uppercase border-2 border-neutral-900 dark:border-slate-700 flex items-center gap-1.5 transition-colors shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none min-h-[44px]"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Export Report</span>
@@ -301,7 +301,7 @@ export const OpportunityValidationWorkflowView: React.FC<OpportunityValidationWo
                           <select
                             value={stage.status}
                             onChange={(e) => handleStatusChange(stage.stageId, e.target.value as StageStatus)}
-                            className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100"
+                            className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100 min-h-[44px]"
                           >
                             <option value="unreviewed">⏳ Unreviewed</option>
                             <option value="in_progress">🔄 In Review</option>
@@ -318,7 +318,7 @@ export const OpportunityValidationWorkflowView: React.FC<OpportunityValidationWo
                             value={stage.owner}
                             onChange={(e) => handleFieldChange(stage.stageId, 'owner', e.target.value)}
                             placeholder="e.g. Sarah (Legal) or Alex (Sourcing)"
-                            className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100"
+                            className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100 min-h-[44px]"
                           />
                         </div>
                       </div>
@@ -337,13 +337,13 @@ export const OpportunityValidationWorkflowView: React.FC<OpportunityValidationWo
 
                       {/* Evidence Links / Attachments */}
                       <div className="space-y-2">
-                        <label className="block text-[11px] font-black uppercase text-neutral-700">Evidence Links &amp; Attachments</label>
+                        <label className="block text-[11px] font-black uppercase text-neutral-700 dark:text-slate-300">Evidence Links &amp; Attachments</label>
                         <div className="flex items-center gap-2">
                           <input
                             type="text"
                             id={`evidence-input-${stage.stageId}`}
                             placeholder="Paste USPTO trademark link, Alibaba quote URL, or lab test PDF..."
-                            className="flex-1 px-3 py-2 text-xs bg-white border-2 border-neutral-900 rounded-xl font-medium"
+                            className="flex-1 px-3 py-2 text-xs bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 text-neutral-900 dark:text-slate-100 rounded-xl font-medium min-h-[44px]"
                             onKeyDown={(e) => {
                               if (e.key === 'Enter') {
                                 const input = e.target as HTMLInputElement;
@@ -360,7 +360,7 @@ export const OpportunityValidationWorkflowView: React.FC<OpportunityValidationWo
                                 input.value = '';
                               }
                             }}
-                            className="px-3 py-2 bg-neutral-900 text-white text-xs font-black uppercase rounded-xl border-2 border-neutral-900 hover:bg-neutral-800"
+                            className="px-3 py-2 bg-neutral-900 dark:bg-slate-800 text-white text-xs font-black uppercase rounded-xl border-2 border-neutral-900 dark:border-slate-700 hover:bg-neutral-800 dark:hover:bg-slate-700 min-h-[44px]"
                           >
                             Add Link
                           </button>
@@ -441,11 +441,11 @@ export const OpportunityValidationWorkflowView: React.FC<OpportunityValidationWo
                     key={dec}
                     onClick={() => !isDisabled && handleDecisionChange(dec)}
                     disabled={isDisabled}
-                    className={`w-full p-3 rounded-2xl border-2 text-left transition-all flex items-center justify-between shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none ${
+                    className={`w-full p-3 rounded-2xl border-2 text-left transition-all flex items-center justify-between shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none min-h-[44px] ${
                       isSelected 
                         ? 'bg-neutral-900 dark:bg-slate-950 text-white border-neutral-900 dark:border-slate-800'
                         : isDisabled
-                        ? 'bg-neutral-100 dark:bg-slate-850 text-neutral-400 dark:text-slate-600 border-neutral-300 dark:border-slate-800 cursor-not-allowed opacity-60'
+                        ? 'bg-neutral-100 dark:bg-slate-900 text-neutral-400 dark:text-slate-600 border-neutral-300 dark:border-slate-800 cursor-not-allowed opacity-60'
                         : 'bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 border-neutral-900 dark:border-slate-800 hover:bg-neutral-50 dark:hover:bg-slate-800'
                     }`}
                   >
@@ -484,7 +484,7 @@ export const OpportunityValidationWorkflowView: React.FC<OpportunityValidationWo
               />
               <button
                 onClick={() => handleDecisionChange(workflow.finalDecision)}
-                className="w-full py-2.5 bg-neutral-900 dark:bg-slate-800 hover:bg-neutral-800 dark:hover:bg-slate-700 text-white text-xs font-black uppercase rounded-xl border-2 border-neutral-900 dark:border-slate-700 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none transition-colors"
+                className="w-full py-2.5 bg-neutral-900 dark:bg-slate-800 hover:bg-neutral-800 dark:hover:bg-slate-700 text-white text-xs font-black uppercase rounded-xl border-2 border-neutral-900 dark:border-slate-700 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none transition-colors min-h-[44px]"
               >
                 Save Decision Rationale
               </button>

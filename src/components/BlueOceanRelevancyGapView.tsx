@@ -928,11 +928,11 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
       {selectedResult && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-neutral-950/80 backdrop-blur-sm dark:bg-black/85 flex items-center justify-center p-4">
           <div 
-            className="relative bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 w-full max-w-3xl rounded-3xl shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] dark:shadow-none border-2 border-neutral-900 dark:border-slate-800 overflow-hidden flex flex-col my-8"
+            className="relative bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 w-full max-w-3xl rounded-3xl shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] dark:shadow-none border-2 border-neutral-900 dark:border-slate-800 overflow-hidden flex flex-col max-h-[90vh]"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
-            <div className="p-6 bg-neutral-900 dark:bg-slate-950 text-white flex items-start justify-between border-b-2 border-neutral-900 dark:border-slate-800">
+            <div className="p-6 bg-neutral-900 dark:bg-slate-950 text-white flex items-start justify-between border-b-2 border-neutral-900 dark:border-slate-800 shrink-0">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-400 text-neutral-950">
@@ -959,7 +959,7 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
             </div>
 
             {/* Modal Body: First-Page Product Title Breakdown */}
-            <div className="p-6 space-y-4 max-h-[65vh] overflow-y-auto bg-neutral-50 dark:bg-slate-950">
+            <div className="p-6 space-y-4 flex-1 overflow-y-auto [-webkit-overflow-scrolling:touch] bg-neutral-50 dark:bg-slate-950">
               
               {/* Helium 10 & Amazon Brand Analytics (ABA) Calibration Model Card */}
               {selectedResult.searchVolumeEvidence && (
@@ -1165,7 +1165,7 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
             </div>
 
             {/* Modal Footer */}
-            <div className="p-4 bg-white dark:bg-slate-900 border-t-2 border-neutral-900 dark:border-slate-800 flex items-center justify-between">
+            <div className="p-4 bg-white dark:bg-slate-900 border-t-2 border-neutral-900 dark:border-slate-800 flex items-center justify-between shrink-0">
               <div className="text-xs font-bold text-neutral-700 dark:text-slate-300">
                 Viability Score: <strong className="text-amber-600 dark:text-amber-400">{selectedResult.viabilityScore}/100</strong>
               </div>
@@ -1176,14 +1176,14 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
                       onOpenCalculatorWithPrice(selectedResult.keyword, selectedResult.avgPrice);
                       setSelectedResult(null);
                     }}
-                    className="px-4 py-2 bg-amber-400 hover:bg-amber-300 text-neutral-950 text-xs font-black uppercase rounded-xl border-2 border-neutral-900 dark:border-slate-800 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+                    className="px-4 py-2 bg-amber-400 hover:bg-amber-300 text-neutral-950 text-xs font-black uppercase rounded-xl border-2 border-neutral-900 dark:border-slate-800 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none min-h-[44px]"
                   >
                     Simulate FBA Margins &rarr;
                   </button>
                 )}
                 <button
                   onClick={() => setSelectedResult(null)}
-                  className="px-4 py-2 bg-neutral-900 dark:bg-slate-800 text-white text-xs font-bold rounded-xl"
+                  className="px-4 py-2 bg-neutral-900 dark:bg-slate-800 text-white text-xs font-bold rounded-xl min-h-[44px]"
                 >
                   Close
                 </button>
