@@ -466,7 +466,12 @@ export function createExpressApp(): express.Application {
 
   // Health check endpoint
   app.get("/api/health", (_req, res) => {
-    res.json({ status: "ok", timestamp: new Date().toISOString() });
+    res.json({
+      status: "healthy",
+      uptime: process.uptime(),
+      version: "2.4.0",
+      timestamp: Date.now()
+    });
   });
 
   // AI Niche Scan Endpoint with Validation, Credit Check, 24h Caching & Rate Limiting
