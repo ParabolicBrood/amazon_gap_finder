@@ -1,6 +1,6 @@
 // src/services/__tests__/revenueFunnelEngine.test.ts
 import { describe, it, expect } from 'vitest';
-import { generateRevenueFunnelAnalysis, FunnelAssumptions } from '../revenueFunnelEngine';
+import { generateRevenueFunnelAnalysis, generatePpcCampaignAllocation, FunnelAssumptions } from '../revenueFunnelEngine';
 
 describe('Transparent Revenue & PPC Funnel Engine (v3.0.0-funnel)', () => {
   const sampleAssumptions: FunnelAssumptions = {
@@ -88,5 +88,47 @@ describe('Transparent Revenue & PPC Funnel Engine (v3.0.0-funnel)', () => {
     expect(base.totalRevenue).toBe(0);
     expect(base.totalContributionProfit).toBe(0); // zero units -> zero profit
     expect(base.metadataTags.searchVolumeSource).toContain('Estimated');
+  });
+
+  it('6. Generates segmented PPC campaigns and calculates Target ACOS limit <= Pre-Ad Margin * 0.75', () => {
+    // Selling price: $30.00, Total unit cost before ad: $15.00 -> Pre-Ad Profit Margin = 50%
+    const allocation = generatePpcCampaignAllocation(
+      30.00,
+      6.00,
+      8.00,
+      1.00,
+      1.00,
+      20.0,
+      ['B08X1V3R9L', 'B07Y2W5Z4M']
+    );
+
+    expect(allocation.preAdProfitMarginPct).toBe(50.0);
+    // Target ACOS <= Pre-Ad Profit Margin * 0.75 = 50 * 0.75 = 37.5%
+    expect(allocation.targetAcosLimitPct).toBeLessThanOrEqual(50.0 * 0.75);
+    expect(allocation.targetAcosLimitPct).toBe(37.5);
+
+    // Exact Match Campaign (12-18% CVR)
+    expect(allocation.exactMatch.targetCvrPct).toBeGreaterThanOrEqual(12.0);
+    expect(allocation.exactMatch.targetCvrPct).toBeLessThanOrEqual(18.0);
+    expect(allocation.exactMatch.type).toBe('exact');
+
+    // Phrase Match Campaign (8-12% CVR)
+    expect(allocation.phraseMatch.targetCvrPct).toBeGreaterThanOrEqual(8.0);
+    expect(allocation.phraseMatch.targetCvrPct).toBeLessThanOrEqual(12.0);
+    expect(allocation.phraseMatch.type).toBe('phrase');
+
+    // Broad Modifier Campaign (5-8% CVR)
+    expect(allocation.broadMatch.targetCvrPct).toBeGreaterThanOrEqual(5.0);
+    expect(allocation.broadMatch.targetCvrPct).toBeLessThanOrEqual(8.0);
+    expect(allocation.broadMatch.type).toBe('broad');
+
+    // Product ASIN Targeting (Competitor Defect Attack)
+    expect(allocation.asinTargeting.type).toBe('asin_targeting');
+    expect(allocation.asinTargeting.targetAsins).toEqual(['B08X1V3R9L', 'B07Y2W5Z4M']);
+
+    // Check integration in full revenue funnel analysis
+    const analysis = generateRevenueFunnelAnalysis(sampleAssumptions);
+    expect(analysis.ppcCampaignAllocation).toBeDefined();
+    expect(analysis.targetAcosLimitPct).toBe(analysis.ppcCampaignAllocation.targetAcosLimitPct);
   });
 });

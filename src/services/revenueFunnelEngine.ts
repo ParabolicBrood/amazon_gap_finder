@@ -3,6 +3,29 @@
 // Models Searches -> Addressable Click Share -> CTR -> Conversion Rate -> Units -> Revenue -> Contribution Profit
 // with P10/P50/P90 forecast ranges, organic vs paid channel separation, product age phases, and calibration hooks.
 
+export interface PpcCampaignSegment {
+  type: 'exact' | 'phrase' | 'broad' | 'asin_targeting';
+  name: string;
+  strategy: string;
+  targetCvrPct: number; // Exact: 12-18%, Phrase: 8-12%, Broad: 5-8%
+  bid: number;
+  suggestedBudgetSharePct: number;
+  targetAcosPct: number;
+  targetAsins?: string[];
+  description: string;
+}
+
+export interface PpcCampaignAllocation {
+  preAdProfitMarginPct: number;
+  targetAcosLimitPct: number; // Target ACOS <= Pre-Ad Profit Margin * 0.75
+  tacosLimitPct: number;
+  exactMatch: PpcCampaignSegment;
+  phraseMatch: PpcCampaignSegment;
+  broadMatch: PpcCampaignSegment;
+  asinTargeting: PpcCampaignSegment;
+  campaigns: PpcCampaignSegment[];
+}
+
 export interface FunnelAssumptions {
   productTitle: string;
   category: string;
@@ -32,6 +55,7 @@ export interface FunnelAssumptions {
   paidCtrPct: number; // e.g. 8.5%
   paidCvrPct: number; // e.g. 9.5%
   targetCpc: number; // e.g. $0.85
+  targetDefectAsins?: string[]; // Competitor ASINs with high 1-star ratios for ASIN targeting
   
   // Calibration & Seasonality
   seasonalityMultiplier: number; // e.g. 1.15 for Q3/Q4 peak
@@ -72,6 +96,7 @@ export interface FunnelForecastScenario {
   breakEvenCpc: number;
   breakEvenConversionRatePct: number;
   tacosPct: number; // Total Advertising Cost of Sale
+  targetAcosLimitPct: number;
   metadataTags: {
     searchVolumeSource: 'Observed (SERP Index)' | 'Estimated (Heuristic Fallback)';
     clickShareSource: 'Assumption (Editable Model)';
@@ -88,8 +113,97 @@ export interface RevenueFunnelAnalysis {
   breakEvenCpc: number;
   breakEvenConversionRatePct: number;
   maxAllowableCpc: number;
+  preAdProfitMarginPct: number;
+  targetAcosLimitPct: number; // Target ACOS <= Pre-Ad Profit Margin * 0.75
+  tacosLimitPct: number;
+  ppcCampaignAllocation: PpcCampaignAllocation;
   calibrationStatus: string;
   timestamp: number;
+}
+
+/**
+ * Generates segmented PPC ad campaigns for target gap keywords & competitor ASIN targeting
+ */
+export function generatePpcCampaignAllocation(
+  sellingPrice: number,
+  landedCostPerUnit: number,
+  amazonFeesPerUnit: number,
+  returnAndOtherCostPerUnit: number,
+  targetCpc: number,
+  paidClickSharePct: number = 20.0,
+  targetDefectAsins: string[] = []
+): PpcCampaignAllocation {
+  const normPrice = sellingPrice > 200 && sellingPrice <= 4000 && sellingPrice % 100 !== 0 ? sellingPrice / 100 : sellingPrice;
+  const normLandedCost = landedCostPerUnit > 100 && landedCostPerUnit % 100 !== 0 ? landedCostPerUnit / 100 : landedCostPerUnit;
+  const normAmazonFees = amazonFeesPerUnit > 100 && amazonFeesPerUnit % 100 !== 0 ? amazonFeesPerUnit / 100 : amazonFeesPerUnit;
+  const normReturnOtherCost = returnAndOtherCostPerUnit > 100 && returnAndOtherCostPerUnit % 100 !== 0 ? returnAndOtherCostPerUnit / 100 : returnAndOtherCostPerUnit;
+  const normTargetCpc = targetCpc > 20 && targetCpc % 100 !== 0 ? targetCpc / 100 : targetCpc;
+
+  const unitCostTotal = normLandedCost + normAmazonFees + normReturnOtherCost;
+  const preAdContributionMargin = normPrice - unitCostTotal;
+  const preAdProfitMarginPct = normPrice > 0 ? Math.round((preAdContributionMargin / normPrice) * 1000) / 10 : 0;
+
+  // Target ACOS limit formula: Target ACOS <= Pre-Ad Profit Margin * 0.75
+  const targetAcosLimitPct = Math.max(0, Math.round(preAdProfitMarginPct * 0.75 * 10) / 10);
+  // TACoS limit ceiling based on PPC contribution (paid click share * target ACOS)
+  const tacosLimitPct = Math.max(0, Math.round(targetAcosLimitPct * (paidClickSharePct / 100) * 10) / 10);
+
+  const exactMatch: PpcCampaignSegment = {
+    type: 'exact',
+    name: 'Exact Match Campaign (Core Blue Ocean Void)',
+    strategy: 'Aggressive bidding on unserved exact void search terms',
+    targetCvrPct: 15.0, // 12-18% CVR range requirement
+    bid: Math.round(normTargetCpc * 1.25 * 100) / 100,
+    suggestedBudgetSharePct: 45,
+    targetAcosPct: targetAcosLimitPct,
+    description: 'High bid, high conversion assumption (12–18% CVR) targeting zero-competitor core keywords.'
+  };
+
+  const phraseMatch: PpcCampaignSegment = {
+    type: 'phrase',
+    name: 'Phrase Match Campaign (Long-Tail Exploration)',
+    strategy: 'Moderate bidding on long-tail modifier variations',
+    targetCvrPct: 10.0, // 8-12% CVR range requirement
+    bid: Math.round(normTargetCpc * 0.90 * 100) / 100,
+    suggestedBudgetSharePct: 25,
+    targetAcosPct: Math.round(targetAcosLimitPct * 0.9 * 10) / 10,
+    description: 'Moderate bid, moderate CVR (8–12% CVR) capturing long-tail phrase expansions.'
+  };
+
+  const broadMatch: PpcCampaignSegment = {
+    type: 'broad',
+    name: 'Broad Modifier Campaign (Discovery)',
+    strategy: 'Conservative bidding to discover emerging search queries & buyer intent',
+    targetCvrPct: 6.5, // 5-8% CVR range requirement
+    bid: Math.round(normTargetCpc * 0.70 * 100) / 100,
+    suggestedBudgetSharePct: 15,
+    targetAcosPct: Math.round(targetAcosLimitPct * 0.8 * 10) / 10,
+    description: 'Conservative bid, lower CVR (5–8% CVR) for broad discovery and auto-campaign harvesting.'
+  };
+
+  const defaultDefectAsins = targetDefectAsins.length > 0 ? targetDefectAsins : ['B08X1V3R9L', 'B07Y2W5Z4M', 'B09K8T7P1Q'];
+  const asinTargeting: PpcCampaignSegment = {
+    type: 'asin_targeting',
+    name: 'Product ASIN Targeting (Competitor Defect Attack)',
+    strategy: 'Conquesting competitor product detail pages with high 1-star review ratios or asset gaps',
+    targetCvrPct: 11.0,
+    bid: Math.round(normTargetCpc * 1.05 * 100) / 100,
+    suggestedBudgetSharePct: 15,
+    targetAcosPct: Math.round(targetAcosLimitPct * 0.95 * 10) / 10,
+    targetAsins: defaultDefectAsins,
+    description: 'Target competitor ASINs identified as having high 1-star review ratios or missing listing video/images.'
+  };
+
+  return {
+    preAdProfitMarginPct,
+    targetAcosLimitPct,
+    tacosLimitPct,
+    exactMatch,
+    phraseMatch,
+    broadMatch,
+    asinTargeting,
+    campaigns: [exactMatch, phraseMatch, broadMatch, asinTargeting]
+  };
 }
 
 /**
@@ -172,6 +286,21 @@ export function generateRevenueFunnelAnalysis(assumptions: FunnelAssumptions): R
 
   const maxAllowableCpc = Math.round(breakEvenCpc * 0.85 * 100) / 100;
 
+  // Generate Segmented PPC Ad Campaigns Allocation
+  const preAdProfitMarginPct = normPrice > 0 ? Math.round((contributionMarginPerUnit / normPrice) * 1000) / 10 : 0;
+  const targetAcosLimitPct = Math.max(0, Math.round(preAdProfitMarginPct * 0.75 * 10) / 10);
+  const tacosLimitPct = Math.max(0, Math.round(targetAcosLimitPct * (assumptions.paidClickSharePct / 100) * 10) / 10);
+
+  const ppcCampaignAllocation = generatePpcCampaignAllocation(
+    normPrice,
+    normLandedCost,
+    normAmazonFees,
+    normReturnOtherCost,
+    normTargetCpc,
+    assumptions.paidClickSharePct,
+    assumptions.targetDefectAsins || []
+  );
+
   // Helper to build scenario
   const buildScenario = (
     name: 'p10_bearish' | 'p50_baseline' | 'p90_bullish',
@@ -237,6 +366,7 @@ export function generateRevenueFunnelAnalysis(assumptions: FunnelAssumptions): R
       breakEvenCpc,
       breakEvenConversionRatePct,
       tacosPct,
+      targetAcosLimitPct,
       metadataTags: {
         searchVolumeSource: assumptions.isSearchVolumeObserved ? 'Observed (SERP Index)' : 'Estimated (Heuristic Fallback)',
         clickShareSource: 'Assumption (Editable Model)',
@@ -254,6 +384,10 @@ export function generateRevenueFunnelAnalysis(assumptions: FunnelAssumptions): R
     breakEvenCpc,
     breakEvenConversionRatePct,
     maxAllowableCpc,
+    preAdProfitMarginPct,
+    targetAcosLimitPct,
+    tacosLimitPct,
+    ppcCampaignAllocation,
     calibrationStatus: assumptions.historicalCalibrationFactor !== 1.0 ? 'Calibrated with Seller Actuals' : 'Uncalibrated Model Baseline',
     timestamp: Date.now()
   };

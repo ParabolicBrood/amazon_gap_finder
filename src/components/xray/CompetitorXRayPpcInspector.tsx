@@ -26,6 +26,7 @@ import {
 } from '../../services/xrayIntelligence';
 import { calculatePPCIntelligence } from '../../services/ppcIntelligence';
 import { calculatePricingElasticity } from '../../services/pricingElasticity';
+import { generatePpcCampaignAllocation } from '../../services/revenueFunnelEngine';
 import { CompetitorXRayItem } from '../../types/xray.types';
 
 interface CompetitorXRayPpcInspectorProps {
@@ -57,7 +58,14 @@ export const CompetitorXRayPpcInspector: React.FC<CompetitorXRayPpcInspectorProp
     return generateCompetitorXRayAnalysis(keywordInput, selectedCategory, targetPrice);
   }, [keywordInput, selectedCategory, targetPrice]);
 
-  // Generate PPC Intelligence
+  // Extract ASINs with high 1-star ratios or asset gaps for ASIN Targeting campaign
+  const defectAsins = useMemo(() => {
+    return xrayData.items
+      .filter(item => item.rating <= 4.1 || item.assetGaps.length > 0)
+      .map(item => item.asin);
+  }, [xrayData.items]);
+
+  // Generate PPC Intelligence & Segmented Campaign Allocations
   const ppcData = useMemo(() => {
     return calculatePPCIntelligence(
       keywordInput,
@@ -69,6 +77,21 @@ export const CompetitorXRayPpcInspector: React.FC<CompetitorXRayPpcInspectorProp
       selectedCategory
     );
   }, [keywordInput, xrayData, customMargin, selectedCategory]);
+
+  const campaignAllocation = useMemo(() => {
+    const landedCostEst = Math.round(targetPrice * (1 - customMargin / 100) * 0.4 * 100) / 100;
+    const amazonFeesEst = Math.round(targetPrice * 0.15 * 100) / 100 + 4.50;
+    const returnEst = Math.round(targetPrice * 0.03 * 100) / 100;
+    return generatePpcCampaignAllocation(
+      targetPrice,
+      landedCostEst,
+      amazonFeesEst,
+      returnEst,
+      ppcData.suggestedExactBid,
+      20.0,
+      defectAsins
+    );
+  }, [targetPrice, customMargin, ppcData.suggestedExactBid, defectAsins]);
 
   // Generate Pricing Elasticity
   const pricingData = useMemo(() => {
@@ -528,169 +551,330 @@ export const CompetitorXRayPpcInspector: React.FC<CompetitorXRayPpcInspectorProp
 
       {/* TAB 2: PPC INTELLIGENCE & BID MATRIX */}
       {activeSubTab === 'ppc' && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Left Column: Keyword Difficulty Index (KDI) */}
-          <div className="bg-white border-2 border-neutral-900 rounded-3xl p-6 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] space-y-4">
-            <div>
-              <span className="text-xs font-black uppercase tracking-wider text-neutral-500">
-                Keyword Difficulty Index (KDI)
-              </span>
-              <div className="flex items-baseline gap-3 mt-2">
-                <div className="text-4xl font-black text-neutral-950">
-                  {ppcData.keywordDifficultyScore}
-                  <span className="text-lg font-bold text-neutral-400">/100</span>
-                </div>
-                <span className={`px-2.5 py-1 rounded-xl text-xs font-black uppercase tracking-tight border ${
-                  ppcData.keywordDifficultyScore < 30 ? 'bg-emerald-100 text-emerald-950 border-emerald-900' :
-                  ppcData.keywordDifficultyScore <= 55 ? 'bg-amber-100 text-amber-950 border-amber-900' :
-                  'bg-rose-100 text-rose-950 border-rose-900'
-                }`}>
-                  {ppcData.difficultyTier}
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Left Column: Keyword Difficulty Index (KDI) */}
+            <div className="bg-white border-2 border-neutral-900 rounded-3xl p-6 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] space-y-4">
+              <div>
+                <span className="text-xs font-black uppercase tracking-wider text-neutral-500">
+                  Keyword Difficulty Index (KDI)
                 </span>
-              </div>
-            </div>
-
-            <div className="w-full bg-neutral-100 h-3 rounded-full overflow-hidden border border-neutral-900">
-              <div 
-                className={`h-full transition-all duration-500 ${
-                  ppcData.keywordDifficultyScore < 30 ? 'bg-emerald-500' :
-                  ppcData.keywordDifficultyScore <= 55 ? 'bg-amber-500' :
-                  'bg-rose-500'
-                }`}
-                style={{ width: `${ppcData.keywordDifficultyScore}%` }}
-              />
-            </div>
-
-            <div className="text-xs font-bold text-neutral-600 space-y-1.5 pt-2 border-t border-neutral-200">
-              <div className="flex justify-between">
-                <span>Competing ASINs:</span>
-                <span className="font-black text-neutral-900">{ppcData.competingAsinsCount.toLocaleString()}</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Estimated ABA Rank:</span>
-                <span className="font-black text-neutral-900 font-mono">SFR #{ppcData.estimatedSFR.toLocaleString()}</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Estimated Monthly Search Volume:</span>
-                <span className="font-black text-neutral-900">{ppcData.searchVolume.toLocaleString()}</span>
-              </div>
-            </div>
-
-            <div className="p-3 bg-neutral-50 rounded-2xl border border-neutral-300 text-xs font-medium text-neutral-700">
-              💡 <strong>KDI Formula:</strong> Weighted composite of 35% Competing ASINs density + 35% Top 10 Review Barrier + 30% Rating Dominance.
-            </div>
-          </div>
-
-          {/* Middle Column: 54-Week Bid Brackets & Match Types */}
-          <div className="bg-white border-2 border-neutral-900 rounded-3xl p-6 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] space-y-4">
-            <span className="text-xs font-black uppercase tracking-wider text-neutral-500">
-              Amazon Ads Suggested CPC Brackets
-            </span>
-
-            <div className="grid grid-cols-3 gap-3 text-center">
-              <div className="bg-neutral-50 p-3 rounded-2xl border border-neutral-300">
-                <div className="text-[11px] font-black uppercase text-neutral-500">Broad Match</div>
-                <div className="text-lg font-black text-neutral-900 mt-1">${ppcData.broadBid.toFixed(2)}</div>
-              </div>
-              <div className="bg-indigo-50 p-3 rounded-2xl border-2 border-indigo-900">
-                <div className="text-[11px] font-black uppercase text-indigo-900">Exact Match</div>
-                <div className="text-lg font-black text-indigo-950 mt-1">${ppcData.suggestedExactBid.toFixed(2)}</div>
-              </div>
-              <div className="bg-neutral-50 p-3 rounded-2xl border border-neutral-300">
-                <div className="text-[11px] font-black uppercase text-neutral-500">Phrase Match</div>
-                <div className="text-lg font-black text-neutral-900 mt-1">${ppcData.phraseBid.toFixed(2)}</div>
-              </div>
-            </div>
-
-            {/* Top of Search Placement Range */}
-            <div className="space-y-2 pt-2 border-t border-neutral-200">
-              <div className="flex justify-between text-xs font-bold text-neutral-700">
-                <span>Top of Search (First Page) 54-Wk Range:</span>
-                <span className="font-black text-indigo-700">${ppcData.minTopSearchBid.toFixed(2)} – ${ppcData.maxTopSearchBid.toFixed(2)}</span>
-              </div>
-              <div className="relative pt-1">
-                <div className="flex h-2 bg-neutral-200 rounded-full overflow-hidden border border-neutral-800">
-                  <div className="w-1/4 bg-neutral-300"></div>
-                  <div className="w-1/2 bg-indigo-600"></div>
-                  <div className="w-1/4 bg-rose-400"></div>
-                </div>
-                <div className="flex justify-between text-[10px] font-bold text-neutral-500 mt-1">
-                  <span>P25 (${ppcData.minTopSearchBid.toFixed(2)})</span>
-                  <span>Suggested (${ppcData.suggestedExactBid.toFixed(2)})</span>
-                  <span>P90 (${ppcData.maxTopSearchBid.toFixed(2)})</span>
+                <div className="flex items-baseline gap-3 mt-2">
+                  <div className="text-4xl font-black text-neutral-950">
+                    {ppcData.keywordDifficultyScore}
+                    <span className="text-lg font-bold text-neutral-400">/100</span>
+                  </div>
+                  <span className={`px-2.5 py-1 rounded-xl text-xs font-black uppercase tracking-tight border ${
+                    ppcData.keywordDifficultyScore < 30 ? 'bg-emerald-100 text-emerald-950 border-emerald-900' :
+                    ppcData.keywordDifficultyScore <= 55 ? 'bg-amber-100 text-amber-950 border-amber-900' :
+                    'bg-rose-100 text-rose-950 border-rose-900'
+                  }`}>
+                    {ppcData.difficultyTier}
+                  </span>
                 </div>
               </div>
-            </div>
 
-            <div className="text-xs font-bold text-neutral-600 space-y-1 pt-1">
-              <div className="flex justify-between">
-                <span>Recommended Top-of-Search Boost:</span>
-                <span className="font-black text-indigo-900">+45% to +65%</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Daily Clicks Needed for Rank Velocity:</span>
-                <span className="font-black text-emerald-700">{ppcData.estimatedDailyClicksToRank} clicks/day</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Right Column: Break-Even CPC & Budget Planner */}
-          <div className="bg-white border-2 border-neutral-900 rounded-3xl p-6 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] space-y-4">
-            <span className="text-xs font-black uppercase tracking-wider text-neutral-500">
-              Break-Even CPC & Ad Spend Planner
-            </span>
-
-            <div className="bg-emerald-50 border-2 border-emerald-900 p-4 rounded-2xl">
-              <div className="text-xs font-bold text-emerald-900 uppercase tracking-tight">Break-Even Max CPC</div>
-              <div className="text-3xl font-black text-emerald-950 mt-1">
-                ${ppcData.breakEvenCPC.toFixed(2)}
-              </div>
-              <p className="text-[11px] font-medium text-emerald-800 mt-1">
-                Formula: Price (${targetPrice}) × Net Margin ({customMargin}%) × CVR ({customCvr}%)
-              </p>
-            </div>
-
-            {/* Sliders */}
-            <div className="space-y-3 text-xs font-bold text-neutral-700">
-              <div>
-                <div className="flex justify-between mb-1">
-                  <span>Simulated Product Margin:</span>
-                  <span className="font-black text-indigo-900">{customMargin}%</span>
-                </div>
-                <input
-                  type="range"
-                  min="15"
-                  max="60"
-                  value={customMargin}
-                  onChange={(e) => setCustomMargin(parseInt(e.target.value))}
-                  className="w-full accent-indigo-600 cursor-pointer"
+              <div className="w-full bg-neutral-100 h-3 rounded-full overflow-hidden border border-neutral-900">
+                <div
+                  className={`h-full transition-all duration-500 ${
+                    ppcData.keywordDifficultyScore < 30 ? 'bg-emerald-500' :
+                    ppcData.keywordDifficultyScore <= 55 ? 'bg-amber-500' :
+                    'bg-rose-500'
+                  }`}
+                  style={{ width: `${ppcData.keywordDifficultyScore}%` }}
                 />
               </div>
 
-              <div>
-                <div className="flex justify-between mb-1">
-                  <span>Expected Conversion Rate (CVR):</span>
-                  <span className="font-black text-indigo-900">{customCvr}%</span>
+              <div className="text-xs font-bold text-neutral-600 space-y-1.5 pt-2 border-t border-neutral-200">
+                <div className="flex justify-between">
+                  <span>Competing ASINs:</span>
+                  <span className="font-black text-neutral-900">{ppcData.competingAsinsCount.toLocaleString()}</span>
                 </div>
-                <input
-                  type="range"
-                  min="5"
-                  max="25"
-                  value={customCvr}
-                  onChange={(e) => setCustomCvr(parseInt(e.target.value))}
-                  className="w-full accent-indigo-600 cursor-pointer"
-                />
+                <div className="flex justify-between">
+                  <span>Estimated ABA Rank:</span>
+                  <span className="font-black text-neutral-900 font-mono">SFR #{ppcData.estimatedSFR.toLocaleString()}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Estimated Monthly Search Volume:</span>
+                  <span className="font-black text-neutral-900">{ppcData.searchVolume.toLocaleString()}</span>
+                </div>
+              </div>
+
+              <div className="p-3 bg-neutral-50 rounded-2xl border border-neutral-300 text-xs font-medium text-neutral-700">
+                💡 <strong>KDI Formula:</strong> Weighted composite of 35% Competing ASINs density + 35% Top 10 Review Barrier + 30% Rating Dominance.
               </div>
             </div>
 
-            <div className="pt-2 border-t border-neutral-200 text-xs font-bold text-neutral-600 space-y-1">
-              <div className="flex justify-between">
-                <span>Target Launch ACOS:</span>
-                <span className="font-black text-neutral-900">{ppcData.targetACOS}%</span>
+            {/* Middle Column: 54-Week Bid Brackets & Match Types */}
+            <div className="bg-white border-2 border-neutral-900 rounded-3xl p-6 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] space-y-4">
+              <span className="text-xs font-black uppercase tracking-wider text-neutral-500">
+                Amazon Ads Suggested CPC Brackets
+              </span>
+
+              <div className="grid grid-cols-3 gap-3 text-center">
+                <div className="bg-neutral-50 p-3 rounded-2xl border border-neutral-300">
+                  <div className="text-[11px] font-black uppercase text-neutral-500">Broad Match</div>
+                  <div className="text-lg font-black text-neutral-900 mt-1">${ppcData.broadBid.toFixed(2)}</div>
+                </div>
+                <div className="bg-indigo-50 p-3 rounded-2xl border-2 border-indigo-900">
+                  <div className="text-[11px] font-black uppercase text-indigo-900">Exact Match</div>
+                  <div className="text-lg font-black text-indigo-950 mt-1">${ppcData.suggestedExactBid.toFixed(2)}</div>
+                </div>
+                <div className="bg-neutral-50 p-3 rounded-2xl border border-neutral-300">
+                  <div className="text-[11px] font-black uppercase text-neutral-500">Phrase Match</div>
+                  <div className="text-lg font-black text-neutral-900 mt-1">${ppcData.phraseBid.toFixed(2)}</div>
+                </div>
               </div>
-              <div className="flex justify-between">
-                <span>Estimated Monthly Launch Ad Spend:</span>
-                <span className="font-black text-neutral-900">${ppcData.estimatedMonthlyPpcSpend.toLocaleString()}</span>
+
+              {/* Top of Search Placement Range */}
+              <div className="space-y-2 pt-2 border-t border-neutral-200">
+                <div className="flex justify-between text-xs font-bold text-neutral-700">
+                  <span>Top of Search (First Page) 54-Wk Range:</span>
+                  <span className="font-black text-indigo-700">${ppcData.minTopSearchBid.toFixed(2)} – ${ppcData.maxTopSearchBid.toFixed(2)}</span>
+                </div>
+                <div className="relative pt-1">
+                  <div className="flex h-2 bg-neutral-200 rounded-full overflow-hidden border border-neutral-800">
+                    <div className="w-1/4 bg-neutral-300"></div>
+                    <div className="w-1/2 bg-indigo-600"></div>
+                    <div className="w-1/4 bg-rose-400"></div>
+                  </div>
+                  <div className="flex justify-between text-[10px] font-bold text-neutral-500 mt-1">
+                    <span>P25 (${ppcData.minTopSearchBid.toFixed(2)})</span>
+                    <span>Suggested (${ppcData.suggestedExactBid.toFixed(2)})</span>
+                    <span>P90 (${ppcData.maxTopSearchBid.toFixed(2)})</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="text-xs font-bold text-neutral-600 space-y-1 pt-1">
+                <div className="flex justify-between">
+                  <span>Recommended Top-of-Search Boost:</span>
+                  <span className="font-black text-indigo-900">+45% to +65%</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Daily Clicks Needed for Rank Velocity:</span>
+                  <span className="font-black text-emerald-700">{ppcData.estimatedDailyClicksToRank} clicks/day</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Column: Break-Even CPC & Budget Planner */}
+            <div className="bg-white border-2 border-neutral-900 rounded-3xl p-6 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] space-y-4">
+              <span className="text-xs font-black uppercase tracking-wider text-neutral-500">
+                Break-Even CPC & Ad Spend Planner
+              </span>
+
+              <div className="bg-emerald-50 border-2 border-emerald-900 p-4 rounded-2xl">
+                <div className="text-xs font-bold text-emerald-900 uppercase tracking-tight">Break-Even Max CPC</div>
+                <div className="text-3xl font-black text-emerald-950 mt-1">
+                  ${ppcData.breakEvenCPC.toFixed(2)}
+                </div>
+                <p className="text-[11px] font-medium text-emerald-800 mt-1">
+                  Formula: Price (${targetPrice}) × Net Margin ({customMargin}%) × CVR ({customCvr}%)
+                </p>
+              </div>
+
+              {/* Target ACOS Guardrail Display */}
+              <div className="bg-indigo-50 border border-indigo-200 p-3 rounded-2xl space-y-1 text-xs">
+                <div className="flex justify-between items-center font-black text-indigo-950">
+                  <span>Target ACOS Limit (Pre-Ad Margin × 0.75):</span>
+                  <span className="text-indigo-700">{campaignAllocation.targetAcosLimitPct}%</span>
+                </div>
+                <div className="flex justify-between items-center font-bold text-indigo-800 text-[11px]">
+                  <span>Pre-Ad Margin Base:</span>
+                  <span>{campaignAllocation.preAdProfitMarginPct}%</span>
+                </div>
+                <div className="flex justify-between items-center font-bold text-indigo-800 text-[11px]">
+                  <span>Max TACoS Limit:</span>
+                  <span>{campaignAllocation.tacosLimitPct}%</span>
+                </div>
+              </div>
+
+              {/* Sliders */}
+              <div className="space-y-3 text-xs font-bold text-neutral-700">
+                <div>
+                  <div className="flex justify-between mb-1">
+                    <span>Simulated Product Margin:</span>
+                    <span className="font-black text-indigo-900">{customMargin}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="15"
+                    max="60"
+                    value={customMargin}
+                    onChange={(e) => setCustomMargin(parseInt(e.target.value))}
+                    className="w-full accent-indigo-600 cursor-pointer"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex justify-between mb-1">
+                    <span>Expected Conversion Rate (CVR):</span>
+                    <span className="font-black text-indigo-900">{customCvr}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="5"
+                    max="25"
+                    value={customCvr}
+                    onChange={(e) => setCustomCvr(parseInt(e.target.value))}
+                    className="w-full accent-indigo-600 cursor-pointer"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-neutral-200 text-xs font-bold text-neutral-600 space-y-1">
+                <div className="flex justify-between">
+                  <span>Target Launch ACOS:</span>
+                  <span className="font-black text-neutral-900">{ppcData.targetACOS}%</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Estimated Monthly Launch Ad Spend:</span>
+                  <span className="font-black text-neutral-900">${ppcData.estimatedMonthlyPpcSpend.toLocaleString()}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Segmented PPC Campaign Allocation Architecture Panel */}
+          <div className="bg-white border-2 border-neutral-900 rounded-3xl p-6 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] space-y-4">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b-2 border-neutral-900 pb-3">
+              <div>
+                <h3 className="text-base font-black text-neutral-950 flex items-center gap-2 uppercase tracking-tight">
+                  <span>Segmented PPC Campaign Allocation Architecture</span>
+                  <span className="px-2.5 py-0.5 bg-indigo-100 text-indigo-950 rounded-full text-xs font-bold border border-indigo-900">
+                    4 Campaigns
+                  </span>
+                </h3>
+                <p className="text-xs font-bold text-neutral-500 mt-0.5">
+                  Exact Match (Core Blue Ocean Void) • Phrase Match (Long-Tail) • Broad Modifier (Discovery) • ASIN Targeting (Defect Attack)
+                </p>
+              </div>
+
+              <div className="text-xs font-black bg-emerald-100 text-emerald-950 border border-emerald-900 px-3 py-1.5 rounded-xl">
+                <span>Target ACOS Limit ≤ {campaignAllocation.targetAcosLimitPct}%</span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              {/* Campaign 1: Exact Match */}
+              <div className="bg-indigo-50/70 border-2 border-indigo-900 rounded-2xl p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="px-2 py-0.5 bg-indigo-900 text-white rounded text-[10px] font-black uppercase">
+                    Exact Match
+                  </span>
+                  <span className="text-xs font-black text-indigo-950 font-mono">
+                    {campaignAllocation.exactMatch.suggestedBudgetSharePct}% Budget
+                  </span>
+                </div>
+                <div>
+                  <h4 className="font-black text-xs text-indigo-950">{campaignAllocation.exactMatch.name}</h4>
+                  <p className="text-[11px] font-medium text-indigo-900 mt-1 line-clamp-2">{campaignAllocation.exactMatch.description}</p>
+                </div>
+                <div className="pt-2 border-t border-indigo-200 text-xs font-bold text-indigo-950 space-y-1">
+                  <div className="flex justify-between">
+                    <span>Target CVR:</span>
+                    <span className="font-black text-emerald-700">{campaignAllocation.exactMatch.targetCvrPct}% (12–18%)</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Suggested Bid:</span>
+                    <span className="font-black">${campaignAllocation.exactMatch.bid.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Target ACOS:</span>
+                    <span className="font-black text-indigo-700">≤ {campaignAllocation.exactMatch.targetAcosPct}%</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Campaign 2: Phrase Match */}
+              <div className="bg-neutral-50 border-2 border-neutral-900 rounded-2xl p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="px-2 py-0.5 bg-neutral-900 text-white rounded text-[10px] font-black uppercase">
+                    Phrase Match
+                  </span>
+                  <span className="text-xs font-black text-neutral-900 font-mono">
+                    {campaignAllocation.phraseMatch.suggestedBudgetSharePct}% Budget
+                  </span>
+                </div>
+                <div>
+                  <h4 className="font-black text-xs text-neutral-950">{campaignAllocation.phraseMatch.name}</h4>
+                  <p className="text-[11px] font-medium text-neutral-700 mt-1 line-clamp-2">{campaignAllocation.phraseMatch.description}</p>
+                </div>
+                <div className="pt-2 border-t border-neutral-200 text-xs font-bold text-neutral-950 space-y-1">
+                  <div className="flex justify-between">
+                    <span>Target CVR:</span>
+                    <span className="font-black text-emerald-700">{campaignAllocation.phraseMatch.targetCvrPct}% (8–12%)</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Suggested Bid:</span>
+                    <span className="font-black">${campaignAllocation.phraseMatch.bid.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Target ACOS:</span>
+                    <span className="font-black text-neutral-700">≤ {campaignAllocation.phraseMatch.targetAcosPct}%</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Campaign 3: Broad Modifier */}
+              <div className="bg-neutral-50 border-2 border-neutral-900 rounded-2xl p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="px-2 py-0.5 bg-amber-900 text-white rounded text-[10px] font-black uppercase">
+                    Broad Modifier
+                  </span>
+                  <span className="text-xs font-black text-amber-950 font-mono">
+                    {campaignAllocation.broadMatch.suggestedBudgetSharePct}% Budget
+                  </span>
+                </div>
+                <div>
+                  <h4 className="font-black text-xs text-neutral-950">{campaignAllocation.broadMatch.name}</h4>
+                  <p className="text-[11px] font-medium text-neutral-700 mt-1 line-clamp-2">{campaignAllocation.broadMatch.description}</p>
+                </div>
+                <div className="pt-2 border-t border-neutral-200 text-xs font-bold text-neutral-950 space-y-1">
+                  <div className="flex justify-between">
+                    <span>Target CVR:</span>
+                    <span className="font-black text-emerald-700">{campaignAllocation.broadMatch.targetCvrPct}% (5–8%)</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Suggested Bid:</span>
+                    <span className="font-black">${campaignAllocation.broadMatch.bid.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Target ACOS:</span>
+                    <span className="font-black text-neutral-700">≤ {campaignAllocation.broadMatch.targetAcosPct}%</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Campaign 4: ASIN Targeting */}
+              <div className="bg-rose-50/70 border-2 border-rose-900 rounded-2xl p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="px-2 py-0.5 bg-rose-900 text-white rounded text-[10px] font-black uppercase">
+                    ASIN Targeting
+                  </span>
+                  <span className="text-xs font-black text-rose-950 font-mono">
+                    {campaignAllocation.asinTargeting.suggestedBudgetSharePct}% Budget
+                  </span>
+                </div>
+                <div>
+                  <h4 className="font-black text-xs text-rose-950">{campaignAllocation.asinTargeting.name}</h4>
+                  <p className="text-[11px] font-medium text-rose-900 mt-1 line-clamp-2">{campaignAllocation.asinTargeting.description}</p>
+                </div>
+                <div className="pt-2 border-t border-rose-200 text-xs font-bold text-rose-950 space-y-1">
+                  <div className="flex justify-between">
+                    <span>Target ASINs:</span>
+                    <span className="font-black text-rose-900 font-mono text-[10px]">{campaignAllocation.asinTargeting.targetAsins?.slice(0, 2).join(', ')}...</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Suggested Bid:</span>
+                    <span className="font-black">${campaignAllocation.asinTargeting.bid.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Target ACOS:</span>
+                    <span className="font-black text-rose-900">≤ {campaignAllocation.asinTargeting.targetAcosPct}%</span>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
