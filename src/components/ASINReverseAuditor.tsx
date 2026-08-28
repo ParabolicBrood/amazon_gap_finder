@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { 
   Crosshair, 
   Search, 
@@ -32,16 +32,16 @@ export const ASINReverseAuditor: React.FC = () => {
     }
   }, [inputQuery, isCategoryUserSelected]);
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     setInputQuery(e.target.value);
-  };
+  }, []);
 
-  const handleCategoryChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+  const handleCategoryChange = useCallback((e: React.ChangeEvent<HTMLSelectElement>) => {
     setCategory(e.target.value);
     setIsCategoryUserSelected(true);
-  };
+  }, []);
 
-  const handleAudit = async (e: React.FormEvent) => {
+  const handleAudit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
     if (!inputQuery.trim()) return;
 
@@ -59,13 +59,13 @@ export const ASINReverseAuditor: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [inputQuery, category]);
 
-  const loadSampleAudit = (sample: string, cat: string) => {
+  const loadSampleAudit = useCallback((sample: string, cat: string) => {
     setInputQuery(sample);
     setCategory(cat);
     setIsCategoryUserSelected(true);
-  };
+  }, []);
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">

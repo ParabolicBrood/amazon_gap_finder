@@ -1,5 +1,5 @@
 // src/components/RevenueFunnelForecastView.tsx
-import React, { useState } from "react";
+import React, { useState, useMemo, useCallback } from "react";
 import { 
   TrendingUp, 
   Search, 
@@ -47,10 +47,10 @@ export const RevenueFunnelForecastView: React.FC = () => {
 
   const [activeScenarioKey, setActiveScenarioKey] = useState<'p10_bearish' | 'p50_baseline' | 'p90_bullish'>('p50_baseline');
 
-  const analysis = generateRevenueFunnelAnalysis(assumptions);
+  const analysis = useMemo(() => generateRevenueFunnelAnalysis(assumptions), [assumptions]);
   const activeScenario: FunnelForecastScenario = analysis.scenarios[activeScenarioKey];
 
-  const resetDefaults = () => {
+  const resetDefaults = useCallback(() => {
     setAssumptions({
       productTitle: "Silicone Puck Screen Holder",
       category: "Home & Kitchen",
@@ -73,7 +73,7 @@ export const RevenueFunnelForecastView: React.FC = () => {
       seasonalityMultiplier: 1.0,
       historicalCalibrationFactor: 1.0
     });
-  };
+  }, []);
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
