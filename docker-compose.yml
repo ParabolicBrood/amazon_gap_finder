@@ -1,0 +1,21 @@
+version: '3.8'
+
+services:
+  amazon-gap-finder:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: amazon-gap-finder:v2.4.0-production
+    container_name: amazon-gap-finder-prod
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped

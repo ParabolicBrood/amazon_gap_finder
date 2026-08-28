@@ -148,6 +148,18 @@ describe("PHASE 2: FinOps & API Stress Tests", () => {
     });
   });
 
+  // 0. Production Healthcheck Endpoint
+  describe("Healthcheck Endpoint", () => {
+    it("returns 200 with status: healthy, uptime, version 2.4.0, and timestamp", async () => {
+      const res = await request(app).get("/api/health");
+      expect(res.status).toBe(200);
+      expect(res.body.status).toBe("healthy");
+      expect(typeof res.body.uptime).toBe("number");
+      expect(res.body.version).toBe("2.4.0");
+      expect(typeof res.body.timestamp).toBe("number");
+    });
+  });
+
   // 4. Amazon Autocomplete Proxy Resilience
   describe("Amazon Autocomplete Edge Proxy", () => {
     it("gracefully handles empty query parameters", async () => {
