@@ -124,12 +124,51 @@ describe("Enterprise Category Calibration & Price Elasticity", () => {
   });
 
   it("converts between ABA Search Frequency Rank (SFR) and search volume using power-law equation", () => {
-    // Volume_ABA = 2.85e7 * SFR^-0.685
+    // Volume_ABA = 3.2e7 * SFR^-0.72
     const vol10k = calculateAbaVolumeFromSFR(10000);
     expect(vol10k).toBeGreaterThan(40000);
-    expect(vol10k).toBeLessThan(70000);
+    expect(vol10k).toBeLessThan(45000);
 
     const sfr = calculateSFRFromAbaVolume(vol10k);
     expect(Math.abs(sfr - 10000)).toBeLessThan(100);
+  });
+
+  it("satisfies lead quant calibration requirements for specific benchmark keywords", () => {
+    const berberine = calculateSearchVolumeEstimate({ keyword: "berberine", autocompleteRank: 1 });
+    // "berberine" (SFR #1.3k) yields > 120,000 / mo
+    expect(berberine.volumeP50).toBeGreaterThan(120000);
+
+    const berberinePowder = calculateSearchVolumeEstimate({ keyword: "berberine powder", autocompleteRank: 4 });
+    // "berberine powder" (SFR #22.5k) yields between 7,500 and 12,500 / mo
+    expect(berberinePowder.volumeP50).toBeGreaterThanOrEqual(7500);
+    expect(berberinePowder.volumeP50).toBeLessThanOrEqual(12500);
+
+    const tangerineTea = calculateSearchVolumeEstimate({ keyword: "tangerine tea", autocompleteRank: 8 });
+    // "tangerine tea" (SFR #70.6k) yields between 1,800 and 3,200 / mo
+    expect(tangerineTea.volumeP50).toBeGreaterThanOrEqual(1800);
+    expect(tangerineTea.volumeP50).toBeLessThanOrEqual(3200);
+  });
+
+  it("verifies that NO two keywords with different SFRs share identical search volumes", () => {
+    const testKeywords = [
+      "berberine",
+      "berberine powder",
+      "apigenin tea",
+      "tangerine tea",
+      "creatine monohydrate",
+      "magnesium glycinate",
+      "glutathione",
+      "matcha powder",
+      "electrolyte powder",
+      "ashwagandha capsules"
+    ];
+
+    const results = testKeywords.map(kw => calculateSearchVolumeEstimate({ keyword: kw }));
+    const sfrSet = new Set(results.map(r => r.sfrEstimate));
+    const volumeSet = new Set(results.map(r => r.volumeP50));
+
+    expect(results.length).toBe(testKeywords.length);
+    expect(sfrSet.size).toBe(testKeywords.length);
+    expect(volumeSet.size).toBe(testKeywords.length);
   });
 });
