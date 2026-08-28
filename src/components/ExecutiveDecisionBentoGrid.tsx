@@ -87,7 +87,7 @@ export const ExecutiveDecisionBentoGrid: React.FC<ExecutiveDecisionBentoGridProp
   }
 
   // Provenance metadata
-  const provenanceSource = niche?.source || "modeled-heuristic";
+  const provenanceSource = niche?.provenance || (niche as any)?.source || "modeled-heuristic";
   const confidenceScore = niche?.opportunityScore || 92;
   const timestampIso = new Date().toISOString().split("T")[0];
 

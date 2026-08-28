@@ -78,6 +78,8 @@ export interface NicheOpportunity {
   launchStrategy: LaunchStrategy;
   isBookmarked?: boolean;
   notes?: string;
+  provenance?: string;
+  source?: string;
   customCalculations?: {
     customPrice?: number;
     customCogs?: number;
@@ -314,6 +316,8 @@ export interface BlueOceanKeywordResult {
     };
     alibabaRfqScript: string;
     backendSearchTerms: string[];
+    fourthEntrantBaselineUnits?: number;
+    nichePatternType?: 'Ghost Town' | 'Garbage Monopoly' | 'Path B Opportunity';
   };
 }
 
