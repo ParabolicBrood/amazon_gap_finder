@@ -199,21 +199,9 @@ export function reverseEngineerDemandFromSales(
     observedASP
   });
 
-  // Calculate high/low bounds using empirical category calibration or legacy default bounds
-  let estimatedSearchVolumeLow: number;
-  let estimatedSearchVolumeHigh: number;
-
-  if (category) {
-    estimatedSearchVolumeLow = svEstimate.volumeP10;
-    estimatedSearchVolumeHigh = svEstimate.volumeP90;
-  } else {
-    // Legacy fallback bounds for un-specified category (CVR range 0.08 to 0.14)
-    const organicMultiplier = 1.1;
-    estimatedSearchVolumeLow = Math.round((directMonthlyVelocity / 0.12) * organicMultiplier);
-    estimatedSearchVolumeHigh = Math.round((directMonthlyVelocity / 0.08) * organicMultiplier);
-  }
-
-  const abaEstimate = Math.round((estimatedSearchVolumeLow + estimatedSearchVolumeHigh) / 2);
+  const estimatedSearchVolumeLow = svEstimate.volumeP10;
+  const estimatedSearchVolumeHigh = svEstimate.volumeP90;
+  const abaEstimate = svEstimate.volumeP50;
 
   const conflictDetected = Math.abs(helium10Claim - abaEstimate) / Math.max(1, abaEstimate) > 0.30;
 
@@ -233,12 +221,14 @@ Live SERP velocity confirms pure target product demand = ${estimatedSearchVolume
 `.trim();
   }
 
+  const effectiveCategoryName = category || 'Default';
+
   const formattedDemandText = `
 DEMAND ANALYSIS
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Direct Competitor Sales (Observed): ${directMonthlyVelocity.toLocaleString()} units/month
 Search Volume Estimate:             ${estimatedSearchVolumeLow.toLocaleString()}–${estimatedSearchVolumeHigh.toLocaleString()} searches/month
-Source:                             Page 1 velocity + category CVR model (${category || 'Default'})
+Source:                             Page 1 velocity + category CVR model (${effectiveCategoryName}) [CVR ${(svEstimate.adjustedCVR * 100).toFixed(1)}%, Click Share ${(svEstimate.page1ClickShare * 100).toFixed(0)}%]
 Confidence:                         MEDIUM
 `.trim();
 

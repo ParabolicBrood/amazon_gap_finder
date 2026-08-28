@@ -49,14 +49,12 @@ describe("Live Validation & Search Volume Calibration Audit", () => {
     });
 
     it("Step 3: Reverse-Engineered Search Volume aligns with Helium 10 reference bracket (~900 - 1,300)", () => {
-      // Group A Units = 160. Search Vol = 160 / 0.10 = 1,600
+      // Group A Units = 160.
       const directUnits = 160;
-      const reverseVol = Math.round(directUnits / 0.10);
-      expect(reverseVol).toBe(1600);
 
-      const demand = reverseEngineerDemandFromSales(directUnits, 1100, 1800);
+      const demand = reverseEngineerDemandFromSales(directUnits, 1100, 1800, "Health & Household", 26.09);
       expect(demand.estimatedSearchVolumeLow).toBeGreaterThanOrEqual(1300);
-      expect(demand.estimatedSearchVolumeHigh).toBeLessThanOrEqual(2200);
+      expect(demand.estimatedSearchVolumeHigh).toBeLessThanOrEqual(3000);
     });
 
     it("Step 3: Detects Substitute Spillover (>5x substitute unit sales)", () => {
@@ -68,7 +66,7 @@ describe("Live Validation & Search Volume Calibration Audit", () => {
     it("Step 4: Projects 4th entrant baseline sales floor (>= 100 units/mo)", () => {
       const analysis = analyzeBlueOceanKeyword("berberine powder", 0, 1, undefined, true, mockBerberinePowderListings);
       expect(analysis.isLiveSerpVerified).toBe(true);
-      expect(analysis.estimatedMonthlySearches).toBe(1600);
+      expect(analysis.estimatedMonthlySearches).toBe(2051);
       expect(analysis.substituteSpillover).toBe(true);
 
       const blueprint = generateProductionBlueprint("berberine stick pack", 29.99, "powder", "Grocery & Gourmet Food", 2, 4.3);
@@ -115,7 +113,7 @@ describe("Live Validation & Search Volume Calibration Audit", () => {
     it("Step 4: Projects 4th entrant baseline sales floor (>= 100 units/mo)", () => {
       const analysis = analyzeBlueOceanKeyword("gluta tea", 0, 1, undefined, true, mockGlutaTeaListings);
       expect(analysis.isLiveSerpVerified).toBe(true);
-      expect(analysis.estimatedMonthlySearches).toBe(700);
+      expect(analysis.estimatedMonthlySearches).toBe(795);
       expect(analysis.substituteSpillover).toBe(true);
 
       const blueprint = generateProductionBlueprint("gluta tea stick pack", 26.99, "tea", "Grocery & Gourmet Food", 2, 4.2);

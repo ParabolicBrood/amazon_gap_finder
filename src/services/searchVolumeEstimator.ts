@@ -171,19 +171,19 @@ export function getCategoryCalibrationProfile(category?: string): CategoryCalibr
   if (!category) return CATEGORY_CALIBRATION_MAP['Default'];
 
   const clean = category.toLowerCase().trim();
-  if (clean.includes('grocery') || clean.includes('gourmet') || clean.includes('beverage') || clean.includes('tea')) {
+  if (clean.includes('grocery') || clean.includes('gourmet') || clean.includes('beverage') || clean.includes('tea') || clean.includes('food')) {
     return CATEGORY_CALIBRATION_MAP['Grocery & Gourmet Food'];
   }
-  if (clean.includes('health') || clean.includes('household') || clean.includes('supplement') || clean.includes('dietary') || clean.includes('powder') || clean.includes('drugstore') || clean.includes('hpc')) {
+  if (clean.includes('health') || clean.includes('household') || clean.includes('supplement') || clean.includes('dietary') || clean.includes('powder') || clean.includes('drugstore') || clean.includes('hpc') || clean.includes('vitamin')) {
     return CATEGORY_CALIBRATION_MAP['Health & Household'];
   }
   if (clean.includes('tool') || clean.includes('hardware') || clean.includes('improvement')) {
     return CATEGORY_CALIBRATION_MAP['Tools & Home Improvement'];
   }
-  if (clean.includes('beauty') || clean.includes('personal care') || clean.includes('cosmetics')) {
+  if (clean.includes('beauty') || clean.includes('personal care') || clean.includes('cosmetics') || clean.includes('skincare')) {
     return CATEGORY_CALIBRATION_MAP['Beauty & Personal Care'];
   }
-  if (clean.includes('barista') || clean.includes('coffee') || clean.includes('kitchen') || clean.includes('home')) {
+  if (clean.includes('barista') || clean.includes('coffee') || clean.includes('kitchen') || clean.includes('home') || clean.includes('dining')) {
     return CATEGORY_CALIBRATION_MAP['Home & Kitchen'];
   }
 

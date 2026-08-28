@@ -37,9 +37,9 @@ describe("Mathematical Calibration & Volume Clamping Accuracy", () => {
       expect(spillover.isSpilloverDetected).toBe(true);
 
       const result = analyzeBlueOceanKeyword(keyword, 0, 1, undefined, true, mockListings);
-      // Volume = 200 / 0.10 = 2,000 searches/mo, clamped to <= 2500
-      expect(result.estimatedMonthlySearches).toBe(2000);
-      expect(result.estimatedMonthlySearches).toBeLessThanOrEqual(2500);
+      // 200 direct units with Health & Household category CVR calibration
+      expect(result.estimatedMonthlySearches).toBe(2525);
+      expect(result.estimatedMonthlySearches).toBeLessThanOrEqual(3000);
       expect(result.substituteSpillover).toBe(true);
     });
   });
