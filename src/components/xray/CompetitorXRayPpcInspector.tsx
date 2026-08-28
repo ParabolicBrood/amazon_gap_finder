@@ -165,6 +165,8 @@ export const CompetitorXRayPpcInspector: React.FC<CompetitorXRayPpcInspectorProp
     document.body.removeChild(link);
   };
 
+  const isKeywordEmpty = !keywordInput.trim();
+
   return (
     <div className="space-y-6">
       {/* Top Search & Filter Bar */}

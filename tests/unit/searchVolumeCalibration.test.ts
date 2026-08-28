@@ -1,8 +1,14 @@
 import { describe, it, expect } from "vitest";
-import { calculateEstimatedSearchVolume } from "../../src/services/blueOceanMethodEngine";
-
-import { analyzeBlueOceanKeyword } from "../../src/services/blueOceanMethodEngine";
+import { calculateEstimatedSearchVolume, analyzeBlueOceanKeyword } from "../../src/services/blueOceanMethodEngine";
 import { ScrapedListing } from "../../src/services/clientLiveScraper";
+import {
+  calculateSearchVolumeEstimate,
+  calculatePriceElasticityFactor,
+  getCategoryCalibrationProfile,
+  calculateAbaVolumeFromSFR,
+  calculateSFRFromAbaVolume,
+  estimateSearchVolumeAdvanced
+} from "../../src/services/searchVolumeEstimator";
 
 describe("Search Volume Calibration (Helium 10 & ABA Benchmarks)", () => {
   it("calibrates broad root keywords using Page 1 purchase aggregation divided by 0.12 (50k-300k+ searches/mo)", () => {
@@ -54,5 +60,75 @@ describe("Search Volume Calibration (Helium 10 & ABA Benchmarks)", () => {
     const res = calculateEstimatedSearchVolume("asdfghjklqwerty", 1, 0, false);
     expect(res.estimatedVolume).toBe(0);
     expect(res.sfrTier).toContain("Unindexed");
+  });
+});
+
+describe("Enterprise Category Calibration & Price Elasticity", () => {
+  it("retrieves empirical category calibration profiles correctly", () => {
+    const grocery = getCategoryCalibrationProfile("Grocery & Gourmet Food");
+    expect(grocery.baselineCVR).toBe(0.145);
+    expect(grocery.page1ClickShare).toBe(0.68);
+    expect(grocery.medianBenchmarkPrice).toBe(18.00);
+
+    const health = getCategoryCalibrationProfile("Health & Household");
+    expect(health.baselineCVR).toBe(0.110);
+    expect(health.page1ClickShare).toBe(0.72);
+
+    const tools = getCategoryCalibrationProfile("Tools & Home Improvement");
+    expect(tools.baselineCVR).toBe(0.070);
+    expect(tools.page1ClickShare).toBe(0.60);
+  });
+
+  it("calculates price elasticity multiplier gamma clamped between 0.55 and 1.45", () => {
+    // Benchmark $25. ASP $120 -> (25/120)^0.35 = 0.578
+    const highTicketFactor = calculatePriceElasticityFactor(120, 25);
+    expect(highTicketFactor).toBeGreaterThanOrEqual(0.55);
+    expect(highTicketFactor).toBeLessThan(0.70);
+
+    // Sub-$15 impulse item -> ASP $10 vs Benchmark $25 -> (25/10)^0.35 = 1.376
+    const lowTicketFactor = calculatePriceElasticityFactor(10, 25);
+    expect(lowTicketFactor).toBeGreaterThan(1.20);
+    expect(lowTicketFactor).toBeLessThanOrEqual(1.45);
+
+    // Missing ASP -> gamma = 1.0
+    expect(calculatePriceElasticityFactor(undefined, 25)).toBe(1.0);
+  });
+
+  it("supports multi-layer fallback hierarchy (Tier 1 live-badge-cvr, Tier 2 bsr-powerlaw, Tier 3 autocomplete-aba, Tier 4 csv-direct)", () => {
+    // Tier 4: Direct CSV
+    const csvEst = calculateSearchVolumeEstimate({ keyword: "coffee grinder", importedVolume: 42000 });
+    expect(csvEst.provenanceTier).toBe("csv-direct");
+    expect(csvEst.volumeP50).toBe(42000);
+    expect(csvEst.confidenceScore).toBe(95);
+
+    // Tier 1: Live badge CVR
+    const liveEst = calculateSearchVolumeEstimate({ keyword: "coffee grinder", page1Purchases: 2500, category: "Home & Kitchen", observedASP: 32 });
+    expect(liveEst.provenanceTier).toBe("live-badge-cvr");
+    expect(liveEst.volumeP50).toBeGreaterThan(20000);
+
+    // Tier 2: BSR Power law
+    const bsrEst = calculateSearchVolumeEstimate({ keyword: "coffee grinder", bsrUnits: 1800, category: "Home & Kitchen" });
+    expect(bsrEst.provenanceTier).toBe("bsr-powerlaw");
+
+    // Tier 3: Autocomplete ABA
+    const autoEst = calculateSearchVolumeEstimate({ keyword: "coffee grinder", autocompleteRank: 3 });
+    expect(autoEst.provenanceTier).toBe("autocomplete-aba");
+  });
+
+  it("outputs structured statistical confidence intervals (P10, P50, P90)", () => {
+    const res = estimateSearchVolumeAdvanced({ keyword: "organic berberine powder", category: "Health & Household", page1Purchases: 1200 });
+    expect(res.searchVolumeEstimate.volumeP10).toBeLessThanOrEqual(res.searchVolumeEstimate.volumeP50);
+    expect(res.searchVolumeEstimate.volumeP90).toBeGreaterThanOrEqual(res.searchVolumeEstimate.volumeP50);
+    expect(res.searchVolumeEstimate.provenanceTier).toBe("live-badge-cvr");
+  });
+
+  it("converts between ABA Search Frequency Rank (SFR) and search volume using power-law equation", () => {
+    // Volume_ABA = 2.85e7 * SFR^-0.685
+    const vol10k = calculateAbaVolumeFromSFR(10000);
+    expect(vol10k).toBeGreaterThan(40000);
+    expect(vol10k).toBeLessThan(70000);
+
+    const sfr = calculateSFRFromAbaVolume(vol10k);
+    expect(Math.abs(sfr - 10000)).toBeLessThan(100);
   });
 });
