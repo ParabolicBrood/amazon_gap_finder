@@ -156,6 +156,15 @@ const liveSerpSchema = z.object({
   alias: z.string().max(50).optional(),
 });
 
+const proxyTestSchema = z.object({
+  marketplace: z.enum(["US", "UK", "DE", "CA"]).default("US"),
+  protocol: z.enum(["http://", "https://", "socks5://"]).default("http://"),
+  host: z.string().min(1, "Proxy host is required"),
+  port: z.union([z.number(), z.string()]).default(8080),
+  username: z.string().optional(),
+  password: z.string().optional(),
+});
+
 function validateBody(schema: z.ZodSchema) {
   return (req: Request, res: Response, next: NextFunction) => {
     const result = schema.safeParse(req.body);
@@ -467,6 +476,66 @@ export function createExpressApp(): express.Application {
   // Health check endpoint
   app.get("/api/health", (_req, res) => {
     res.json({ status: "ok", timestamp: new Date().toISOString() });
+  });
+
+  // Proxy Connection Diagnostic Test Endpoint
+  app.post("/api/proxy/test", validateBody(proxyTestSchema), async (req, res) => {
+    const { marketplace, protocol, host, port, username, password } = req.body;
+    const startTime = Date.now();
+
+    const tldMap: Record<string, string> = {
+      US: "com",
+      UK: "co.uk",
+      DE: "de",
+      CA: "ca"
+    };
+    const tld = tldMap[marketplace] || "com";
+    const targetUrl = `https://www.amazon.${tld}/s?k=test`;
+
+    const proxyConfig = {
+      enabled: true,
+      protocol,
+      host,
+      port,
+      username,
+      password
+    };
+
+    const agent = proxyManager.getProxyAgent(proxyConfig);
+    const maskedProxy = proxyManager.maskProxyUrl(proxyManager.getProxyUrl(proxyConfig));
+
+    try {
+      const response = await fetch(targetUrl, {
+        method: "GET",
+        headers: DEFAULT_BROWSER_HEADERS,
+        agent: agent as any,
+        signal: AbortSignal.timeout(7000)
+      } as any);
+
+      const latencyMs = Date.now() - startTime;
+      const isOk = response.status >= 200 && response.status < 400;
+
+      return res.json({
+        success: isOk,
+        marketplace,
+        status: response.status,
+        latencyMs,
+        ipStatus: isOk ? `Proxy Active (${maskedProxy})` : `HTTP ${response.status} from ${maskedProxy}`,
+        message: isOk
+          ? `Successfully connected to Amazon ${marketplace} via proxy in ${latencyMs}ms.`
+          : `Proxy connection returned HTTP status ${response.status}.`
+      });
+    } catch (err: any) {
+      const latencyMs = Date.now() - startTime;
+      return res.json({
+        success: false,
+        marketplace,
+        status: 502,
+        latencyMs,
+        ipStatus: `Connection Failed (${maskedProxy})`,
+        message: err?.message || "Failed to establish proxy connection."
+      });
+    }
   });
 
   // AI Niche Scan Endpoint with Validation, Credit Check, 24h Caching & Rate Limiting
@@ -872,6 +941,17 @@ Return JSON.`;
 
     const cacheKey = generateSnapshotCacheKey(marketplace, categoryAlias, query);
 
+    // Extract custom proxy config from headers if provided
+    let customProxyConfig: any = null;
+    const proxyHeader = req.headers['x-proxy-config'] || req.headers['x-scraping-proxy'];
+    if (proxyHeader && typeof proxyHeader === 'string') {
+      try {
+        customProxyConfig = JSON.parse(proxyHeader);
+      } catch {}
+    }
+
+    const agent = proxyManager.getProxyAgent(customProxyConfig);
+
     try {
       const { data, cacheStatus } = await serpSnapshotCacheManager.fetchOrDeduplicate(
         cacheKey,
@@ -889,8 +969,9 @@ Return JSON.`;
           const response = await fetch(targetUrl, {
             method: "GET",
             headers: DEFAULT_BROWSER_HEADERS,
+            agent: agent as any,
             signal: AbortSignal.timeout(8000)
-          });
+          } as any);
 
           if (response.status === 503 || response.status === 429 || response.status === 403) {
             throw new Error("AMAZON_BLOCKED");
@@ -972,10 +1053,19 @@ Return JSON.`;
         domain = "completion.amazon.ca";
       }
 
+      // Extract custom proxy config from headers if provided
+      let customProxyConfig: any = null;
+      const proxyHeader = req.headers['x-proxy-config'] || req.headers['x-scraping-proxy'];
+      if (proxyHeader && typeof proxyHeader === 'string') {
+        try {
+          customProxyConfig = JSON.parse(proxyHeader);
+        } catch {}
+      }
+
       const fetchSuggestionsForAlias = async (targetAlias: string): Promise<string[]> => {
         let fetchBrowser: any = null;
         try {
-          const proxySettings = proxyManager.getPlaywrightProxySettings();
+          const proxySettings = proxyManager.getPlaywrightProxySettings(customProxyConfig);
           const userAgent = getRandomUserAgent();
 
           fetchBrowser = await chromium.launch({

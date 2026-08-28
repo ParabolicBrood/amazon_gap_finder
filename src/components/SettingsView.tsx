@@ -29,7 +29,10 @@ import {
   WebhookEndpoint, 
   WebhookDispatchLog, 
   WebhookPlatform, 
-  AppIntegrationsConfig 
+  AppIntegrationsConfig,
+  ProxyProtocol,
+  ProxyTestResult,
+  DEFAULT_PROXY_CONFIG
 } from '../types';
 import { 
   getWebhookEndpoints, 
@@ -85,6 +88,82 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   // App Integrations Config State
   const [config, setConfig] = useState<AppIntegrationsConfig>(() => getAppIntegrationsConfig());
+
+  // Proxy Configuration State
+  const [proxyEnabled, setProxyEnabled] = useState<boolean>(config.proxyConfig?.enabled ?? false);
+  const [proxyProtocol, setProxyProtocol] = useState<ProxyProtocol>(config.proxyConfig?.protocol || 'http://');
+  const [proxyHost, setProxyHost] = useState<string>(config.proxyConfig?.host || '');
+  const [proxyPort, setProxyPort] = useState<string | number>(config.proxyConfig?.port || 8080);
+  const [proxyUsername, setProxyUsername] = useState<string>(config.proxyConfig?.username || '');
+  const [proxyPassword, setProxyPassword] = useState<string>(config.proxyConfig?.password || '');
+
+  // Proxy Diagnostic Test State
+  const [proxyTestMarketplace, setProxyTestMarketplace] = useState<'US' | 'UK' | 'DE' | 'CA'>('US');
+  const [isTestingProxy, setIsTestingProxy] = useState<boolean>(false);
+  const [proxyTestResult, setProxyTestResult] = useState<ProxyTestResult | null>(null);
+
+  const handleSaveProxyConfig = () => {
+    const updatedProxyConfig = {
+      enabled: proxyEnabled,
+      protocol: proxyProtocol,
+      host: proxyHost.trim(),
+      port: proxyPort,
+      username: proxyUsername.trim(),
+      password: proxyPassword
+    };
+
+    const updatedConfig = {
+      ...config,
+      proxyConfig: updatedProxyConfig
+    };
+
+    setConfig(updatedConfig);
+    saveAppIntegrationsConfig(updatedConfig);
+    triggerToast('Proxy configuration saved successfully');
+  };
+
+  const handleTestProxyConnection = async () => {
+    if (!proxyHost.trim()) {
+      triggerToast('Please enter a proxy host IP or domain');
+      return;
+    }
+
+    setIsTestingProxy(true);
+    setProxyTestResult(null);
+
+    try {
+      const res = await fetch('/api/proxy/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          marketplace: proxyTestMarketplace,
+          protocol: proxyProtocol,
+          host: proxyHost.trim(),
+          port: proxyPort,
+          username: proxyUsername.trim(),
+          password: proxyPassword
+        })
+      });
+
+      const data = await res.json();
+      setProxyTestResult(data);
+      if (data.success) {
+        triggerToast(`Proxy test passed (${data.latencyMs}ms)`);
+      } else {
+        triggerToast(`Proxy test failed: ${data.message || 'Error'}`);
+      }
+    } catch (err: any) {
+      setProxyTestResult({
+        marketplace: proxyTestMarketplace,
+        success: false,
+        latencyMs: 0,
+        message: err?.message || 'Failed to ping proxy test endpoint'
+      });
+      triggerToast('Proxy connection test failed');
+    } finally {
+      setIsTestingProxy(false);
+    }
+  };
 
   // Quick Velocity Test State
   const [simDailyVelocity, setSimDailyVelocity] = useState<number>(35);
@@ -1261,6 +1340,180 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     {config.spApiLwaClientId ? 'Client Configured' : 'Inactive'}
                   </span>
                 </div>
+              </div>
+
+              {/* Scraping & Proxy Infrastructure Card */}
+              <div className="p-5 bg-neutral-50 border-2 border-neutral-900 rounded-2xl space-y-5">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-3 border-b border-neutral-200">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-black text-neutral-950 uppercase tracking-tight">
+                        Scraping &amp; Proxy Infrastructure
+                      </span>
+                      <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase border ${
+                        proxyEnabled
+                          ? 'bg-emerald-100 text-emerald-900 border-emerald-400'
+                          : 'bg-neutral-200 text-neutral-700 border-neutral-300'
+                      }`}>
+                        {proxyEnabled ? 'Custom Proxy Enabled' : 'Direct Residential Fetch'}
+                      </span>
+                    </div>
+                    <p className="text-xs font-semibold text-neutral-600 max-w-2xl">
+                      Configure custom residential or datacenter proxies (BrightData, Smartproxy, Oxylabs, ScraperAPI) to bypass Amazon IP rate-limits and access localized regional SERPs. Credentials are strictly masked and encrypted in browser state.
+                    </p>
+                  </div>
+
+                  <div className="shrink-0 flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setProxyEnabled(!proxyEnabled)}
+                      className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-tight border-2 border-neutral-900 transition-all ${
+                        proxyEnabled ? 'bg-emerald-400 text-neutral-950 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]' : 'bg-neutral-200 text-neutral-700'
+                      }`}
+                    >
+                      {proxyEnabled ? 'Proxy Enabled' : 'Proxy Disabled'}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Proxy Inputs Grid */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-[11px] font-black uppercase text-neutral-700 mb-1">
+                      Proxy Protocol
+                    </label>
+                    <select
+                      value={proxyProtocol}
+                      onChange={(e) => setProxyProtocol(e.target.value as ProxyProtocol)}
+                      className="w-full px-3.5 py-2 rounded-xl border-2 border-neutral-900 text-xs font-bold text-neutral-950 bg-white"
+                    >
+                      <option value="http://">http://</option>
+                      <option value="https://">https://</option>
+                      <option value="socks5://">socks5://</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-black uppercase text-neutral-700 mb-1">
+                      Proxy Host / IP Address
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. brd.superproxy.io or 185.130.104.2"
+                      value={proxyHost}
+                      onChange={(e) => setProxyHost(e.target.value)}
+                      className="w-full px-3.5 py-2 rounded-xl border-2 border-neutral-900 text-xs font-mono font-bold text-neutral-950 bg-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-black uppercase text-neutral-700 mb-1">
+                      Proxy Port
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. 22225 or 8080"
+                      value={proxyPort}
+                      onChange={(e) => setProxyPort(e.target.value)}
+                      className="w-full px-3.5 py-2 rounded-xl border-2 border-neutral-900 text-xs font-mono font-bold text-neutral-950 bg-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-black uppercase text-neutral-700 mb-1">
+                      Proxy Username
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="brd-customer-hl_abc123-zone-residential"
+                      value={proxyUsername}
+                      onChange={(e) => setProxyUsername(e.target.value)}
+                      className="w-full px-3.5 py-2 rounded-xl border-2 border-neutral-900 text-xs font-mono font-bold text-neutral-950 bg-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-black uppercase text-neutral-700 mb-1">
+                      Proxy Password (Masked)
+                    </label>
+                    <input
+                      type="password"
+                      placeholder="••••••••••••••••"
+                      value={proxyPassword}
+                      onChange={(e) => setProxyPassword(e.target.value)}
+                      className="w-full px-3.5 py-2 rounded-xl border-2 border-neutral-900 text-xs font-mono font-bold text-neutral-950 bg-white"
+                    />
+                  </div>
+
+                  <div className="flex items-end">
+                    <button
+                      type="button"
+                      onClick={handleSaveProxyConfig}
+                      className="w-full py-2 px-4 bg-neutral-900 hover:bg-neutral-800 text-white font-black text-xs uppercase tracking-tight rounded-xl border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] transition-all flex items-center justify-center gap-2"
+                    >
+                      <Save className="w-4 h-4 text-amber-400" />
+                      <span>Save Proxy Settings</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Connection Diagnostics & Test Button */}
+                <div className="pt-3 border-t border-neutral-200 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-black uppercase text-neutral-800">Test Marketplace:</span>
+                    <select
+                      value={proxyTestMarketplace}
+                      onChange={(e) => setProxyTestMarketplace(e.target.value as any)}
+                      className="px-3 py-1.5 rounded-xl border-2 border-neutral-900 text-xs font-bold text-neutral-950 bg-white"
+                    >
+                      <option value="US">Amazon US (.com)</option>
+                      <option value="UK">Amazon UK (.co.uk)</option>
+                      <option value="DE">Amazon DE (.de)</option>
+                      <option value="CA">Amazon CA (.ca)</option>
+                    </select>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleTestProxyConnection}
+                    disabled={isTestingProxy}
+                    className="px-5 py-2 bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-neutral-950 font-black text-xs uppercase tracking-tight rounded-xl border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] transition-all flex items-center justify-center gap-2"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    <span>{isTestingProxy ? 'Pinging Amazon...' : 'Test Connection'}</span>
+                  </button>
+                </div>
+
+                {/* Diagnostics Test Result Panel */}
+                {proxyTestResult && (
+                  <div className={`p-4 rounded-2xl border-2 space-y-1 text-xs font-bold ${
+                    proxyTestResult.success
+                      ? 'bg-emerald-50 border-emerald-900 text-emerald-950'
+                      : 'bg-rose-50 border-rose-900 text-rose-950'
+                  }`}>
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2 font-black uppercase">
+                        {proxyTestResult.success ? (
+                          <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                        ) : (
+                          <XCircle className="w-4 h-4 text-rose-600" />
+                        )}
+                        <span>Amazon {proxyTestResult.marketplace} Diagnostic Ping: {proxyTestResult.success ? '200 OK' : 'Failed'}</span>
+                      </div>
+                      <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-white border border-neutral-900">
+                        Latency: {proxyTestResult.latencyMs}ms
+                      </span>
+                    </div>
+                    <p className="text-[11px] font-semibold">
+                      {proxyTestResult.message}
+                    </p>
+                    {proxyTestResult.ipStatus && (
+                      <div className="text-[10px] font-mono text-neutral-600 pt-1">
+                        IP Status / Proxy Route: {proxyTestResult.ipStatus}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* Live Proxy Endpoint */}

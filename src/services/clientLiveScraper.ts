@@ -244,7 +244,8 @@ export function parseAmazonSerpHtml(html: string): ScrapedListing[] {
 export async function scrapeLiveAmazonSerp(
   query: string,
   marketplace: string = 'US',
-  categoryAlias: string = 'aps'
+  categoryAlias: string = 'aps',
+  proxyConfig?: import('../types/settings').ScrapingProxyConfig
 ): Promise<{
   listings: ScrapedListing[];
   isObservedLive: boolean;
@@ -263,11 +264,16 @@ export async function scrapeLiveAmazonSerp(
   const tld = tldMap[marketplace] || 'com';
   const targetUrl = `https://www.amazon.${tld}/s?k=${encodeURIComponent(query)}&i=${encodeURIComponent(categoryAlias)}`;
 
+  const reqHeaders: Record<string, string> = { ...DEFAULT_BROWSER_HEADERS };
+  if (proxyConfig && proxyConfig.enabled) {
+    reqHeaders['x-proxy-config'] = JSON.stringify(proxyConfig);
+  }
+
   try {
     // Attempt direct residential browser fetch with full modern browser headers
     const response = await fetch(targetUrl, {
       method: 'GET',
-      headers: DEFAULT_BROWSER_HEADERS
+      headers: reqHeaders
     });
 
     if (response.ok) {

@@ -229,6 +229,8 @@ export interface WebhookDispatchLog {
   errorMessage?: string;
 }
 
+export * from './types/settings';
+
 export interface AppIntegrationsConfig {
   keepaApiKey: string;
   keepaConnected: boolean;
@@ -238,6 +240,7 @@ export interface AppIntegrationsConfig {
   helium10Connected: boolean;
   enableLiveProxy: boolean;
   proxyEndpoint: string;
+  proxyConfig?: import('./types/settings').ScrapingProxyConfig;
   soundAlertsEnabled: boolean;
   desktopNotificationsEnabled: boolean;
   defaultMarketplace: string;

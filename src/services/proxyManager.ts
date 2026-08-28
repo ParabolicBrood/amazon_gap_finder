@@ -1,8 +1,5 @@
-/**
- * Residential Proxy Manager service.
- * Integrates with Residential Proxy APIs (Bright Data, Smartproxy, IPRoyal)
- * and configures IP rotation on every single request with 'Residential' session tagging.
- */
+import { HttpsProxyAgent } from 'https-proxy-agent';
+import { ScrapingProxyConfig } from '../types/settings';
 
 export interface ProxyConfig {
   server: string;
@@ -50,13 +47,81 @@ export class ProxyManager {
     };
   }
 
-  public getPlaywrightProxySettings() {
+  public getPlaywrightProxySettings(customConfig?: ScrapingProxyConfig | null) {
+    if (customConfig && customConfig.enabled && customConfig.host) {
+      const protocol = customConfig.protocol || 'http://';
+      const cleanProtocol = protocol.replace('://', '');
+      const port = customConfig.port ? `:${customConfig.port}` : '';
+      return {
+        server: `${cleanProtocol}://${customConfig.host}${port}`,
+        username: customConfig.username || undefined,
+        password: customConfig.password || undefined
+      };
+    }
+
     const proxy = this.getRotatingProxy();
     return {
       server: `http://${proxy.server}`,
       username: proxy.username,
       password: proxy.password
     };
+  }
+
+  /**
+   * Constructs full proxy URL string from custom config or process.env.
+   * NEVER exposes password when masked.
+   */
+  public getProxyUrl(customConfig?: ScrapingProxyConfig | null): string | null {
+    if (customConfig && customConfig.enabled && customConfig.host) {
+      const proto = customConfig.protocol || 'http://';
+      const host = customConfig.host;
+      const port = customConfig.port ? `:${customConfig.port}` : '';
+      if (customConfig.username && customConfig.password) {
+        return `${proto}${encodeURIComponent(customConfig.username)}:${encodeURIComponent(customConfig.password)}@${host}${port}`;
+      }
+      if (customConfig.username) {
+        return `${proto}${encodeURIComponent(customConfig.username)}@${host}${port}`;
+      }
+      return `${proto}${host}${port}`;
+    }
+
+    const envProxy = process.env.SCRAPING_PROXY_URL || process.env.RESIDENTIAL_PROXY_URL;
+    if (envProxy) {
+      if (!envProxy.startsWith('http://') && !envProxy.startsWith('https://') && !envProxy.startsWith('socks5://')) {
+        return `http://${envProxy}`;
+      }
+      return envProxy;
+    }
+
+    return null;
+  }
+
+  /**
+   * Safely masks proxy credentials in URL strings for logging and client responses.
+   */
+  public maskProxyUrl(proxyUrl: string | null): string {
+    if (!proxyUrl) return 'Direct Connection (No Proxy)';
+    try {
+      return proxyUrl.replace(/:\/\/(.*?):(.*?)@/, (_match, user, _pass) => {
+        return `://${user}:***@`;
+      });
+    } catch {
+      return 'Proxy Configured (Masked)';
+    }
+  }
+
+  /**
+   * Returns an HttpsProxyAgent instance if proxy is configured, or undefined for direct connection.
+   */
+  public getProxyAgent(customConfig?: ScrapingProxyConfig | null): HttpsProxyAgent<string> | undefined {
+    const proxyUrl = this.getProxyUrl(customConfig);
+    if (!proxyUrl) return undefined;
+    try {
+      return new HttpsProxyAgent(proxyUrl);
+    } catch (err) {
+      console.error('Failed to instantiate HttpsProxyAgent:', err);
+      return undefined;
+    }
   }
 }
 
