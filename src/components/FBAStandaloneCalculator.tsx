@@ -19,8 +19,10 @@ import {
 import { 
   generateUnitEconomicsAnalysis, 
   UnitEconomicsAssumptions, 
-  FEE_SCHEDULE_VERSION 
+  FEE_SCHEDULE_VERSION,
+  getMarketplaceConfig
 } from "../services/unitEconomicsEngine";
+import { formatCurrency } from "../utils/sanitizeText";
 
 export const FBAStandaloneCalculator: React.FC = () => {
   const [assumptions, setAssumptions] = useState<UnitEconomicsAssumptions>({
@@ -58,6 +60,7 @@ export const FBAStandaloneCalculator: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<'base' | 'conservative' | 'optimistic'>('base');
 
+  const mktConfig = getMarketplaceConfig(assumptions.marketplace);
   const analysis = generateUnitEconomicsAnalysis(assumptions);
   const activeScenario = analysis.scenarios[activeTab];
 
@@ -149,11 +152,11 @@ export const FBAStandaloneCalculator: React.FC = () => {
                 <span className={`text-xs font-black px-2 py-0.5 rounded-full ${
                   isActive ? 'bg-amber-400 text-neutral-950' : 'bg-neutral-100 dark:bg-slate-800 text-neutral-800 dark:text-slate-200'
                 }`}>
-                  ${sc.contributionProfitPerUnit.toFixed(2)}/unit
+                  {formatCurrency(sc.contributionProfitPerUnit, "N/A", assumptions.marketplace)}/unit
                 </span>
               </div>
               <div className={`text-lg font-black mt-2 ${isActive ? 'text-amber-400' : 'text-neutral-900 dark:text-white'}`}>
-                ${sc.monthlyProfit.toLocaleString()}/mo
+                {formatCurrency(sc.monthlyProfit, "N/A", assumptions.marketplace)}/mo
               </div>
               <div className={`text-[11px] mt-0.5 ${isActive ? 'text-neutral-300' : 'text-neutral-600 dark:text-slate-400'}`}>
                 {sc.marginPct}% margin • {sc.roiPct}% ROI
@@ -178,12 +181,25 @@ export const FBAStandaloneCalculator: React.FC = () => {
             </span>
           </div>
 
-          {/* Product & Pricing */}
+          {/* Marketplace & Pricing */}
           <div className="space-y-3">
-            <h4 className="text-xs font-black text-neutral-900 dark:text-white uppercase">1. Pricing & Discounts</h4>
-            <div className="grid grid-cols-2 gap-3">
+            <h4 className="text-xs font-black text-neutral-900 dark:text-white uppercase">1. Marketplace &amp; Pricing</h4>
+            <div className="grid grid-cols-3 gap-3">
               <div>
-                <label className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300">Retail Price ($)</label>
+                <label className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300">Marketplace</label>
+                <select
+                  value={assumptions.marketplace}
+                  onChange={(e) => setAssumptions({ ...assumptions, marketplace: e.target.value, currency: getMarketplaceConfig(e.target.value).currency })}
+                  className="w-full px-3 py-2 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100 cursor-pointer"
+                >
+                  <option value="US">🇺🇸 US (USD)</option>
+                  <option value="UK">🇬🇧 UK (GBP)</option>
+                  <option value="DE">🇩🇪 DE (EUR)</option>
+                  <option value="CA">🇨🇦 CA (CAD)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300">Retail Price ({mktConfig.currencySymbol})</label>
                 <input
                   type="number"
                   step="0.5"
@@ -355,7 +371,7 @@ export const FBAStandaloneCalculator: React.FC = () => {
                   {activeScenario.label}
                 </h3>
                 <p className="text-[11px] text-neutral-600 dark:text-slate-400 mt-0.5">
-                  Effective Realized Price: <strong className="text-neutral-900 dark:text-white">${activeScenario.effectivePrice.toFixed(2)}</strong> (after discounts)
+                  Effective Realized Price: <strong className="text-neutral-900 dark:text-white">{formatCurrency(activeScenario.effectivePrice, "N/A", assumptions.marketplace)}</strong> (after discounts)
                 </p>
               </div>
               <span className={`text-xs font-black px-2.5 py-1 rounded-xl border-2 ${
@@ -372,7 +388,7 @@ export const FBAStandaloneCalculator: React.FC = () => {
               <div className="p-3 bg-neutral-50 dark:bg-slate-950 rounded-2xl border border-neutral-200 dark:border-slate-800">
                 <span className="text-[10px] font-bold text-neutral-500 dark:text-slate-400 block uppercase">Contribution / Unit</span>
                 <span className={`text-lg font-black ${activeScenario.contributionProfitPerUnit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
-                  ${activeScenario.contributionProfitPerUnit.toFixed(2)}
+                  {formatCurrency(activeScenario.contributionProfitPerUnit, "N/A", assumptions.marketplace)}
                 </span>
               </div>
               <div className="p-3 bg-neutral-50 dark:bg-slate-950 rounded-2xl border border-neutral-200 dark:border-slate-800">
@@ -386,7 +402,7 @@ export const FBAStandaloneCalculator: React.FC = () => {
               <div className="p-3 bg-neutral-50 dark:bg-slate-950 rounded-2xl border border-neutral-200 dark:border-slate-800">
                 <span className="text-[10px] font-bold text-neutral-500 dark:text-slate-400 block uppercase">Monthly Profit</span>
                 <span className={`text-lg font-black ${activeScenario.monthlyProfit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
-                  ${activeScenario.monthlyProfit.toLocaleString()}
+                  {formatCurrency(activeScenario.monthlyProfit, "N/A", assumptions.marketplace)}
                 </span>
               </div>
             </div>
@@ -397,27 +413,33 @@ export const FBAStandaloneCalculator: React.FC = () => {
               <div className="space-y-1.5 text-xs">
                 <div className="flex justify-between p-2 bg-neutral-50 dark:bg-slate-950 rounded-xl border border-neutral-200 dark:border-slate-800">
                   <span className="text-neutral-700 dark:text-slate-300">Factory COGS + Packaging + Prep</span>
-                  <strong className="text-neutral-900 dark:text-white">${activeScenario.cogsTotal.toFixed(2)}</strong>
+                  <strong className="text-neutral-900 dark:text-white">{formatCurrency(activeScenario.cogsTotal, "N/A", assumptions.marketplace)}</strong>
                 </div>
                 <div className="flex justify-between p-2 bg-neutral-50 dark:bg-slate-950 rounded-xl border border-neutral-200 dark:border-slate-800">
                   <span className="text-neutral-700 dark:text-slate-300">Inbound Freight, Tariff &amp; Placement</span>
-                  <strong className="text-neutral-900 dark:text-white">${activeScenario.logisticsTotal.toFixed(2)}</strong>
+                  <strong className="text-neutral-900 dark:text-white">{formatCurrency(activeScenario.logisticsTotal, "N/A", assumptions.marketplace)}</strong>
                 </div>
                 <div className="flex justify-between p-2 bg-neutral-50 dark:bg-slate-950 rounded-xl border border-neutral-200 dark:border-slate-800">
-                  <span className="text-neutral-700 dark:text-slate-300">Amazon Referral (15%) &amp; FBA Pick/Pack</span>
-                  <strong className="text-neutral-900 dark:text-white">${activeScenario.amazonFeesTotal.toFixed(2)}</strong>
+                  <span className="text-neutral-700 dark:text-slate-300">Amazon Referral &amp; FBA Pick/Pack</span>
+                  <strong className="text-neutral-900 dark:text-white">{formatCurrency(activeScenario.amazonFeesTotal, "N/A", assumptions.marketplace)}</strong>
                 </div>
+                {activeScenario.vatAmount > 0 && (
+                  <div className="flex justify-between p-2 bg-amber-50/50 dark:bg-amber-950/20 rounded-xl border border-amber-200 dark:border-amber-900/40">
+                    <span className="text-amber-900 dark:text-amber-300">VAT ({mktConfig.vatRatePct}% Baked Into Price)</span>
+                    <strong className="text-amber-950 dark:text-amber-200">{formatCurrency(activeScenario.vatAmount, "N/A", assumptions.marketplace)}</strong>
+                  </div>
+                )}
                 <div className="flex justify-between p-2 bg-neutral-50 dark:bg-slate-950 rounded-xl border border-neutral-200 dark:border-slate-800">
                   <span className="text-neutral-700 dark:text-slate-300">PPC Advertising Acquisition Cost</span>
-                  <strong className="text-neutral-900 dark:text-white">${activeScenario.ppcCostTotal.toFixed(2)}</strong>
+                  <strong className="text-neutral-900 dark:text-white">{formatCurrency(activeScenario.ppcCostTotal, "N/A", assumptions.marketplace)}</strong>
                 </div>
                 <div className="flex justify-between p-2 bg-neutral-50 dark:bg-slate-950 rounded-xl border border-neutral-200 dark:border-slate-800">
                   <span className="text-neutral-700 dark:text-slate-300">Returns, Refunds &amp; Financing Cost</span>
-                  <strong className="text-neutral-900 dark:text-white">${(activeScenario.returnsCostTotal + activeScenario.financingCostTotal).toFixed(2)}</strong>
+                  <strong className="text-neutral-900 dark:text-white">{formatCurrency(activeScenario.returnsCostTotal + activeScenario.financingCostTotal, "N/A", assumptions.marketplace)}</strong>
                 </div>
                 <div className="flex justify-between p-2.5 bg-neutral-900 dark:bg-slate-950 text-white border border-neutral-900 dark:border-slate-800 rounded-xl font-black">
                   <span>Total Landed &amp; Operational Cost</span>
-                  <span>${activeScenario.totalCostPerUnit.toFixed(2)}</span>
+                  <span>{formatCurrency(activeScenario.totalCostPerUnit, "N/A", assumptions.marketplace)}</span>
                 </div>
               </div>
             </div>

@@ -42,11 +42,24 @@ export function sanitizeDisplayText(text?: string | null): string {
 }
 
 /**
- * Formats a currency value with fallback for null/undefined/NaN.
+ * Formats a currency value with fallback for null/undefined/NaN and custom currency symbol or marketplace.
  */
-export function formatCurrency(val?: number | null, fallback = "N/A"): string {
+export function formatCurrency(
+  val?: number | null,
+  fallback = "N/A",
+  currencySymbolOrMarketplace?: string
+): string {
   if (val === null || val === undefined || isNaN(Number(val))) return fallback;
-  return `$${Number(val).toFixed(2)}`;
+  let symbol = "$";
+  if (currencySymbolOrMarketplace) {
+    const norm = currencySymbolOrMarketplace.toUpperCase();
+    if (norm === "US" || norm === "USD" || norm === "$") symbol = "$";
+    else if (norm === "UK" || norm === "GBP" || norm === "£") symbol = "£";
+    else if (norm === "DE" || norm === "EUR" || norm === "€") symbol = "€";
+    else if (norm === "CA" || norm === "CAD") symbol = "CAD $";
+    else if (currencySymbolOrMarketplace.length <= 5) symbol = currencySymbolOrMarketplace;
+  }
+  return `${symbol}${Number(val).toFixed(2)}`;
 }
 
 /**

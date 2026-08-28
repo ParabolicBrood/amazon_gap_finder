@@ -30,14 +30,18 @@ export interface ProductionBlueprint {
 /**
  * Maps category names or raw taxonomy paths to standard Amazon search aliases (e.g. i=grocery, i=kitchen, i=tools)
  */
-export function getCategorySearchAlias(categoryNameOrAlias: string): string {
+export function getCategorySearchAlias(categoryNameOrAlias: string, marketplace: string = "US"): string {
   if (!categoryNameOrAlias) return "aps";
   const norm = categoryNameOrAlias.toLowerCase().trim();
+  const mkt = (marketplace || "US").toUpperCase();
+
   if (norm.includes("grocery") || norm.includes("food")) return "grocery";
   if (norm.includes("coffee") || norm.includes("barista")) return "kitchen";
   if (norm.includes("kitchen") || norm.includes("dining") || norm.includes("home & kitchen") || norm.includes("home and kitchen")) return "kitchen";
   if (norm.includes("beauty") || norm.includes("personal care")) return "beauty";
-  if (norm.includes("health") || norm.includes("supplement") || norm === "hpc" || norm.includes("household")) return "hpc";
+  if (norm.includes("health") || norm.includes("supplement") || norm === "hpc" || norm.includes("household") || norm.includes("drugstore")) {
+    return (mkt === 'UK' || mkt === 'DE') ? "drugstore" : "hpc";
+  }
   if (norm.includes("pet")) return "pets";
   if (norm.includes("industrial") || norm.includes("scientific")) return "industrial";
   if (norm.includes("tool") || norm.includes("hardware") || norm.includes("home improvement")) return "tools";
@@ -290,7 +294,7 @@ export class AutoPilotHunterSession {
 
   private initProbeQueue() {
     this.currentProbeQueue = [];
-    const alias = this.config.categoryAlias || getCategorySearchAlias(this.config.category);
+    const alias = this.config.categoryAlias || getCategorySearchAlias(this.config.category, this.config.marketplace);
 
     // Match category by name or search alias
     const cat = AUTOPILOT_CATEGORIES.find(
@@ -396,7 +400,7 @@ export class AutoPilotHunterSession {
     this.sessionStats.status = 'running';
     this.sessionStats.startTime = Date.now();
 
-    const alias = this.config.categoryAlias || getCategorySearchAlias(this.config.category);
+    const alias = this.config.categoryAlias || getCategorySearchAlias(this.config.category, this.config.marketplace);
     this.log('system', `🚀 Autonomous Auto-Pilot Hunter initialized for marketplace [${this.config.marketplace}] in [${this.config.category}] (alias: i=${alias}).`);
     this.log('info', `🎯 Exploration Strategy: "${this.config.explorationStrategy}". Loaded ${this.currentProbeQueue.length} exploratory natural probe vectors.`);
 
@@ -480,7 +484,7 @@ export class AutoPilotHunterSession {
       const probe = this.currentProbeQueue.shift()!;
       this.sessionStats.probesSent += 1;
 
-      const effectiveAlias = this.config.categoryAlias || getCategorySearchAlias(this.config.category);
+      const effectiveAlias = this.config.categoryAlias || getCategorySearchAlias(this.config.category, this.config.marketplace);
 
       this.log('probe', `🔍 [Amazon ${this.config.marketplace}] Probing: "${probe}" in ${this.config.category} (alias: i=${effectiveAlias})...`, {
         keyword: probe,

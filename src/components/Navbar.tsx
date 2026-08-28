@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { ActiveTab } from "../types";
 import { UsageProgress } from "./UsageProgress";
+import { HeaderMarketplaceSelector } from "./HeaderMarketplaceSelector";
 import { getInitialTheme, toggleTheme as doToggleTheme, ThemeMode } from "../utils/theme";
 
 interface NavbarProps {
@@ -116,20 +117,11 @@ export const Navbar: React.FC<NavbarProps> = ({
           <div className="flex items-center gap-1.5 sm:gap-2.5 overflow-x-auto py-1 max-w-full [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
             
             {/* Marketplace selector */}
-            <div className="hidden sm:flex items-center gap-1 text-xs text-neutral-800 dark:text-slate-200 bg-white dark:bg-slate-900 px-2.5 py-1 rounded-full border-2 border-neutral-900 dark:border-slate-700 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none shrink-0">
-              <span className="font-black text-neutral-600 dark:text-slate-400 text-[9px] uppercase tracking-wider">MKT:</span>
-              <select
-                id="marketplace-select"
-                value={marketplace}
-                onChange={(e) => setMarketplace(e.target.value)}
-                className="bg-transparent font-black text-neutral-900 dark:text-slate-100 uppercase focus:outline-none cursor-pointer text-xs"
-              >
-                <option value="US" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">US</option>
-                <option value="UK" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">UK</option>
-                <option value="DE" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">DE</option>
-                <option value="CA" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">CA</option>
-              </select>
-            </div>
+            <HeaderMarketplaceSelector
+              marketplace={marketplace}
+              setMarketplace={setMarketplace}
+              className="hidden sm:flex"
+            />
 
             {/* Navigation Tabs */}
             <nav className="flex items-center gap-1 bg-neutral-200/90 dark:bg-slate-800/90 p-1 rounded-2xl border-2 border-neutral-900 dark:border-slate-700 shrink-0 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">

@@ -706,10 +706,17 @@ Return a structured JSON object adhering strictly to the schema.`;
     try {
       const siteDirUrl = `https://www.amazon.${tld}/gp/site-directory`;
       const userAgent = getRandomUserAgent();
+      const acceptLanguageMap: Record<string, string> = {
+        com: "en-US,en;q=0.9",
+        "co.uk": "en-GB,en;q=0.9",
+        de: "de-DE,de;q=0.9",
+        ca: "en-CA,en;q=0.9",
+        "co.jp": "ja-JP,ja;q=0.9"
+      };
       const fetchRes = await fetch(siteDirUrl, {
         headers: {
           "User-Agent": userAgent,
-          "Accept-Language": "en-US,en;q=0.9",
+          "Accept-Language": acceptLanguageMap[tld] || "en-US,en;q=0.9",
           "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
         },
         signal: AbortSignal.timeout(4000)
@@ -878,10 +885,23 @@ Return JSON.`;
     const tld = tldMap[marketplace] || "com";
     const targetUrl = `https://www.amazon.${tld}/s?k=${encodeURIComponent(query)}&i=${encodeURIComponent(categoryAlias)}`;
 
+    const acceptLangMap: Record<string, string> = {
+      US: "en-US,en;q=0.9",
+      UK: "en-GB,en;q=0.9",
+      DE: "de-DE,de;q=0.9",
+      CA: "en-CA,en;q=0.9",
+      JP: "ja-JP,ja;q=0.9"
+    };
+
+    const headersWithLanguage = {
+      ...DEFAULT_BROWSER_HEADERS,
+      "Accept-Language": acceptLangMap[marketplace] || "en-US,en;q=0.9"
+    };
+
     try {
       const response = await fetch(targetUrl, {
         method: "GET",
-        headers: DEFAULT_BROWSER_HEADERS,
+        headers: headersWithLanguage,
         signal: AbortSignal.timeout(8000)
       });
 
@@ -989,11 +1009,19 @@ Return JSON.`;
             } : undefined
           });
 
+          const localeMap: Record<string, { locale: string; timezoneId: string }> = {
+            US: { locale: 'en-US', timezoneId: 'America/New_York' },
+            UK: { locale: 'en-GB', timezoneId: 'Europe/London' },
+            DE: { locale: 'de-DE', timezoneId: 'Europe/Berlin' },
+            CA: { locale: 'en-CA', timezoneId: 'America/Toronto' }
+          };
+          const localeConfig = localeMap[marketplace] || localeMap.US;
+
           const context = await fetchBrowser.newContext({
             userAgent,
             viewport: { width: 1920, height: 1080 },
-            locale: 'en-US',
-            timezoneId: 'America/New_York'
+            locale: localeConfig.locale,
+            timezoneId: localeConfig.timezoneId
           });
 
           await context.addInitScript(() => {

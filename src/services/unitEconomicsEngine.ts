@@ -5,6 +5,82 @@
 
 export const FEE_SCHEDULE_VERSION = "Amazon FBA Fee Schedule v2026.1 (Effective Feb 2026)";
 
+export interface MarketplaceConfig {
+  marketplace: 'US' | 'UK' | 'DE' | 'CA' | string;
+  tld: string;
+  currency: string;
+  currencySymbol: string;
+  vatRatePct: number;
+  isVatInclusive: boolean;
+  digitalServicesTaxPct: number;
+  weightUnit: 'lbs' | 'kg';
+  dimensionUnit: 'in' | 'cm';
+  aliases: {
+    grocery: string;
+    health: string;
+    kitchen: string;
+  };
+}
+
+export function getMarketplaceConfig(m: string = 'US'): MarketplaceConfig {
+  const norm = (m || 'US').toUpperCase();
+  switch (norm) {
+    case 'UK':
+      return {
+        marketplace: 'UK',
+        tld: 'co.uk',
+        currency: 'GBP',
+        currencySymbol: '£',
+        vatRatePct: 20.0,
+        isVatInclusive: true,
+        digitalServicesTaxPct: 2.0,
+        weightUnit: 'kg',
+        dimensionUnit: 'cm',
+        aliases: { grocery: 'i=grocery', health: 'i=drugstore', kitchen: 'i=kitchen' }
+      };
+    case 'DE':
+      return {
+        marketplace: 'DE',
+        tld: 'de',
+        currency: 'EUR',
+        currencySymbol: '€',
+        vatRatePct: 19.0,
+        isVatInclusive: true,
+        digitalServicesTaxPct: 0.0,
+        weightUnit: 'kg',
+        dimensionUnit: 'cm',
+        aliases: { grocery: 'i=grocery', health: 'i=drugstore', kitchen: 'i=kitchen' }
+      };
+    case 'CA':
+      return {
+        marketplace: 'CA',
+        tld: 'ca',
+        currency: 'CAD',
+        currencySymbol: 'CAD $',
+        vatRatePct: 0.0,
+        isVatInclusive: false,
+        digitalServicesTaxPct: 0.0,
+        weightUnit: 'lbs',
+        dimensionUnit: 'in',
+        aliases: { grocery: 'i=grocery', health: 'i=hpc', kitchen: 'i=kitchen' }
+      };
+    case 'US':
+    default:
+      return {
+        marketplace: 'US',
+        tld: 'com',
+        currency: 'USD',
+        currencySymbol: '$',
+        vatRatePct: 0.0,
+        isVatInclusive: false,
+        digitalServicesTaxPct: 0.0,
+        weightUnit: 'lbs',
+        dimensionUnit: 'in',
+        aliases: { grocery: 'i=grocery', health: 'i=hpc', kitchen: 'i=kitchen' }
+      };
+  }
+}
+
 export interface UnitEconomicsAssumptions {
   productTitle: string;
   category: string;
@@ -63,6 +139,8 @@ export interface ScenarioResult {
   amazonFeesTotal: number;
   referralFeeAmount: number;
   fbaFulfillmentFeeAmount: number;
+  vatAmount: number;
+  digitalServicesTaxAmount: number;
   ppcCostTotal: number;
   returnsCostTotal: number;
   financingCostTotal: number;
@@ -108,16 +186,23 @@ export interface UnitEconomicsAnalysis {
  * Calculates category-specific Amazon referral fee (Section 4.1).
  * Min Referral Fee Floor: $0.30 per unit.
  */
-export function calculateCategoryReferralFee(price: number, category: string = 'Health & Household'): { fee: number; effectivePct: number } {
+export function calculateCategoryReferralFee(
+  price: number,
+  category: string = 'Health & Household',
+  marketplace: string = 'US'
+): { fee: number; effectivePct: number } {
   const normPrice = (price > 200 && price <= 4000 && price % 100 !== 0) ? price / 100 : price;
   const normCat = category.toLowerCase();
+  const mkt = (marketplace || 'US').toUpperCase();
   let fee = 0;
 
-  if (normCat.includes('grocery') || normCat.includes('health') || normCat.includes('household') || normCat.includes('supplement')) {
-    if (normPrice <= 10.00) {
+  const threshold = 10.00;
+
+  if (normCat.includes('grocery') || normCat.includes('health') || normCat.includes('household') || normCat.includes('supplement') || normCat.includes('drugstore')) {
+    if (normPrice <= threshold) {
       fee = normPrice * 0.08;
     } else {
-      fee = (10.00 * 0.08) + ((normPrice - 10.00) * 0.15);
+      fee = (threshold * 0.08) + ((normPrice - threshold) * 0.15);
     }
   } else if (normCat.includes('electronic') || normCat.includes('mobile') || normCat.includes('camera')) {
     fee = normPrice * 0.08;
@@ -131,7 +216,8 @@ export function calculateCategoryReferralFee(price: number, category: string = '
     fee = normPrice * 0.15;
   }
 
-  fee = Math.max(0.30, fee);
+  const minFeeFloor = mkt === 'UK' ? 0.25 : mkt === 'DE' ? 0.30 : 0.30;
+  fee = Math.max(minFeeFloor, fee);
   const effectivePct = normPrice > 0 ? Number(((fee / normPrice) * 100).toFixed(2)) : 15;
 
   return {
@@ -144,28 +230,79 @@ export function calculateCategoryReferralFee(price: number, category: string = '
  * Calculates FBA Pick & Pack fee based on weight and dimension standard tiers (Section 4.1).
  */
 export function calculateFbaPickPackFee(
-  weightLbs: number,
-  dimensions: { length: number; width: number; height: number }
+  weight: number,
+  dimensions: { length: number; width: number; height: number },
+  marketplace: string = 'US'
 ): { fee: number; tierName: string } {
+  const mkt = (marketplace || 'US').toUpperCase();
   const maxDim = Math.max(dimensions.length, dimensions.width, dimensions.height);
-  const isOversize = maxDim > 18 || weightLbs > 20;
 
+  if (mkt === 'UK') {
+    const isOversize = maxDim > 45 || weight > 10;
+    if (isOversize) {
+      const extraWeight = Math.max(0, weight - 1);
+      const fee = 7.50 + extraWeight * 0.35;
+      return { fee: Math.round(fee * 100) / 100, tierName: 'UK Oversize (1-2 kg+)' };
+    }
+    if (weight <= 0.25) return { fee: 2.50, tierName: 'UK Small Standard (≤ 0.25 kg)' };
+    if (weight <= 0.50) return { fee: 3.00, tierName: 'UK Small Standard (0.25 to 0.5 kg)' };
+    if (weight <= 1.00) return { fee: 3.80, tierName: 'UK Large Standard (0.5 to 1 kg)' };
+    if (weight <= 2.00) return { fee: 4.50, tierName: 'UK Large Standard (1 to 2 kg)' };
+    const extraWeight = weight - 2.0;
+    const fee = 5.20 + extraWeight * 0.40;
+    return { fee: Math.round(fee * 100) / 100, tierName: 'UK Large Standard (> 2 kg)' };
+  }
+
+  if (mkt === 'DE') {
+    const isOversize = maxDim > 45 || weight > 10;
+    if (isOversize) {
+      const extraWeight = Math.max(0, weight - 1);
+      const fee = 8.50 + extraWeight * 0.40;
+      return { fee: Math.round(fee * 100) / 100, tierName: 'DE Oversize (1-2 kg+)' };
+    }
+    if (weight <= 0.25) return { fee: 3.10, tierName: 'DE Small Standard (≤ 0.25 kg)' };
+    if (weight <= 0.50) return { fee: 3.60, tierName: 'DE Small Standard (0.25 to 0.5 kg)' };
+    if (weight <= 1.00) return { fee: 4.60, tierName: 'DE Large Standard (0.5 to 1 kg)' };
+    if (weight <= 2.00) return { fee: 5.40, tierName: 'DE Large Standard (1 to 2 kg)' };
+    const extraWeight = weight - 2.0;
+    const fee = 6.10 + extraWeight * 0.45;
+    return { fee: Math.round(fee * 100) / 100, tierName: 'DE Large Standard (> 2 kg)' };
+  }
+
+  if (mkt === 'CA') {
+    const isOversize = maxDim > 18 || weight > 20;
+    if (isOversize) {
+      const extraWeight = Math.max(0, weight - 1);
+      const fee = 10.50 + extraWeight * 0.45;
+      return { fee: Math.round(fee * 100) / 100, tierName: 'CA Oversize (1-2 lbs+)' };
+    }
+    if (weight <= 0.5) return { fee: 3.75, tierName: 'CA Small Standard (≤ 0.5 lb)' };
+    if (weight <= 1.0) return { fee: 4.50, tierName: 'CA Small Standard (0.5 to 1 lb)' };
+    if (weight <= 2.0) return { fee: 5.80, tierName: 'CA Large Standard (1 to 2 lbs)' };
+    if (weight <= 3.0) return { fee: 6.70, tierName: 'CA Large Standard (2 to 3 lbs)' };
+    const extraWeight = weight - 3.0;
+    const fee = 7.50 + extraWeight * 0.50;
+    return { fee: Math.round(fee * 100) / 100, tierName: 'CA Large Standard (> 3 lbs)' };
+  }
+
+  // Default: US Market
+  const isOversize = maxDim > 18 || weight > 20;
   if (isOversize) {
-    const extraWeight = Math.max(0, weightLbs - 1);
+    const extraWeight = Math.max(0, weight - 1);
     const fee = 9.73 + extraWeight * 0.42;
     return { fee: Math.round(fee * 100) / 100, tierName: 'Small Oversize (1-2 lbs+)' };
   }
 
-  if (weightLbs <= 0.5) {
+  if (weight <= 0.5) {
     return { fee: 3.22, tierName: 'Small Standard (≤ 0.5 lb)' };
-  } else if (weightLbs <= 1.0) {
+  } else if (weight <= 1.0) {
     return { fee: 3.86, tierName: 'Small Standard (0.5 to 1 lb)' };
-  } else if (weightLbs <= 2.0) {
+  } else if (weight <= 2.0) {
     return { fee: 4.75, tierName: 'Large Standard (1 to 2 lbs)' };
-  } else if (weightLbs <= 3.0) {
+  } else if (weight <= 3.0) {
     return { fee: 5.40, tierName: 'Large Standard (2 to 3 lbs)' };
   } else {
-    const extraWeight = weightLbs - 3.0;
+    const extraWeight = weight - 3.0;
     const fee = 6.20 + extraWeight * 0.38;
     return { fee: Math.round(fee * 100) / 100, tierName: 'Large Standard (> 3 lbs)' };
   }
@@ -259,7 +396,14 @@ export function evaluateScenario(
     returnMultiplier = 0.80;
   }
 
+  const mktConfig = getMarketplaceConfig(assumptions.marketplace);
   const effectivePrice = Math.round(normRetailPrice * (1 - assumptions.discountOrCouponPct / 100) * priceMultiplier * 100) / 100;
+
+  // Localized VAT/Tax Handling (UK 20%, DE 19% MwSt baked into retail price)
+  let vatAmount = 0;
+  if (mktConfig.isVatInclusive && mktConfig.vatRatePct > 0) {
+    vatAmount = Math.round((effectivePrice * (mktConfig.vatRatePct / (100 + mktConfig.vatRatePct))) * 100) / 100;
+  }
 
   // Sourcing & Production
   const adjustedCogs = normCogsFOB * cogsMultiplier;
@@ -273,16 +417,24 @@ export function evaluateScenario(
   const inboundPlacement = normInboundPlacementFee || 0.30;
   const logisticsTotal = Math.round((freightTotal + dutyCost + inboundPlacement) * 100) / 100;
 
-  // Amazon Fees (Category referral + Pick/Pack + Storage)
+  // Amazon Fees (Category referral + Pick/Pack + Storage + DST)
   let referralFeeAmount = 0;
   if (assumptions.referralFeePct !== undefined && assumptions.referralFeePct > 0) {
-    referralFeeAmount = Math.max(0.30, effectivePrice * (assumptions.referralFeePct / 100));
+    const minFeeFloor = assumptions.marketplace === 'UK' ? 0.25 : 0.30;
+    referralFeeAmount = Math.max(minFeeFloor, effectivePrice * (assumptions.referralFeePct / 100));
   } else {
-    referralFeeAmount = calculateCategoryReferralFee(effectivePrice, assumptions.category).fee;
+    referralFeeAmount = calculateCategoryReferralFee(effectivePrice, assumptions.category, assumptions.marketplace).fee;
   }
 
-  const { fee: fbaFulfillmentFeeAmount } = calculateFbaPickPackFee(assumptions.weightLbs, assumptions.dimensions);
-  const amazonFeesTotal = Math.round((referralFeeAmount + fbaFulfillmentFeeAmount + assumptions.monthlyStorageFeePerUnit + assumptions.removalDisposalBufferPerUnit) * 100) / 100;
+  const { fee: fbaFulfillmentFeeAmount } = calculateFbaPickPackFee(assumptions.weightLbs, assumptions.dimensions, assumptions.marketplace);
+
+  // Digital Services Tax (UK 2% on Amazon Referral & Fulfillment fees)
+  let digitalServicesTaxAmount = 0;
+  if (mktConfig.digitalServicesTaxPct > 0) {
+    digitalServicesTaxAmount = Math.round(((referralFeeAmount + fbaFulfillmentFeeAmount) * (mktConfig.digitalServicesTaxPct / 100)) * 100) / 100;
+  }
+
+  const amazonFeesTotal = Math.round((referralFeeAmount + fbaFulfillmentFeeAmount + assumptions.monthlyStorageFeePerUnit + assumptions.removalDisposalBufferPerUnit + digitalServicesTaxAmount) * 100) / 100;
 
   // PPC & Advertising
   const convRate = Math.max(1, assumptions.targetConversionRatePct * conversionMultiplier);
@@ -301,7 +453,7 @@ export function evaluateScenario(
   const financingCostPerUnit = (landedUnitCost * (assumptions.inventoryFinancingInterestPct / 100) * (3 / 12));
   const financingCostTotal = Math.round(financingCostPerUnit * 100) / 100;
 
-  const totalCostPerUnit = Math.round((cogsTotal + logisticsTotal + amazonFeesTotal + ppcCostTotal + returnsCostTotal + financingCostTotal) * 100) / 100;
+  const totalCostPerUnit = Math.round((cogsTotal + logisticsTotal + amazonFeesTotal + ppcCostTotal + returnsCostTotal + financingCostTotal + vatAmount) * 100) / 100;
   const contributionProfitPerUnit = Math.round((effectivePrice - totalCostPerUnit) * 100) / 100;
 
   const unclampedMarginPct = effectivePrice > 0 ? Math.round((contributionProfitPerUnit / effectivePrice) * 1000) / 10 : 0;
@@ -354,6 +506,8 @@ export function evaluateScenario(
     amazonFeesTotal,
     referralFeeAmount,
     fbaFulfillmentFeeAmount,
+    vatAmount,
+    digitalServicesTaxAmount,
     ppcCostTotal,
     returnsCostTotal,
     financingCostTotal,
