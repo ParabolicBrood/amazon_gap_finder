@@ -208,9 +208,9 @@ export const WatchlistView: React.FC<WatchlistViewProps> = ({
           <Bookmark className="w-8 h-8" />
         </div>
         <div className="space-y-1.5">
-          <h3 className="text-xl font-black text-neutral-900 dark:text-white tracking-tight">Your Watchlist is Empty</h3>
+          <h3 className="text-xl font-black text-neutral-900 dark:text-white tracking-tight">Your Watchlist is empty</h3>
           <p className="text-xs sm:text-sm text-neutral-600 dark:text-slate-400 max-w-md mx-auto leading-relaxed font-medium">
-            Save promising low-competition niche opportunities from the database or AI scanner to track notes, calculate custom margins, and export complete supplier dossiers.
+            Your Watchlist is empty. Star promising niches from Blue Ocean Finder or Niche Dossiers to monitor them.
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
@@ -219,7 +219,8 @@ export const WatchlistView: React.FC<WatchlistViewProps> = ({
             onClick={openExplorer}
             className="px-6 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-neutral-950 font-black uppercase tracking-tight text-xs border-2 border-neutral-900 dark:border-slate-800 transition-all inline-flex items-center gap-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none active:translate-x-0.5 active:translate-y-0.5"
           >
-            <span>Explore Niche Database &rarr;</span>
+            <Sparkles className="w-4 h-4 text-neutral-950" />
+            <span>Explore Sample Gaps</span>
           </button>
           <button
             id="empty-watchlist-import-btn"

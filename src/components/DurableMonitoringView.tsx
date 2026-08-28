@@ -383,14 +383,38 @@ export const DurableMonitoringView: React.FC<DurableMonitoringViewProps> = ({
             </div>
 
             {monitors.length === 0 ? (
-              <div className="text-center py-8 text-neutral-500 dark:text-slate-400 space-y-2">
-                <p className="text-xs font-bold">No active product or keyword monitors configured.</p>
-                <button
-                  onClick={() => setShowNewMonitorModal(true)}
-                  className="px-3 py-1.5 rounded-xl bg-amber-400 text-neutral-950 font-black text-xs border border-neutral-900 dark:border-slate-700 shadow-sm"
-                >
-                  Create First Monitor
-                </button>
+              <div className="p-6 text-center bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-3xl shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none space-y-4 text-neutral-900 dark:text-slate-100">
+                <div className="w-12 h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 mx-auto flex items-center justify-center font-black border-2 border-neutral-900 dark:border-slate-800 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none">
+                  <Bell className="w-6 h-6" />
+                </div>
+                <div className="space-y-1">
+                  <h3 className="text-base font-black text-neutral-900 dark:text-white tracking-tight">
+                    Scheduled Change Detection Onboarding
+                  </h3>
+                  <p className="text-xs text-neutral-600 dark:text-slate-400 leading-relaxed font-medium max-w-sm mx-auto">
+                    Automate 24/7 tracking for competitor price drops, review velocity surges, new top-brand entrants, and sponsored ad slot shifts.
+                  </p>
+                </div>
+                <div className="flex flex-col sm:flex-row items-center justify-center gap-2 pt-1">
+                  <button
+                    onClick={() => setShowNewMonitorModal(true)}
+                    className="w-full sm:w-auto px-5 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-neutral-950 font-black uppercase tracking-tight text-xs border-2 border-neutral-900 dark:border-slate-800 transition-all inline-flex items-center justify-center gap-1.5 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none active:translate-x-0.5 active:translate-y-0.5"
+                  >
+                    <Plus className="w-3.5 h-3.5 text-neutral-950" />
+                    <span>Create First Monitor</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      setNewName("Espresso Puck Screen Monitor");
+                      setNewTargetValue("bamboo matcha whisk");
+                      setNewTargetType("keyword");
+                      setShowNewMonitorModal(true);
+                    }}
+                    className="w-full sm:w-auto px-4 py-2.5 rounded-2xl bg-neutral-100 dark:bg-slate-800 hover:bg-neutral-200 dark:hover:bg-slate-700 text-neutral-900 dark:text-slate-100 font-bold text-xs border-2 border-neutral-900 dark:border-slate-700 transition-all"
+                  >
+                    Load Sample Monitor
+                  </button>
+                </div>
               </div>
             ) : (
               <div className="space-y-3">

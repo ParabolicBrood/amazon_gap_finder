@@ -75,6 +75,79 @@ export const RevenueFunnelForecastView: React.FC = () => {
     });
   }, []);
 
+  const applyPreset = useCallback((preset: "dietary_supplement" | "kitchen_gadget" | "coffee_gear") => {
+    if (preset === "dietary_supplement") {
+      setAssumptions({
+        productTitle: "Liposomal Berberine 1200mg Capsules",
+        category: "Health & Household",
+        marketplace: "US",
+        currency: "USD",
+        monthlySearchVolume: 65000,
+        isSearchVolumeObserved: true,
+        productAgeMonths: 12,
+        sellingPrice: 29.99,
+        landedCostPerUnit: 4.80,
+        amazonFeesPerUnit: 8.70,
+        returnAndOtherCostPerUnit: 0.90,
+        organicClickSharePct: 38.0,
+        organicCtrPct: 15.0,
+        organicCvrPct: 14.5,
+        paidClickSharePct: 22.0,
+        paidCtrPct: 9.0,
+        paidCvrPct: 11.0,
+        targetCpc: 1.15,
+        seasonalityMultiplier: 1.0,
+        historicalCalibrationFactor: 1.0
+      });
+    } else if (preset === "kitchen_gadget") {
+      setAssumptions({
+        productTitle: "Stainless Steel Garlic Press & Rocker",
+        category: "Home & Kitchen",
+        marketplace: "US",
+        currency: "USD",
+        monthlySearchVolume: 35000,
+        isSearchVolumeObserved: true,
+        productAgeMonths: 6,
+        sellingPrice: 24.99,
+        landedCostPerUnit: 3.90,
+        amazonFeesPerUnit: 7.50,
+        returnAndOtherCostPerUnit: 0.80,
+        organicClickSharePct: 32.0,
+        organicCtrPct: 13.0,
+        organicCvrPct: 11.5,
+        paidClickSharePct: 18.0,
+        paidCtrPct: 8.0,
+        paidCvrPct: 9.0,
+        targetCpc: 0.75,
+        seasonalityMultiplier: 1.0,
+        historicalCalibrationFactor: 1.0
+      });
+    } else if (preset === "coffee_gear") {
+      setAssumptions({
+        productTitle: "58mm Espresso Puck Screen & Holder",
+        category: "Home & Kitchen",
+        marketplace: "US",
+        currency: "USD",
+        monthlySearchVolume: 18000,
+        isSearchVolumeObserved: true,
+        productAgeMonths: 8,
+        sellingPrice: 44.99,
+        landedCostPerUnit: 7.20,
+        amazonFeesPerUnit: 12.80,
+        returnAndOtherCostPerUnit: 1.50,
+        organicClickSharePct: 40.0,
+        organicCtrPct: 16.0,
+        organicCvrPct: 13.0,
+        paidClickSharePct: 25.0,
+        paidCtrPct: 10.0,
+        paidCvrPct: 10.5,
+        targetCpc: 0.95,
+        seasonalityMultiplier: 1.0,
+        historicalCalibrationFactor: 1.0
+      });
+    }
+  }, []);
+
   return (
     <div className="max-w-6xl mx-auto space-y-6">
       
@@ -106,6 +179,36 @@ export const RevenueFunnelForecastView: React.FC = () => {
           <RotateCcw className="w-3.5 h-3.5" />
           <span>Reset Defaults</span>
         </button>
+      </div>
+
+      {/* Interactive Starter Presets Bar */}
+      <div className="bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-3xl p-4 sm:p-5 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-neutral-900 dark:text-slate-100">
+        <div className="flex items-center gap-2">
+          <Sliders className="w-4 h-4 text-amber-500" />
+          <span className="text-xs font-black uppercase tracking-wider text-neutral-700 dark:text-slate-300">
+            Funnel Starter Presets:
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            onClick={() => applyPreset("dietary_supplement")}
+            className="px-3.5 py-2 rounded-xl bg-amber-100 dark:bg-amber-950/60 hover:bg-amber-200 dark:hover:bg-amber-900/60 text-amber-950 dark:text-amber-300 text-xs font-black border-2 border-neutral-900 dark:border-amber-800 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none active:translate-x-0.5 active:translate-y-0.5"
+          >
+            Dietary Supplement $30
+          </button>
+          <button
+            onClick={() => applyPreset("kitchen_gadget")}
+            className="px-3.5 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-950 dark:text-indigo-300 text-xs font-black border-2 border-neutral-900 dark:border-indigo-800 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none active:translate-x-0.5 active:translate-y-0.5"
+          >
+            Kitchen Gadget $25
+          </button>
+          <button
+            onClick={() => applyPreset("coffee_gear")}
+            className="px-3.5 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-950 dark:text-emerald-300 text-xs font-black border-2 border-neutral-900 dark:border-emerald-800 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none active:translate-x-0.5 active:translate-y-0.5"
+          >
+            Coffee Gear $45
+          </button>
+        </div>
       </div>
 
       {/* Scenario Range Selector Tabs (P10 / P50 / P90) */}

@@ -230,16 +230,47 @@ export const CompetitorXRayPpcInspector: React.FC<CompetitorXRayPpcInspectorProp
 
       </div>
 
-      {/* Instant Amazon 1P Risk Alert Banner */}
-      {sellerShareResult.isAmazon1PRisk && (
-        <div className="bg-rose-50 border-2 border-rose-900 rounded-3xl p-4 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] text-rose-950 flex items-center gap-3">
-          <AlertTriangle className="w-6 h-6 text-rose-600 flex-shrink-0" />
-          <div className="text-xs font-bold">
-            <span className="font-black uppercase tracking-wider block text-rose-900 text-sm">Amazon 1P Vendor Dominance Alert</span>
-            {sellerShareResult.riskAlertMessage}
+      {isKeywordEmpty ? (
+        <div className="bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-3xl p-8 text-center space-y-4 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none text-neutral-900 dark:text-slate-100">
+          <div className="w-14 h-14 rounded-2xl bg-indigo-100 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 mx-auto flex items-center justify-center font-black border-2 border-neutral-900 dark:border-slate-800 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none">
+            <Search className="w-7 h-7" />
+          </div>
+          <div className="space-y-1.5 max-w-md mx-auto">
+            <h3 className="text-lg font-black tracking-tight text-neutral-900 dark:text-white">
+              Inspect Organic vs. Paid Real Estate
+            </h3>
+            <p className="text-xs sm:text-sm text-neutral-600 dark:text-slate-400 font-medium leading-relaxed">
+              Enter an ASIN or target keyword above to inspect organic vs. paid search real estate.
+            </p>
+          </div>
+          <div className="pt-2">
+            <div className="text-xs font-black uppercase text-neutral-500 dark:text-slate-400 mb-2 tracking-wider">
+              Quick Sample Searches:
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {['bamboo matcha whisk', 'espresso puck screen', 'pickleball lead tape'].map((sample) => (
+                <button
+                  key={sample}
+                  onClick={() => setKeywordInput(sample)}
+                  className="px-3.5 py-2 rounded-xl bg-neutral-100 dark:bg-slate-800 hover:bg-neutral-200 dark:hover:bg-slate-700 text-neutral-900 dark:text-slate-100 text-xs font-bold border border-neutral-300 dark:border-slate-700 transition-all shadow-sm active:scale-95"
+                >
+                  &ldquo;{sample}&rdquo;
+                </button>
+              ))}
+            </div>
           </div>
         </div>
-      )}
+      ) : (
+        <>
+        {sellerShareResult.isAmazon1PRisk && (
+          <div className="bg-rose-50 border-2 border-rose-900 rounded-3xl p-4 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] text-rose-950 flex items-center gap-3">
+            <AlertTriangle className="w-6 h-6 text-rose-600 flex-shrink-0" />
+            <div className="text-xs font-bold">
+              <span className="font-black uppercase tracking-wider block text-rose-900 text-sm">Amazon 1P Vendor Dominance Alert</span>
+              {sellerShareResult.riskAlertMessage}
+            </div>
+          </div>
+        )}
 
       {/* Top Metric Bento HUD */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
@@ -854,6 +885,9 @@ export const CompetitorXRayPpcInspector: React.FC<CompetitorXRayPpcInspectorProp
             </div>
           </div>
         </div>
+      )}
+
+        </>
       )}
 
       {/* Formula Transparency Modal */}
