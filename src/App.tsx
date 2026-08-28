@@ -24,22 +24,23 @@ import { WatchlistView } from "./components/WatchlistView";
 import { ProTipsDrawer } from "./components/ProTipsDrawer";
 import { EvidenceLedgerModal } from "./components/EvidenceLedgerModal";
 import { ErrorBoundary } from "./components/common/ErrorBoundary";
+import { lazyWithRetry } from "./utils/lazyWithRetry";
 
-// Code-split heavy views and modals for runtime performance & minimal entry bundle size
-const AutoPilotHunterView = React.lazy(() => import("./components/AutoPilotHunterView").then(m => ({ default: m.AutoPilotHunterView })));
-const ASINReverseAuditor = React.lazy(() => import("./components/ASINReverseAuditor").then(m => ({ default: m.ASINReverseAuditor })));
-const FBAStandaloneCalculator = React.lazy(() => import("./components/FBAStandaloneCalculator").then(m => ({ default: m.FBAStandaloneCalculator })));
-const CompetitorXRayPpcInspector = React.lazy(() => import("./components/xray/CompetitorXRayPpcInspector").then(m => ({ default: m.CompetitorXRayPpcInspector })));
-const RevenueFunnelForecastView = React.lazy(() => import("./components/RevenueFunnelForecastView").then(m => ({ default: m.RevenueFunnelForecastView })));
-const OpportunityValidationWorkflowView = React.lazy(() => import("./components/OpportunityValidationWorkflowView").then(m => ({ default: m.OpportunityValidationWorkflowView })));
-const SettingsView = React.lazy(() => import("./components/SettingsView").then(m => ({ default: m.SettingsView })));
-const DurableMonitoringView = React.lazy(() => import("./components/DurableMonitoringView").then(m => ({ default: m.DurableMonitoringView })));
-const AIGapScannerModal = React.lazy(() => import("./components/AIGapScannerModal").then(m => ({ default: m.AIGapScannerModal })));
-const ListingOptimizerModal = React.lazy(() => import("./components/ListingOptimizerModal").then(m => ({ default: m.ListingOptimizerModal })));
-const ReviewDefectMinerModal = React.lazy(() => import("./components/ReviewDefectMinerModal").then(m => ({ default: m.ReviewDefectMinerModal })));
-const AlibabaRfqModal = React.lazy(() => import("./components/AlibabaRfqModal").then(m => ({ default: m.AlibabaRfqModal })));
-const CsvDataImporterModal = React.lazy(() => import("./components/CsvDataImporterModal").then(m => ({ default: m.CsvDataImporterModal })));
-const NicheComparisonModal = React.lazy(() => import("./components/NicheComparisonModal").then(m => ({ default: m.NicheComparisonModal })));
+// Code-split heavy views and modals for runtime performance & minimal entry bundle size with auto-retry
+const AutoPilotHunterView = lazyWithRetry(() => import("./components/AutoPilotHunterView").then(m => ({ default: m.AutoPilotHunterView })));
+const ASINReverseAuditor = lazyWithRetry(() => import("./components/ASINReverseAuditor").then(m => ({ default: m.ASINReverseAuditor })));
+const FBAStandaloneCalculator = lazyWithRetry(() => import("./components/FBAStandaloneCalculator").then(m => ({ default: m.FBAStandaloneCalculator })));
+const CompetitorXRayPpcInspector = lazyWithRetry(() => import("./components/xray/CompetitorXRayPpcInspector").then(m => ({ default: m.CompetitorXRayPpcInspector })));
+const RevenueFunnelForecastView = lazyWithRetry(() => import("./components/RevenueFunnelForecastView").then(m => ({ default: m.RevenueFunnelForecastView })));
+const OpportunityValidationWorkflowView = lazyWithRetry(() => import("./components/OpportunityValidationWorkflowView").then(m => ({ default: m.OpportunityValidationWorkflowView })));
+const SettingsView = lazyWithRetry(() => import("./components/SettingsView").then(m => ({ default: m.SettingsView })));
+const DurableMonitoringView = lazyWithRetry(() => import("./components/DurableMonitoringView").then(m => ({ default: m.DurableMonitoringView })));
+const AIGapScannerModal = lazyWithRetry(() => import("./components/AIGapScannerModal").then(m => ({ default: m.AIGapScannerModal })));
+const ListingOptimizerModal = lazyWithRetry(() => import("./components/ListingOptimizerModal").then(m => ({ default: m.ListingOptimizerModal })));
+const ReviewDefectMinerModal = lazyWithRetry(() => import("./components/ReviewDefectMinerModal").then(m => ({ default: m.ReviewDefectMinerModal })));
+const AlibabaRfqModal = lazyWithRetry(() => import("./components/AlibabaRfqModal").then(m => ({ default: m.AlibabaRfqModal })));
+const CsvDataImporterModal = lazyWithRetry(() => import("./components/CsvDataImporterModal").then(m => ({ default: m.CsvDataImporterModal })));
+const NicheComparisonModal = lazyWithRetry(() => import("./components/NicheComparisonModal").then(m => ({ default: m.NicheComparisonModal })));
 import { SEED_NICHES } from "./data/seedNiches";
 import { NicheOpportunity, FilterState, ActiveTab, BlueOceanKeywordResult } from "./types";
 import { dispatchBlueOceanGap } from "./services/webhookService";
@@ -139,6 +140,24 @@ export default function App() {
   useEffect(() => {
     setFilters(prev => ({ ...prev, searchQuery }));
   }, [searchQuery]);
+
+  // Preload critical core navigation views on mount / browser idle time to prevent route change chunk load delays
+  useEffect(() => {
+    const preloadViews = () => {
+      AutoPilotHunterView.preload().catch(() => {});
+      CompetitorXRayPpcInspector.preload().catch(() => {});
+      RevenueFunnelForecastView.preload().catch(() => {});
+      OpportunityValidationWorkflowView.preload().catch(() => {});
+    };
+
+    if (typeof window !== "undefined" && "requestIdleCallback" in window) {
+      const handle = (window as any).requestIdleCallback(preloadViews, { timeout: 3000 });
+      return () => (window as any).cancelIdleCallback(handle);
+    } else {
+      const timer = setTimeout(preloadViews, 1000);
+      return () => clearTimeout(timer);
+    }
+  }, []);
 
   // Handle bookmark toggle with optimistic locking across tabs
   const handleToggleBookmark = (id: string, e?: React.MouseEvent) => {

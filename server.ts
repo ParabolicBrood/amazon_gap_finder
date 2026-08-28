@@ -1047,6 +1047,33 @@ Return JSON.`;
           if (fetchBrowser) {
             try { await fetchBrowser.close(); } catch {}
           }
+
+          // Direct HTTP autocomplete completion API fallback if browser launch or navigation fails
+          try {
+            const userAgent = getRandomUserAgent();
+            const amazonSuggestUrl = `https://${domain}/api/2017/suggestions?mid=${mid}&alias=${encodeURIComponent(targetAlias)}&prefix=${encodeURIComponent(q)}`;
+            const directRes = await fetch(amazonSuggestUrl, {
+              headers: {
+                "User-Agent": userAgent,
+                "Accept": "application/json, text/plain, */*",
+                "Accept-Language": "en-US,en;q=0.9"
+              },
+              signal: AbortSignal.timeout(3000)
+            });
+            if (directRes.ok) {
+              const data = await directRes.json();
+              const suggestionsList: string[] = [];
+              if (data && Array.isArray(data.suggestions)) {
+                for (const item of data.suggestions) {
+                  if (item && item.value && typeof item.value === "string") {
+                    suggestionsList.push(item.value);
+                  }
+                }
+              }
+              return suggestionsList;
+            }
+          } catch {}
+
           return [];
         }
       };
