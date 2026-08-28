@@ -30,6 +30,7 @@ import {
 import { NicheOpportunity } from "../types";
 import { sanitizeDisplayText, formatCurrency, formatNumber, formatPercent } from "../utils/sanitizeText";
 import { EvidenceLedgerModal } from "./EvidenceLedgerModal";
+import { evaluatePathBRegulatoryGate } from "../services/pathBRegulatoryFilter";
 
 interface NicheDetailModalProps {
   niche: NicheOpportunity | null;
@@ -68,6 +69,8 @@ export const NicheDetailModal: React.FC<NicheDetailModalProps> = ({
   const [activeTab, setActiveTab] = useState<'gap' | 'fba' | 'sourcing' | 'keywords' | 'listing'>('gap');
   const [copiedSection, setCopiedSection] = useState<string | null>(null);
   const [isEvidenceLedgerOpen, setIsEvidenceLedgerOpen] = useState<boolean>(false);
+
+  const regGateResult = evaluatePathBRegulatoryGate(niche.title);
 
   // Interactive Live FBA Simulator State initialized from niche data
   const [customPrice, setCustomPrice] = useState<number>(niche.avgSellingPrice);
@@ -178,6 +181,33 @@ export const NicheDetailModal: React.FC<NicheDetailModalProps> = ({
             </button>
           </div>
         </div>
+
+        {/* Regulatory & Compliance Amber Warning Badge */}
+        {regGateResult.isPurged && (
+          <div className="p-4 px-6 bg-amber-100 dark:bg-amber-950/60 border-b-2 border-neutral-900 dark:border-slate-800 flex items-start gap-3 text-xs">
+            <div className="w-8 h-8 rounded-xl bg-amber-400 text-neutral-950 flex items-center justify-center shrink-0 border border-neutral-900 font-black">
+              <AlertTriangle className="w-4 h-4 text-neutral-950" />
+            </div>
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-black text-amber-950 dark:text-amber-200 uppercase tracking-wider text-xs">
+                  ⚠️ Regulatory &amp; Compliance Warning
+                </span>
+                <span className="px-2 py-0.5 bg-amber-300 dark:bg-amber-900 text-amber-950 dark:text-amber-200 font-extrabold rounded-md text-[10px]">
+                  {regGateResult.classification}
+                </span>
+              </div>
+              <p className="font-bold text-amber-950 dark:text-amber-300">
+                {regGateResult.purgeReason}
+              </p>
+              {regGateResult.remediationGuidance && (
+                <p className="text-neutral-800 dark:text-slate-200 font-semibold italic mt-0.5">
+                  Actionable Remediation: &ldquo;{regGateResult.remediationGuidance}&rdquo;
+                </p>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Quick Snapshot Bento Metrics Bar */}
         <div className="grid grid-cols-2 sm:grid-cols-5 divide-x-2 divide-neutral-900 dark:divide-slate-800 bg-amber-50 dark:bg-slate-950 border-b-2 border-neutral-900 dark:border-slate-800 text-neutral-900 dark:text-slate-100 text-xs">

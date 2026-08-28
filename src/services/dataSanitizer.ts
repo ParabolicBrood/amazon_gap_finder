@@ -26,118 +26,16 @@ export interface FinancialSanityResult {
   reasons: string[];
 }
 
-export type PathClassification = 'Path B (Conventional Grocery/Hardware/Accessory)' | 'Path A (Dietary Supplement / FDA Gated)';
-
-export interface RegulatoryGateResult {
-  classification: PathClassification;
-  isPurged: boolean;
-  purgeReason?: string;
-  isApprovedSafeFormat: boolean;
-  approvedFormatType?: 'Single-Ingredient Culinary/Botanical Powder' | 'Non-Ingestible Hardware & Accessories' | 'Format Innovation Pivot';
-}
-
-const DIETARY_SUPPLEMENT_CLAIMS = [
-  "cortisol", "blood sugar support", "weight loss", "anxiety relief", "liver detox",
-  "fat burner", "hormone balance", "adrenal fatigue", "testosterone booster", "thyroid support",
-  "anti-aging", "disease cure", "blood pressure"
-];
-
-const TRADEMARKED_BRANDS = [
-  "liquid i.v.", "liquid iv", "bloom", "ghia", "alani nu", "stanley", "yeti",
-  "hydroflask", "thermoflask", "owala", "ag1", "athletic greens", "vital proteins",
-  "nutrafol", "rogaine"
-];
-
-const HAZARDOUS_GATED_ITEMS = [
-  "aerosol", "aerosols", "lithium battery", "lithium ion", "glassware", "heavy glass",
-  "fragile glass", "baby car seat", "car seat", "infant car seat", "flammable", "pesticide"
-];
-
-const SAFE_BOTANICAL_POWDERS = [
-  "tea", "powder", "matcha", "turmeric", "cinnamon", "ginger", "cocoa", "paprika",
-  "spice", "seasoning", "herbal tea", "culinary"
-];
-
-const SAFE_HARDWARE_ACCESSORIES = [
-  "organizer", "rack", "holder", "dispenser", "tamper", "frother", "divider", "tray",
-  "mount", "hook", "ramp", "perch", "feeder", "mat", "tool", "jig", "wristband"
-];
-
-/**
- * Path B Regulatory & Capital Protection Filter
- * Instantly purges dietary supplement health claims, trademarked brands, and hazardous gated items.
- */
-export function evaluatePathBRegulatoryGate(text: string): RegulatoryGateResult {
-  const clean = text.toLowerCase().trim();
-
-  // Instant Kill Gate 1: Dietary supplement structure-function / medical claims
-  for (const claim of DIETARY_SUPPLEMENT_CLAIMS) {
-    if (clean.includes(claim)) {
-      return {
-        classification: 'Path A (Dietary Supplement / FDA Gated)',
-        isPurged: true,
-        purgeReason: `Instant Purge Gate: Contains FDA-gated dietary supplement claim "${claim}"`,
-        isApprovedSafeFormat: false
-      };
-    }
-  }
-
-  // Instant Kill Gate 2: Trademarked brands
-  for (const brand of TRADEMARKED_BRANDS) {
-    if (clean.includes(brand)) {
-      return {
-        classification: 'Path B (Conventional Grocery/Hardware/Accessory)',
-        isPurged: true,
-        purgeReason: `Instant Purge Gate: Contains trademarked brand token "${brand}"`,
-        isApprovedSafeFormat: false
-      };
-    }
-  }
-
-  // Instant Kill Gate 3: Hazardous / Gated physical items
-  for (const haz of HAZARDOUS_GATED_ITEMS) {
-    if (clean.includes(haz)) {
-      return {
-        classification: 'Path B (Conventional Grocery/Hardware/Accessory)',
-        isPurged: true,
-        purgeReason: `Instant Purge Gate: Contains hazardous or high-liability item "${haz}"`,
-        isApprovedSafeFormat: false
-      };
-    }
-  }
-
-  // Check for general dietary supplement classification (Path A)
-  if (clean.includes("supplement") || clean.includes("capsule") || clean.includes("gummy") || clean.includes("pill") || clean.includes("tincture")) {
-    return {
-      classification: 'Path A (Dietary Supplement / FDA Gated)',
-      isPurged: true,
-      purgeReason: `Instant Purge Gate: Classified as Path A Dietary Supplement format (capsule/gummy/pill/tincture)`,
-      isApprovedSafeFormat: false
-    };
-  }
-
-  // Evaluate Approved Safe Formats (Path B)
-  let approvedFormatType: RegulatoryGateResult['approvedFormatType'] = undefined;
-  let isApprovedSafeFormat = false;
-
-  if (SAFE_BOTANICAL_POWDERS.some(p => clean.includes(p))) {
-    isApprovedSafeFormat = true;
-    approvedFormatType = 'Single-Ingredient Culinary/Botanical Powder';
-  } else if (SAFE_HARDWARE_ACCESSORIES.some(h => clean.includes(h))) {
-    isApprovedSafeFormat = true;
-    approvedFormatType = 'Non-Ingestible Hardware & Accessories';
-  } else if (clean.includes("stick pack") || clean.includes("travel pack") || clean.includes("single serve") || clean.includes("portable")) {
-    isApprovedSafeFormat = true;
-    approvedFormatType = 'Format Innovation Pivot';
-  }
-
-  return {
-    classification: 'Path B (Conventional Grocery/Hardware/Accessory)',
-    isPurged: false,
-    isApprovedSafeFormat,
-    approvedFormatType
-  };
-}
+export {
+  evaluatePathBRegulatoryGate,
+  type PathClassification,
+  type RegulatoryGateResult,
+  FDA_MEDICAL_CLAIM_FLAGS,
+  RESTRICTED_BOTANICALS_INGREDIENTS,
+  EPA_PESTICIDE_TRIGGERS,
+  HAZARDOUS_GATED_ITEMS,
+  TRADEMARKED_BRANDS
+} from './pathBRegulatoryFilter';
 
 /**
  * Formats standardized evidence tag string:
