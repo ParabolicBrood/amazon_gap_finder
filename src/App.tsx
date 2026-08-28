@@ -24,6 +24,7 @@ import { WatchlistView } from "./components/WatchlistView";
 import { ProTipsDrawer } from "./components/ProTipsDrawer";
 import { EvidenceLedgerModal } from "./components/EvidenceLedgerModal";
 import { ErrorBoundary } from "./components/common/ErrorBoundary";
+import { safeSetItem } from "./services/durableStorageRepository";
 
 // Code-split heavy views and modals for runtime performance & minimal entry bundle size
 const AutoPilotHunterView = React.lazy(() => import("./components/AutoPilotHunterView").then(m => ({ default: m.AutoPilotHunterView })));
@@ -127,21 +128,13 @@ export default function App() {
     setFilters(prev => ({ ...prev, searchQuery }));
   }, [searchQuery]);
 
-  // Sync to local storage
+  // Sync to local storage with safeSetItem quota safeguards
   useEffect(() => {
-    try {
-      localStorage.setItem(LOCAL_STORAGE_KEY_SAVED, JSON.stringify(savedIds));
-    } catch (e) {
-      console.error(e);
-    }
+    safeSetItem(LOCAL_STORAGE_KEY_SAVED, JSON.stringify(savedIds));
   }, [savedIds]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(LOCAL_STORAGE_KEY_NOTES, JSON.stringify(nicheNotes));
-    } catch (e) {
-      console.error(e);
-    }
+    safeSetItem(LOCAL_STORAGE_KEY_NOTES, JSON.stringify(nicheNotes));
   }, [nicheNotes]);
 
   // Handle bookmark toggle
@@ -168,7 +161,7 @@ export default function App() {
       setAllNiches(updatedAllNiches);
       try {
         const customOnly = updatedAllNiches.filter((n: NicheOpportunity) => !SEED_NICHES.some(s => s.id === n.id));
-        localStorage.setItem(LOCAL_STORAGE_KEY_NICHES, JSON.stringify(customOnly));
+        safeSetItem(LOCAL_STORAGE_KEY_NICHES, JSON.stringify(customOnly));
       } catch (e) {
         console.error(e);
       }
@@ -193,7 +186,7 @@ export default function App() {
       const combined = [...filteredNew, ...prev];
       try {
         const customOnly = combined.filter(n => !SEED_NICHES.some(s => s.id === n.id));
-        localStorage.setItem(LOCAL_STORAGE_KEY_NICHES, JSON.stringify(customOnly));
+        safeSetItem(LOCAL_STORAGE_KEY_NICHES, JSON.stringify(customOnly));
       } catch (e) {
         console.error(e);
       }
@@ -296,7 +289,7 @@ export default function App() {
       const updated = [newNiche, ...prev];
       try {
         const customOnly = updated.filter(n => !SEED_NICHES.some(s => s.id === n.id));
-        localStorage.setItem(LOCAL_STORAGE_KEY_NICHES, JSON.stringify(customOnly));
+        safeSetItem(LOCAL_STORAGE_KEY_NICHES, JSON.stringify(customOnly));
       } catch (e) {
         console.error(e);
       }

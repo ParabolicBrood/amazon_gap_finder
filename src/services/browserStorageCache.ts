@@ -5,6 +5,8 @@
  * TTL: 7 days
  */
 
+import { safeSetItem, compressSerpSnapshot } from './durableStorageRepository';
+
 export const SERP_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 export interface SerpCachePayload {
@@ -88,6 +90,7 @@ export async function getSerpCache(
 
 /**
  * Saves SERP analysis payload into persistent browser cache.
+ * Compresses payload (omitting rawHtml) and uses safeSetItem with quota safeguards.
  */
 export async function setSerpCache(
   marketplace: string,
@@ -104,16 +107,9 @@ export async function setSerpCache(
     normalizedKeyword: keyword.toLowerCase().trim()
   };
 
-  try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(cacheKey, JSON.stringify(fullPayload));
-      return true;
-    }
-  } catch (err) {
-    // Handling quota exceeded or storage failure gracefully
-  }
+  const compressedPayload = compressSerpSnapshot(fullPayload);
 
-  return false;
+  return safeSetItem(cacheKey, JSON.stringify(compressedPayload));
 }
 
 /**

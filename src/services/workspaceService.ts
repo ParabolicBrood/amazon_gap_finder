@@ -1,6 +1,7 @@
 // src/services/workspaceService.ts
 import { supabase, isSupabaseConfigured } from './supabaseClient';
 import { Workspace, WorkspaceMembership, WorkspaceRole, WorkspaceComment, AuditLogEvent } from '../types';
+import { safeSetItem } from './durableStorageRepository';
 
 const LS_ACTIVE_WORKSPACE_KEY = 'fba_gap_finder_active_workspace_id_v1';
 const LS_WORKSPACES_KEY = 'fba_gap_finder_workspaces_v1';
@@ -91,11 +92,7 @@ export function getActiveWorkspaceId(): string {
 }
 
 export function setActiveWorkspaceId(id: string): void {
-  try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(LS_ACTIVE_WORKSPACE_KEY, id);
-    }
-  } catch {}
+  safeSetItem(LS_ACTIVE_WORKSPACE_KEY, id);
 }
 
 export async function getWorkspaces(userId?: string): Promise<Workspace[]> {
@@ -106,7 +103,7 @@ export async function getWorkspaces(userId?: string): Promise<Workspace[]> {
       }
       const stored = localStorage.getItem(LS_WORKSPACES_KEY);
       if (!stored) {
-        localStorage.setItem(LS_WORKSPACES_KEY, JSON.stringify(memoryWorkspaces));
+        safeSetItem(LS_WORKSPACES_KEY, JSON.stringify(memoryWorkspaces));
         return memoryWorkspaces;
       }
       return JSON.parse(stored);
@@ -194,12 +191,8 @@ export async function createWorkspace(name: string, userId: string, userEmail: s
 }
 
 function saveWorkspacesToLocal(workspaces: Workspace[], memberships: WorkspaceMembership[]): void {
-  try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(LS_WORKSPACES_KEY, JSON.stringify(workspaces));
-      localStorage.setItem(LS_MEMBERSHIPS_KEY, JSON.stringify(memberships));
-    }
-  } catch {}
+  safeSetItem(LS_WORKSPACES_KEY, JSON.stringify(workspaces));
+  safeSetItem(LS_MEMBERSHIPS_KEY, JSON.stringify(memberships));
 }
 
 export async function getWorkspaceMembers(workspaceId: string): Promise<WorkspaceMembership[]> {
@@ -346,11 +339,7 @@ export async function addComment(commentInput: Omit<WorkspaceComment, 'id' | 'cr
   };
 
   memoryComments.push(comment);
-  try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(LS_COMMENTS_KEY, JSON.stringify(memoryComments));
-    }
-  } catch {}
+  safeSetItem(LS_COMMENTS_KEY, JSON.stringify(memoryComments));
 
   if (isSupabaseConfigured && supabase) {
     try {
@@ -416,11 +405,7 @@ export async function logAuditEvent(eventInput: Omit<AuditLogEvent, 'id' | 'time
   };
 
   memoryAuditLogs.unshift(event);
-  try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(LS_AUDIT_LOGS_KEY, JSON.stringify(memoryAuditLogs));
-    }
-  } catch {}
+  safeSetItem(LS_AUDIT_LOGS_KEY, JSON.stringify(memoryAuditLogs));
 
   if (isSupabaseConfigured && supabase) {
     try {

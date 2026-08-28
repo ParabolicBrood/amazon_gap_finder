@@ -2,6 +2,8 @@
 // Opportunity Validation Workflow Engine (v3.0.0-validation)
 // Transforms promising opportunity scores into disciplined go/no-go decisions across 9 rigorous validation stages.
 
+import { safeSetItem } from './durableStorageRepository';
+
 export type ValidationStageId = 
   | 'demand'
   | 'serp_competitor'
@@ -159,13 +161,7 @@ export const validationWorkflowEngine = {
 
   saveAllWorkflows(workflows: Record<string, OpportunityValidationWorkflow>): void {
     memoryStore = { ...workflows };
-    try {
-      if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(LS_WORKFLOWS_KEY, JSON.stringify(workflows));
-      }
-    } catch (err) {
-      console.error('Failed to save validation workflows to localStorage:', err);
-    }
+    safeSetItem(LS_WORKFLOWS_KEY, JSON.stringify(workflows));
   },
 
   /**

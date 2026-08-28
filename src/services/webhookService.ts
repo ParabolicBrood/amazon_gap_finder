@@ -5,6 +5,7 @@ import {
   AppIntegrationsConfig,
   BlueOceanKeywordResult 
 } from '../types';
+import { safeSetItem } from './durableStorageRepository';
 
 const STORAGE_KEY_WEBHOOKS = 'fba_gap_finder_webhooks_v1';
 const STORAGE_KEY_CONFIG = 'fba_gap_finder_integrations_config_v1';
@@ -71,7 +72,7 @@ export function getWebhookEndpoints(): WebhookEndpoint[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY_WEBHOOKS);
     if (!raw) {
-      localStorage.setItem(STORAGE_KEY_WEBHOOKS, JSON.stringify(INITIAL_SAMPLE_WEBHOOKS));
+      safeSetItem(STORAGE_KEY_WEBHOOKS, JSON.stringify(INITIAL_SAMPLE_WEBHOOKS));
       return INITIAL_SAMPLE_WEBHOOKS;
     }
     return JSON.parse(raw);
@@ -81,18 +82,14 @@ export function getWebhookEndpoints(): WebhookEndpoint[] {
 }
 
 export function saveWebhookEndpoints(endpoints: WebhookEndpoint[]): void {
-  try {
-    localStorage.setItem(STORAGE_KEY_WEBHOOKS, JSON.stringify(endpoints));
-  } catch (e) {
-    console.error('Failed to save webhook endpoints:', e);
-  }
+  safeSetItem(STORAGE_KEY_WEBHOOKS, JSON.stringify(endpoints));
 }
 
 export function getAppIntegrationsConfig(): AppIntegrationsConfig {
   try {
     const raw = localStorage.getItem(STORAGE_KEY_CONFIG);
     if (!raw) {
-      localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(DEFAULT_INTEGRATIONS_CONFIG));
+      safeSetItem(STORAGE_KEY_CONFIG, JSON.stringify(DEFAULT_INTEGRATIONS_CONFIG));
       return DEFAULT_INTEGRATIONS_CONFIG;
     }
     return { ...DEFAULT_INTEGRATIONS_CONFIG, ...JSON.parse(raw) };
@@ -102,11 +99,7 @@ export function getAppIntegrationsConfig(): AppIntegrationsConfig {
 }
 
 export function saveAppIntegrationsConfig(config: AppIntegrationsConfig): void {
-  try {
-    localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(config));
-  } catch (e) {
-    console.error('Failed to save integration config:', e);
-  }
+  safeSetItem(STORAGE_KEY_CONFIG, JSON.stringify(config));
 }
 
 export function getWebhookLogs(): WebhookDispatchLog[] {
@@ -120,11 +113,7 @@ export function getWebhookLogs(): WebhookDispatchLog[] {
 }
 
 export function saveWebhookLogs(logs: WebhookDispatchLog[]): void {
-  try {
-    localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(logs.slice(0, 100))); // Keep last 100
-  } catch (e) {
-    console.error('Failed to save webhook logs:', e);
-  }
+  safeSetItem(STORAGE_KEY_LOGS, JSON.stringify(logs.slice(0, 100))); // Keep last 100
 }
 
 export function clearWebhookLogs(): void {

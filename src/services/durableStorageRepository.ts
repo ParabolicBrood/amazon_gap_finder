@@ -2,13 +2,20 @@
 import { supabase, isSupabaseConfigured } from './supabaseClient';
 import { NicheOpportunity } from '../types';
 
-const LS_KEYS = {
+export const LS_KEYS = {
   SAVED_IDS: 'amazon_gap_finder_saved_ids',
   NOTES: 'amazon_gap_finder_niche_notes',
   CUSTOM_NICHES: 'amazon_gap_finder_custom_niches',
   SETTINGS: 'amazon_gap_finder_user_settings',
   MIGRATION_DONE: 'amazon_gap_finder_migration_completed'
 };
+
+/**
+ * 3.8 MB Quota Warning Threshold (out of standard 5 MB browser limit)
+ * Note: UTF-16 strings in JS consume 2 bytes per character in string length calculation.
+ */
+export const STORAGE_QUOTA_BYTES = 5 * 1024 * 1024; // 5 MB
+export const EVICTION_THRESHOLD_BYTES = 3.8 * 1024 * 1024; // 3.8 MB
 
 const inMemoryFallbackStore: Record<string, string> = {};
 
@@ -22,6 +29,214 @@ export function safeLocalStorage() {
     removeItem: (key: string) => { delete inMemoryFallbackStore[key]; },
     clear: () => { Object.keys(inMemoryFallbackStore).forEach(k => delete inMemoryFallbackStore[k]); }
   };
+}
+
+/**
+ * Calculates current localStorage byte usage across all stored keys.
+ * UTF-16 string length * 2 bytes.
+ */
+export function getStorageUsage(): { bytesUsed: number; megabytesUsed: number } {
+  let bytesUsed = 0;
+  if (typeof localStorage !== 'undefined') {
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key) {
+          const val = localStorage.getItem(key) || '';
+          bytesUsed += (key.length + val.length) * 2;
+        }
+      }
+    } catch {
+      // Ignore if access error
+    }
+  } else {
+    for (const [key, val] of Object.entries(inMemoryFallbackStore)) {
+      bytesUsed += (key.length + val.length) * 2;
+    }
+  }
+  return {
+    bytesUsed,
+    megabytesUsed: Number((bytesUsed / (1024 * 1024)).toFixed(2))
+  };
+}
+
+/**
+ * Evicts the oldest 30% of cached SERP snapshots based on cachedAtTimestamp.
+ */
+export function evictLRUSerpSnapshots(): number {
+  const serpItems: Array<{ key: string; timestamp: number }> = [];
+
+  if (typeof localStorage !== 'undefined') {
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith('serp_')) {
+          const val = localStorage.getItem(key);
+          if (val) {
+            try {
+              const parsed = JSON.parse(val);
+              const timestamp = parsed.cachedAtTimestamp || parsed.retrievedTimestamp || 0;
+              serpItems.push({ key, timestamp });
+            } catch {
+              serpItems.push({ key, timestamp: 0 });
+            }
+          }
+        }
+      }
+    } catch {
+      // Ignore
+    }
+  } else {
+    for (const [key, val] of Object.entries(inMemoryFallbackStore)) {
+      if (key.startsWith('serp_')) {
+        try {
+          const parsed = JSON.parse(val);
+          const timestamp = parsed.cachedAtTimestamp || parsed.retrievedTimestamp || 0;
+          serpItems.push({ key, timestamp });
+        } catch {
+          serpItems.push({ key, timestamp: 0 });
+        }
+      }
+    }
+  }
+
+  if (serpItems.length === 0) return 0;
+
+  // Sort by oldest timestamp first (ascending)
+  serpItems.sort((a, b) => a.timestamp - b.timestamp);
+
+  // Evict oldest 30% (minimum 1 item if list is non-empty)
+  const countToEvict = Math.max(1, Math.ceil(serpItems.length * 0.30));
+  const toEvict = serpItems.slice(0, countToEvict);
+
+  let evictedCount = 0;
+  const storage = safeLocalStorage();
+  for (const item of toEvict) {
+    try {
+      storage.removeItem(item.key);
+      evictedCount++;
+    } catch {
+      // Ignore
+    }
+  }
+
+  return evictedCount;
+}
+
+/**
+ * Safely drops transient cache entries (SERP snapshots, webhooks, monitoring retry queues, etc.).
+ */
+export function clearTransientCaches(): void {
+  const transientPrefixes = ['serp_', 'amz_gap_finder_webhook_', 'amz_gap_finder_monitor_'];
+  if (typeof localStorage !== 'undefined') {
+    try {
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && transientPrefixes.some(prefix => key.startsWith(prefix))) {
+          keysToRemove.push(key);
+        }
+      }
+      keysToRemove.forEach(k => localStorage.removeItem(k));
+    } catch {
+      // Ignore
+    }
+  } else {
+    Object.keys(inMemoryFallbackStore).forEach(k => {
+      if (transientPrefixes.some(prefix => k.startsWith(prefix))) {
+        delete inMemoryFallbackStore[k];
+      }
+    });
+  }
+}
+
+/**
+ * Automated storage quota auditor before writing to localStorage.
+ * If total storage consumption > 3.8 MB, triggers LRU eviction of oldest 30% SERP snapshots.
+ */
+export function auditStorageQuota(): void {
+  const { bytesUsed } = getStorageUsage();
+  if (bytesUsed >= EVICTION_THRESHOLD_BYTES) {
+    console.warn(`[StorageQuotaAuditor] High localStorage usage: ${(bytesUsed / (1024 * 1024)).toFixed(2)}MB >= 3.8MB threshold. Triggering LRU SERP snapshot eviction.`);
+    evictLRUSerpSnapshots();
+  }
+}
+
+/**
+ * Compresses stored JSON snapshots using lightweight string compression / selective field serialization,
+ * explicitly omitting raw HTML blobs (`rawHtml`).
+ */
+export function compressSerpSnapshot(payload: any): any {
+  if (!payload || typeof payload !== 'object') return payload;
+
+  const clone = { ...payload };
+  if ('rawHtml' in clone) {
+    delete clone.rawHtml;
+  }
+
+  // Also sanitize parsedListings if any entry contains rawHtml
+  if (Array.isArray(clone.parsedListings)) {
+    clone.parsedListings = clone.parsedListings.map((item: any) => {
+      if (item && typeof item === 'object' && 'rawHtml' in item) {
+        const { rawHtml, ...itemRest } = item;
+        return itemRest;
+      }
+      return item;
+    });
+  }
+
+  return clone;
+}
+
+/**
+ * Wraps `localStorage.setItem` in try...catch block to catch QuotaExceededError,
+ * safely drop transient caches, and retry saving critical user state.
+ */
+export function safeSetItem(key: string, value: string): boolean {
+  // Pre-write quota audit & LRU eviction check
+  auditStorageQuota();
+
+  const storage = safeLocalStorage();
+
+  try {
+    storage.setItem(key, value);
+    return true;
+  } catch (err: any) {
+    const isQuotaError =
+      err instanceof DOMException &&
+      (err.code === 22 ||
+        err.code === 1014 ||
+        err.name === 'QuotaExceededError' ||
+        err.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+        (err.message && err.message.toLowerCase().includes('quota')));
+
+    if (isQuotaError) {
+      console.warn(`[safeSetItem] QuotaExceededError encountered for key "${key}". Dropping transient caches and retrying.`);
+
+      // Step 1: Evict oldest 30% SERP snapshots first
+      evictLRUSerpSnapshots();
+
+      try {
+        storage.setItem(key, value);
+        return true;
+      } catch (retryErr) {
+        // Step 2: Drop all transient caches if first retry fails
+        console.warn(`[safeSetItem] Evicting SERP snapshots was insufficient. Clearing all transient caches to save critical key "${key}".`);
+        clearTransientCaches();
+
+        try {
+          storage.setItem(key, value);
+          return true;
+        } catch (finalErr) {
+          console.error(`[safeSetItem] Failed to set item "${key}" even after dropping transient caches:`, finalErr);
+          return false;
+        }
+      }
+    } else {
+      console.error(`[safeSetItem] Error setting localStorage key "${key}":`, err);
+      return false;
+    }
+  }
 }
 
 export interface DurableUserData {
@@ -225,7 +440,7 @@ export const durableStorageRepository = {
         await this.updateSettings(user_id, settings);
       }
 
-      storage.setItem(LS_KEYS.MIGRATION_DONE, 'true');
+      safeSetItem(LS_KEYS.MIGRATION_DONE, 'true');
       console.info('Successfully completed one-time localStorage migration to Supabase.');
     } catch (err) {
       console.error('Error during localStorage migration to Supabase:', err);

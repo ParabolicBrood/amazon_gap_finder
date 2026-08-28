@@ -1,4 +1,6 @@
 // Theme helper module for class-based Tailwind dark/light mode persistence
+import { safeSetItem } from '../services/durableStorageRepository';
+
 export type ThemeMode = 'light' | 'dark';
 
 const THEME_STORAGE_KEY = 'amazon_gap_finder_theme';
@@ -24,12 +26,8 @@ export function applyTheme(theme: ThemeMode): void {
   } else {
     root.classList.remove('dark');
   }
-  try {
-    localStorage.setItem(THEME_STORAGE_KEY, theme);
-    localStorage.setItem('theme', theme);
-  } catch (e) {
-    console.error("Failed to save theme setting to localStorage:", e);
-  }
+  safeSetItem(THEME_STORAGE_KEY, theme);
+  safeSetItem('theme', theme);
 }
 
 export function toggleTheme(): 'dark' | 'light' {
@@ -41,12 +39,8 @@ export function toggleTheme(): 'dark' | 'light' {
   } else {
     document.documentElement.classList.remove('dark');
   }
-  try {
-    localStorage.setItem('theme', nextTheme);
-    localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
-  } catch (e) {
-    console.error("Failed to save theme setting to localStorage:", e);
-  }
+  safeSetItem('theme', nextTheme);
+  safeSetItem(THEME_STORAGE_KEY, nextTheme);
   window.dispatchEvent(new Event('theme-change'));
   return nextTheme;
 }

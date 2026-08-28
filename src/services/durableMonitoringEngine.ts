@@ -5,6 +5,7 @@ import {
   MonitorThresholds
 } from '../types';
 import { getWebhookEndpoints, dispatchWebhook } from './webhookService';
+import { safeSetItem } from './durableStorageRepository';
 
 const LS_MONITORS_KEY = 'fba_gap_finder_monitors_v1';
 const LS_ALERTS_KEY = 'fba_gap_finder_monitor_alerts_v1';
@@ -107,7 +108,7 @@ export function getMonitors(): ProductMonitorConfig[] {
     if (typeof localStorage === 'undefined') return memoryMonitors;
     const stored = localStorage.getItem(LS_MONITORS_KEY);
     if (!stored) {
-      localStorage.setItem(LS_MONITORS_KEY, JSON.stringify(memoryMonitors));
+      safeSetItem(LS_MONITORS_KEY, JSON.stringify(memoryMonitors));
       return memoryMonitors;
     }
     const parsed = JSON.parse(stored);
@@ -120,13 +121,7 @@ export function getMonitors(): ProductMonitorConfig[] {
 
 export function saveMonitors(monitors: ProductMonitorConfig[]): void {
   memoryMonitors = [...monitors];
-  try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(LS_MONITORS_KEY, JSON.stringify(monitors));
-    }
-  } catch (e) {
-    console.error('Failed to save monitors:', e);
-  }
+  safeSetItem(LS_MONITORS_KEY, JSON.stringify(monitors));
 }
 
 export function getAlertEvents(): MonitorAlertEvent[] {
@@ -134,7 +129,7 @@ export function getAlertEvents(): MonitorAlertEvent[] {
     if (typeof localStorage === 'undefined') return memoryAlerts;
     const stored = localStorage.getItem(LS_ALERTS_KEY);
     if (!stored) {
-      localStorage.setItem(LS_ALERTS_KEY, JSON.stringify(memoryAlerts));
+      safeSetItem(LS_ALERTS_KEY, JSON.stringify(memoryAlerts));
       return memoryAlerts;
     }
     const parsed = JSON.parse(stored);
@@ -147,13 +142,7 @@ export function getAlertEvents(): MonitorAlertEvent[] {
 
 export function saveAlertEvents(alerts: MonitorAlertEvent[]): void {
   memoryAlerts = [...alerts];
-  try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(LS_ALERTS_KEY, JSON.stringify(alerts.slice(0, 200)));
-    }
-  } catch (e) {
-    console.error('Failed to save alerts:', e);
-  }
+  safeSetItem(LS_ALERTS_KEY, JSON.stringify(alerts.slice(0, 200)));
 }
 
 export function getEmailAlertConfig(): EmailAlertConfig {
@@ -170,13 +159,7 @@ export function getEmailAlertConfig(): EmailAlertConfig {
 
 export function saveEmailAlertConfig(config: EmailAlertConfig): void {
   memoryEmailConfig = { ...config };
-  try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(LS_EMAIL_CONFIG_KEY, JSON.stringify(config));
-    }
-  } catch (e) {
-    console.error('Failed to save email config:', e);
-  }
+  safeSetItem(LS_EMAIL_CONFIG_KEY, JSON.stringify(config));
 }
 
 export interface RetryQueueItem {
@@ -202,13 +185,7 @@ export function getRetryQueue(): RetryQueueItem[] {
 
 export function saveRetryQueue(queue: RetryQueueItem[]): void {
   memoryRetryQueue = [...queue];
-  try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(LS_RETRY_QUEUE_KEY, JSON.stringify(queue));
-    }
-  } catch (e) {
-    console.error('Failed to save retry queue:', e);
-  }
+  safeSetItem(LS_RETRY_QUEUE_KEY, JSON.stringify(queue));
 }
 
 export function enqueueFailedDelivery(item: Omit<RetryQueueItem, 'id' | 'attempts' | 'nextRetryTimestamp'>): void {

@@ -15,6 +15,7 @@ import confetti from "canvas-confetti";
 import { scanNicheAI } from "../services/api";
 import { NicheOpportunity } from "../types";
 import { SecureAnalysisProgressPanel } from "./common/SecureAnalysisProgressPanel";
+import { safeSetItem } from "../services/durableStorageRepository";
 
 interface AIGapScannerModalProps {
   isOpen: boolean;
@@ -78,7 +79,7 @@ export const AIGapScannerModal: React.FC<AIGapScannerModalProps> = ({
         try {
           const currentUsed = parseInt(localStorage.getItem('amz_scan_credits_used') || '1', 10);
           const newUsed = currentUsed + 1;
-          localStorage.setItem('amz_scan_credits_used', newUsed.toString());
+          safeSetItem('amz_scan_credits_used', newUsed.toString());
           window.dispatchEvent(new Event('scan_completed'));
         } catch {
           // ignore
