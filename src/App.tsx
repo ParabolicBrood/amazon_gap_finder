@@ -43,6 +43,7 @@ const NicheComparisonModal = React.lazy(() => import("./components/NicheComparis
 import { SEED_NICHES } from "./data/seedNiches";
 import { NicheOpportunity, FilterState, ActiveTab, BlueOceanKeywordResult } from "./types";
 import { dispatchBlueOceanGap } from "./services/webhookService";
+import { useSyncState } from "./hooks/useSyncState";
 
 const LOCAL_STORAGE_KEY_NICHES = "amazon_gap_finder_custom_niches";
 const LOCAL_STORAGE_KEY_SAVED = "amazon_gap_finder_saved_ids";
@@ -97,6 +98,18 @@ export default function App() {
     }
   });
 
+  // Multi-tab synchronization hook
+  const { updateWatchlistWithOptimisticLock } = useSyncState({
+    onWatchlistSync: (versionedState) => {
+      if (Array.isArray(versionedState.savedIds)) {
+        setSavedIds(versionedState.savedIds);
+      }
+      if (versionedState.nicheNotes) {
+        setNicheNotes(versionedState.nicheNotes);
+      }
+    }
+  });
+
   // All niches combined (seed + user-scanned)
   const [allNiches, setAllNiches] = useState<NicheOpportunity[]>(() => {
     try {
@@ -127,34 +140,22 @@ export default function App() {
     setFilters(prev => ({ ...prev, searchQuery }));
   }, [searchQuery]);
 
-  // Sync to local storage
-  useEffect(() => {
-    try {
-      localStorage.setItem(LOCAL_STORAGE_KEY_SAVED, JSON.stringify(savedIds));
-    } catch (e) {
-      console.error(e);
-    }
-  }, [savedIds]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(LOCAL_STORAGE_KEY_NOTES, JSON.stringify(nicheNotes));
-    } catch (e) {
-      console.error(e);
-    }
-  }, [nicheNotes]);
-
-  // Handle bookmark toggle
+  // Handle bookmark toggle with optimistic locking across tabs
   const handleToggleBookmark = (id: string, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
-    setSavedIds(prev =>
-      prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]
-    );
+    const nextSaved = savedIds.includes(id)
+      ? savedIds.filter(item => item !== id)
+      : [...savedIds, id];
+
+    setSavedIds(nextSaved);
+    updateWatchlistWithOptimisticLock(nextSaved, nicheNotes);
   };
 
-  // Update private notes
+  // Update private notes with optimistic locking across tabs
   const handleUpdateNotes = (id: string, notes: string) => {
-    setNicheNotes(prev => ({ ...prev, [id]: notes }));
+    const nextNotes = { ...nicheNotes, [id]: notes };
+    setNicheNotes(nextNotes);
+    updateWatchlistWithOptimisticLock(savedIds, nextNotes);
   };
 
   // Import Workspace from JSON
@@ -176,9 +177,12 @@ export default function App() {
       const importedSavedIds = data.savedNiches.map(n => n.id);
       setSavedIds(importedSavedIds);
 
+      const mergedNotes = data.nicheNotes ? { ...nicheNotes, ...data.nicheNotes } : nicheNotes;
       if (data.nicheNotes) {
-        setNicheNotes(prev => ({ ...prev, ...data.nicheNotes }));
+        setNicheNotes(mergedNotes);
       }
+
+      updateWatchlistWithOptimisticLock(importedSavedIds, mergedNotes);
       alert(`Successfully imported workspace with ${importedSavedIds.length} FBA opportunities!`);
     } catch (e) {
       console.error(e);
@@ -303,7 +307,9 @@ export default function App() {
       return updated;
     });
 
-    setSavedIds(prev => prev.includes(id) ? prev : [...prev, id]);
+    const nextSaved = savedIds.includes(id) ? savedIds : [...savedIds, id];
+    setSavedIds(nextSaved);
+    updateWatchlistWithOptimisticLock(nextSaved, nicheNotes);
 
     // Automatically trigger configured webhook integrations
     dispatchBlueOceanGap(result).catch(err => {
