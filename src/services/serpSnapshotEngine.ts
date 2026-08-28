@@ -158,7 +158,7 @@ export class LicensedApiSERPProvider implements SERPSnapshotProvider {
   sourceType: SERPSourceType = 'licensed-api';
   private apiKey: string;
 
-  constructor(providerName = 'Licensed Amazon Data API (Rainforest / Helium 10)', apiKey = process.env.VITE_SERP_API_KEY || '') {
+  constructor(providerName = 'Licensed Amazon Data API (Rainforest / Helium 10)', apiKey = process.env.SERP_API_KEY || '') {
     this.providerId = 'licensed-api-provider';
     this.providerName = providerName;
     this.apiKey = apiKey;
