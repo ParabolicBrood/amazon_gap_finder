@@ -461,46 +461,40 @@ export function calculateEstimatedSearchVolume(
   }
 
   const commercial = evaluateCommercialIntent(clean);
-  const words = clean.split(/\s+/);
-  const wordCount = words.length;
-  const hash = hashKeyword(clean);
+  const svEst = calculateSearchVolumeEstimate({
+    keyword: clean,
+    autocompleteRank,
+    depth,
+    hasLiveAutocomplete: liveSuggestConfirmed
+  });
 
-  let roundedVolume = 1200;
-  let volumeRangeFormatted = '800 – 1,600 / mo';
-  let evidenceConfidence: 'Verified High' | 'Verified Medium' | 'Estimated Long-Tail' | 'Low / Unindexed' | 'Invalid / Nonsense' = 'Estimated Long-Tail';
+  const roundedVolume = svEst.volumeP50;
+  const estimatedSFR = svEst.sfrEstimate;
+  const lowRange = svEst.volumeP10;
+  const highRange = svEst.volumeP90;
 
-  if (wordCount >= 4 || depth >= 2) {
-    roundedVolume = 120 + (hash % 130); // 120..249 (< 250 / mo)
+  let volumeRangeFormatted = `${lowRange.toLocaleString()} – ${highRange.toLocaleString()} / mo`;
+  if (roundedVolume < 250) {
     volumeRangeFormatted = '< 250 / mo';
-    evidenceConfidence = 'Estimated Long-Tail';
-  } else if (wordCount === 3 || depth === 1) {
-    roundedVolume = 250 + (hash % 351); // 250..600 (250 – 600 / mo)
-    volumeRangeFormatted = '250 – 600 / mo';
-    evidenceConfidence = 'Estimated Long-Tail';
-  } else if (isHighDemandRoot(clean)) {
-    // Broad Root Keywords scale between 50k–300k+ monthly searches
-    roundedVolume = 50000 + (hash % 250001); // 50,000..300,000 / mo
-    const lowRange = Math.floor(roundedVolume * 0.85);
-    const highRange = Math.ceil(roundedVolume * 1.15);
-    volumeRangeFormatted = `${lowRange.toLocaleString()} – ${highRange.toLocaleString()} / mo`;
-    evidenceConfidence = 'Verified High';
-  } else {
-    // Niche long-tail queries ("apigenin powder", "berberine tea") yield calibrated long-tail ranges (900–3,500/mo)
-    roundedVolume = 900 + (hash % 2601); // 900..3,500 / mo
-    const lowRange = Math.floor(roundedVolume * 0.85);
-    const highRange = Math.ceil(roundedVolume * 1.15);
-    volumeRangeFormatted = `${lowRange.toLocaleString()} – ${highRange.toLocaleString()} / mo`;
-    evidenceConfidence = 'Estimated Long-Tail';
   }
 
-  // Compute Search Frequency Rank (SFR) dynamically per keyword based on search volume & hash seed
-  const estimatedSFR = Math.max(1200, Math.round(50000000 / Math.pow(roundedVolume, 0.95) + (hash % 1500)));
+  let evidenceConfidence: 'Verified High' | 'Verified Medium' | 'Estimated Long-Tail' | 'Low / Unindexed' | 'Invalid / Nonsense' = 'Estimated Long-Tail';
+  if (roundedVolume >= 50000) {
+    evidenceConfidence = 'Verified High';
+  } else if (roundedVolume >= 10000) {
+    evidenceConfidence = 'Verified Medium';
+  } else if (roundedVolume < 100) {
+    evidenceConfidence = 'Low / Unindexed';
+  }
+
+  const hash = hashKeyword(clean);
   const top3ClickShare = Math.min(65, Math.max(25, 30 + (hash % 30)));
 
   let sfrTier = 'Targeted Long-Tail Opportunity';
   if (estimatedSFR < 15000) sfrTier = 'Top Tier High Velocity (#1k–#15k)';
   else if (estimatedSFR < 60000) sfrTier = 'Mid-Tier Opportunity (#15k–#60k)';
   else if (estimatedSFR < 250000) sfrTier = 'Targeted Long-Tail (#60k–#250k)';
+  else sfrTier = 'Long-Tail (SFR >250k)';
 
   return {
     estimatedVolume: roundedVolume,
