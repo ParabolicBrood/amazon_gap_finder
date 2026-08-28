@@ -27,7 +27,7 @@ describe("Adversarial Inputs & Linguistic Stress Testing", () => {
 
       const sanitizedXss = sanitizeDisplayText(xssVector);
       expect(sanitizedXss).not.toContain("<script>");
-      expect(sanitizedXss).toBe("alert(1)");
+      expect(sanitizedXss).toBe("");
 
       const sanitizedSql = sanitizeDisplayText(sqlVector);
       expect(sanitizedSql).toBe("' OR 1=1 --");
