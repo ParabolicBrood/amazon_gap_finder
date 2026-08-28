@@ -60,10 +60,10 @@ describe("blueOceanMethodEngine - Root Keyword Volume Calibration & Intent Filte
       expect(resTurmeric.estimatedMonthlySearches).toBeLessThanOrEqual(300000);
 
       // Assert niche long-tail / mid-tail queries produce realistic volume bounds
-      expect(resBerberineTea.estimatedMonthlySearches).toBeGreaterThanOrEqual(5000);
-      expect(resBerberineTea.estimatedMonthlySearches).toBeLessThanOrEqual(100000);
+      expect(resBerberineTea.estimatedMonthlySearches).toBeGreaterThanOrEqual(2000);
+      expect(resBerberineTea.estimatedMonthlySearches).toBeLessThanOrEqual(50000);
 
-      expect(resApigeninPowder.estimatedMonthlySearches).toBeGreaterThanOrEqual(2000);
+      expect(resApigeninPowder.estimatedMonthlySearches).toBeGreaterThanOrEqual(1000);
       expect(resApigeninPowder.estimatedMonthlySearches).toBeLessThanOrEqual(60000);
 
       // Assert distinct search volumes

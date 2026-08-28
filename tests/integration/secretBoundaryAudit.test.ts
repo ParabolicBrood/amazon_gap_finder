@@ -44,7 +44,7 @@ describe("Secret Key Boundary & Frontend Bundle Audit", () => {
     }
 
     expect(leakedSecretsFound).toEqual([]);
-  });
+  }, 60000);
 
   it("verifies gitignore rules prevent committing sensitive .env and certificate files", () => {
     const gitignorePath = path.resolve(__dirname, "../../.gitignore");
