@@ -11,6 +11,13 @@ import {
   stemWord,
   tokenizeAndStem
 } from "./titleIntentParser";
+import {
+  calculateMonthlySalesFromBSR,
+  estimateListingMonthlySales,
+  reverseEngineerDemandFromSales,
+  detectSubstituteSpillover,
+  DemandReverseEngineeringResult
+} from "./demandReverseEngineering";
 
 export {
   cleanAmazonTitle,
@@ -18,7 +25,11 @@ export {
   classifyTitleMatchTier,
   calculateRelevancyGap,
   stemWord,
-  tokenizeAndStem
+  tokenizeAndStem,
+  calculateMonthlySalesFromBSR,
+  estimateListingMonthlySales,
+  reverseEngineerDemandFromSales,
+  detectSubstituteSpillover
 };
 
 // High-volume keywords indicators (Section 23)
@@ -88,20 +99,6 @@ export interface CompetitorSegmentationBreakdown {
   unmetDemandMessage?: string;
 }
 
-export interface DemandReverseEngineeringResult {
-  directMonthlyVelocity: number;
-  estimatedSearchVolumeLow: number;
-  estimatedSearchVolumeHigh: number;
-  confidence: 'HIGH' | 'MEDIUM' | 'LOW';
-  formattedDemandText: string;
-  verificationSources: {
-    liveSerpSales: number;
-    abaEstimate: number;
-    helium10Estimate: number;
-    smartScoutEstimate: number;
-  };
-  conflictAnalysisText?: string;
-}
 
 /**
  * Categorizes each Page 1 listing into one of 6 mandatory competitor categories.
@@ -157,7 +154,7 @@ export function categorizeCompetitorListing(
  * Performs complete 6-category competitor segmentation across Page 1 listings.
  */
 export function segmentPage1Competitors(
-  listings: Array<{ title: string; boughtPastMonth?: number }>,
+  listings: Array<{ title: string; boughtPastMonth?: number; bsr?: number; reviewCount?: number; category?: string }>,
   query: string
 ): CompetitorSegmentationBreakdown {
   const tokens = extractIntentTokens(query);
@@ -177,7 +174,8 @@ export function segmentPage1Competitors(
 
   listings.forEach(item => {
     const { category, formFactor } = categorizeCompetitorListing(item.title, query);
-    const sales = item.boughtPastMonth || 0;
+    const salesEst = estimateListingMonthlySales(item, item.category);
+    const sales = salesEst.estimatedMonthlySales;
 
     switch (category) {
       case 'TRUE DIRECT COMPETITOR':
@@ -255,104 +253,6 @@ ${unmetDemandMessage}
   };
 }
 
-/**
- * Reverse-engineers search volume range directly from Page 1 observed sales velocity.
- */
-export function reverseEngineerDemandFromSales(
-  directMonthlyVelocity: number,
-  helium10Claim: number = 86000,
-  smartScoutClaim?: number
-): DemandReverseEngineeringResult {
-  const derivedSmartScout = smartScoutClaim !== undefined ? smartScoutClaim : Math.round(directMonthlyVelocity * 1.5);
-  // Category CVR (0.08 to 0.14) & Organic capture multiplier (1.1x)
-  const organicMultiplier = 1.1;
-  const estimatedSearchVolumeLow = Math.round((directMonthlyVelocity / 0.12) * organicMultiplier);
-  const estimatedSearchVolumeHigh = Math.round((directMonthlyVelocity / 0.08) * organicMultiplier);
-
-  const abaEstimate = Math.round((estimatedSearchVolumeLow + estimatedSearchVolumeHigh) / 2);
-
-  const conflictDetected = Math.abs(helium10Claim - abaEstimate) / Math.max(1, abaEstimate) > 0.30;
-
-  let conflictAnalysisText = '';
-  if (conflictDetected) {
-    conflictAnalysisText = `
-🚨 SEARCH VOLUME CONFLICT DETECTED
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Helium 10:      ${helium10Claim.toLocaleString()} searches/month
-Live SERP:      ${directMonthlyVelocity.toLocaleString()} direct sales → ${estimatedSearchVolumeLow.toLocaleString()}–${estimatedSearchVolumeHigh.toLocaleString()} reverse-engineered
-SmartScout:     ${derivedSmartScout.toLocaleString()} searches/month
-Amazon ABA:     ~${abaEstimate.toLocaleString()} searches/month
-
-Explanation:
-Helium 10's higher number likely includes cross-category capsule/gummy searches that Amazon matches.
-Live SERP velocity confirms pure target product demand = ${estimatedSearchVolumeLow.toLocaleString()}–${estimatedSearchVolumeHigh.toLocaleString()}/month.
-`.trim();
-  }
-
-  const formattedDemandText = `
-DEMAND ANALYSIS
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Direct Competitor Sales (Observed): ${directMonthlyVelocity.toLocaleString()} units/month
-Search Volume Estimate:             ${estimatedSearchVolumeLow.toLocaleString()}–${estimatedSearchVolumeHigh.toLocaleString()} searches/month
-Source:                             Page 1 velocity + category CVR model
-Confidence:                         MEDIUM
-`.trim();
-
-  return {
-    directMonthlyVelocity,
-    estimatedSearchVolumeLow,
-    estimatedSearchVolumeHigh,
-    confidence: 'MEDIUM',
-    formattedDemandText,
-    verificationSources: {
-      liveSerpSales: directMonthlyVelocity,
-      abaEstimate,
-      helium10Estimate: helium10Claim,
-      smartScoutEstimate: derivedSmartScout
-    },
-    conflictAnalysisText
-  };
-}
-
-/**
- * Evaluates substitute spillover unmet demand alert.
- */
-export function detectSubstituteSpillover(
-  directCompetitorsCount: number,
-  directMonthlyVelocity: number,
-  substituteInjectionsCount: number,
-  substituteMonthlySales: number
-): {
-  isSpilloverDetected: boolean;
-  alertTitle: string;
-  alertText: string;
-} {
-  const isSpilloverDetected = substituteMonthlySales >= 5000 && directCompetitorsCount <= 5 && directMonthlyVelocity <= 1000;
-
-  if (!isSpilloverDetected) {
-    return {
-      isSpilloverDetected: false,
-      alertTitle: 'Balanced Supply',
-      alertText: 'Direct competitor supply is aligned with current demand.'
-    };
-  }
-
-  const alertTitle = 'SUBSTITUTE SPILLOVER ALERT';
-  const alertText = `
-🎯 Amazon is injecting ${substituteInjectionsCount} substitute products (${substituteMonthlySales.toLocaleString()} units/month)
-   because direct supply is scarce (${directCompetitorsCount} sellers, ${directMonthlyVelocity.toLocaleString()} units/month).
-
-This is a BLUE OCEAN opportunity with caveats:
-✓ Room to differentiate
-✗ Must convert substitute buyers to target format
-`.trim();
-
-  return {
-    isSpilloverDetected: true,
-    alertTitle,
-    alertText
-  };
-}
 
 /**
  * Validates whether a keyword is linguistically sound and not gibberish / spam.
