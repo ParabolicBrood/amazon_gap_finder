@@ -4,6 +4,9 @@ import {
   estimateSearchVolumeAdvanced, 
   setCategoryMarketplaceCalibration, 
   resetCalibrationRegistry,
+  sfrToMonthlySearchVolume,
+  monthlySearchVolumeToSFR,
+  calculateVolumeConfidenceBounds,
   SEARCH_VOLUME_MODEL_VERSION 
 } from '../searchVolumeEstimator';
 
@@ -96,5 +99,39 @@ describe('SearchVolumeEstimator (v3.0.0-transparent)', () => {
     expect(res1.highEstimate).toBe(res2.highEstimate);
     expect(res1.inputFeatures.modelVersion).toBe(SEARCH_VOLUME_MODEL_VERSION);
     expect(res1.inputFeatures.keyword).toBe('standing desk mat');
+  });
+
+  it('9. Calibrates Amazon Brand Analytics SFR-to-Search Volume logarithmic power-law curve', () => {
+    // Top-Tier: SFR 1 -> 1,500,000+ searches/mo
+    expect(sfrToMonthlySearchVolume(1)).toBeGreaterThanOrEqual(1500000);
+    expect(monthlySearchVolumeToSFR(1500000)).toBe(1);
+
+    // Mid-Tier: SFR 10,000 -> ~40,000 searches/mo
+    const midVol = sfrToMonthlySearchVolume(10000);
+    expect(midVol).toBeGreaterThanOrEqual(38000);
+    expect(midVol).toBeLessThanOrEqual(42000);
+    expect(monthlySearchVolumeToSFR(40000)).toBeGreaterThanOrEqual(9500);
+    expect(monthlySearchVolumeToSFR(40000)).toBeLessThanOrEqual(10500);
+
+    // Niche-Tier: SFR 100,000 -> ~1,500 searches/mo
+    const nicheVol = sfrToMonthlySearchVolume(100000);
+    expect(nicheVol).toBeGreaterThanOrEqual(1350);
+    expect(nicheVol).toBeLessThanOrEqual(1650);
+    expect(monthlySearchVolumeToSFR(1500)).toBeGreaterThanOrEqual(95000);
+    expect(monthlySearchVolumeToSFR(1500)).toBeLessThanOrEqual(105000);
+
+    // Long-Tail: SFR 500,000 -> ~300 searches/mo
+    const longTailVol = sfrToMonthlySearchVolume(500000);
+    expect(longTailVol).toBeGreaterThanOrEqual(270);
+    expect(longTailVol).toBeLessThanOrEqual(330);
+    expect(monthlySearchVolumeToSFR(300)).toBeGreaterThanOrEqual(475000);
+    expect(monthlySearchVolumeToSFR(300)).toBeLessThanOrEqual(525000);
+  });
+
+  it('10. Calculates confidence bounds (+/- 15%) for market demand volatility', () => {
+    const bounds = calculateVolumeConfidenceBounds(40000, 0.15);
+    expect(bounds.likelyEstimate).toBe(40000);
+    expect(bounds.lowEstimate).toBe(Math.round(40000 * 0.85));
+    expect(bounds.highEstimate).toBe(Math.round(40000 * 1.15));
   });
 });

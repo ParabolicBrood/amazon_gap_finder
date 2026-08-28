@@ -3,6 +3,7 @@ import { calculateViabilityScorecard } from "./viabilityScorecardEngine";
 import { classifyListingIntent, extractIntentTokens, KNOWN_FORM_FACTORS } from "./transformersIntentEngine";
 import { ScrapedListing, getFallbackSerpListings } from "./clientLiveScraper";
 import { evaluatePathBRegulatoryGate } from "./dataSanitizer";
+import { monthlySearchVolumeToSFR, calculateVolumeConfidenceBounds } from "./searchVolumeEstimator";
 
 // High-volume keywords indicators (Section 23)
 const HIGH_VOLUME_INDICATORS = [
@@ -608,21 +609,19 @@ export function calculateEstimatedSearchVolume(
   } else if (isHighDemandRoot(clean)) {
     // Broad Root Keywords scale between 50k–300k+ monthly searches
     roundedVolume = 50000 + (hash % 250001); // 50,000..300,000 / mo
-    const lowRange = Math.floor(roundedVolume * 0.85);
-    const highRange = Math.ceil(roundedVolume * 1.15);
-    volumeRangeFormatted = `${lowRange.toLocaleString()} – ${highRange.toLocaleString()} / mo`;
+    const bounds = calculateVolumeConfidenceBounds(roundedVolume, 0.15);
+    volumeRangeFormatted = `${bounds.lowEstimate.toLocaleString()} – ${bounds.highEstimate.toLocaleString()} / mo`;
     evidenceConfidence = 'Verified High';
   } else {
     // Niche long-tail queries ("apigenin powder", "berberine tea") yield calibrated long-tail ranges (900–3,500/mo)
     roundedVolume = 900 + (hash % 2601); // 900..3,500 / mo
-    const lowRange = Math.floor(roundedVolume * 0.85);
-    const highRange = Math.ceil(roundedVolume * 1.15);
-    volumeRangeFormatted = `${lowRange.toLocaleString()} – ${highRange.toLocaleString()} / mo`;
+    const bounds = calculateVolumeConfidenceBounds(roundedVolume, 0.15);
+    volumeRangeFormatted = `${bounds.lowEstimate.toLocaleString()} – ${bounds.highEstimate.toLocaleString()} / mo`;
     evidenceConfidence = 'Estimated Long-Tail';
   }
 
-  // Compute Search Frequency Rank (SFR) dynamically per keyword based on search volume & hash seed
-  const estimatedSFR = Math.max(1200, Math.round(50000000 / Math.pow(roundedVolume, 0.95) + (hash % 1500)));
+  // Compute Search Frequency Rank (SFR) dynamically per keyword based on calibrated logarithmic power-law curve
+  const estimatedSFR = monthlySearchVolumeToSFR(roundedVolume);
   const top3ClickShare = Math.min(65, Math.max(25, 30 + (hash % 30)));
 
   let sfrTier = 'Targeted Long-Tail Opportunity';
@@ -960,12 +959,16 @@ export function analyzeBlueOceanKeyword(
     details += ` [Conservative Uncertainty Note: Score capped at ${viabilityScore} due to heuristic estimate confidence limit.]`;
   }
 
+  const estimatedSFR = isLiveSerpVerified && estimatedSearches > 0
+    ? monthlySearchVolumeToSFR(estimatedSearches)
+    : volAnalysis.estimatedSFR;
+
   return {
     id: `blue-ocean-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
     keyword: clean,
     viabilityScore,
     estimatedMonthlySearches: estimatedSearches,
-    estimatedSearchFrequencyRank: volAnalysis.estimatedSFR,
+    estimatedSearchFrequencyRank: estimatedSFR,
     notInTitlePercent,
     avgPrice,
     priceCategory,
