@@ -48,6 +48,10 @@ export const KNOWN_PURPOSES = [
   'for dogs', 'for cats', 'for home', 'for office', 'for beginners'
 ];
 
+// Bolt Performance Optimization: Pre-initialized Sets for O(1) membership lookup during token extraction
+const KNOWN_FORM_FACTORS_SET = new Set(KNOWN_FORM_FACTORS);
+const KNOWN_ATTRIBUTES_SET = new Set(KNOWN_ATTRIBUTES);
+
 /**
   * Extracts root intent tokens from a search query.
   */
@@ -78,7 +82,9 @@ export function extractIntentTokens(query: string): IntentTokens {
     }
   }
 
-  const coreNoun = words.filter(w => !KNOWN_FORM_FACTORS.includes(w) && !KNOWN_ATTRIBUTES.includes(w))[0] || words[words.length - 1] || clean;
+  // Bolt Performance Optimization: Use Array.prototype.find with O(1) Set lookup
+  // instead of allocating an intermediate filtered array via filter()[0].
+  const coreNoun = words.find(w => !KNOWN_FORM_FACTORS_SET.has(w) && !KNOWN_ATTRIBUTES_SET.has(w)) || words[words.length - 1] || clean;
 
   return {
     formFactor,
