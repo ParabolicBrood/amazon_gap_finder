@@ -3,6 +3,23 @@ import { calculateViabilityScorecard } from "./viabilityScorecardEngine";
 import { classifyListingIntent, extractIntentTokens, KNOWN_FORM_FACTORS } from "./transformersIntentEngine";
 import { ScrapedListing, getFallbackSerpListings } from "./clientLiveScraper";
 import { evaluatePathBRegulatoryGate } from "./dataSanitizer";
+import {
+  cleanAmazonTitle,
+  classifyTitleMatch,
+  classifyTitleMatchTier,
+  calculateRelevancyGap,
+  stemWord,
+  tokenizeAndStem
+} from "./titleIntentParser";
+
+export {
+  cleanAmazonTitle,
+  classifyTitleMatch,
+  classifyTitleMatchTier,
+  calculateRelevancyGap,
+  stemWord,
+  tokenizeAndStem
+};
 
 // High-volume keywords indicators (Section 23)
 const HIGH_VOLUME_INDICATORS = [
@@ -460,67 +477,6 @@ export function extractCoreNoun(keyword: string): string {
   return filtered[filtered.length - 1];
 }
 
-const TITLE_FILLER_PATTERNS = [
-  /\[.*?\]/g,
-  /\(.*?\)/g,
-  /\b\d+\s*-\s*pack\b/gi,
-  /\bpack\s+of\s+\d+\b/gi,
-  /\b\d+\s*pack\b/gi,
-  /\b\d+%\s*pure\s*organic\b/gi,
-  /\b\d+%\s*natural\b/gi,
-  /\bbest\s+gift\b/gi,
-  /\btop\s+rated\b/gi,
-  /\bpremium\s+quality\b/gi,
-  /\bupgraded\s+version\b/gi,
-  /\b202[4-9]\b/g,
-];
-
-export function cleanAmazonTitle(title: string): string {
-  let cleaned = title.toLowerCase();
-
-  for (const pattern of TITLE_FILLER_PATTERNS) {
-    cleaned = cleaned.replace(pattern, " ");
-  }
-
-  cleaned = cleaned.replace(/[^a-z0-9\s]/g, " ");
-  return cleaned.replace(/\s+/g, " ").trim();
-}
-
-export function classifyTitleMatch(
-  title: string,
-  keyword: string
-): 'Exact Match' | 'Normalized Semantic Match' | 'Partial / Noise Match' | 'No Match' {
-  const cleanKw = keyword.toLowerCase().trim().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ");
-  if (!cleanKw) return 'No Match';
-
-  const cleanTitle = cleanAmazonTitle(title);
-
-  if (cleanTitle.includes(cleanKw)) {
-    return 'Exact Match';
-  }
-
-  const kwTokens = cleanKw.split(" ").filter(Boolean);
-  const titleTokens = new Set(cleanTitle.split(" ").filter(Boolean));
-
-  const stopWords = new Set(["for", "with", "and", "or", "in", "the", "a", "an", "of", "to", "by", "on"]);
-  const coreKwTokens = kwTokens.filter(t => !stopWords.has(t));
-
-  if (coreKwTokens.length === 0) {
-    return 'No Match';
-  }
-
-  const matchedCoreCount = coreKwTokens.filter(t => titleTokens.has(t)).length;
-
-  if (matchedCoreCount === coreKwTokens.length) {
-    return 'Normalized Semantic Match';
-  }
-
-  if (matchedCoreCount > 0 && matchedCoreCount < coreKwTokens.length) {
-    return 'Partial / Noise Match';
-  }
-
-  return 'No Match';
-}
 
 export function isEvergreenKeyword(keyword: string): boolean {
   const clean = keyword.toLowerCase();
@@ -893,11 +849,10 @@ export function analyzeBlueOceanKeyword(
 
   const sampleTitles = activeListings && activeListings.length > 0
     ? activeListings.map(item => {
-        const matchType = classifyTitleMatch(item.title, clean);
-        const containsKeyword = matchType === 'Exact Match' || matchType === 'Normalized Semantic Match';
+        const matchRes = classifyTitleMatchTier(item.title, clean);
         return {
           title: item.title,
-          containsKeyword,
+          containsKeyword: matchRes.isMatch,
           price: item.price || 24.99,
           rating: item.rating || 4.2,
           reviewCount: item.reviewCount || 100,
@@ -906,9 +861,12 @@ export function analyzeBlueOceanKeyword(
       })
     : generateMarketplaceProductResults(clean);
 
+  const relevancyGapCalc = calculateRelevancyGap(sampleTitles, clean);
   const totalProducts = sampleTitles.length;
-  const productsWithoutKeyword = sampleTitles.filter(p => !p.containsKeyword).length;
-  const notInTitlePercent = Math.round((productsWithoutKeyword / totalProducts) * 100);
+  const productsWithoutKeyword = relevancyGapCalc.organicSampled > 0
+    ? relevancyGapCalc.organicTier3Count
+    : sampleTitles.filter(p => !p.containsKeyword).length;
+  const notInTitlePercent = relevancyGapCalc.relevancyGapPercent;
 
   const avgPrice = Number(
     (sampleTitles.reduce((acc, p) => acc + p.price, 0) / totalProducts).toFixed(2)
