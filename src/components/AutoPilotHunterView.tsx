@@ -266,7 +266,7 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
   // Export CSV
   const handleExportCSV = () => {
     if (discoveredGaps.length === 0) return;
-    const csvContent = generateSanitizedCSV(discoveredGaps);
+    const csvContent = generateSanitizedCSV(discoveredGaps, marketplace);
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");

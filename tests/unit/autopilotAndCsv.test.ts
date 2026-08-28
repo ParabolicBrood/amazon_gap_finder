@@ -120,6 +120,24 @@ organic herbal tea mix`;
       expect(exportedJsonString).not.toContain("password");
       expect(exportedJsonString).not.toContain("client_secret");
     });
+
+    it("prevents CSV injection by prepending single quotes to formula trigger characters (=, +, -, @)", async () => {
+      const { generateSanitizedCSV, analyzeBlueOceanKeyword } = await import("../../src/services/blueOceanMethodEngine");
+      const { sanitizeCsvCell } = await import("../../src/utils/sanitizeText");
+
+      expect(sanitizeCsvCell("=SUM(A1:A10)")).toBe(`"'=SUM(A1:A10)"`);
+      expect(sanitizeCsvCell("+12345")).toBe(`"'+12345"`);
+      expect(sanitizeCsvCell("-100")).toBe(`"'-100"`);
+      expect(sanitizeCsvCell("@cmd")).toBe(`"'@cmd"`);
+      expect(sanitizeCsvCell("Normal String")).toBe(`"Normal String"`);
+
+      const maliciousResult = analyzeBlueOceanKeyword("=cmd|' /C calc'!A0");
+      const csvOutput = generateSanitizedCSV([maliciousResult], "US");
+
+      expect(csvOutput).toContain("Keyword,Marketplace,Category,Est Search Volume,SFR Rank,Relevancy Gap %,Competitor Review Barrier,Landed Net Margin %,Break-Even CPC,Viability Score,Opportunity Type");
+      expect(csvOutput).toContain(`"'=cmd|' /C calc'!A0"`);
+      expect(csvOutput).not.toMatch(/^"=cmd/m);
+    });
   });
 
   // 4. Fallback Data Structure Integrity

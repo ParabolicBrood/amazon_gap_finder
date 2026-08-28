@@ -1,2 +1,81 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
+
+/* Dedicated Print / Executive Opportunity Report Stylesheet */
+@media print {
+  @page {
+    size: letter portrait;
+    margin: 0.5in;
+  }
+
+  /* Force exact background colors and borders for crisp PDF generation */
+  *,
+  *::before,
+  *::after {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    animation: none !important;
+    transition: none !important;
+  }
+
+  /* Hide interactive application chrome during print */
+  header,
+  aside,
+  nav,
+  footer,
+  .no-print,
+  #sidebar-toggle-pin-btn,
+  #mobile-sidebar-toggle-btn,
+  button,
+  select,
+  input,
+  textarea {
+    display: none !important;
+  }
+
+  /* Ensure page backgrounds and text contrast are white/slate-900 */
+  body,
+  html,
+  #root {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* Allow main content container and printable dossier cards to fill width */
+  main {
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+  }
+
+  /* Modal or dossier container override for single-page print formatting */
+  #niche-detail-modal,
+  .printable-dossier {
+    position: static !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    page-break-inside: avoid;
+  }
+
+  /* Prevent page breaks inside key executive summary sections */
+  .grid,
+  .p-5,
+  .p-6,
+  .border-2 {
+    page-break-inside: avoid;
+  }
+}

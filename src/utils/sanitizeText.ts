@@ -66,6 +66,24 @@ export function formatPercent(val?: number | null, fallback = "N/A"): string {
 }
 
 /**
+ * Sanitizes a cell value for CSV export to prevent CSV injection vulnerabilities.
+ * Prepends a single quote `'` if the string starts with formula triggers (=, +, -, @).
+ */
+export function sanitizeCsvCell(val: any): string {
+  if (val === null || val === undefined) return '""';
+  let str = String(val);
+
+  // CSV Injection prevention: prepend single quote if cell starts with formula trigger characters
+  if (/^[=+\-@]/.test(str)) {
+    str = `'` + str;
+  }
+
+  // Escape internal double quotes
+  const escaped = str.replace(/"/g, '""');
+  return `"${escaped}"`;
+}
+
+/**
  * Checks if a search keyword or title is flagged as invalid or gibberish.
  */
 export function isInvalidOrGibberish(keyword?: string | null, linguisticScore?: number | null): boolean {

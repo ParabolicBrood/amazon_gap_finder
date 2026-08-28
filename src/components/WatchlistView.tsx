@@ -15,7 +15,7 @@ import {
   ShieldCheck
 } from "lucide-react";
 import { NicheOpportunity } from "../types";
-import { sanitizeDisplayText, formatCurrency, formatNumber, formatPercent } from "../utils/sanitizeText";
+import { sanitizeDisplayText, formatCurrency, formatNumber, formatPercent, sanitizeCsvCell } from "../utils/sanitizeText";
 
 interface WatchlistViewProps {
   savedNiches: NicheOpportunity[];
@@ -56,41 +56,45 @@ export const WatchlistView: React.FC<WatchlistViewProps> = ({
     if (savedNiches.length === 0) return;
 
     const headers = [
-      "ID",
-      "Title",
+      "Keyword",
+      "Marketplace",
       "Category",
-      "Subcategory",
-      "Opportunity Score",
-      "Gap Type",
-      "Selling Price ($)",
-      "Monthly Search Volume",
-      "Top 10 Reviews",
-      "Net Margin (%)",
-      "Net Profit / Unit ($)",
-      "Target FOB Sourcing ($)",
-      "Notes",
+      "Est Search Volume",
+      "SFR Rank",
+      "Relevancy Gap %",
+      "Competitor Review Barrier",
+      "Landed Net Margin %",
+      "Break-Even CPC",
+      "Viability Score",
+      "Opportunity Type"
     ];
 
-    const rows = savedNiches.map((n) => [
-      `"${n.id}"`,
-      `"${n.title.replace(/"/g, '""')}"`,
-      `"${n.category}"`,
-      `"${n.subCategory}"`,
-      n.opportunityScore,
-      `"${n.gapType}"`,
-      n.avgSellingPrice,
-      n.monthlySearchVolume,
-      n.avgReviewsTop10,
-      n.unitEconomics.netProfitMargin,
-      n.unitEconomics.netProfitPerUnit,
-      `"${n.sourcingSpecs.targetFobPrice}"`,
-      `"${(n.notes || '').replace(/"/g, '""')}"`,
-    ]);
+    const rows = savedNiches.map((n) => {
+      const mainKeyword = n.topKeywords && n.topKeywords.length > 0 ? n.topKeywords[0].keyword : n.title;
+      const reviewBarrier = n.avgReviewsTop10 < 200 ? "Low (<200 revs)" : n.avgReviewsTop10 < 500 ? "Moderate (<500 revs)" : "High (500+ revs)";
+      const marginPerUnit = n.unitEconomics.netProfitPerUnit || (n.avgSellingPrice * (n.unitEconomics.netProfitMargin / 100));
+      const breakEvenCpc = Number((marginPerUnit * 0.10).toFixed(2));
 
-    const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
-    const encodedUri = encodeURI(csvContent);
+      return [
+        sanitizeCsvCell(mainKeyword),
+        sanitizeCsvCell("US"),
+        sanitizeCsvCell(n.category),
+        n.monthlySearchVolume,
+        sanitizeCsvCell("N/A"),
+        sanitizeCsvCell(`${n.gapType.includes("Listing") ? 75 : 50}%`),
+        sanitizeCsvCell(reviewBarrier),
+        sanitizeCsvCell(`${n.unitEconomics.netProfitMargin}%`),
+        sanitizeCsvCell(`$${breakEvenCpc.toFixed(2)}`),
+        n.opportunityScore,
+        sanitizeCsvCell(n.gapType)
+      ];
+    });
+
+    const csvContent = [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
+    link.setAttribute("href", url);
     link.setAttribute("download", `amazon-gap-finder-watchlist-${new Date().toISOString().slice(0,10)}.csv`);
     document.body.appendChild(link);
     link.click();
