@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useCallback } from "react";
 import { calculateViabilityScorecard, WEIGHTING_PROFILES, ScoringProfileName, ViabilityScorecardResult, ScorecardDimensionScore } from "../services/viabilityScorecardEngine";
 import { 
   Search, 
@@ -167,7 +167,7 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
   }, []);
 
   // Handle BFS Live Discovery Run
-  const handleStartDiscovery = async () => {
+  const handleStartDiscovery = useCallback(async () => {
     if (remainingCredits <= 0 && !isPro) {
       setShowUpgradeModal(true);
       return;
@@ -207,7 +207,7 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
     } finally {
       setIsRunning(false);
     }
-  };
+  }, [remainingCredits, isPro, seedInput, config]);
 
   // Filtered & Sorted Results
   const filteredResults = useMemo(() => {
@@ -247,7 +247,7 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
     : 0;
 
   // Handle Export (Section 41, 73, 95)
-  const handleExportSanitizedCSV = () => {
+  const handleExportSanitizedCSV = useCallback(() => {
     const csvContent = generateSanitizedCSV(filteredResults);
     const now = new Date();
     const yyyy = now.getFullYear();
@@ -266,14 +266,14 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-  };
+  }, [filteredResults]);
 
-  const handleSaveKeyword = (res: BlueOceanKeywordResult) => {
+  const handleSaveKeyword = useCallback((res: BlueOceanKeywordResult) => {
     setSavedKeywordIds(prev => new Set([...prev, res.id]));
     if (onBookmarkKeyword) {
       onBookmarkKeyword(res);
     }
-  };
+  }, [onBookmarkKeyword]);
 
   return (
     <div className="space-y-6">

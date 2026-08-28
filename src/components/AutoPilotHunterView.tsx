@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from "react";
+import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { 
   Bot, 
   Play, 
@@ -160,7 +160,7 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
   };
 
   // Start Autopilot Session
-  const handleStart = () => {
+  const handleStart = useCallback(() => {
     if (sessionStats.status === 'running') return;
 
     const config: AutoPilotConfig = {
@@ -206,27 +206,41 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
     };
 
     newSession.start();
-  };
+  }, [
+    sessionStats.status,
+    marketplace,
+    categoryName,
+    activeCategoryAlias,
+    durationMinutes,
+    probeIntervalMs,
+    strategy,
+    minGapPercent,
+    minSearchVolume,
+    targetPriceMin,
+    targetPriceMax,
+    soundAlerts,
+    stopAfterGapsFound
+  ]);
 
-  const handlePause = () => {
+  const handlePause = useCallback(() => {
     if (sessionRef.current) {
       sessionRef.current.pause();
     }
-  };
+  }, []);
 
-  const handleResume = () => {
+  const handleResume = useCallback(() => {
     if (sessionRef.current) {
       sessionRef.current.resume();
     }
-  };
+  }, []);
 
-  const handleStop = () => {
+  const handleStop = useCallback(() => {
     if (sessionRef.current) {
       sessionRef.current.stop('user_stopped');
     }
-  };
+  }, []);
 
-  const handleReset = () => {
+  const handleReset = useCallback(() => {
     if (sessionRef.current) {
       sessionRef.current.stop();
       sessionRef.current = null;
@@ -247,7 +261,7 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
       remainingSeconds: durationMinutes > 0 ? durationMinutes * 60 : 0,
       status: 'idle'
     });
-  };
+  }, [durationMinutes]);
 
   // Export CSV
   const handleExportCSV = () => {

@@ -23,6 +23,7 @@ import { NicheDetailModal } from "./components/NicheDetailModal";
 import { WatchlistView } from "./components/WatchlistView";
 import { ProTipsDrawer } from "./components/ProTipsDrawer";
 import { EvidenceLedgerModal } from "./components/EvidenceLedgerModal";
+import { ErrorBoundary } from "./components/common/ErrorBoundary";
 
 // Code-split heavy views and modals for runtime performance & minimal entry bundle size
 const AutoPilotHunterView = React.lazy(() => import("./components/AutoPilotHunterView").then(m => ({ default: m.AutoPilotHunterView })));
@@ -418,25 +419,202 @@ export default function App() {
         }>
           {/* VIEW 0: BLUE OCEAN METHOD RELEVANCY GAP FINDER (PRIMARY ENGINE) */}
           {activeTab === 'relevancy-gap' && (
-            <div className="space-y-6">
-              {/* Executive Decision Bento Grid Overview */}
-              <ExecutiveDecisionBentoGrid
-                niche={selectedNiche || allNiches[0]}
-                onStartValidation={() => setActiveTab('validation-workflow')}
-                onGenerateReport={() => alert("Generating Executive Action Report...")}
-              />
+            <ErrorBoundary name="Blue Ocean Relevancy Gap Module">
+              <div className="space-y-6">
+                {/* Executive Decision Bento Grid Overview */}
+                <ExecutiveDecisionBentoGrid
+                  niche={selectedNiche || allNiches[0]}
+                  onStartValidation={() => setActiveTab('validation-workflow')}
+                  onGenerateReport={() => alert("Generating Executive Action Report...")}
+                />
 
-              <BlueOceanRelevancyGapView
-                onOpenCalculatorWithPrice={(_kw, _price) => {
+                <BlueOceanRelevancyGapView
+                  onOpenCalculatorWithPrice={(_kw, _price) => {
+                    setActiveTab('calculator');
+                  }}
+                  onBookmarkKeyword={handleSaveBlueOceanGapToWatchlist}
+                  onSwitchToAutoPilot={() => setActiveTab('autopilot-hunter')}
+                  onInspectXRay={(kw, cat) => {
+                    setXrayKeyword(kw);
+                    setXrayCategory(cat || "Home & Kitchen");
+                    setActiveTab('xray-ppc');
+                  }}
+                  onOpenListingOptimizer={(params) => {
+                    setListingOptimizerParams(params);
+                    setIsListingOptimizerOpen(true);
+                  }}
+                  onOpenReviewMiner={(params) => {
+                    setReviewMinerParams(params);
+                    setIsReviewMinerOpen(true);
+                  }}
+                  onOpenAlibabaRfq={(params) => {
+                    setAlibabaRfqParams(params);
+                    setIsAlibabaRfqOpen(true);
+                  }}
+                  onOpenCsvImporter={() => setIsCsvImporterOpen(true)}
+                  externalImportedResults={importedGaps}
+                />
+              </div>
+            </ErrorBoundary>
+          )}
+
+          {/* VIEW 0.5: AUTONOMOUS AUTO-PILOT PRODUCT & RELEVANCY GAP HUNTER */}
+          {activeTab === 'autopilot-hunter' && (
+            <ErrorBoundary name="Auto-Pilot Hunter Module">
+              <AutoPilotHunterView
+                marketplace={marketplace}
+                setMarketplace={setMarketplace}
+                onSaveToWatchlist={handleSaveBlueOceanGapToWatchlist}
+                onSendToBlueOceanFinder={(_results) => {
+                  setActiveTab('relevancy-gap');
+                }}
+                savedKeywords={savedNiches.map(n => n.title.replace(" (Relevancy Gap)", ""))}
+              />
+            </ErrorBoundary>
+          )}
+
+          {/* VIEW 0.8: COMPETITOR X-RAY & PPC LAUNCH INTELLIGENCE */}
+          {activeTab === 'xray-ppc' && (
+            <ErrorBoundary name="Competitor X-Ray Module">
+              <CompetitorXRayPpcInspector
+                initialKeyword={xrayKeyword}
+                initialCategory={xrayCategory}
+                onSendToCalculator={(price) => {
                   setActiveTab('calculator');
                 }}
-                onBookmarkKeyword={handleSaveBlueOceanGapToWatchlist}
-                onSwitchToAutoPilot={() => setActiveTab('autopilot-hunter')}
-                onInspectXRay={(kw, cat) => {
-                  setXrayKeyword(kw);
-                  setXrayCategory(cat || "Home & Kitchen");
+              />
+            </ErrorBoundary>
+          )}
+
+          {/* VIEW 0.95: OPPORTUNITY VALIDATION WORKFLOW */}
+          {activeTab === 'validation-workflow' && (
+            <ErrorBoundary name="Opportunity Validation Workflow Module">
+              <OpportunityValidationWorkflowView />
+            </ErrorBoundary>
+          )}
+
+          {/* VIEW 0.9: REVENUE & PPC FUNNEL FORECASTER */}
+          {activeTab === 'revenue-funnel' && (
+            <ErrorBoundary name="Revenue Funnel Forecast Module">
+              <RevenueFunnelForecastView />
+            </ErrorBoundary>
+          )}
+
+          {/* VIEW 1: DOSSIERS & BENTO GRID EXPLORER */}
+          {activeTab === 'explorer' && (
+            <ErrorBoundary name="Executive Explorer Module">
+              <div className="space-y-8">
+                {/* Executive Decision Bento Grid */}
+                <ExecutiveDecisionBentoGrid
+                  niche={selectedNiche || allNiches[0]}
+                  onStartValidation={() => setActiveTab('validation-workflow')}
+                  onGenerateReport={() => alert("Generating Executive Action Report...")}
+                />
+
+                {/* Filters Bar */}
+                <NicheFilterBar
+                  filters={filters}
+                  setFilters={setFilters}
+                  totalCount={allNiches.length}
+                  filteredCount={filteredNiches.length}
+                  openAIGapScanner={() => setIsAIScannerOpen(true)}
+                />
+
+                {/* Opportunities Bento Grid */}
+                {filteredNiches.length > 0 ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {filteredNiches.map((niche, index) => (
+                      <NicheCard
+                        key={niche.id}
+                        niche={niche}
+                        index={index}
+                        onSelect={(n) => setSelectedNiche(n)}
+                        onToggleBookmark={handleToggleBookmark}
+                        isBookmarked={savedIds.includes(niche.id)}
+                        onOpenCalculator={(n, e) => {
+                          e.stopPropagation();
+                          setSelectedNiche(n);
+                        }}
+                        onInspectXRay={(n, e) => {
+                          e.stopPropagation();
+                          setXrayKeyword(n.title.replace(/\s*\(.*?\)\s*/g, ''));
+                          setXrayCategory(n.category);
+                          setActiveTab('xray-ppc');
+                        }}
+                        onOpenEvidenceLedger={(n, e) => {
+                          e.stopPropagation();
+                          setEvidenceLedgerItem(n);
+                          setIsEvidenceLedgerOpen(true);
+                        }}
+                        isSelectedForCompare={comparedNicheIds.includes(niche.id)}
+                        onToggleCompare={handleToggleCompare}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="py-16 text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 space-y-4 shadow-sm">
+                    <div className="w-14 h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 mx-auto flex items-center justify-center font-bold">
+                      <Search className="w-6 h-6" />
+                    </div>
+                    <h3 className="text-lg font-black text-slate-900 dark:text-white">No matching niche gaps found</h3>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 max-w-sm mx-auto font-medium">
+                      Try adjusting the filter sliders or run a custom AI scan for your specific product keyword.
+                    </p>
+                    <button
+                      onClick={() => setIsAIScannerOpen(true)}
+                      className="px-5 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black uppercase tracking-tight transition-all inline-flex items-center gap-1.5"
+                    >
+                      <Sparkles className="w-3.5 h-3.5 text-slate-950" />
+                      <span>Run AI Niche Discovery</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            </ErrorBoundary>
+          )}
+
+          {/* VIEW 2: ASIN REVERSE AUDITOR */}
+          {activeTab === 'auditor' && (
+            <ErrorBoundary name="ASIN Reverse Auditor Module">
+              <ASINReverseAuditor />
+            </ErrorBoundary>
+          )}
+
+          {/* VIEW 3: FBA PROFIT SIMULATOR */}
+          {activeTab === 'calculator' && (
+            <ErrorBoundary name="FBA Standalone Calculator Module">
+              <FBAStandaloneCalculator />
+            </ErrorBoundary>
+          )}
+
+          {/* VIEW 4: SAVED WATCHLIST */}
+          {activeTab === 'watchlist' && (
+            <ErrorBoundary name="Watchlist Module">
+              <WatchlistView
+                savedNiches={savedNiches}
+                onSelectNiche={(n) => setSelectedNiche(n)}
+                onRemoveBookmark={handleToggleBookmark}
+                onUpdateNotes={handleUpdateNotes}
+                openExplorer={() => setActiveTab('explorer')}
+                onInspectXRay={(n) => {
+                  setXrayKeyword(n.title.replace(/\s*\(.*?\)\s*/g, ''));
+                  setXrayCategory(n.category);
                   setActiveTab('xray-ppc');
                 }}
+                onOpenEvidenceLedger={(n) => {
+                  setEvidenceLedgerItem(n);
+                  setIsEvidenceLedgerOpen(true);
+                }}
+                onImportWorkspace={handleImportWorkspace}
+              />
+            </ErrorBoundary>
+          )}
+
+          {/* VIEW 5: SETTINGS & WEBHOOKS */}
+          {activeTab === 'settings' && (
+            <ErrorBoundary name="Settings View Module">
+              <SettingsView
+                onBackToDiscovery={() => setActiveTab('relevancy-gap')}
                 onOpenListingOptimizer={(params) => {
                   setListingOptimizerParams(params);
                   setIsListingOptimizerOpen(true);
@@ -450,168 +628,17 @@ export default function App() {
                   setIsAlibabaRfqOpen(true);
                 }}
                 onOpenCsvImporter={() => setIsCsvImporterOpen(true)}
-                externalImportedResults={importedGaps}
               />
-            </div>
-          )}
-
-          {/* VIEW 0.5: AUTONOMOUS AUTO-PILOT PRODUCT & RELEVANCY GAP HUNTER */}
-          {activeTab === 'autopilot-hunter' && (
-            <AutoPilotHunterView
-              marketplace={marketplace}
-              setMarketplace={setMarketplace}
-              onSaveToWatchlist={handleSaveBlueOceanGapToWatchlist}
-              onSendToBlueOceanFinder={(_results) => {
-                setActiveTab('relevancy-gap');
-              }}
-              savedKeywords={savedNiches.map(n => n.title.replace(" (Relevancy Gap)", ""))}
-            />
-          )}
-
-          {/* VIEW 0.8: COMPETITOR X-RAY & PPC LAUNCH INTELLIGENCE */}
-          {activeTab === 'xray-ppc' && (
-            <CompetitorXRayPpcInspector
-              initialKeyword={xrayKeyword}
-              initialCategory={xrayCategory}
-              onSendToCalculator={(price) => {
-                setActiveTab('calculator');
-              }}
-            />
-          )}
-
-          {/* VIEW 0.95: OPPORTUNITY VALIDATION WORKFLOW */}
-          {activeTab === 'validation-workflow' && (
-            <OpportunityValidationWorkflowView />
-          )}
-
-          {/* VIEW 0.9: REVENUE & PPC FUNNEL FORECASTER */}
-          {activeTab === 'revenue-funnel' && (
-            <RevenueFunnelForecastView />
-          )}
-
-          {/* VIEW 1: DOSSIERS & BENTO GRID EXPLORER */}
-          {activeTab === 'explorer' && (
-            <div className="space-y-8">
-              {/* Executive Decision Bento Grid */}
-              <ExecutiveDecisionBentoGrid
-                niche={selectedNiche || allNiches[0]}
-                onStartValidation={() => setActiveTab('validation-workflow')}
-                onGenerateReport={() => alert("Generating Executive Action Report...")}
-              />
-
-              {/* Filters Bar */}
-              <NicheFilterBar
-                filters={filters}
-                setFilters={setFilters}
-                totalCount={allNiches.length}
-                filteredCount={filteredNiches.length}
-                openAIGapScanner={() => setIsAIScannerOpen(true)}
-              />
-
-              {/* Opportunities Bento Grid */}
-              {filteredNiches.length > 0 ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {filteredNiches.map((niche, index) => (
-                    <NicheCard
-                      key={niche.id}
-                      niche={niche}
-                      index={index}
-                      onSelect={(n) => setSelectedNiche(n)}
-                      onToggleBookmark={handleToggleBookmark}
-                      isBookmarked={savedIds.includes(niche.id)}
-                      onOpenCalculator={(n, e) => {
-                        e.stopPropagation();
-                        setSelectedNiche(n);
-                      }}
-                      onInspectXRay={(n, e) => {
-                        e.stopPropagation();
-                        setXrayKeyword(n.title.replace(/\s*\(.*?\)\s*/g, ''));
-                        setXrayCategory(n.category);
-                        setActiveTab('xray-ppc');
-                      }}
-                      onOpenEvidenceLedger={(n, e) => {
-                        e.stopPropagation();
-                        setEvidenceLedgerItem(n);
-                        setIsEvidenceLedgerOpen(true);
-                      }}
-                      isSelectedForCompare={comparedNicheIds.includes(niche.id)}
-                      onToggleCompare={handleToggleCompare}
-                    />
-                  ))}
-                </div>
-              ) : (
-                <div className="py-16 text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 space-y-4 shadow-sm">
-                  <div className="w-14 h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 mx-auto flex items-center justify-center font-bold">
-                    <Search className="w-6 h-6" />
-                  </div>
-                  <h3 className="text-lg font-black text-slate-900 dark:text-white">No matching niche gaps found</h3>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 max-w-sm mx-auto font-medium">
-                    Try adjusting the filter sliders or run a custom AI scan for your specific product keyword.
-                  </p>
-                  <button
-                    onClick={() => setIsAIScannerOpen(true)}
-                    className="px-5 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black uppercase tracking-tight transition-all inline-flex items-center gap-1.5"
-                  >
-                    <Sparkles className="w-3.5 h-3.5 text-slate-950" />
-                    <span>Run AI Niche Discovery</span>
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* VIEW 2: ASIN REVERSE AUDITOR */}
-          {activeTab === 'auditor' && <ASINReverseAuditor />}
-
-          {/* VIEW 3: FBA PROFIT SIMULATOR */}
-          {activeTab === 'calculator' && <FBAStandaloneCalculator />}
-
-          {/* VIEW 4: SAVED WATCHLIST */}
-          {activeTab === 'watchlist' && (
-            <WatchlistView
-              savedNiches={savedNiches}
-              onSelectNiche={(n) => setSelectedNiche(n)}
-              onRemoveBookmark={handleToggleBookmark}
-              onUpdateNotes={handleUpdateNotes}
-              openExplorer={() => setActiveTab('explorer')}
-              onInspectXRay={(n) => {
-                setXrayKeyword(n.title.replace(/\s*\(.*?\)\s*/g, ''));
-                setXrayCategory(n.category);
-                setActiveTab('xray-ppc');
-              }}
-              onOpenEvidenceLedger={(n) => {
-                setEvidenceLedgerItem(n);
-                setIsEvidenceLedgerOpen(true);
-              }}
-              onImportWorkspace={handleImportWorkspace}
-            />
-          )}
-
-          {/* VIEW 5: SETTINGS & WEBHOOKS */}
-          {activeTab === 'settings' && (
-            <SettingsView
-              onBackToDiscovery={() => setActiveTab('relevancy-gap')}
-              onOpenListingOptimizer={(params) => {
-                setListingOptimizerParams(params);
-                setIsListingOptimizerOpen(true);
-              }}
-              onOpenReviewMiner={(params) => {
-                setReviewMinerParams(params);
-                setIsReviewMinerOpen(true);
-              }}
-              onOpenAlibabaRfq={(params) => {
-                setAlibabaRfqParams(params);
-                setIsAlibabaRfqOpen(true);
-              }}
-              onOpenCsvImporter={() => setIsCsvImporterOpen(true)}
-            />
+            </ErrorBoundary>
           )}
 
           {/* VIEW 6: DURABLE MONITORING & ALERTS */}
           {activeTab === 'monitoring-alerts' && (
-            <DurableMonitoringView
-              onOpenExplorer={() => setActiveTab('relevancy-gap')}
-            />
+            <ErrorBoundary name="Durable Monitoring Module">
+              <DurableMonitoringView
+                onOpenExplorer={() => setActiveTab('relevancy-gap')}
+              />
+            </ErrorBoundary>
           )}
         </React.Suspense>
       </div>
