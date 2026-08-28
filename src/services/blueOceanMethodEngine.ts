@@ -893,34 +893,39 @@ export function analyzeBlueOceanKeyword(
 }
 
 export async function fetchLiveAmazonSuggestions(seed: string, marketplace: string = "US", categoryAlias: string = "aps"): Promise<string[]> {
+  const formattedAlias = (categoryAlias !== "aps" && !categoryAlias.startsWith("i=")) ? `i=${categoryAlias}` : categoryAlias;
+  const baseUrl = typeof window !== 'undefined'
+    ? '/api/amazon-autocomplete'
+    : 'http://127.0.0.1:3000/api/amazon-autocomplete';
+
+  const fetchUrl = (alias: string) =>
+    `${baseUrl}?q=${encodeURIComponent(seed)}&marketplace=${encodeURIComponent(marketplace)}&alias=${encodeURIComponent(alias)}`;
+
   try {
-    const formattedAlias = (categoryAlias !== "aps" && !categoryAlias.startsWith("i=")) ? `i=${categoryAlias}` : categoryAlias;
-    const url = typeof window !== 'undefined'
-      ? `/api/amazon-autocomplete?q=${encodeURIComponent(seed)}&marketplace=${encodeURIComponent(marketplace)}&alias=${encodeURIComponent(formattedAlias)}`
-      : `http://127.0.0.1:3000/api/amazon-autocomplete?q=${encodeURIComponent(seed)}&marketplace=${encodeURIComponent(marketplace)}&alias=${encodeURIComponent(formattedAlias)}`;
-    
-    const res = await fetch(url, { signal: AbortSignal.timeout(2000) });
+    const res = await fetch(fetchUrl(formattedAlias), { signal: AbortSignal.timeout(3000) });
     if (res.ok) {
       const data = await res.json();
       if (Array.isArray(data.suggestions) && data.suggestions.length > 0) {
         return data.suggestions;
       }
     }
+  } catch (err) {
+    // Primary alias fetch failed or timed out
+  }
 
-    // Smart Fallback: If department-specific endpoint returns 0 suggestions, retry with alias=aps (All Departments)
-    if (formattedAlias !== "aps") {
-      const fallbackUrl = typeof window !== 'undefined'
-        ? `/api/amazon-autocomplete?q=${encodeURIComponent(seed)}&marketplace=${encodeURIComponent(marketplace)}&alias=aps`
-        : `http://127.0.0.1:3000/api/amazon-autocomplete?q=${encodeURIComponent(seed)}&marketplace=${encodeURIComponent(marketplace)}&alias=aps`;
-      const fallbackRes = await fetch(fallbackUrl, { signal: AbortSignal.timeout(2000) });
+  // Resilient Scoped Fallback: If department-specific query returns 0 or fails, retry with alias=aps
+  if (formattedAlias !== "aps") {
+    try {
+      const fallbackRes = await fetch(fetchUrl("aps"), { signal: AbortSignal.timeout(3000) });
       if (fallbackRes.ok) {
         const fallbackData = await fallbackRes.json();
         if (Array.isArray(fallbackData.suggestions) && fallbackData.suggestions.length > 0) {
           return fallbackData.suggestions;
         }
       }
+    } catch (err) {
+      // Fallback fetch failed
     }
-  } catch (err) {
   }
 
   return [];
