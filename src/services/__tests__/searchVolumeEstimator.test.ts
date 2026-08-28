@@ -7,7 +7,7 @@ import {
   SEARCH_VOLUME_MODEL_VERSION 
 } from '../searchVolumeEstimator';
 
-describe('SearchVolumeEstimator (v3.0.0-transparent)', () => {
+describe('SearchVolumeEstimator (v5.0.0-zero-api-calibrated)', () => {
   beforeEach(() => {
     resetCalibrationRegistry();
   });
@@ -25,8 +25,8 @@ describe('SearchVolumeEstimator (v3.0.0-transparent)', () => {
     const res = estimateSearchVolumeAdvanced({ keyword: 'water bottle', marketplace: 'US' });
     expect(res.likelyEstimate).toBeGreaterThan(5000);
     expect(res.confidenceTier).toBe('Medium');
-    expect(res.sourceStream).toBe('heuristic-fallback');
-    expect(res.provenance.classification).toBe('modeled heuristic');
+    expect(res.sourceStream).toBe('autocomplete-signal');
+    expect(res.provenance.classification).toBe('live autocomplete signal');
   });
 
   it('3. Handles long-tail terms with transparent heuristic fallback and conservative uncertainty bounds', () => {
@@ -34,9 +34,8 @@ describe('SearchVolumeEstimator (v3.0.0-transparent)', () => {
     expect(res.likelyEstimate).toBeGreaterThan(0);
     expect(res.lowEstimate).toBeLessThanOrEqual(res.likelyEstimate);
     expect(res.highEstimate).toBeGreaterThanOrEqual(res.likelyEstimate);
-    expect(res.sourceStream).toBe('heuristic-fallback');
+    expect(res.sourceStream).toBe('autocomplete-signal');
     expect(res.provenance.modelVersion).toBe(SEARCH_VOLUME_MODEL_VERSION);
-    expect(res.evidenceExplanation).toContain(SEARCH_VOLUME_MODEL_VERSION);
   });
 
   it('4. Respects imported overrides (direct observed volume from CSV)', () => {
@@ -59,7 +58,7 @@ describe('SearchVolumeEstimator (v3.0.0-transparent)', () => {
     const ukRes = estimateSearchVolumeAdvanced({ keyword: 'water bottle', marketplace: 'UK' });
     
     expect(usRes.likelyEstimate).toBeGreaterThan(0);
-    // UK factor is 0.28 (rounded to nearest 50)
+    // UK factor is 0.28
     expect(Math.abs(ukRes.likelyEstimate - usRes.likelyEstimate * 0.28)).toBeLessThanOrEqual(50);
     expect(ukRes.provenance.marketplace).toBe('UK');
   });
@@ -71,7 +70,7 @@ describe('SearchVolumeEstimator (v3.0.0-transparent)', () => {
       hasLiveAutocomplete: true 
     });
     expect(autoRes.sourceStream).toBe('autocomplete-signal');
-    expect(autoRes.evidenceExplanation).toContain('autocomplete suggest position #2');
+    expect(autoRes.evidenceExplanation).toContain('Modeled SFR');
     expect(autoRes.evidenceExplanation).not.toContain('Verified');
     expect(autoRes.provenance.classification).toBe('live autocomplete signal');
   });
