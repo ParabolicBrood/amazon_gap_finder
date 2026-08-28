@@ -38,6 +38,7 @@ interface CompetitorXRayPpcInspectorProps {
   initialCategory?: string;
   onOpenCalculatorWithPrice?: (keyword: string, price: number) => void;
   onBookmarkKeyword?: (keyword: string, price: number, score: number) => void;
+  onSendToCalculator?: (price: number) => void;
 }
 
 export const CompetitorXRayPpcInspector: React.FC<CompetitorXRayPpcInspectorProps> = ({
