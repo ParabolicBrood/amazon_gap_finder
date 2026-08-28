@@ -384,3 +384,171 @@ export class SERPSnapshotHistoryStore {
 function inputKeywordFormatter(kw: string): string {
   return kw.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 }
+
+// ============================================================================
+// 5. IN-MEMORY TTL SERP SNAPSHOT CACHE & REQUEST DEDUPLICATION (LRU + MEMO)
+// ============================================================================
+
+/**
+ * Generates a deterministic SERP cache key: `${marketplace}_${categoryAlias}_${normalizedQuery}`
+ */
+export function generateSnapshotCacheKey(
+  marketplace: string = 'US',
+  categoryAlias: string = 'aps',
+  query: string = ''
+): string {
+  const normMarketplace = (marketplace || 'US').toUpperCase().trim();
+  const normAlias = (categoryAlias || 'aps').toLowerCase().trim();
+  const normQuery = (query || '').toLowerCase().trim().replace(/\s+/g, ' ');
+  return `${normMarketplace}_${normAlias}_${normQuery}`;
+}
+
+export interface SERPCacheEntry<T = any> {
+  data: T;
+  expiresAt: number;
+  retrievedTimestamp: number;
+}
+
+export class SERPSnapshotTTLCache<T = any> {
+  private cache = new Map<string, SERPCacheEntry<T>>();
+  private maxEntries: number;
+  private defaultTtlMs: number;
+
+  constructor(maxEntries = 500, defaultTtlMs = 30 * 60 * 1000) { // 500 entries, 30-min TTL
+    this.maxEntries = maxEntries;
+    this.defaultTtlMs = defaultTtlMs;
+  }
+
+  public get(key: string): T | null {
+    const entry = this.cache.get(key);
+    if (!entry) return null;
+
+    if (Date.now() > entry.expiresAt) {
+      this.cache.delete(key);
+      return null;
+    }
+
+    // Refresh LRU access order
+    this.cache.delete(key);
+    this.cache.set(key, entry);
+
+    return entry.data;
+  }
+
+  public set(key: string, data: T, ttlMs?: number): void {
+    if (this.cache.has(key)) {
+      this.cache.delete(key);
+    } else if (this.cache.size >= this.maxEntries) {
+      // LRU Eviction: delete oldest accessed item (first key in Map iterator)
+      const oldestKey = this.cache.keys().next().value;
+      if (oldestKey !== undefined) {
+        this.cache.delete(oldestKey);
+      }
+    }
+
+    const ttl = ttlMs ?? this.defaultTtlMs;
+    const now = Date.now();
+    this.cache.set(key, {
+      data,
+      expiresAt: now + ttl,
+      retrievedTimestamp: now
+    });
+  }
+
+  public has(key: string): boolean {
+    return this.get(key) !== null;
+  }
+
+  public delete(key: string): boolean {
+    return this.cache.delete(key);
+  }
+
+  public clear(): void {
+    this.cache.clear();
+  }
+
+  public size(): number {
+    return this.cache.size;
+  }
+}
+
+export class SERPRequestDeduplicator<T = any> {
+  private inFlightMap = new Map<string, Promise<T>>();
+
+  public async execute(
+    key: string,
+    fetcher: () => Promise<T>
+  ): Promise<{ data: T; isDeduplicated: boolean }> {
+    const existingPromise = this.inFlightMap.get(key);
+    if (existingPromise) {
+      const data = await existingPromise;
+      return { data, isDeduplicated: true };
+    }
+
+    const promise = fetcher();
+    this.inFlightMap.set(key, promise);
+
+    try {
+      const data = await promise;
+      return { data, isDeduplicated: false };
+    } finally {
+      this.inFlightMap.delete(key);
+    }
+  }
+
+  public isInFlight(key: string): boolean {
+    return this.inFlightMap.has(key);
+  }
+
+  public size(): number {
+    return this.inFlightMap.size;
+  }
+}
+
+export class SERPSnapshotCacheManager<T = any> {
+  private cache: SERPSnapshotTTLCache<T>;
+  private deduplicator: SERPRequestDeduplicator<T>;
+
+  constructor(maxEntries = 500, ttlMs = 30 * 60 * 1000) {
+    this.cache = new SERPSnapshotTTLCache<T>(maxEntries, ttlMs);
+    this.deduplicator = new SERPRequestDeduplicator<T>();
+  }
+
+  public get(key: string): T | null {
+    return this.cache.get(key);
+  }
+
+  public set(key: string, data: T, ttlMs?: number): void {
+    this.cache.set(key, data, ttlMs);
+  }
+
+  public async fetchOrDeduplicate(
+    key: string,
+    fetcher: () => Promise<T>,
+    ttlMs?: number
+  ): Promise<{ data: T; cacheStatus: 'HIT' | 'MISS'; isDeduplicated: boolean }> {
+    const cached = this.cache.get(key);
+    if (cached !== null) {
+      return { data: cached, cacheStatus: 'HIT', isDeduplicated: false };
+    }
+
+    const { data, isDeduplicated } = await this.deduplicator.execute(key, fetcher);
+    this.cache.set(key, data, ttlMs);
+    return { data, cacheStatus: 'MISS', isDeduplicated };
+  }
+
+  public clear(): void {
+    this.cache.clear();
+  }
+
+  public getCacheSize(): number {
+    return this.cache.size();
+  }
+
+  public getInFlightCount(): number {
+    return this.deduplicator.size();
+  }
+}
+
+// Global default instance for SERP snapshots
+export const serpSnapshotCacheManager = new SERPSnapshotCacheManager(500, 30 * 60 * 1000);

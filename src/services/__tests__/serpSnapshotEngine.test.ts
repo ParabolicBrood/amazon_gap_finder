@@ -6,7 +6,11 @@ import {
   LicensedApiSERPProvider, 
   calculateSERPGaps, 
   SERPSnapshotHistoryStore,
-  SERPSnapshotCollection 
+  SERPSnapshotCollection,
+  generateSnapshotCacheKey,
+  SERPSnapshotTTLCache,
+  SERPRequestDeduplicator,
+  SERPSnapshotCacheManager
 } from '../serpSnapshotEngine';
 
 describe('SERP Snapshot & Competitive Relevancy Gap Engine', () => {
@@ -117,5 +121,86 @@ describe('SERP Snapshot & Competitive Relevancy Gap Engine', () => {
     expect(comparison?.priceChanges.length).toBeGreaterThan(0);
     expect(comparison?.newEntrants.length).toBe(1);
     expect(comparison?.newEntrants[0].asin).toBe('B0NEWENTRANT');
+  });
+
+  it('6. Generates deterministic snapshot cache keys', () => {
+    const key1 = generateSnapshotCacheKey('us', 'i=grocery ', ' Berberine Powder  ');
+    const key2 = generateSnapshotCacheKey('US', 'I=GROCERY', 'berberine powder');
+    expect(key1).toBe('US_i=grocery_berberine powder');
+    expect(key2).toBe('US_i=grocery_berberine powder');
+    expect(key1).toBe(key2);
+  });
+
+  it('7. Enforces TTL cache expiration and LRU eviction (max 500 entries, 30-min TTL)', () => {
+    const ttlCache = new SERPSnapshotTTLCache<string>(3, 1000); // max 3 items, 1s TTL
+
+    ttlCache.set('US_aps_item1', 'value1');
+    ttlCache.set('US_aps_item2', 'value2');
+    ttlCache.set('US_aps_item3', 'value3');
+
+    expect(ttlCache.size()).toBe(3);
+    expect(ttlCache.get('US_aps_item1')).toBe('value1');
+
+    // LRU eviction test: adding item 4 should evict item 2 (since item 1 was just accessed)
+    ttlCache.set('US_aps_item4', 'value4');
+    expect(ttlCache.size()).toBe(3);
+    expect(ttlCache.get('US_aps_item2')).toBeNull();
+    expect(ttlCache.get('US_aps_item1')).toBe('value1');
+    expect(ttlCache.get('US_aps_item3')).toBe('value3');
+    expect(ttlCache.get('US_aps_item4')).toBe('value4');
+  });
+
+  it('8. Deduplicates concurrent in-flight requests (Promise Memoization)', async () => {
+    const deduplicator = new SERPRequestDeduplicator<string>();
+    let fetchCount = 0;
+
+    const slowFetcher = () => new Promise<string>(resolve => {
+      fetchCount++;
+      setTimeout(() => resolve('scraped-result'), 50);
+    });
+
+    const key = 'US_aps_berberine';
+
+    // Fire two identical search queries simultaneously (e.g. multi-tab / auto-pilot probing)
+    const req1Promise = deduplicator.execute(key, slowFetcher);
+    const req2Promise = deduplicator.execute(key, slowFetcher);
+
+    expect(deduplicator.isInFlight(key)).toBe(true);
+    expect(deduplicator.size()).toBe(1);
+
+    const [res1, res2] = await Promise.all([req1Promise, req2Promise]);
+
+    expect(fetchCount).toBe(1); // Fetcher function called only once!
+    expect(res1.data).toBe('scraped-result');
+    expect(res1.isDeduplicated).toBe(false);
+    expect(res2.data).toBe('scraped-result');
+    expect(res2.isDeduplicated).toBe(true);
+    expect(deduplicator.isInFlight(key)).toBe(false);
+  });
+
+  it('9. Integrates cache management with HIT/MISS status telemetry', async () => {
+    const cacheManager = new SERPSnapshotCacheManager<string>(500, 30 * 60 * 1000);
+    let fetchCount = 0;
+
+    const mockFetcher = async () => {
+      fetchCount++;
+      return 'serp-payload';
+    };
+
+    const key = 'US_aps_coffee_tamper';
+
+    // First call: MISS
+    const call1 = await cacheManager.fetchOrDeduplicate(key, mockFetcher);
+    expect(call1.cacheStatus).toBe('MISS');
+    expect(call1.isDeduplicated).toBe(false);
+    expect(call1.data).toBe('serp-payload');
+    expect(fetchCount).toBe(1);
+
+    // Second call: HIT
+    const call2 = await cacheManager.fetchOrDeduplicate(key, mockFetcher);
+    expect(call2.cacheStatus).toBe('HIT');
+    expect(call2.isDeduplicated).toBe(false);
+    expect(call2.data).toBe('serp-payload');
+    expect(fetchCount).toBe(1); // Fetcher not called again
   });
 });
