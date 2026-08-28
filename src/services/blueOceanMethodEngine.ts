@@ -729,6 +729,7 @@ export function analyzeBlueOceanKeyword(
   let directMonthlySales = 0;
   let substituteMonthlySales = 0;
   let totalPage1Sales = 0;
+  let bsrTotalUnits = 0;
   let isLiveSerpVerified = false;
   let dataSourceBadge: '[LIVE SERP VERIFIED]' | '[AUTOCOMPLETE SUGGESTION]' = '[AUTOCOMPLETE SUGGESTION]';
 
@@ -737,6 +738,12 @@ export function analyzeBlueOceanKeyword(
     directMonthlySales = segmentation.directCompetitorMonthlySales;
     substituteMonthlySales = segmentation.substituteMonthlySales;
     totalPage1Sales = activeListings.reduce((sum, item) => sum + (item.boughtPastMonth || 0), 0);
+    bsrTotalUnits = activeListings.reduce((sum, item) => {
+      if (item.bsr && item.bsr > 0) {
+        return sum + calculateMonthlySalesFromBSR(item.bsr, item.category);
+      }
+      return sum;
+    }, 0);
     isLiveSerpVerified = true;
     dataSourceBadge = '[LIVE SERP VERIFIED]';
   }
@@ -760,12 +767,20 @@ export function analyzeBlueOceanKeyword(
     (sampleTitles.reduce((acc, p) => acc + p.price, 0) / Math.max(1, totalProducts)).toFixed(2)
   );
 
+  const detectedCategory = (activeListings && activeListings.find(l => l.category)?.category) || getCategoryCalibrationProfile(clean).category;
+
+  const purchasesForModel = isFormatSpecific
+    ? directMonthlySales
+    : (totalPage1Sales > 0 ? totalPage1Sales : directMonthlySales);
+
   const svEstimate = calculateSearchVolumeEstimate({
     keyword: clean,
+    category: detectedCategory,
     autocompleteRank,
     depth,
     hasLiveAutocomplete: liveSuggestConfirmed,
-    page1Purchases: isLiveSerpVerified ? (totalPage1Sales > 0 ? totalPage1Sales : directMonthlySales) : undefined,
+    page1Purchases: isLiveSerpVerified && purchasesForModel > 0 ? purchasesForModel : undefined,
+    bsrUnits: isLiveSerpVerified && purchasesForModel === 0 && bsrTotalUnits > 0 ? bsrTotalUnits : undefined,
     observedASP: avgPrice,
     groupAVolume: directMonthlySales,
     groupBVolume: substituteMonthlySales
@@ -774,29 +789,12 @@ export function analyzeBlueOceanKeyword(
   const volAnalysis = calculateEstimatedSearchVolume(clean, autocompleteRank, depth, liveSuggestConfirmed);
 
   // Search volume calculation based on SERP velocity or fallback estimation
-  let estimatedSearches = volAnalysis.estimatedVolume;
+  let estimatedSearches = svEstimate.volumeP50;
   if (volAnalysis.linguisticScore < 30) {
     estimatedSearches = 0;
-  } else if (isLiveSerpVerified && activeListings && activeListings.length > 0) {
-    if (!isFormatSpecific) {
-      // Broad Root Keyword: aggregate all primary ASIN monthly purchases / 0.12
-      const totalUnits = totalPage1Sales > 0 ? totalPage1Sales : directMonthlySales;
-      estimatedSearches = Math.round(totalUnits / 0.12);
-    } else {
-      // Format-Specific Query: Group A direct format units / 0.10
-      if (directMonthlySales > 0) {
-        estimatedSearches = Math.round(directMonthlySales / 0.10);
-      }
-    }
-  }
-
-  // Sync svEstimate with final verified estimatedSearches if live SERP verified
-  if (isLiveSerpVerified && estimatedSearches > 0) {
-    svEstimate.volumeP50 = estimatedSearches;
-    svEstimate.volumeP10 = Math.round(estimatedSearches * 0.85);
-    svEstimate.volumeP90 = Math.round(estimatedSearches * 1.15);
-    svEstimate.provenanceTier = 'live-badge-cvr';
-    svEstimate.confidenceScore = 88;
+    svEstimate.volumeP50 = 0;
+    svEstimate.volumeP10 = 0;
+    svEstimate.volumeP90 = 0;
   }
 
   // Substitute spillover: for format-specific queries where substitute sales outnumber direct sales by >5x
@@ -888,14 +886,12 @@ export function analyzeBlueOceanKeyword(
     searchVolumeEvidence: {
       confidence: isLiveSerpVerified ? 'Verified High' : volAnalysis.evidenceConfidence,
       basis: isLiveSerpVerified
-        ? (!isFormatSpecific
-            ? `[LIVE SERP VERIFIED] Observed Total Root Sales: ${totalPage1Sales} units/mo → Reverse Search Volume: ~${estimatedSearches.toLocaleString()}/mo (CVR 12%)`
-            : `[LIVE SERP VERIFIED] Observed Direct Sales: ${directMonthlySales} units/mo → Reverse Search Volume: ~${estimatedSearches.toLocaleString()}/mo (CVR 10%)`)
+        ? `[LIVE SERP VERIFIED] Observed ${isFormatSpecific ? 'Direct' : 'Total Root'} Sales: ${(isFormatSpecific ? directMonthlySales : (totalPage1Sales || directMonthlySales)).toLocaleString()} units/mo → Reverse Search Volume: ~${estimatedSearches.toLocaleString()}/mo (CVR ${(svEstimate.adjustedCVR * 100).toFixed(1)}%, Click Share ${(svEstimate.page1ClickShare * 100).toFixed(0)}%)`
         : volAnalysis.evidenceBasis,
       linguisticValidity: volAnalysis.linguisticScore,
       intentType: volAnalysis.intentType,
       hasLiveSuggestEvidence: liveSuggestConfirmed,
-      estimatedSFR: volAnalysis.estimatedSFR,
+      estimatedSFR: svEstimate.sfrEstimate || volAnalysis.estimatedSFR,
       sfrTier: volAnalysis.sfrTier,
       top3ClickShareEst: volAnalysis.top3ClickShareEst
     }

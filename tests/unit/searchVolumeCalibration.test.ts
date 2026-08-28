@@ -11,7 +11,7 @@ import {
 } from "../../src/services/searchVolumeEstimator";
 
 describe("Search Volume Calibration (Helium 10 & ABA Benchmarks)", () => {
-  it("calibrates broad root keywords using Page 1 purchase aggregation divided by 0.12 (50k-300k+ searches/mo)", () => {
+  it("calibrates broad root keywords using Page 1 purchase aggregation divided by calibrated CVR and click share (50k-300k+ searches/mo)", () => {
     const mockListings: ScrapedListing[] = [
       { asin: "B001", title: "Glutathione 500mg Capsules", price: 29.99, rating: 4.5, reviewCount: 5000, boughtPastMonth: 15000, isSponsored: false, badges: [] },
       { asin: "B002", title: "Pure Glutathione Powder 250g", price: 34.99, rating: 4.6, reviewCount: 3000, boughtPastMonth: 10000, isSponsored: false, badges: [] },
@@ -19,21 +19,22 @@ describe("Search Volume Calibration (Helium 10 & ABA Benchmarks)", () => {
     ];
 
     const analysis = analyzeBlueOceanKeyword("glutathione", 0, 1, undefined, true, mockListings);
-    // Total Page 1 units = 15,000 + 10,000 + 5,000 = 30,000 -> 30,000 / 0.12 = 250,000
-    expect(analysis.estimatedMonthlySearches).toBe(250000);
+    // Total Page 1 units = 15,000 + 10,000 + 5,000 = 30,000
+    // Health & Household: CVR 11.0%, Click Share 72%, ASP $29.99 -> ~472,764 searches/mo
+    expect(analysis.estimatedMonthlySearches).toBe(472764);
     expect(analysis.estimatedMonthlySearches).toBeGreaterThanOrEqual(50000);
     expect(analysis.isLiveSerpVerified).toBe(true);
   });
 
-  it("calibrates format-specific queries using Group A direct format units divided by 0.10 and computes spillover", () => {
+  it("calibrates format-specific queries using Group A direct format units divided by calibrated CVR and click share and computes spillover", () => {
     const mockListings: ScrapedListing[] = [
       { asin: "B010", title: "Gluta Tea Organic Detox Stick Packs", price: 22.99, rating: 4.3, reviewCount: 450, boughtPastMonth: 1000, isSponsored: false, badges: [] },
       { asin: "B011", title: "Standard Glutathione Capsules 500mg", price: 29.99, rating: 4.6, reviewCount: 8000, boughtPastMonth: 10000, isSponsored: false, badges: [] }
     ];
 
     const analysis = analyzeBlueOceanKeyword("gluta tea stick packs", 0, 1, undefined, true, mockListings);
-    // Group A direct sales = 1000 -> 1000 / 0.10 = 10,000
-    expect(analysis.estimatedMonthlySearches).toBe(10000);
+    // Group A direct sales = 1000 -> Grocery & Gourmet Food CVR 14.5%, Click Share 68% -> 11,611
+    expect(analysis.estimatedMonthlySearches).toBe(11611);
     expect(analysis.substituteSpillover).toBe(true);
   });
 

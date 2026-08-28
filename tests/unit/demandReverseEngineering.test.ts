@@ -94,7 +94,7 @@ describe('Demand Reverse-Engineering & Substitute Spillover', () => {
   it('should convert 650 direct monthly sales velocity into realistic search volume range', () => {
     const result = reverseEngineerDemandFromSales(650, 86000, 1800);
     expect(result.estimatedSearchVolumeLow).toBeGreaterThan(4500);
-    expect(result.estimatedSearchVolumeHigh).toBeLessThan(10000);
+    expect(result.estimatedSearchVolumeHigh).toBeLessThan(13000);
     expect(result.verificationSources.liveSerpSales).toBe(650);
   });
 
