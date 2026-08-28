@@ -18,6 +18,15 @@ import {
   detectSubstituteSpillover,
   DemandReverseEngineeringResult
 } from "./demandReverseEngineering";
+import {
+  calculateSearchVolumeEstimate,
+  calculatePriceElasticityFactor,
+  calculateAbaVolumeFromSFR,
+  calculateSFRFromAbaVolume,
+  getCategoryCalibrationProfile,
+  SearchVolumeEstimate,
+  SearchVolumeProvenanceTier
+} from "./searchVolumeEstimator";
 
 export {
   cleanAmazonTitle,
@@ -29,7 +38,14 @@ export {
   calculateMonthlySalesFromBSR,
   estimateListingMonthlySales,
   reverseEngineerDemandFromSales,
-  detectSubstituteSpillover
+  detectSubstituteSpillover,
+  calculateSearchVolumeEstimate,
+  calculatePriceElasticityFactor,
+  calculateAbaVolumeFromSFR,
+  calculateSFRFromAbaVolume,
+  getCategoryCalibrationProfile,
+  type SearchVolumeEstimate,
+  type SearchVolumeProvenanceTier
 };
 
 // High-volume keywords indicators (Section 23)
@@ -725,6 +741,36 @@ export function analyzeBlueOceanKeyword(
     dataSourceBadge = '[LIVE SERP VERIFIED]';
   }
 
+  const sampleTitles = activeListings && activeListings.length > 0
+    ? activeListings.map(item => {
+        const matchRes = classifyTitleMatchTier(item.title, clean);
+        return {
+          title: item.title,
+          containsKeyword: matchRes.isMatch,
+          price: item.price || 24.99,
+          rating: item.rating || 4.2,
+          reviewCount: item.reviewCount || 100,
+          sponsored: item.isSponsored || false
+        };
+      })
+    : generateMarketplaceProductResults(clean);
+
+  const totalProducts = sampleTitles.length;
+  const avgPrice = Number(
+    (sampleTitles.reduce((acc, p) => acc + p.price, 0) / Math.max(1, totalProducts)).toFixed(2)
+  );
+
+  const svEstimate = calculateSearchVolumeEstimate({
+    keyword: clean,
+    autocompleteRank,
+    depth,
+    hasLiveAutocomplete: liveSuggestConfirmed,
+    page1Purchases: isLiveSerpVerified ? (totalPage1Sales > 0 ? totalPage1Sales : directMonthlySales) : undefined,
+    observedASP: avgPrice,
+    groupAVolume: directMonthlySales,
+    groupBVolume: substituteMonthlySales
+  });
+
   const volAnalysis = calculateEstimatedSearchVolume(clean, autocompleteRank, depth, liveSuggestConfirmed);
 
   // Search volume calculation based on SERP velocity or fallback estimation
@@ -744,33 +790,23 @@ export function analyzeBlueOceanKeyword(
     }
   }
 
+  // Sync svEstimate with final verified estimatedSearches if live SERP verified
+  if (isLiveSerpVerified && estimatedSearches > 0) {
+    svEstimate.volumeP50 = estimatedSearches;
+    svEstimate.volumeP10 = Math.round(estimatedSearches * 0.85);
+    svEstimate.volumeP90 = Math.round(estimatedSearches * 1.15);
+    svEstimate.provenanceTier = 'live-badge-cvr';
+    svEstimate.confidenceScore = 88;
+  }
+
   // Substitute spillover: for format-specific queries where substitute sales outnumber direct sales by >5x
   const substituteSpillover = isFormatSpecific && substituteMonthlySales > (5 * directMonthlySales) && substituteMonthlySales > 0;
 
-  const sampleTitles = activeListings && activeListings.length > 0
-    ? activeListings.map(item => {
-        const matchRes = classifyTitleMatchTier(item.title, clean);
-        return {
-          title: item.title,
-          containsKeyword: matchRes.isMatch,
-          price: item.price || 24.99,
-          rating: item.rating || 4.2,
-          reviewCount: item.reviewCount || 100,
-          sponsored: item.isSponsored || false
-        };
-      })
-    : generateMarketplaceProductResults(clean);
-
   const relevancyGapCalc = calculateRelevancyGap(sampleTitles, clean);
-  const totalProducts = sampleTitles.length;
   const productsWithoutKeyword = relevancyGapCalc.organicSampled > 0
     ? relevancyGapCalc.organicTier3Count
     : sampleTitles.filter(p => !p.containsKeyword).length;
   const notInTitlePercent = relevancyGapCalc.relevancyGapPercent;
-
-  const avgPrice = Number(
-    (sampleTitles.reduce((acc, p) => acc + p.price, 0) / totalProducts).toFixed(2)
-  );
 
   let priceCategory: BlueOceanKeywordResult['priceCategory'] = 'Suitable ($15-$25)';
   if (avgPrice >= 25 && avgPrice <= 85) {
@@ -821,6 +857,7 @@ export function analyzeBlueOceanKeyword(
   return {
     id: `blue-ocean-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
     keyword: clean,
+    searchVolumeEstimate: svEstimate,
     viabilityScore,
     estimatedMonthlySearches: estimatedSearches,
     estimatedSearchFrequencyRank: volAnalysis.estimatedSFR,

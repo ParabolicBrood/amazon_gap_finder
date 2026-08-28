@@ -259,9 +259,12 @@ export interface SampleProductTitle {
   boughtPastMonth?: number;
 }
 
+import { SearchVolumeEstimate } from './services/searchVolumeEstimator';
+
 export interface BlueOceanKeywordResult {
   id: string;
   keyword: string;
+  searchVolumeEstimate?: SearchVolumeEstimate;
   viabilityScore: number; // 0 - 100
   estimatedMonthlySearches: number;
   estimatedSearchFrequencyRank: number; // Helium 10 / ABA Search Frequency Rank (e.g., #1 to #1,000,000+)

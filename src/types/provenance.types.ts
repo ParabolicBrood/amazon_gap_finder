@@ -11,6 +11,8 @@ export type DataSourceClassification =
   | 'first-party seller/account report'
   | 'licensed/provider data'
   | 'live autocomplete signal'
+  | 'live serp sales velocity'
+  | 'bsr logarithmic power-law'
   | 'modeled heuristic'
   | 'manual user assumption';
 
