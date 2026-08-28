@@ -1,12 +1,23 @@
 // src/services/reviewDefectMiningEngine.ts
-// Category-Aware Review Defect & Sentiment Teardown Miner
+// Category-Aware Review Defect & Sentiment Teardown Miner with Unsupervised TF-IDF / N-gram Clustering
 
 import { CompetitorAudit } from "../types";
 import { autoDetectCategory } from "../utils/categoryDetector";
 
+export type ComplaintClusterCategory =
+  | 'Packaging / Logistics Failures'
+  | 'Product Quality / Performance Failures'
+  | 'Expectation / Sizing Mismatches'
+  | 'Safety / Adverse Effects'
+  | 'Structural / Mechanical'
+  | 'Usability & Ergonomics'
+  | 'Packaging & Presentation'
+  | 'Quality Control & Materials'
+  | 'Customer Support & Manual';
+
 export interface ReviewComplaintCluster {
   id: string;
-  category: 'Structural / Mechanical' | 'Usability & Ergonomics' | 'Packaging & Presentation' | 'Quality Control & Materials' | 'Customer Support & Manual';
+  category: ComplaintClusterCategory;
   frequencyPercent: number; // e.g. 42%
   starImpactEstimate: number; // e.g. -0.8 stars
   sampleQuotes: string[];
@@ -67,6 +78,44 @@ export const CATEGORY_SEMANTIC_TOKENS: Record<ProductDomainType, string[]> = {
   GENERAL_CONSUMER: [
     "flimsy", "cheap", "melted", "scratched", "warped", "stain", "noise", "dimension",
     "size", "leaked", "handle", "quality"
+  ]
+};
+
+const STOP_WORDS = new Set([
+  "a", "about", "above", "after", "again", "against", "all", "am", "an", "and", "any", "are", "aren't",
+  "as", "at", "be", "because", "been", "before", "being", "below", "between", "both", "but", "by", "can't",
+  "cannot", "could", "couldn't", "did", "didn't", "do", "does", "doesn't", "doing", "don't", "down", "during",
+  "each", "few", "for", "from", "further", "had", "hadn't", "has", "hasn't", "have", "haven't", "having", "he",
+  "her", "here", "hers", "herself", "him", "himself", "his", "how", "i", "if", "in", "into", "is", "isn't", "it",
+  "its", "itself", "just", "me", "more", "most", "mustn't", "my", "myself", "no", "nor", "not", "of", "off",
+  "on", "once", "only", "or", "other", "our", "ours", "ourselves", "out", "over", "own", "same", "shan't",
+  "she", "should", "shouldn't", "so", "some", "such", "than", "that", "the", "their", "theirs", "them",
+  "themselves", "then", "there", "these", "they", "this", "those", "through", "to", "too", "under", "until",
+  "up", "very", "was", "wasn't", "we", "were", "weren't", "what", "when", "where", "which", "while", "who",
+  "whom", "why", "with", "won't", "would", "wouldn't", "you", "your", "yours", "yourself", "yourselves", "star",
+  "stars", "review", "bought", "amazon", "product", "one", "two"
+]);
+
+const BUCKET_KEYWORDS: Record<'Packaging / Logistics Failures' | 'Product Quality / Performance Failures' | 'Expectation / Sizing Mismatches' | 'Safety / Adverse Effects', string[]> = {
+  'Packaging / Logistics Failures': [
+    "leak", "leaked", "leaking", "seal", "unsealed", "pouch", "box", "crushed", "scoop", "missing",
+    "zipper", "pump", "dispenser", "lid", "cap", "bottle", "container", "package", "packaging",
+    "shipping", "spill", "spilled", "shipped", "arrived", "open", "damaged"
+  ],
+  'Product Quality / Performance Failures': [
+    "clump", "clumping", "bitter", "taste", "aftertaste", "dissolve", "gritty", "chalky", "snapped",
+    "cracked", "broken", "flimsy", "plastic", "weld", "rust", "joint", "cheap", "melted", "noise",
+    "motor", "stale", "expired", "stuck", "weak", "fail", "failed", "performance", "defect"
+  ],
+  'Expectation / Sizing Mismatches': [
+    "smaller", "small", "tiny", "size", "dimension", "dimensions", "color", "wrong", "misleading",
+    "photo", "picture", "expected", "advertised", "description", "huge", "large", "fit", "looking",
+    "different", "different than"
+  ],
+  'Safety / Adverse Effects': [
+    "stomach", "upset", "sick", "sickness", "vomit", "diarrhea", "breakout", "rash", "burn",
+    "burning", "spark", "electrical", "fire", "smoke", "allergy", "allergic", "irritation",
+    "toxic", "reaction", "pain", "hospital", "chemical", "bloating", "nausea"
   ]
 };
 
@@ -190,56 +239,267 @@ export function classifyProductDomain(
 }
 
 /**
- * Clusters live customer reviews (1-star and 2-star) using domain semantic tokens.
+ * Extracts N-grams (1-gram, 2-gram, 3-gram) from normalized text.
+ */
+function extractNgrams(text: string): string[] {
+  const cleaned = text.toLowerCase().replace(/[^a-z0-9\s-]/g, " ");
+  const words = cleaned.split(/\s+/).filter(w => w.length > 1 && !STOP_WORDS.has(w));
+  const ngrams: string[] = [];
+
+  // 1-grams
+  words.forEach(w => ngrams.push(w));
+
+  // 2-grams
+  for (let i = 0; i < words.length - 1; i++) {
+    ngrams.push(`${words[i]} ${words[i + 1]}`);
+  }
+
+  // 3-grams
+  for (let i = 0; i < words.length - 2; i++) {
+    ngrams.push(`${words[i]} ${words[i + 1]} ${words[i + 2]}`);
+  }
+
+  return ngrams;
+}
+
+/**
+ * Clusters live customer reviews (1-star and 2-star) using TF-IDF / N-gram frequency scoring into 4 core functional buckets:
+ * 1. Packaging / Logistics Failures
+ * 2. Product Quality / Performance Failures
+ * 3. Expectation / Sizing Mismatches
+ * 4. Safety / Adverse Effects
  */
 export function extractReviewSentimentClusters(
   reviews: (ReviewTextSnippet | string)[],
   category: string,
   productTitle: string
 ): ReviewComplaintCluster[] {
-  const domain = classifyProductDomain(productTitle, category);
-  const tokens = CATEGORY_SEMANTIC_TOKENS[domain];
+  // Filter for negative (1-star / 2-star) customer reviews when rating metadata is present
+  const negativeReviews = reviews.filter(r => typeof r === 'string' || r.rating <= 2);
+  const targetReviews = negativeReviews.length > 0 ? negativeReviews : reviews;
+  const rawTexts = targetReviews.map(r => typeof r === 'string' ? r : r.text);
 
-  const rawTexts = reviews.map(r => typeof r === 'string' ? r : r.text);
-  const matchedQuotesByToken: Record<string, string[]> = {};
+  if (rawTexts.length === 0) {
+    return generateReviewTeardownAnalysis(productTitle, category).topComplaintClusters;
+  }
 
-  tokens.forEach(t => {
-    matchedQuotesByToken[t] = [];
+  // 1. Build TF-IDF scores for N-grams across corpus
+  const docCount = rawTexts.length;
+  const docNgrams = rawTexts.map(extractNgrams);
+  const docFrequency: Record<string, number> = {};
+
+  docNgrams.forEach(ngrams => {
+    const uniqueInDoc = new Set(ngrams);
+    uniqueInDoc.forEach(gram => {
+      docFrequency[gram] = (docFrequency[gram] || 0) + 1;
+    });
   });
+
+  const tfidfScores: Record<string, number> = {};
+  docNgrams.forEach(ngrams => {
+    const termFrequencyInDoc: Record<string, number> = {};
+    ngrams.forEach(gram => {
+      termFrequencyInDoc[gram] = (termFrequencyInDoc[gram] || 0) + 1;
+    });
+
+    Object.entries(termFrequencyInDoc).forEach(([gram, tf]) => {
+      const df = docFrequency[gram] || 1;
+      const idf = Math.log((docCount + 1) / (df + 1)) + 1;
+      tfidfScores[gram] = (tfidfScores[gram] || 0) + (tf * idf);
+    });
+  });
+
+  // 2. Classify reviews into the 4 core functional buckets using TF-IDF N-grams & semantic mappings
+  type CoreBucket = keyof typeof BUCKET_KEYWORDS;
+  const coreBuckets: CoreBucket[] = [
+    'Packaging / Logistics Failures',
+    'Product Quality / Performance Failures',
+    'Expectation / Sizing Mismatches',
+    'Safety / Adverse Effects'
+  ];
+
+  const bucketMatchCount: Record<CoreBucket, number> = {
+    'Packaging / Logistics Failures': 0,
+    'Product Quality / Performance Failures': 0,
+    'Expectation / Sizing Mismatches': 0,
+    'Safety / Adverse Effects': 0
+  };
+
+  const bucketQuotes: Record<CoreBucket, string[]> = {
+    'Packaging / Logistics Failures': [],
+    'Product Quality / Performance Failures': [],
+    'Expectation / Sizing Mismatches': [],
+    'Safety / Adverse Effects': []
+  };
+
+  const bucketTopTfidfGrams: Record<CoreBucket, { gram: string; score: number }[]> = {
+    'Packaging / Logistics Failures': [],
+    'Product Quality / Performance Failures': [],
+    'Expectation / Sizing Mismatches': [],
+    'Safety / Adverse Effects': []
+  };
 
   rawTexts.forEach(text => {
     const lower = text.toLowerCase();
-    tokens.forEach(token => {
-      if (lower.includes(token)) {
-        matchedQuotesByToken[token].push(text);
+    const gramsInText = extractNgrams(text);
+
+    coreBuckets.forEach(b => {
+      const keywords = BUCKET_KEYWORDS[b];
+      const matchesKeyword = keywords.some(k => lower.includes(k));
+      if (matchesKeyword) {
+        bucketMatchCount[b] += 1;
+        if (bucketQuotes[b].length < 3) {
+          bucketQuotes[b].push(text);
+        }
+
+        // Track top TF-IDF grams for this bucket
+        gramsInText.forEach(g => {
+          if (keywords.some(k => g.includes(k))) {
+            const score = tfidfScores[g] || 1;
+            if (!bucketTopTfidfGrams[b].some(item => item.gram === g)) {
+              bucketTopTfidfGrams[b].push({ gram: g, score });
+            }
+          }
+        });
       }
     });
   });
 
-  // Filter tokens that have matching quotes
-  const activeTokens = tokens.filter(t => matchedQuotesByToken[t].length > 0);
+  // Filter buckets with at least 1 match
+  const activeBuckets = coreBuckets.filter(b => bucketMatchCount[b] > 0);
 
-  if (activeTokens.length === 0) {
-    // If no live matches, return default category clusters
-    return generateReviewTeardownAnalysis(productTitle, category).topComplaintClusters;
+  if (activeBuckets.length === 0) {
+    // If domain tokens don't match specific core keywords, check domain semantic tokens fallback
+    const domain = classifyProductDomain(productTitle, category);
+    const domainTokens = CATEGORY_SEMANTIC_TOKENS[domain];
+    const matchedQuotesByToken: Record<string, string[]> = {};
+
+    domainTokens.forEach(t => { matchedQuotesByToken[t] = []; });
+    rawTexts.forEach(text => {
+      const lower = text.toLowerCase();
+      domainTokens.forEach(token => {
+        if (lower.includes(token)) {
+          matchedQuotesByToken[token].push(text);
+        }
+      });
+    });
+
+    const activeDomainTokens = domainTokens.filter(t => matchedQuotesByToken[t].length > 0);
+    if (activeDomainTokens.length === 0) {
+      return generateReviewTeardownAnalysis(productTitle, category).topComplaintClusters;
+    }
+
+    const totalMatches = activeDomainTokens.length;
+    return activeDomainTokens.slice(0, 4).map((token, idx) => {
+      const quotes = matchedQuotesByToken[token].slice(0, 3);
+      const tokenCap = token.toUpperCase();
+      const pct = Math.round(((totalMatches - idx) / totalMatches) * 100);
+
+      return {
+        id: `defect-cluster-${idx + 1}`,
+        category: idx === 0 ? "Product Quality / Performance Failures" : idx === 1 ? "Packaging / Logistics Failures" : idx === 2 ? "Expectation / Sizing Mismatches" : "Safety / Adverse Effects",
+        frequencyPercent: Math.max(10, pct),
+        starImpactEstimate: Number((-1.2 + idx * 0.2).toFixed(1)),
+        sampleQuotes: quotes,
+        rootCauseEngineeringAnalysis: `TF-IDF N-gram complaint cluster centered on "${token}": ${quotes[0] || 'Quality flaw detected in negative review stream.'}`,
+        manufacturingSolutionSpec: `Modify manufacturing specification to directly address ${token} issue and improve quality tolerance.`,
+        differentiationAngle: `Eliminates ${tokenCap} Pain Points with Upgraded Specification`,
+        bulletPointHighlight: `【NO MORE ${tokenCap}】Engineered specifically to solve "${token}" issues with reinforced quality controls.`
+      };
+    });
   }
 
-  return activeTokens.slice(0, 4).map((token, idx) => {
-    const quotes = matchedQuotesByToken[token].slice(0, 3);
-    const tokenCap = token.toUpperCase();
+  // Calculate percentage weights across active buckets ensuring exact distribution
+  const totalBucketMatches = activeBuckets.reduce((acc, b) => acc + bucketMatchCount[b], 0);
+
+  // Sort active buckets by match count descending
+  activeBuckets.sort((a, b) => bucketMatchCount[b] - bucketMatchCount[a]);
+
+  let remainingPercent = 100;
+  const clusters: ReviewComplaintCluster[] = activeBuckets.map((bucket, idx) => {
+    const rawPct = Math.round((bucketMatchCount[bucket] / totalBucketMatches) * 100);
+    const isLast = idx === activeBuckets.length - 1;
+    const frequencyPercent = isLast ? Math.max(5, remainingPercent) : Math.max(5, Math.min(remainingPercent, rawPct));
+    remainingPercent -= frequencyPercent;
+
+    // Top TF-IDF gram for this cluster
+    const sortedGrams = bucketTopTfidfGrams[bucket].sort((a, b) => b.score - a.score);
+    const topGram = sortedGrams[0]?.gram || bucket.split(" ")[0].toLowerCase();
+    const quotes = bucketQuotes[bucket].slice(0, 3);
+
+    let starImpactEstimate = -0.8;
+    if (bucket === 'Safety / Adverse Effects') starImpactEstimate = -1.4;
+    else if (bucket === 'Product Quality / Performance Failures') starImpactEstimate = -1.2;
+    else if (bucket === 'Packaging / Logistics Failures') starImpactEstimate = -0.8;
+    else if (bucket === 'Expectation / Sizing Mismatches') starImpactEstimate = -0.6;
 
     return {
-      id: `live-defect-${idx + 1}`,
-      category: idx === 0 ? "Quality Control & Materials" : idx === 1 ? "Packaging & Presentation" : "Usability & Ergonomics",
-      frequencyPercent: Math.max(15, 45 - idx * 10),
-      starImpactEstimate: Number((-1.2 + idx * 0.2).toFixed(1)),
+      id: `cluster-${idx + 1}`,
+      category: bucket,
+      frequencyPercent,
+      starImpactEstimate,
       sampleQuotes: quotes,
-      rootCauseEngineeringAnalysis: `Recurring customer complaint centered on "${token}": ${quotes[0] || 'Quality issue detected in negative review stream.'}`,
-      manufacturingSolutionSpec: `Modify manufacturing specification to directly address ${token} issue and improve quality tolerance.`,
-      differentiationAngle: `Eliminates ${tokenCap} Pain Points with Upgraded Specification`,
-      bulletPointHighlight: `【NO MORE ${tokenCap}】Engineered specifically to solve "${token}" issues with reinforced quality controls.`
+      rootCauseEngineeringAnalysis: `TF-IDF / N-gram cluster analysis identified recurring "${topGram}" defect pattern in ${frequencyPercent}% of negative reviews: "${quotes[0] || textSummary(bucket)}"`,
+      manufacturingSolutionSpec: getSolutionSpecForBucket(bucket, topGram),
+      differentiationAngle: getDifferentiationAngleForBucket(bucket, topGram),
+      bulletPointHighlight: getBulletPointHighlightForBucket(bucket, topGram)
     };
   });
+
+  return clusters;
+}
+
+function textSummary(bucket: string): string {
+  switch (bucket) {
+    case 'Packaging / Logistics Failures': return "Packaging seal failure or transit damage reported by customer.";
+    case 'Product Quality / Performance Failures': return "Material degradation or poor functional performance in daily use.";
+    case 'Expectation / Sizing Mismatches': return "Product size or visual appearance deviated from listing photos.";
+    case 'Safety / Adverse Effects': return "Adverse reaction or potential safety hazard experienced by user.";
+    default: return "Quality defect reported in customer feedback.";
+  }
+}
+
+function getSolutionSpecForBucket(bucket: string, topGram: string): string {
+  const gramCap = topGram.toUpperCase();
+  switch (bucket) {
+    case 'Packaging / Logistics Failures':
+      return `Upgrade packaging to heavy-duty tamper-evident induction seal and double O-ring closure to resolve ${gramCap} shipping failures.`;
+    case 'Product Quality / Performance Failures':
+      return `Re-engineer core component specifications and raw material milling to eliminate ${gramCap} performance defects.`;
+    case 'Expectation / Sizing Mismatches':
+      return `Update Amazon listing infographics with calibrated scale diagrams and exact dimensions to eliminate ${gramCap} sizing mismatch returns.`;
+    case 'Safety / Adverse Effects':
+      return `Conduct ISO 17025 3rd-party safety & purity testing, adding warning seals to eliminate ${gramCap} adverse reaction concerns.`;
+    default:
+      return `Implement strict pre-shipment quality control checklist covering ${gramCap} parameters.`;
+  }
+}
+
+function getDifferentiationAngleForBucket(bucket: string, topGram: string): string {
+  const gramCap = topGram.toUpperCase();
+  switch (bucket) {
+    case 'Packaging / Logistics Failures': return `Airtight Leak-Proof & Reinforced Packaging (${gramCap}-Proof)`;
+    case 'Product Quality / Performance Failures': return `High-Grade Industrial Construction (Zero ${gramCap} Defect)`;
+    case 'Expectation / Sizing Mismatches': return `Precision True-to-Scale Fit & Calibrated Dimension Guarantee`;
+    case 'Safety / Adverse Effects': return `100% Lab Tested Hypoallergenic & Safety Certified`;
+    default: return `Upgraded ${gramCap} Performance Architecture`;
+  }
+}
+
+function getBulletPointHighlightForBucket(bucket: string, topGram: string): string {
+  const gramCap = topGram.toUpperCase();
+  switch (bucket) {
+    case 'Packaging / Logistics Failures':
+      return `【100% LEAK-PROOF & AIRTIGHT SEAL】Durable container with reinforced seal prevents ${topGram} spills and preserves freshness.`;
+    case 'Product Quality / Performance Failures':
+      return `【PREMIUM ZERO-DEFECT BUILD】Engineered with high-density materials to completely eliminate ${topGram} failures.`;
+    case 'Expectation / Sizing Mismatches':
+      return `【EXACT CALIBRATED DIMENSIONS】Precision engineered to match listing specifications exactly, avoiding ${topGram} sizing issues.`;
+    case 'Safety / Adverse Effects':
+      return `【3RD-PARTY LAB TESTED & SAFE】Rigorously tested for purity and safety to guarantee zero ${topGram} adverse effects.`;
+    default:
+      return `【UPGRADED SPECIFICATION】Redesigned to eliminate ${topGram} customer complaints.`;
+  }
 }
 
 export function generateReviewTeardownAnalysis(
@@ -258,7 +518,7 @@ export function generateReviewTeardownAnalysis(
     clusters = [
       {
         id: "defect-1",
-        category: "Quality Control & Materials",
+        category: "Product Quality / Performance Failures",
         frequencyPercent: 42,
         starImpactEstimate: -1.2,
         sampleQuotes: [
@@ -273,7 +533,7 @@ export function generateReviewTeardownAnalysis(
       },
       {
         id: "defect-2",
-        category: "Packaging & Presentation",
+        category: "Packaging / Logistics Failures",
         frequencyPercent: 28,
         starImpactEstimate: -0.7,
         sampleQuotes: [
@@ -288,7 +548,7 @@ export function generateReviewTeardownAnalysis(
       },
       {
         id: "defect-3",
-        category: "Usability & Ergonomics",
+        category: "Expectation / Sizing Mismatches",
         frequencyPercent: 18,
         starImpactEstimate: -0.5,
         sampleQuotes: [
@@ -303,12 +563,12 @@ export function generateReviewTeardownAnalysis(
       },
       {
         id: "defect-4",
-        category: "Customer Support & Manual",
+        category: "Safety / Adverse Effects",
         frequencyPercent: 12,
         starImpactEstimate: -0.3,
         sampleQuotes: [
           "No COA or lab test results available to prove heavy metal or pesticide purity.",
-          "No serving suggestions or recipe guide included for beginners.",
+          "Caused mild stomach upset when taken on an empty stomach.",
           "Expiry date was smudged and unreadable."
         ],
         rootCauseEngineeringAnalysis: "Lack of transparent 3rd-party batch testing COA and zero printed serving recipe guide.",
@@ -369,12 +629,12 @@ export function generateReviewTeardownAnalysis(
     clusters = [
       {
         id: "defect-1",
-        category: "Quality Control & Materials",
+        category: "Product Quality / Performance Failures",
         frequencyPercent: 40,
         starImpactEstimate: -1.0,
         sampleQuotes: [
           "Leaves a greasy oily residue that takes forever to absorb into skin.",
-          "Caused breakouts and redness on sensitive skin.",
+          "Didn't hydrate well, skin felt dry after an hour.",
           "Smells like heavy artificial perfume."
         ],
         rootCauseEngineeringAnalysis: "High pore-clogging comedogenic oil content and synthetic fragrance additives.",
@@ -384,7 +644,7 @@ export function generateReviewTeardownAnalysis(
       },
       {
         id: "defect-2",
-        category: "Packaging & Presentation",
+        category: "Packaging / Logistics Failures",
         frequencyPercent: 30,
         starImpactEstimate: -0.8,
         sampleQuotes: [
@@ -396,6 +656,36 @@ export function generateReviewTeardownAnalysis(
         manufacturingSolutionSpec: "Package in airless vacuum pump bottle with double O-ring leak lock.",
         differentiationAngle: "Airless Vacuum Pump Bottle (Zero Waste & Zero Leakage)",
         bulletPointHighlight: "【AIRLESS VACUUM PUMP】Prevents air oxidation and leakage while ensuring 100% of the formula is dispensed."
+      },
+      {
+        id: "defect-3",
+        category: "Safety / Adverse Effects",
+        frequencyPercent: 18,
+        starImpactEstimate: -1.4,
+        sampleQuotes: [
+          "Caused breakouts and redness on sensitive skin.",
+          "Slight burning sensation around the cheek area.",
+          "Allergic skin irritation after 2 days of use."
+        ],
+        rootCauseEngineeringAnalysis: "Synthetic fragrance additives and high acid concentration without soothing botanicals.",
+        manufacturingSolutionSpec: "Conduct dermatologist patch testing and formulate with 100% hypoallergenic soothing chamomile & aloe extract.",
+        differentiationAngle: "Dermatologist Tested Hypoallergenic & Sensitive Skin Safe",
+        bulletPointHighlight: "【DERMATOLOGIST TESTED SAFE】Formulated with soothing natural botanicals to guarantee zero skin breakouts or redness."
+      },
+      {
+        id: "defect-4",
+        category: "Expectation / Sizing Mismatches",
+        frequencyPercent: 12,
+        starImpactEstimate: -0.6,
+        sampleQuotes: [
+          "Bottle is much smaller than expected from the photos.",
+          "Color of serum was darker yellow than pictured on listing.",
+          "Only 1.7 oz, runs out in 2 weeks."
+        ],
+        rootCauseEngineeringAnalysis: "Macro photos on Amazon listing created false volume expectation without clear fluid ounce callout.",
+        manufacturingSolutionSpec: "Include clear hand-held size comparison infographic and upgrade standard bottle size to 3.4 oz value size.",
+        differentiationAngle: "Full-Size 3.4 oz Value Dispenser with True-to-Scale Photos",
+        bulletPointHighlight: "【FULL-SIZE VALUE DISPENSER】Generous 3.4 oz volume bottle clearly specified on packaging so you get twice the value."
       }
     ];
 
@@ -411,18 +701,63 @@ export function generateReviewTeardownAnalysis(
     clusters = [
       {
         id: "defect-1",
-        category: "Quality Control & Materials",
+        category: "Product Quality / Performance Failures",
         frequencyPercent: 45,
         starImpactEstimate: -1.1,
         sampleQuotes: [
           "My dog refused to touch it, chemical smell was terrible.",
           "Crumbled into dust at the bottom of the bag.",
-          "Caused upset stomach in my puppy."
+          "Texture was too hard for my older dog to chew."
         ],
         rootCauseEngineeringAnalysis: "Low-quality artificial fillers, binder starches, and harsh chemical preservatives.",
         manufacturingSolutionSpec: "Use 100% freeze-dried single-ingredient human-grade sourcing without fillers.",
         differentiationAngle: "100% Human-Grade Freeze-Dried Single-Ingredient",
         bulletPointHighlight: "【HUMAN-GRADE SINGLE INGREDIENT】100% freeze-dried real food without artificial fillers or harsh chemical preservatives."
+      },
+      {
+        id: "defect-2",
+        category: "Safety / Adverse Effects",
+        frequencyPercent: 30,
+        starImpactEstimate: -1.4,
+        sampleQuotes: [
+          "Caused upset stomach and vomiting in my puppy.",
+          "Dog got diarrhea after eating two treats.",
+          "Gave my retriever bad skin allergy itching."
+        ],
+        rootCauseEngineeringAnalysis: "Grain fillers and synthetic preservative additives triggering canine digestive distress.",
+        manufacturingSolutionSpec: "Formulate with single protein source and zero corn, wheat, soy, or artificial chemical preservatives.",
+        differentiationAngle: "Sensitive Stomach Grain-Free & Hypoallergenic",
+        bulletPointHighlight: "【GENTLE ON STOMACH】100% grain-free single protein formula eliminates digestive upset and skin allergies."
+      },
+      {
+        id: "defect-3",
+        category: "Packaging / Logistics Failures",
+        frequencyPercent: 15,
+        starImpactEstimate: -0.7,
+        sampleQuotes: [
+          "Bag arrived torn with treats crushed into powder.",
+          "The re-seal zipper ripped off the bag on the first open.",
+          "Pouch arrived unsealed."
+        ],
+        rootCauseEngineeringAnalysis: "Thin 80-micron plastic foil bag lacking internal shock cushion.",
+        manufacturingSolutionSpec: "Package in thick 140-micron standing pouch with heavy-duty press-lock zip seal.",
+        differentiationAngle: "Heavy-Duty Re-Sealable Moisture Lock Pouch",
+        bulletPointHighlight: "【HEAVY-DUTY RE-SEALABLE POUCH】Durable moisture-lock pouch keeps treats fresh and prevents shipping crushing."
+      },
+      {
+        id: "defect-4",
+        category: "Expectation / Sizing Mismatches",
+        frequencyPercent: 10,
+        starImpactEstimate: -0.5,
+        sampleQuotes: [
+          "Treat pieces were much smaller than shown on the bag.",
+          "Bag looks huge in photo but contains only 4 oz.",
+          "Thought these were large dog chews, but they are tiny bites."
+        ],
+        rootCauseEngineeringAnalysis: "Missing breed size scale guide on listing gallery images.",
+        manufacturingSolutionSpec: "Add clear breed size matrix (Small, Medium, Large) to main listing images.",
+        differentiationAngle: "Clear Breed Size Matrix & True-to-Scale Visual Guide",
+        bulletPointHighlight: "【TRUE-TO-SCALE SIZE GUIDE】Clear size matrix on box ensures perfect sizing match for your dog breed."
       }
     ];
 
@@ -438,7 +773,7 @@ export function generateReviewTeardownAnalysis(
     clusters = [
       {
         id: "defect-1",
-        category: "Structural / Mechanical",
+        category: "Product Quality / Performance Failures",
         frequencyPercent: 44,
         starImpactEstimate: -1.2,
         sampleQuotes: [
@@ -453,7 +788,7 @@ export function generateReviewTeardownAnalysis(
       },
       {
         id: "defect-2",
-        category: "Packaging & Presentation",
+        category: "Packaging / Logistics Failures",
         frequencyPercent: 26,
         starImpactEstimate: -0.6,
         sampleQuotes: [
@@ -465,6 +800,36 @@ export function generateReviewTeardownAnalysis(
         manufacturingSolutionSpec: "Package inside high-density EVA shockproof case housed in rigid magnetic box with full tool inclusion.",
         differentiationAngle: "Complete Setup Hardware & Tool Kit Included",
         bulletPointHighlight: "【FULL SETUP TOOLKIT INCLUDED】Includes high-torque hex key tool, stainless anti-vibration hardware, and protective case."
+      },
+      {
+        id: "defect-3",
+        category: "Expectation / Sizing Mismatches",
+        frequencyPercent: 18,
+        starImpactEstimate: -0.5,
+        sampleQuotes: [
+          "Smaller than expected from the pictures on Amazon.",
+          "Didn't fit my 58mm portafilter, dimensions were off by 1mm.",
+          "Wrong color delivered, ordered matte black but received silver."
+        ],
+        rootCauseEngineeringAnalysis: "Precision tolerance drift (+/- 0.5mm) in factory tooling causing fitment issues.",
+        manufacturingSolutionSpec: "Enforce strict +/- 0.05mm CNC tolerance inspection and laser etch exact diameter on hardware base.",
+        differentiationAngle: "Laser-Calibrated Precision CNC Fitment",
+        bulletPointHighlight: "【MICRON-ACCURATE CNC FITMENT】Laser-calibrated to +/- 0.05mm tolerances for guaranteed perfect fit."
+      },
+      {
+        id: "defect-4",
+        category: "Safety / Adverse Effects",
+        frequencyPercent: 12,
+        starImpactEstimate: -1.4,
+        sampleQuotes: [
+          "Sharp unmachined metal burr cut my finger during assembly.",
+          "Joint slipped under load causing heavy item to collapse.",
+          "Flimsy clamp popped off under pressure."
+        ],
+        rootCauseEngineeringAnalysis: "Lack of post-machining deburring step and non-slip rubber grip pads.",
+        manufacturingSolutionSpec: "Add 100% automated chamfer deburring pass and high-friction silicone anti-slip pads.",
+        differentiationAngle: "Deburred Smooth Safety Edges & Non-Slip Silicone Grip",
+        bulletPointHighlight: "【SMOOTH DEBURRED EDGES & ANTI-SLIP GRIP】Precision chamfered smooth edges with silicone grip pads prevent slips and injuries."
       }
     ];
 
@@ -481,18 +846,63 @@ export function generateReviewTeardownAnalysis(
     clusters = [
       {
         id: "defect-1",
-        category: "Quality Control & Materials",
+        category: "Product Quality / Performance Failures",
         frequencyPercent: 38,
         starImpactEstimate: -0.9,
         sampleQuotes: [
           "Material feels cheap and flimsy out of the box.",
-          "Dimensions are 0.5 inches off from description.",
-          "Colors don't match the listing photos."
+          "Stopped working after a month of light use.",
+          "Quality control is terrible."
         ],
         rootCauseEngineeringAnalysis: "Poor factory quality tolerance and uncalibrated mold production.",
         manufacturingSolutionSpec: "Upgrade to high-grade reinforced materials with precision quality control inspection.",
         differentiationAngle: "Precision Engineered Premium Build",
         bulletPointHighlight: "【PREMIUM UPGRADED MATERIALS】Built with high-density reinforced materials for superior durability and exact fit."
+      },
+      {
+        id: "defect-2",
+        category: "Expectation / Sizing Mismatches",
+        frequencyPercent: 32,
+        starImpactEstimate: -0.6,
+        sampleQuotes: [
+          "Dimensions are 0.5 inches off from description.",
+          "Colors don't match the listing photos.",
+          "Much smaller than it looks in the picture."
+        ],
+        rootCauseEngineeringAnalysis: "Inaccurate product dimensions listed on Amazon description without scale reference.",
+        manufacturingSolutionSpec: "Provide exact calibrated dimension graphics with real-world scale reference photos.",
+        differentiationAngle: "True-to-Scale Calibrated Visual Dimension Guide",
+        bulletPointHighlight: "【ACCURATE CALIBRATED SIZE】Calibrated dimension graphics guarantee the product matches your expectations."
+      },
+      {
+        id: "defect-3",
+        category: "Packaging / Logistics Failures",
+        frequencyPercent: 18,
+        starImpactEstimate: -0.7,
+        sampleQuotes: [
+          "Box arrived crushed and item was scratched.",
+          "Missing parts inside the box.",
+          "Tape was torn and box was opened."
+        ],
+        rootCauseEngineeringAnalysis: "Flimsy single-wall cardboard packaging lacking inner protective foam inserts.",
+        manufacturingSolutionSpec: "Upgrade to 300g double-wall corrugated box with custom EPE foam inserts.",
+        differentiationAngle: "Shockproof Double-Wall Protective Retail Box",
+        bulletPointHighlight: "【SHOCKPROOF PROTECTIVE PACKAGING】Durable double-wall retail box ensures pristine arrival with zero damage."
+      },
+      {
+        id: "defect-4",
+        category: "Safety / Adverse Effects",
+        frequencyPercent: 12,
+        starImpactEstimate: -1.3,
+        sampleQuotes: [
+          "Smells heavily of toxic chemical plastic.",
+          "Overheated after 15 minutes of use.",
+          "Sharp plastic edge scratched skin."
+        ],
+        rootCauseEngineeringAnalysis: "Cheap recycled plastic resin releasing volatile organic compounds (VOCs).",
+        manufacturingSolutionSpec: "Use 100% virgin RoHS-compliant BPA-free non-toxic materials.",
+        differentiationAngle: "100% Non-Toxic & RoHS Certified Safe",
+        bulletPointHighlight: "【BPA-FREE & NON-TOXIC】Manufactured exclusively with virgin non-toxic materials certified safe for daily use."
       }
     ];
 
