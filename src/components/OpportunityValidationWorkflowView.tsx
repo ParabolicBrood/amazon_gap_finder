@@ -29,6 +29,7 @@ import {
   FinalDecision,
   StageStatus
 } from "../services/validationWorkflowEngine";
+import { evaluatePathBRegulatoryGate } from "../services/pathBRegulatoryFilter";
 
 interface OpportunityValidationWorkflowViewProps {
   nicheId?: string;
@@ -51,6 +52,8 @@ export const OpportunityValidationWorkflowView: React.FC<OpportunityValidationWo
   const [copiedMarkdown, setCopiedMarkdown] = useState(false);
   const [decisionNoteInput, setDecisionNoteInput] = useState(workflow.decisionNote || '');
   const [actionError, setActionError] = useState<string | null>(null);
+
+  const regGateResult = evaluatePathBRegulatoryGate(workflow.nicheTitle);
 
   const handleStatusChange = (stageId: ValidationStageId, newStatus: StageStatus) => {
     const updated = validationWorkflowEngine.updateStage(nicheId, stageId, { status: newStatus });
@@ -160,6 +163,37 @@ export const OpportunityValidationWorkflowView: React.FC<OpportunityValidationWo
           </button>
         </div>
       </div>
+
+      {/* Prominent Compliance Warning Badge if Triggered */}
+      {regGateResult.isPurged && (
+        <div className="p-5 rounded-3xl border-2 border-neutral-900 dark:border-slate-800 bg-amber-50 dark:bg-amber-950/50 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none flex flex-col sm:flex-row items-start gap-4">
+          <div className="w-10 h-10 rounded-xl bg-amber-400 text-neutral-950 flex items-center justify-center shrink-0 border-2 border-neutral-900 font-black">
+            <AlertTriangle className="w-5 h-5 text-neutral-950" />
+          </div>
+          <div className="space-y-1 text-xs">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="font-black text-amber-950 dark:text-amber-200 uppercase tracking-wider text-xs">
+                ⚠️ Regulatory &amp; Compliance Warning Triggered
+              </span>
+              <span className="px-2 py-0.5 bg-amber-200 text-amber-950 font-extrabold rounded-lg border border-amber-400 text-[10px]">
+                {regGateResult.classification}
+              </span>
+            </div>
+            <p className="font-bold text-amber-900 dark:text-amber-300">
+              {regGateResult.purgeReason}
+            </p>
+            {regGateResult.remediationGuidance && (
+              <div className="p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-amber-300 dark:border-amber-800 text-neutral-900 dark:text-slate-100 font-semibold mt-2 flex items-start gap-2">
+                <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                <div>
+                  <span className="font-black uppercase text-[10px] text-amber-700 dark:text-amber-400 block">Actionable Remediation Guidance:</span>
+                  <p className="text-xs">{regGateResult.remediationGuidance}</p>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Prominent Blockers & Gatekeeper Status Alert */}
       <div className={`p-5 rounded-3xl border-2 border-neutral-900 dark:border-slate-800 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none flex flex-col md:flex-row items-start md:items-center justify-between gap-4 ${
