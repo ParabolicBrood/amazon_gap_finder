@@ -408,7 +408,8 @@ export class AutoPilotHunterSession {
     this.sessionStats.status = 'running';
     this.sessionStats.startTime = Date.now();
 
-    const alias = this.config.categoryAlias || getCategorySearchAlias(this.config.category);
+    const rawAlias = this.config.categoryAlias || getCategorySearchAlias(this.config.category);
+    const alias = rawAlias.startsWith("i=") ? rawAlias.substring(2) : rawAlias;
     this.log('system', `🚀 Autonomous Auto-Pilot Hunter initialized for marketplace [${this.config.marketplace}] in [${this.config.category}] (alias: i=${alias}).`);
     if (this.config.seedLeads && this.config.seedLeads.length > 0) {
       this.log('info', `🎯 Seed Leads Active: [${this.config.seedLeads.join(", ")}]. Strict Filtering: ${this.config.strictSeedFiltering ? 'ON' : 'OFF'}`);
@@ -495,7 +496,8 @@ export class AutoPilotHunterSession {
       const probe = this.currentProbeQueue.shift()!;
       this.sessionStats.probesSent += 1;
 
-      const effectiveAlias = this.config.categoryAlias || getCategorySearchAlias(this.config.category);
+      const rawAlias = this.config.categoryAlias || getCategorySearchAlias(this.config.category);
+      const effectiveAlias = rawAlias.startsWith("i=") ? rawAlias.substring(2) : rawAlias;
 
       this.log('probe', `🔍 [Amazon ${this.config.marketplace}] Probing: "${probe}" in ${this.config.category} (alias: i=${effectiveAlias})...`, {
         keyword: probe,

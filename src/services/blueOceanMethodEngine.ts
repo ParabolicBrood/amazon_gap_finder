@@ -319,6 +319,13 @@ export function evaluateLinguisticValidity(keyword: string): {
     return { score: 15, isValid: false, reason: "Repetitive low-entropy character pattern." };
   }
 
+  // Dangling trailing preposition / conjunction check
+  const DANGLING_PREPOSITIONS = new Set(["for", "with", "in", "and", "of", "to", "at", "from", "by", "on", "about"]);
+  const lastWord = words[words.length - 1];
+  if (words.length > 1 && DANGLING_PREPOSITIONS.has(lastWord)) {
+    return { score: 10, isValid: false, reason: "Dangling trailing preposition/conjunction produces incomplete phrase." };
+  }
+
   return { score: 95, isValid: true, reason: "Valid linguistic and lexical syntax." };
 }
 
@@ -821,7 +828,13 @@ export function analyzeBlueOceanKeyword(
   let viabilityScore = scorecard.overallScore;
   let opportunityLevel = scorecard.opportunityTier === 'Incomplete Data' ? 'Low / Saturated' : scorecard.opportunityTier;
   let status = scorecard.statusBadge.includes('PRIME') ? '🎯 GAP FOUND' : (scorecard.statusBadge.includes('STRONG') ? '🔥 STRONG OPPORTUNITY' : (scorecard.statusBadge.includes('MODERATE') ? '⚡ MODERATE' : '⚠️ SATURATED'));
-  if (notInTitlePercent < 30 || (activeListings && activeListings.filter(l => classifyListingIntent(l.title, clean).classification === 'Direct Intent Match').length > 8)) {
+
+  // Hard Gate for Low Volume (< 100 searches/mo): Cap viability score at <= 35 and classify as Low / Saturated
+  if (estimatedSearches < 100) {
+    viabilityScore = Math.min(35, viabilityScore);
+    opportunityLevel = 'Low / Saturated';
+    status = '❌ LOW DEMAND';
+  } else if (notInTitlePercent < 30 || (activeListings && activeListings.filter(l => classifyListingIntent(l.title, clean).classification === 'Direct Intent Match').length > 8)) {
     status = '⚠️ SATURATED';
     opportunityLevel = 'Low / Saturated';
   }
