@@ -180,169 +180,8 @@ function stripTags(html: string): string {
   return html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
-/**
- * Parses raw HTML string or DOM node into ScrapedListing objects.
- */
-export function parseAmazonSerpHtml(html: string): ScrapedListing[] {
-  const listings: ScrapedListing[] = [];
-
-  if (typeof DOMParser !== 'undefined') {
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(html, 'text/html');
-
-    let items = doc.querySelectorAll('div[data-component-type="s-search-result"]');
-    if (items.length === 0) {
-      items = doc.querySelectorAll('[data-asin]:not([data-asin=""])');
-    }
-
-    items.forEach(item => {
-      const asin = item.getAttribute('data-asin') || '';
-      if (!asin || asin.length !== 10) return;
-
-      // Title: h2 span / h2 a span / h2 a
-      const titleEl = item.querySelector('h2 span, h2 a span, h2 a, h2');
-      const title = titleEl ? titleEl.textContent?.trim() || '' : '';
-      if (!title || !isGenuineProductListing(title, asin)) return;
-
-      // Price: .a-price .a-offscreen
-      const priceEl = item.querySelector('.a-price .a-offscreen');
-      let price = 0;
-      if (priceEl && priceEl.textContent) {
-        const rawP = priceEl.textContent.replace(/[^0-9.]/g, '');
-        price = parseFloat(rawP) || 0;
-      }
-
-      // Rating: span[aria-label*="stars"] or .a-icon-alt
-      const ratingEl = item.querySelector('span[aria-label*="stars"], span[aria-label*="out of 5 stars"], .a-icon-alt');
-      let rating = 0;
-      if (ratingEl) {
-        const text = ratingEl.getAttribute('aria-label') || ratingEl.textContent || '';
-        const rMatch = text.match(/([\d.]+)\s*out\s*of/i);
-        if (rMatch) rating = parseFloat(rMatch[1]) || 0;
-      }
-
-      // Review Count: span.a-size-base.s-underline-text or span[aria-label*="ratings"]
-      const reviewEl = item.querySelector('span.a-size-base.s-underline-text, span[aria-label*="ratings"], span[aria-label*="reviews"], a[href*="customerReviews"]');
-      let reviewCount = 0;
-      if (reviewEl) {
-        const text = reviewEl.getAttribute('aria-label') || reviewEl.textContent || '';
-        reviewCount = parseInt(text.replace(/[^0-9]/g, ''), 10) || 0;
-      }
-
-      // Monthly Velocity: "X+ bought in past month" regex parser
-      let boughtPastMonth = 0;
-      const allTextNodes = item.querySelectorAll('span, div, p');
-      allTextNodes.forEach(tn => {
-        if (tn.textContent && /bought\s+in\s+past\s+month/i.test(tn.textContent)) {
-          const val = parseBoughtPastMonth(tn.textContent);
-          if (val > boughtPastMonth) boughtPastMonth = val;
-        }
-      });
-
-      // Sponsored
-      const isSponsored = Boolean(
-        item.querySelector('.AdHolder, .puis-sponsored-label-text, .s-sponsored-label-info-icon') ||
-        item.textContent?.includes('Sponsored')
-      );
-
-      // Badges
-      const badges: string[] = [];
-      const itemText = item.textContent || '';
-      if (itemText.includes("Amazon's Choice") || itemText.includes("Overall Pick")) badges.push("Amazon's Choice");
-      if (itemText.includes("Best Seller")) badges.push("Best Seller");
-      if (itemText.includes("Small Business")) badges.push("Small Business");
-
-      const brand = title.split(/\s+|-|:|\|/)[0] || 'Generic';
-
-      listings.push({
-        asin,
-        title,
-        price,
-        rating,
-        reviewCount,
-        boughtPastMonth,
-        isSponsored,
-        badges,
-        brand
-      });
-    });
-  } else {
-    // Node.js HTML parsing fallback when DOMParser is unavailable
-    const asinRegex = /data-asin=["']([A-Z0-9]{10})["']/gi;
-    const blocks: string[] = html.split(/(?=<div[^>]*data-component-type=["']s-search-result["']|<div[^>]*data-asin=["'][A-Z0-9]{10}["'])/gi);
-
-    for (const block of blocks) {
-      const asinMatch = /data-asin=["']([A-Z0-9]{10})["']/i.exec(block);
-      if (!asinMatch) continue;
-      const asin = asinMatch[1];
-
-      // Title: h2 span / h2 a span / h2 a
-      const titleMatch = /<h2[^>]*>([\s\S]*?)<\/h2>/i.exec(block);
-      let title = '';
-      if (titleMatch) {
-        title = stripTags(titleMatch[1]);
-      }
-      if (!title || !isGenuineProductListing(title, asin)) continue;
-
-      // Price: .a-price .a-offscreen
-      const priceMatch = /class=["'][^"']*a-price[^"']*["'][\s\S]*?class=["'][^"']*a-offscreen[^"']*["']>([^<]+)<\/span>/i.exec(block)
-        || /class=["'][^"']*a-offscreen[^"']*["']>([^<]+)<\/span>/i.exec(block);
-      let price = 0;
-      if (priceMatch) {
-        const rawP = priceMatch[1].replace(/[^0-9.]/g, '');
-        price = parseFloat(rawP) || 0;
-      }
-
-      // Rating: span[aria-label*="stars"] / .a-icon-alt
-      const ratingMatch = /aria-label=["']([\d.]+)\s*out\s*of\s*5\s*stars["']/i.exec(block)
-        || /class=["'][^"']*a-icon-alt[^"']*["']>([\d.]+)\s*out\s*of/i.exec(block);
-      let rating = 0;
-      if (ratingMatch) {
-        rating = parseFloat(ratingMatch[1]) || 0;
-      }
-
-      // Review Count: span.a-size-base.s-underline-text or span[aria-label*="ratings"]
-      const reviewMatch = /class=["'][^"']*s-underline-text[^"']*["']>([^<]+)<\/span>/i.exec(block)
-        || /aria-label=["']([\d.,]+)\s*ratings["']/i.exec(block)
-        || /href=["'][^"']*customerReviews[^"']*["']>([^<]+)<\/a>/i.exec(block);
-      let reviewCount = 0;
-      if (reviewMatch) {
-        reviewCount = parseInt(reviewMatch[1].replace(/[^0-9]/g, ''), 10) || 0;
-      }
-
-      // Monthly Velocity: "X+ bought in past month" regex parser
-      let boughtPastMonth = 0;
-      const boughtMatch = /([\d.,kK\+]+\s*bought\s+in\s+past\s+month)/i.exec(block);
-      if (boughtMatch) {
-        boughtPastMonth = parseBoughtPastMonth(boughtMatch[1]);
-      }
-
-      const isSponsored = /puis-sponsored-label-text|s-sponsored-label-info-icon|Sponsored/i.test(block);
-
-      const badges: string[] = [];
-      const textContent = stripTags(block);
-      if (textContent.includes("Amazon's Choice") || textContent.includes("Overall Pick")) badges.push("Amazon's Choice");
-      if (textContent.includes("Best Seller")) badges.push("Best Seller");
-      if (textContent.includes("Small Business")) badges.push("Small Business");
-
-      const brand = title.split(/\s+|-|:|\|/)[0] || 'Generic';
-
-      listings.push({
-        asin,
-        title,
-        price,
-        rating,
-        reviewCount,
-        boughtPastMonth,
-        isSponsored,
-        badges,
-        brand
-      });
-    }
-  }
-
-  return listings;
-}
+import { parseAmazonSerpHtml, parseLiveSerpWithGatekeeper } from './liveSerpParser';
+export { parseAmazonSerpHtml, parseLiveSerpWithGatekeeper };
 
 /**
  * Executes direct browser live scrape with fallback to `/api/proxy/stream-serp`.
@@ -371,10 +210,20 @@ export async function scrapeLiveAmazonSerp(
 
     if (response.ok) {
       const html = await response.text();
-      const listings = parseAmazonSerpHtml(html);
-      if (listings.length > 0) {
+      const parseResult = parseLiveSerpWithGatekeeper(html);
+      if (parseResult.status === 'PARSER_SCHEMA_MISMATCH') {
         return {
-          listings,
+          listings: [],
+          isObservedLive: false,
+          sourceUrl: targetUrl,
+          timestamp: Date.now(),
+          status: 'PARSER_SCHEMA_MISMATCH',
+          error: parseResult.message
+        };
+      }
+      if (parseResult.listings.length > 0) {
+        return {
+          listings: parseResult.listings,
           isObservedLive: true,
           sourceUrl: targetUrl,
           timestamp: Date.now()
@@ -391,10 +240,20 @@ export async function scrapeLiveAmazonSerp(
     const proxyRes = await fetch(proxyUrl);
     if (proxyRes.ok) {
       const html = await proxyRes.text();
-      const listings = parseAmazonSerpHtml(html);
-      if (listings.length > 0) {
+      const parseResult = parseLiveSerpWithGatekeeper(html);
+      if (parseResult.status === 'PARSER_SCHEMA_MISMATCH') {
         return {
-          listings,
+          listings: [],
+          isObservedLive: false,
+          sourceUrl: targetUrl,
+          timestamp: Date.now(),
+          status: 'PARSER_SCHEMA_MISMATCH',
+          error: parseResult.message
+        };
+      }
+      if (parseResult.listings.length > 0) {
+        return {
+          listings: parseResult.listings,
           isObservedLive: true,
           sourceUrl: targetUrl,
           timestamp: Date.now()

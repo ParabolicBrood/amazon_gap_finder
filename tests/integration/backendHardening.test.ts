@@ -179,6 +179,34 @@ describe("Backend Hardening & Security Integration Tests", () => {
           <span class="a-size-base s-underline-text">3,850</span>
           <span>10K+ bought in past month</span>
         </div>
+        <div data-component-type="s-search-result" data-asin="B08TEST002">
+          <h2><a href="#"><span>Berberine HCl 1000mg Capsules 120 Count</span></a></h2>
+          <span class="a-price"><span class="a-offscreen">$29.95</span></span>
+          <span aria-label="4.6 out of 5 stars">4.6 out of 5 stars</span>
+          <span class="a-size-base s-underline-text">1,200</span>
+          <span>1K+ bought in past month</span>
+        </div>
+        <div data-component-type="s-search-result" data-asin="B08TEST003">
+          <h2><a href="#"><span>Pure Berberine Complex with Ceylon Cinnamon</span></a></h2>
+          <span class="a-price"><span class="a-offscreen">$19.99</span></span>
+          <span aria-label="4.5 out of 5 stars">4.5 out of 5 stars</span>
+          <span class="a-size-base s-underline-text">850</span>
+          <span>500+ bought in past month</span>
+        </div>
+        <div data-component-type="s-search-result" data-asin="B08TEST004">
+          <h2><a href="#"><span>High Potency Berberine Supplement 500mg</span></a></h2>
+          <span class="a-price"><span class="a-offscreen">$15.99</span></span>
+          <span aria-label="4.4 out of 5 stars">4.4 out of 5 stars</span>
+          <span class="a-size-base s-underline-text">620</span>
+          <span>200+ bought in past month</span>
+        </div>
+        <div data-component-type="s-search-result" data-asin="B08TEST005">
+          <h2><a href="#"><span>Liposomal Berberine 1200mg Advanced Absorption</span></a></h2>
+          <span class="a-price"><span class="a-offscreen">$34.99</span></span>
+          <span aria-label="4.8 out of 5 stars">4.8 out of 5 stars</span>
+          <span class="a-size-base s-underline-text">2,100</span>
+          <span>3K+ bought in past month</span>
+        </div>
       `;
 
       const originalFetch = global.fetch;
@@ -196,7 +224,7 @@ describe("Backend Hardening & Security Integration Tests", () => {
 
         expect(res.status).toBe(200);
         expect(res.body.success).toBe(true);
-        expect(res.body.listings).toHaveLength(1);
+        expect(res.body.listings.length).toBeGreaterThanOrEqual(5);
         expect(res.body.listings[0].asin).toBe("B08TEST001");
         expect(res.body.listings[0].title).toBe("Organic Berberine Supplement 1200mg");
         expect(res.body.listings[0].price).toBe(24.99);

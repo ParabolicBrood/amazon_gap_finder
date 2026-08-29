@@ -11,6 +11,7 @@ import { proxyManager } from "./src/services/proxyManager";
 import { DEFAULT_AMAZON_TAXONOMY, parseAmazonDirectoryHtml } from "./src/services/amazonTaxonomyCrawler";
 import { generateCategoryAwareAudit, generateReviewTeardownAnalysis } from "./src/services/reviewDefectMiningEngine";
 import { parseAmazonSerpHtml, DEFAULT_BROWSER_HEADERS, getMarketplaceLocalization, getLocalizedBrowserHeaders } from "./src/services/clientLiveScraper";
+import { parseLiveSerpWithGatekeeper } from "./src/services/liveSerpParser";
 import { serpSnapshotCacheManager, generateSnapshotCacheKey } from "./src/services/serpSnapshotEngine";
 import { executeBulkIngestionPipelineAsync, BulkFilePayload } from "./src/services/csvBulkIngestionEngine";
 import { createClient } from "@supabase/supabase-js";
@@ -999,11 +1000,24 @@ Return JSON.`;
             throw new Error("AMAZON_BLOCKED");
           }
 
-          const listings = parseAmazonSerpHtml(html);
+          const parseResult = parseLiveSerpWithGatekeeper(html);
+          if (parseResult.status === "PARSER_SCHEMA_MISMATCH") {
+            return {
+              success: false,
+              status: "PARSER_SCHEMA_MISMATCH",
+              error: "PARSER_SCHEMA_MISMATCH",
+              message: parseResult.message || "Amazon served an unrecognized layout variant. Metric extraction aborted to maintain 100% data fidelity.",
+              listings: [],
+              query,
+              marketplace,
+              categoryAlias,
+              timestamp: Date.now()
+            };
+          }
 
           return {
             success: true,
-            listings,
+            listings: parseResult.listings,
             query,
             marketplace,
             categoryAlias,
