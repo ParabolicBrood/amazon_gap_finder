@@ -91,6 +91,31 @@ export function getLocalizedBrowserHeaders(marketplace: string = 'US', customHea
   };
 }
 
+export function isGenuineProductListing(title: string, asin?: string): boolean {
+  if (!title || title.trim().length < 5) return false;
+  if (asin && (asin.length !== 10 || !/^[A-Z0-9]{10}$/i.test(asin))) return false;
+
+  const lower = title.toLowerCase().trim();
+  const NON_GENUINE_PATTERNS = [
+    "showing results",
+    "showing",
+    "departments",
+    "more results",
+    "need help?",
+    "search results for",
+    "results for",
+    "results"
+  ];
+
+  for (const pattern of NON_GENUINE_PATTERNS) {
+    if (lower === pattern || lower.startsWith(pattern + " ") || lower.endsWith(" " + pattern)) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
 export interface ScrapedListing {
   asin: string;
   title: string;
@@ -177,7 +202,7 @@ export function parseAmazonSerpHtml(html: string): ScrapedListing[] {
       // Title: h2 span / h2 a span / h2 a
       const titleEl = item.querySelector('h2 span, h2 a span, h2 a, h2');
       const title = titleEl ? titleEl.textContent?.trim() || '' : '';
-      if (!title) return;
+      if (!title || !isGenuineProductListing(title, asin)) return;
 
       // Price: .a-price .a-offscreen
       const priceEl = item.querySelector('.a-price .a-offscreen');
@@ -257,7 +282,7 @@ export function parseAmazonSerpHtml(html: string): ScrapedListing[] {
       if (titleMatch) {
         title = stripTags(titleMatch[1]);
       }
-      if (!title) continue;
+      if (!title || !isGenuineProductListing(title, asin)) continue;
 
       // Price: .a-price .a-offscreen
       const priceMatch = /class=["'][^"']*a-price[^"']*["'][\s\S]*?class=["'][^"']*a-offscreen[^"']*["']>([^<]+)<\/span>/i.exec(block)
