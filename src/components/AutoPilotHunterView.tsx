@@ -84,6 +84,27 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
   const [targetPriceMax, setTargetPriceMax] = useState<number>(85);
   const [stopAfterGapsFound, setStopAfterGapsFound] = useState<number>(10);
   const [soundAlerts, setSoundAlerts] = useState<boolean>(true);
+  const [seedLeadsText, setSeedLeadsText] = useState<string>("");
+  const [strictSeedFiltering, setStrictSeedFiltering] = useState<boolean>(false);
+
+  const QUICK_SEED_PRESETS = [
+    {
+      label: "🍵 Herbal Teas & Infusions",
+      keywords: ["tea", "herbal tea", "loose leaf", "tea bags"]
+    },
+    {
+      label: "🧪 Powders & Superfoods",
+      keywords: ["powder", "extract powder", "superfood powder", "drink mix"]
+    },
+    {
+      label: "💧 Syrups, Elixirs & Drops",
+      keywords: ["syrup", "liquid drops", "concentrate", "elixir"]
+    },
+    {
+      label: "⚡ Electrolytes & Hydration",
+      keywords: ["electrolytes", "hydration powder", "zero sugar mix"]
+    }
+  ];
 
   // Dynamic Search Alias Binding
   const activeCategoryAlias = useMemo(() => {
@@ -163,6 +184,11 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
   const handleStart = useCallback(() => {
     if (sessionStats.status === 'running') return;
 
+    const parsedSeedLeads = seedLeadsText
+      .split(/[\n,]/)
+      .map(s => s.trim())
+      .filter(Boolean);
+
     const config: AutoPilotConfig = {
       marketplace,
       category: categoryName,
@@ -177,7 +203,9 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
       soundAlerts,
       autoSaveGaps: true,
       stopAfterGapsFound,
-      customSeedPrefixes: []
+      customSeedPrefixes: [],
+      seedLeads: parsedSeedLeads,
+      strictSeedFiltering
     };
 
     const newSession = new AutoPilotHunterSession(config);
@@ -582,6 +610,70 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
             </div>
           </div>
         )}
+
+        {/* Seed Leads & Format Focus Card */}
+        <div className="pt-4 border-t-2 border-neutral-200 dark:border-slate-800 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="p-1.5 bg-indigo-100 dark:bg-indigo-950/60 border-2 border-neutral-900 dark:border-slate-700 rounded-xl">
+                <Sparkles className="w-4 h-4 text-indigo-700 dark:text-indigo-400" />
+              </span>
+              <div>
+                <label className="text-xs font-black uppercase tracking-wider text-neutral-950 dark:text-white block">
+                  Seed Leads &amp; Format Focus (Optional)
+                </label>
+                <p className="text-[11px] text-neutral-600 dark:text-slate-400 font-medium">
+                  Specify focus keywords or format roots (1 per line). Probing strategies will attach prefixes and suffixes directly to these terms.
+                </p>
+              </div>
+            </div>
+
+            {/* Strict Mode Checkbox */}
+            <label className="flex items-center gap-2 px-3 py-1.5 bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl cursor-pointer select-none shrink-0">
+              <input
+                id="autopilot-strict-seed-checkbox"
+                type="checkbox"
+                checked={strictSeedFiltering}
+                onChange={(e) => setStrictSeedFiltering(e.target.checked)}
+                disabled={sessionStats.status === 'running'}
+                className="w-4 h-4 accent-indigo-600 rounded border-neutral-900 dark:border-slate-700 cursor-pointer"
+              />
+              <span className="text-xs font-black text-neutral-900 dark:text-slate-200">
+                Strict Mode: Only explore phrases containing these keywords
+              </span>
+            </label>
+          </div>
+
+          <div className="space-y-2">
+            <textarea
+              id="autopilot-seed-leads-textarea"
+              rows={3}
+              value={seedLeadsText}
+              onChange={(e) => setSeedLeadsText(e.target.value)}
+              disabled={sessionStats.status === 'running'}
+              placeholder={`Enter focus keywords or formats (1 per line), e.g.:\npowder\ntea\nsyrup\nextract\nelectrolytes`}
+              className="w-full p-3 bg-neutral-50 dark:bg-slate-950 font-mono text-xs text-neutral-950 dark:text-slate-100 border-2 border-neutral-900 dark:border-slate-800 rounded-2xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"
+            />
+
+            {/* Quick Preset Chips */}
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[10px] font-black uppercase tracking-wider text-neutral-500 dark:text-slate-400">
+                Quick Presets:
+              </span>
+              {QUICK_SEED_PRESETS.map((preset) => (
+                <button
+                  key={preset.label}
+                  type="button"
+                  onClick={() => setSeedLeadsText(preset.keywords.join("\n"))}
+                  disabled={sessionStats.status === 'running'}
+                  className="px-2.5 py-1 bg-white dark:bg-slate-900 hover:bg-neutral-100 dark:hover:bg-slate-800 disabled:opacity-50 text-neutral-800 dark:text-slate-200 text-xs font-bold rounded-xl border border-neutral-300 dark:border-slate-700 shadow-sm transition-all cursor-pointer"
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* 3. Live HUD Telemetry Metrics Cards */}

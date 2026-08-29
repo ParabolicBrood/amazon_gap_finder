@@ -299,8 +299,20 @@ export class AutoPilotHunterSession {
            c.name.toLowerCase().includes(this.config.category.toLowerCase())
     ) || AUTOPILOT_CATEGORIES[0];
 
-    // Clean Natural Root Nouns ONLY - DO NOT concatenate literal taxonomy node names!
-    const roots = Array.from(new Set([...(cat.sampleRoots || []), ...(this.config.customSeedPrefixes || [])]));
+    // Clean Natural Root Nouns ONLY - Prioritize user-specified seed leads if present
+    let roots: string[] = [];
+    if (this.config.seedLeads && this.config.seedLeads.length > 0) {
+      const sanitizedSeeds = this.config.seedLeads
+        .map(s => s.trim().toLowerCase())
+        .filter(s => s.length > 0);
+      if (sanitizedSeeds.length > 0) {
+        roots = Array.from(new Set(sanitizedSeeds));
+      }
+    }
+
+    if (roots.length === 0) {
+      roots = Array.from(new Set([...(cat.sampleRoots || []), ...(this.config.customSeedPrefixes || [])]));
+    }
 
     // Filter out Path A supplement claims from root probes
     const safeRoots = roots.filter(r => !evaluatePathBRegulatoryGate(r).isPurged);
@@ -398,6 +410,9 @@ export class AutoPilotHunterSession {
 
     const alias = this.config.categoryAlias || getCategorySearchAlias(this.config.category);
     this.log('system', `🚀 Autonomous Auto-Pilot Hunter initialized for marketplace [${this.config.marketplace}] in [${this.config.category}] (alias: i=${alias}).`);
+    if (this.config.seedLeads && this.config.seedLeads.length > 0) {
+      this.log('info', `🎯 Seed Leads Active: [${this.config.seedLeads.join(", ")}]. Strict Filtering: ${this.config.strictSeedFiltering ? 'ON' : 'OFF'}`);
+    }
     this.log('info', `🎯 Exploration Strategy: "${this.config.explorationStrategy}". Loaded ${this.currentProbeQueue.length} exploratory natural probe vectors.`);
 
     // Start timer ticker
@@ -518,6 +533,18 @@ export class AutoPilotHunterSession {
         }
         this.evaluatedSet.add(norm);
 
+        // Strict Seed Filtering Check
+        if (this.config.strictSeedFiltering && this.config.seedLeads && this.config.seedLeads.length > 0) {
+          const hasSeedMatch = this.config.seedLeads.some(seed => {
+            const trimmedSeed = seed.trim().toLowerCase();
+            return trimmedSeed.length > 0 && norm.includes(trimmedSeed);
+          });
+          if (!hasSeedMatch) {
+            this.log('evaluation', `⏩ Skipped "${kw}" (Strict Mode: phrase does not contain target seed leads).`);
+            continue;
+          }
+        }
+
         // Verify A9 Autocomplete Velocity (Positions 1 to 4 in suggestions)
         const autocompleteRank = idx + 1;
         const isA9TopPosition = autocompleteRank >= 1 && autocompleteRank <= 4;
@@ -610,8 +637,9 @@ export class AutoPilotHunterSession {
           });
         }
 
-        // Interval pause between audits to look natural and responsive
-        await new Promise(r => setTimeout(r, Math.max(350, this.config.probeIntervalMs / 2)));
+        // Interval pause between audits
+        const pauseMs = this.config.probeIntervalMs <= 100 ? 0 : Math.max(100, Math.floor(this.config.probeIntervalMs / 2));
+        await new Promise(r => setTimeout(r, pauseMs));
       }
 
       if (this.onStatsUpdate) {
