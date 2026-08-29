@@ -207,12 +207,37 @@ export const FORMAT_MODIFIERS = new Set([
   'serum', 'lotion', 'extract', 'chews', 'sachet', 'drink'
 ]);
 
+export const TOP_TIER_COMMERCIAL_ROOTS = new Set([
+  "electrolytes", "electrolyte", "creatine", "collagen", "protein"
+]);
+
+export const PRIMARY_FORMAT_TOKENS = new Set([
+  "powder", "packets", "packet", "packs", "pack", "mix"
+]);
+
 export const HIGH_DEMAND_ROOTS = new Set([
   "turmeric", "electrolytes", "electrolyte", "creatine", "collagen", "protein",
   "magnesium", "ashwagandha", "vitamins", "vitamin", "probiotics", "coffee",
   "espresso", "water bottle", "matcha", "berberine", "hydration", "omega 3",
-  "glutathione", "apigenin", "ergothioneine", "spermidine"
+  "glutathione", "apigenin", "ergothioneine", "spermidine", "ramp", "mold",
+  "whiskey", "spatula", "laptop stand", "charger", "desk mat"
 ]);
+
+export function isHighDemandRootInKeyword(cleanKw: string): boolean {
+  const norm = cleanKw.toLowerCase();
+  for (const root of HIGH_DEMAND_ROOTS) {
+    if (norm.includes(root)) return true;
+  }
+  return false;
+}
+
+export function isUnnaturalInvertedFormat(keyword: string): boolean {
+  const clean = keyword.toLowerCase().trim();
+  const words = clean.split(/\s+/).filter(Boolean);
+  if (words.length < 3) return false;
+  // "drink mix [modifier]" or "powder [modifier]" or "packets [modifier]"
+  return (words[0] === 'drink' && words[1] === 'mix') || words[0] === 'powder' || words[0] === 'packets';
+}
 
 function hashKeywordSeed(keyword: string): number {
   let hash = 0;
@@ -384,9 +409,34 @@ export function calculateSearchVolumeEstimate(input: SearchVolumeEstimationInput
     const rank = input.autocompleteRank && input.autocompleteRank > 0 ? input.autocompleteRank : 1;
     const depth = input.depth || 0;
 
-    sfrEstimate = modelSFRFromKeyword(input.keyword, rank, depth);
-    volumeP50 = calculateAbaVolumeFromSFR(sfrEstimate, wordCount);
-    confidenceScore = 65;
+    const cleanKw = input.keyword.toLowerCase().trim();
+    const hasTopTierRoot = words.some(w => TOP_TIER_COMMERCIAL_ROOTS.has(w));
+    const hasPrimaryFormat = words.some(w => PRIMARY_FORMAT_TOKENS.has(w));
+    const hasHighDemandRoot = isHighDemandRootInKeyword(cleanKw);
+
+    // High-Demand Commercial Root Multiplier (electrolytes, creatine, collagen, protein + format)
+    if (hasTopTierRoot && hasPrimaryFormat && wordCount <= 4 && !isUnnaturalInvertedFormat(cleanKw)) {
+      sfrEstimate = 1250;
+      volumeP50 = 82500;
+      confidenceScore = 80;
+    } else {
+      sfrEstimate = modelSFRFromKeyword(input.keyword, rank, depth);
+
+      // Unindexed / Long-Tail Decay Curve:
+      // 4-word, 5-word, or unnatural inverted phrases without high demand root
+      // immediately decay to < 50 searches/mo (0) unless backed by verified purchase velocity (> 500 units)
+      const isUnindexedLongTail = (wordCount >= 4 || isUnnaturalInvertedFormat(cleanKw) || sfrEstimate > 100000) &&
+                                  (!hasHighDemandRoot || isUnnaturalInvertedFormat(cleanKw));
+
+      if (isUnindexedLongTail && (!input.page1Purchases || input.page1Purchases <= 500)) {
+        sfrEstimate = Math.max(sfrEstimate, 500000);
+        volumeP50 = 0;
+        confidenceScore = 30;
+      } else {
+        volumeP50 = calculateAbaVolumeFromSFR(sfrEstimate, wordCount);
+        confidenceScore = 65;
+      }
+    }
   }
 
   // Adjust for marketplace scale

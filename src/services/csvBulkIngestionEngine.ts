@@ -4,7 +4,9 @@
 
 import fs from 'fs';
 import readline from 'readline';
-import { Readable } from 'stream';
+import stream from 'stream';
+type Readable = stream.Readable;
+const Readable = stream.Readable;
 import {
   sanitizeKeywordPhrase,
   coercePositiveInteger,
