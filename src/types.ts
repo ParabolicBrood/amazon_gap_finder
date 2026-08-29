@@ -383,7 +383,7 @@ export interface AutoPilotSessionStats {
   startTime: number;
   elapsedSeconds: number;
   remainingSeconds: number;
-  status: 'idle' | 'running' | 'paused' | 'completed' | 'stopped';
+  status: 'idle' | 'running' | 'paused' | 'completed' | 'stopped' | 'ERROR_LIVE_DATA_BLOCKED';
 }
 
 export type WorkspaceRole = 'owner' | 'admin' | 'editor' | 'viewer';

@@ -517,11 +517,14 @@ export class AutoPilotHunterSession {
       try {
         suggestions = await fetchLiveAmazonSuggestions(probe, this.config.marketplace, effectiveAlias);
       } catch (err: any) {
-        if (err?.status === 429 || err?.message?.includes("429") || err?.message?.includes("RATE_LIMIT")) {
-          this.log('alert', `[Auto-Pilot] Rate-limit detected, cooling down...`);
+        if (err?.status === 429 || err?.status === 503 || err?.message?.includes("429") || err?.message?.includes("RATE_LIMIT") || err?.code === 'RATE_LIMITED' || err?.code === 'BLOCKED_CAPTCHA' || err?.code === 'AMAZON_BLOCKED') {
+          this.sessionStats.status = 'ERROR_LIVE_DATA_BLOCKED';
+          this.log('alert', `⚠️ Live Amazon request throttled. Pausing queries briefly to prevent IP restriction.`);
+          if (this.onStatsUpdate) this.onStatsUpdate({ ...this.sessionStats });
           const jitter = Math.floor(Math.random() * 1000);
           await new Promise(r => setTimeout(r, 2500 + jitter));
-          continue;
+          this.pause();
+          break;
         } else {
           this.log('alert', `⚠️ Suggestion request timeout for "${probe}".`);
         }

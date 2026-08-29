@@ -101,6 +101,7 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
 
   // Execution State
   const [isRunning, setIsRunning] = useState<boolean>(false);
+  const [blockedError, setBlockedError] = useState<boolean>(false);
   const [currentProgress, setCurrentProgress] = useState<{
     processedCount: number;
     currentKeyword: string;
@@ -204,8 +205,11 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
         }
       );
       setResults(discovered);
-    } catch (err) {
+    } catch (err: any) {
       console.error("Discovery error:", err);
+      if (err?.status === 503 || err?.code === 'RATE_LIMITED' || err?.code === 'BLOCKED_CAPTCHA' || err?.code === 'AMAZON_BLOCKED' || err?.message?.includes("throttled") || err?.message?.includes("503")) {
+        setBlockedError(true);
+      }
     } finally {
       setIsRunning(false);
     }
@@ -279,6 +283,22 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
 
   return (
     <div className="space-y-6">
+
+      {/* Throttling Alert Banner */}
+      {blockedError && (
+        <div className="bg-amber-50 dark:bg-amber-950/60 border-2 border-amber-400 dark:border-amber-700 text-amber-900 dark:text-amber-200 p-4 rounded-2xl flex items-center justify-between shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none font-bold text-sm">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-5 h-5 text-amber-600 shrink-0" />
+            <span>⚠️ Live Amazon request throttled. Pausing queries briefly to prevent IP restriction.</span>
+          </div>
+          <button
+            onClick={() => setBlockedError(false)}
+            className="text-xs px-2.5 py-1 rounded-xl bg-amber-200 dark:bg-amber-900 text-amber-950 dark:text-amber-100 font-black cursor-pointer"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {/* Transparent Data Provenance & Source Mode Banner */}
       <DataModeBanner
