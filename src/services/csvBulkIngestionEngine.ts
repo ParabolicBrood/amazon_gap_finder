@@ -98,6 +98,8 @@ export async function processCsvStream(
       const cols = parseCsvLine(rawLine);
       if (cols.length === 0) continue;
 
+      telemetry.totalProcessedRows++;
+
       // Line 1 header detection
       if (lineIndex === 1) {
         const isHeaderRow = cols.length > 1 && cols.some(h => {
@@ -142,8 +144,6 @@ export async function processCsvStream(
           continue;
         }
       }
-
-      telemetry.totalProcessedRows++;
       const rawKw = cols[mapping.keywordCol] ? cols[mapping.keywordCol].trim() : '';
       if (!rawKw) continue;
 
@@ -344,6 +344,8 @@ export function executeBulkIngestionPipeline(files: BulkFilePayload[]): BulkInge
       const cols = parseCsvLine(rawLine);
       if (cols.length === 0) return;
 
+      telemetry.totalProcessedRows++;
+
       if (lineIndex === 1) {
         const isHeaderRow = cols.length > 1 && cols.some(h => {
           const col = h.toLowerCase().trim();
@@ -384,8 +386,6 @@ export function executeBulkIngestionPipeline(files: BulkFilePayload[]): BulkInge
           return;
         }
       }
-
-      telemetry.totalProcessedRows++;
       const rawKw = cols[mapping.keywordCol] ? cols[mapping.keywordCol].trim() : '';
       if (!rawKw) return;
 
