@@ -3,6 +3,8 @@
  * Live Amazon Category & Sub-Department Taxonomy Crawler & Cache
  */
 
+import { getMarketplaceLocalization } from "./clientLiveScraper";
+
 export interface AmazonSubCategoryNode {
   id: string;
   name: string;
@@ -355,16 +357,18 @@ export function setCachedTaxonomy(data: AmazonDepartmentNode[]): void {
 /**
  * Fetches Amazon category taxonomy from backend API `/api/amazon/taxonomy` or returns local cached/default tree.
  */
-export async function fetchLiveAmazonTaxonomy(tld: string = "com"): Promise<AmazonDepartmentNode[]> {
+export async function fetchLiveAmazonTaxonomy(tldOrMarketplace: string = "US"): Promise<AmazonDepartmentNode[]> {
   const cached = getCachedTaxonomy();
   if (cached && cached.length > 0) {
     return cached;
   }
 
+  const loc = getMarketplaceLocalization(tldOrMarketplace);
+
   try {
     const url = typeof window !== "undefined"
-      ? `/api/amazon/taxonomy?tld=${encodeURIComponent(tld)}`
-      : `http://127.0.0.1:3000/api/amazon/taxonomy?tld=${encodeURIComponent(tld)}`;
+      ? `/api/amazon/taxonomy?marketplace=${encodeURIComponent(loc.marketplace)}`
+      : `http://127.0.0.1:3000/api/amazon/taxonomy?marketplace=${encodeURIComponent(loc.marketplace)}`;
 
     const res = await fetch(url, { signal: AbortSignal.timeout(3000) });
     if (res.ok) {

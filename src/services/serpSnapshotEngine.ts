@@ -4,6 +4,7 @@
 // Strictly avoids unauthorized scrapers and enforces transparent data source provenance.
 
 import { MetricProvenance } from '../types/provenance.types';
+import { getMarketplaceLocalization } from './clientLiveScraper';
 
 export type SERPSourceType = 'user-import' | 'licensed-api' | 'demo-fixture';
 
@@ -397,7 +398,8 @@ export function generateSnapshotCacheKey(
   categoryAlias: string = 'aps',
   query: string = ''
 ): string {
-  const normMarketplace = (marketplace || 'US').toUpperCase().trim();
+  const loc = getMarketplaceLocalization(marketplace);
+  const normMarketplace = loc.marketplace;
   const normAlias = (categoryAlias || 'aps').toLowerCase().trim();
   const normQuery = (query || '').toLowerCase().trim().replace(/\s+/g, ' ');
   return `${normMarketplace}_${normAlias}_${normQuery}`;
