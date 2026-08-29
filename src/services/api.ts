@@ -1,6 +1,6 @@
 import { NicheOpportunity, CompetitorAudit } from "../types";
 import { SEED_NICHES } from "../data/seedNiches";
-import { generateCategoryAwareAudit } from "./reviewDefectMiningEngine";
+import { asinReverseAuditor } from "./asinReverseAuditor";
 import { generateDynamicNicheDossier } from "./nicheOpportunityEngine";
 
 export async function scanNicheAI(params: {
@@ -34,7 +34,7 @@ export async function scanNicheAI(params: {
 export async function auditCompetitorAI(params: {
   asinOrTitle: string;
   category?: string;
-}): Promise<CompetitorAudit> {
+}): Promise<CompetitorAudit & { status?: string; error?: string }> {
   try {
     const response = await fetch("/api/audit-competitor", {
       method: "POST",
@@ -42,21 +42,16 @@ export async function auditCompetitorAI(params: {
       body: JSON.stringify(params),
     });
 
-    if (!response.ok) {
-      throw new Error(`HTTP error ${response.status}`);
-    }
-
     const json = await response.json();
-    if (json.success && json.data) {
+    if (json.data) {
       return json.data;
     }
     if (json.targetProduct) {
       return json as CompetitorAudit;
     }
-    throw new Error("Invalid competitor audit response");
+    return await asinReverseAuditor(params.asinOrTitle, params.category);
   } catch (err) {
-    console.warn("Competitor audit API error, generating synthesized teardown:", err);
-    return generateFallbackAudit(params.asinOrTitle, params.category);
+    return await asinReverseAuditor(params.asinOrTitle, params.category);
   }
 }
 
@@ -79,6 +74,3 @@ function generateFallbackNiches(query: string, category?: string): NicheOpportun
   return [synthetic, ...SEED_NICHES.slice(0, 2)];
 }
 
-function generateFallbackAudit(asinOrTitle: string, category?: string): CompetitorAudit {
-  return generateCategoryAwareAudit(asinOrTitle, category);
-}
