@@ -1,15 +1,18 @@
 import express, { Request, Response, NextFunction } from "express";
 import path from "path";
+import fs from "fs";
 import { createServer as createViteServer } from "vite";
 import dotenv from "dotenv";
 import { GoogleGenAI, Type } from "@google/genai";
 import { chromium } from "playwright-extra";
 import stealth from "puppeteer-extra-plugin-stealth";
+import formidable from "formidable";
 import { proxyManager } from "./src/services/proxyManager";
 import { DEFAULT_AMAZON_TAXONOMY, parseAmazonDirectoryHtml } from "./src/services/amazonTaxonomyCrawler";
 import { generateCategoryAwareAudit, generateReviewTeardownAnalysis } from "./src/services/reviewDefectMiningEngine";
 import { parseAmazonSerpHtml, DEFAULT_BROWSER_HEADERS, getMarketplaceLocalization, getLocalizedBrowserHeaders } from "./src/services/clientLiveScraper";
 import { serpSnapshotCacheManager, generateSnapshotCacheKey } from "./src/services/serpSnapshotEngine";
+import { executeBulkIngestionPipelineAsync, BulkFilePayload } from "./src/services/csvBulkIngestionEngine";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
@@ -488,6 +491,83 @@ export function createExpressApp(): express.Application {
       uptime: process.uptime(),
       version: "2.4.0",
       timestamp: Date.now()
+    });
+  });
+
+  // Zero-Trust Bulk Multipart CSV Ingestion Route (Streaming from disk, 100+ Files support)
+  app.post("/api/keywords/secure-bulk-upload", (req: Request, res: Response) => {
+    const form = formidable({
+      multiples: true,
+      maxFileSize: 25 * 1024 * 1024, // Max individual file size: 25MB
+      maxFiles: 150, // Max concurrent files per batch: 150 files
+      filter: function ({ mimetype, originalFilename }) {
+        const name = (originalFilename || '').toLowerCase();
+        const validExt = name.endsWith('.csv') || name.endsWith('.txt') || name.endsWith('.tsv');
+        const validMime = !mimetype || mimetype.includes('csv') || mimetype.includes('text') || mimetype.includes('excel');
+        return validExt && validMime;
+      }
+    });
+
+    form.parse(req, async (err, _fields, files) => {
+      if (err) {
+        return res.status(400).json({
+          success: false,
+          error: "BULK_UPLOAD_FAILED",
+          message: err.message || "Failed to process multipart bulk upload."
+        });
+      }
+
+      let fileArray: formidable.File[] = [];
+      const uploadedFiles = files.files || files.file;
+
+      if (Array.isArray(uploadedFiles)) {
+        fileArray = uploadedFiles;
+      } else if (uploadedFiles) {
+        fileArray = [uploadedFiles];
+      }
+
+      if (fileArray.length === 0) {
+        return res.status(400).json({
+          success: false,
+          error: "NO_FILES_PROVIDED",
+          message: "No valid CSV/txt files were attached to the upload request."
+        });
+      }
+
+      const filePayloads: BulkFilePayload[] = [];
+      for (const f of fileArray) {
+        const filepath = f.filepath || (f as any).path;
+        if (filepath && fs.existsSync(filepath)) {
+          filePayloads.push({
+            name: f.originalFilename || 'uploaded_file.csv',
+            filepath
+          });
+        }
+      }
+
+      try {
+        const result = await executeBulkIngestionPipelineAsync(filePayloads);
+
+        // Safe async cleanup of temp disk files
+        for (const f of fileArray) {
+          const filepath = f.filepath || (f as any).path;
+          if (filepath && fs.existsSync(filepath)) {
+            fs.unlink(filepath, () => {});
+          }
+        }
+
+        return res.json({
+          success: true,
+          ...result.telemetry,
+          records: result.records
+        });
+      } catch (pipelineErr: any) {
+        return res.status(500).json({
+          success: false,
+          error: "PIPELINE_ERROR",
+          message: pipelineErr?.message || "Error processing bulk stream pipeline."
+        });
+      }
     });
   });
 
