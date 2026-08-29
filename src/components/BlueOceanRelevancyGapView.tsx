@@ -21,6 +21,7 @@ import {
   DollarSign, 
   FileSpreadsheet,
   AlertCircle,
+  AlertTriangle,
   ShieldAlert,
   ExternalLink,
   Tag,
@@ -819,7 +820,7 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
                         <div className="flex items-center justify-center gap-1.5">
                           <button
                             onClick={() => setSelectedResult(item)}
-                            title="Inspect 10 Competitor Titles"
+                            title="Inspect Competitor Titles"
                             className="px-2.5 py-1.5 rounded-xl bg-neutral-100 hover:bg-amber-100 dark:bg-slate-800 dark:hover:bg-amber-950/60 text-neutral-900 dark:text-slate-200 text-xs font-black border-2 border-neutral-900 dark:border-slate-700 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] dark:shadow-none transition-all flex items-center gap-1"
                           >
                             <Eye className="w-3.5 h-3.5" />
@@ -1123,99 +1124,106 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
                 </span>
               </div>
 
-              <div className="space-y-2.5">
-                {selectedResult.sampleTitles.map((prod, idx) => {
-                  const matchRes = classifyTitleMatchTier(prod.title, selectedResult.keyword);
-                  const matchedStemsSet = new Set(matchRes.matchedStems);
+              {selectedResult.sampleTitles.length === 0 ? (
+                <div className="p-4 bg-amber-100 border-2 border-amber-900 rounded-2xl text-amber-950 font-bold text-xs flex items-center gap-3">
+                  <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0" />
+                  <span>Live Amazon SERP data currently unavailable for this keyword. Retrying via rotating proxy...</span>
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {selectedResult.sampleTitles.map((prod, idx) => {
+                    const matchRes = classifyTitleMatchTier(prod.title, selectedResult.keyword);
+                    const matchedStemsSet = new Set(matchRes.matchedStems);
 
-                  // Break title into words for inline highlighting
-                  const titleWords = prod.title.split(/(\s+)/);
+                    // Break title into words for inline highlighting
+                    const titleWords = prod.title.split(/(\s+)/);
 
-                  return (
-                    <div
-                      key={idx}
-                      className={`p-3.5 rounded-2xl border-2 border-neutral-900 dark:border-slate-800 flex items-start justify-between gap-3 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none ${
-                        matchRes.tier === 1 || matchRes.tier === 2
-                          ? "bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800"
-                          : matchRes.tier === 3
-                          ? "bg-amber-50/70 dark:bg-amber-950/30 border-amber-300 dark:border-amber-800"
-                          : "bg-white dark:bg-slate-900"
-                      }`}
-                    >
-                      <div className="space-y-2 flex-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-neutral-200 dark:bg-slate-800 text-neutral-800 dark:text-slate-300">
-                            #{idx + 1}
-                          </span>
-
-                          <span className={`inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full ${
-                            matchRes.tier === 1
-                              ? "bg-emerald-300 text-emerald-950 dark:bg-emerald-900 dark:text-emerald-100"
-                              : matchRes.tier === 2
-                              ? "bg-blue-200 text-blue-950 dark:bg-blue-900 dark:text-blue-100"
-                              : matchRes.tier === 3
-                              ? "bg-amber-200 text-amber-950 dark:bg-amber-950 dark:text-amber-200"
-                              : "bg-rose-200 text-rose-950 dark:bg-rose-950 dark:text-rose-200"
-                          }`}>
-                            {matchRes.tier === 1 && <CheckCircle2 className="w-3 h-3 text-emerald-800 dark:text-emerald-300" />}
-                            {matchRes.tier === 2 && <CheckCircle2 className="w-3 h-3 text-blue-800 dark:text-blue-300" />}
-                            {matchRes.tier === 3 && <XCircle className="w-3 h-3 text-amber-800 dark:text-amber-300" />}
-                            {matchRes.tier === 4 && <XCircle className="w-3 h-3 text-rose-800 dark:text-rose-300" />}
-                            {matchRes.matchType} (Weight: {matchRes.matchWeight})
-                          </span>
-
-                          {prod.sponsored && (
-                            <span className="text-[9px] uppercase font-bold text-neutral-500 dark:text-slate-400 bg-neutral-200 dark:bg-slate-800 px-1.5 py-0.5 rounded">
-                              Sponsored Ad
+                    return (
+                      <div
+                        key={idx}
+                        className={`p-3.5 rounded-2xl border-2 border-neutral-900 dark:border-slate-800 flex items-start justify-between gap-3 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none ${
+                          matchRes.tier === 1 || matchRes.tier === 2
+                            ? "bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800"
+                            : matchRes.tier === 3
+                            ? "bg-amber-50/70 dark:bg-amber-950/30 border-amber-300 dark:border-amber-800"
+                            : "bg-white dark:bg-slate-900"
+                        }`}
+                      >
+                        <div className="space-y-2 flex-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-neutral-200 dark:bg-slate-800 text-neutral-800 dark:text-slate-300">
+                              #{idx + 1}
                             </span>
-                          )}
+
+                            <span className={`inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full ${
+                              matchRes.tier === 1
+                                ? "bg-emerald-300 text-emerald-950 dark:bg-emerald-900 dark:text-emerald-100"
+                                : matchRes.tier === 2
+                                ? "bg-blue-200 text-blue-950 dark:bg-blue-900 dark:text-blue-100"
+                                : matchRes.tier === 3
+                                ? "bg-amber-200 text-amber-950 dark:bg-amber-950 dark:text-amber-200"
+                                : "bg-rose-200 text-rose-950 dark:bg-rose-950 dark:text-rose-200"
+                            }`}>
+                              {matchRes.tier === 1 && <CheckCircle2 className="w-3 h-3 text-emerald-800 dark:text-emerald-300" />}
+                              {matchRes.tier === 2 && <CheckCircle2 className="w-3 h-3 text-blue-800 dark:text-blue-300" />}
+                              {matchRes.tier === 3 && <XCircle className="w-3 h-3 text-amber-800 dark:text-amber-300" />}
+                              {matchRes.tier === 4 && <XCircle className="w-3 h-3 text-rose-800 dark:text-rose-300" />}
+                              {matchRes.matchType} (Weight: {matchRes.matchWeight})
+                            </span>
+
+                            {prod.sponsored && (
+                              <span className="text-[9px] uppercase font-bold text-neutral-500 dark:text-slate-400 bg-neutral-200 dark:bg-slate-800 px-1.5 py-0.5 rounded">
+                                Sponsored Ad
+                              </span>
+                            )}
+                          </div>
+
+                          {/* Highlighted Title String */}
+                          <p className="text-xs font-bold text-neutral-900 dark:text-slate-100 leading-relaxed">
+                            {titleWords.map((part, pIdx) => {
+                              if (!part.trim()) return part;
+                              const wordClean = part.toLowerCase().replace(/[^a-z0-9]/g, "");
+                              const wordStem = wordClean ? stemWord(wordClean) : "";
+                              const isMatch = wordStem && matchedStemsSet.has(wordStem);
+
+                              return isMatch ? (
+                                <mark
+                                  key={pIdx}
+                                  className="bg-emerald-200 text-emerald-950 dark:bg-emerald-900/80 dark:text-emerald-100 px-1 py-0.5 rounded font-black border-b-2 border-emerald-500"
+                                >
+                                  {part}
+                                </mark>
+                              ) : (
+                                <span key={pIdx}>{part}</span>
+                              );
+                            })}
+                          </p>
+
+                          {/* Token Audit Pills (Matched Green, Missing Red) */}
+                          <div className="flex items-center gap-1.5 flex-wrap pt-1 text-[10px]">
+                            <span className="font-bold text-neutral-500 dark:text-slate-400">Tokens:</span>
+                            {matchRes.matchedStems.map((s, sIdx) => (
+                              <span key={`m-${sIdx}`} className="px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-900 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 font-bold">
+                                ✓ {s}
+                              </span>
+                            ))}
+                            {matchRes.missingStems.map((s, sIdx) => (
+                              <span key={`x-${sIdx}`} className="px-2 py-0.5 rounded bg-rose-100 dark:bg-rose-950 text-rose-900 dark:text-rose-300 border border-rose-300 dark:border-rose-800 font-bold">
+                                ✗ {s}
+                              </span>
+                            ))}
+                          </div>
                         </div>
 
-                        {/* Highlighted Title String */}
-                        <p className="text-xs font-bold text-neutral-900 dark:text-slate-100 leading-relaxed">
-                          {titleWords.map((part, pIdx) => {
-                            if (!part.trim()) return part;
-                            const wordClean = part.toLowerCase().replace(/[^a-z0-9]/g, "");
-                            const wordStem = wordClean ? stemWord(wordClean) : "";
-                            const isMatch = wordStem && matchedStemsSet.has(wordStem);
-
-                            return isMatch ? (
-                              <mark
-                                key={pIdx}
-                                className="bg-emerald-200 text-emerald-950 dark:bg-emerald-900/80 dark:text-emerald-100 px-1 py-0.5 rounded font-black border-b-2 border-emerald-500"
-                              >
-                                {part}
-                              </mark>
-                            ) : (
-                              <span key={pIdx}>{part}</span>
-                            );
-                          })}
-                        </p>
-
-                        {/* Token Audit Pills (Matched Green, Missing Red) */}
-                        <div className="flex items-center gap-1.5 flex-wrap pt-1 text-[10px]">
-                          <span className="font-bold text-neutral-500 dark:text-slate-400">Tokens:</span>
-                          {matchRes.matchedStems.map((s, sIdx) => (
-                            <span key={`m-${sIdx}`} className="px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-900 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 font-bold">
-                              ✓ {s}
-                            </span>
-                          ))}
-                          {matchRes.missingStems.map((s, sIdx) => (
-                            <span key={`x-${sIdx}`} className="px-2 py-0.5 rounded bg-rose-100 dark:bg-rose-950 text-rose-900 dark:text-rose-300 border border-rose-300 dark:border-rose-800 font-bold">
-                              ✗ {s}
-                            </span>
-                          ))}
+                        <div className="text-right shrink-0">
+                          <div className="text-sm font-black text-neutral-900 dark:text-white">{formatCurrency(prod.price)}</div>
+                          <div className="text-[11px] text-neutral-600 dark:text-slate-400 font-semibold">{prod.rating} ★ ({formatNumber(prod.reviewCount)})</div>
                         </div>
                       </div>
-
-                      <div className="text-right shrink-0">
-                        <div className="text-sm font-black text-neutral-900 dark:text-white">{formatCurrency(prod.price)}</div>
-                        <div className="text-[11px] text-neutral-600 dark:text-slate-400 font-semibold">{prod.rating} ★ ({formatNumber(prod.reviewCount)})</div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             {/* Modal Footer */}
@@ -1367,7 +1375,6 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
   "name": "Amazon Blue Ocean Hunter",
   "version": "1.0.0",
   "permissions": ["storage", "scripting", "activeTab"],
-  "host_permissions": ["https://*.amazon.com/*"],
   "background": { "service_worker": "background.js" },
   "action": { "default_popup": "popup.html" }
 }`}

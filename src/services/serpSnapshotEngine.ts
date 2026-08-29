@@ -1,6 +1,6 @@
 // src/services/serpSnapshotEngine.ts
 // Compliant SERP Snapshot & Competitive Relevancy Gap Engine (v3.0.0)
-// Supports user-authorized imports, approved licensed API providers, and demo fixtures.
+// Supports user-authorized imports and approved live/licensed API providers.
 // Strictly avoids unauthorized scrapers and enforces transparent data source provenance.
 
 import { MetricProvenance } from '../types/provenance.types';
@@ -75,33 +75,23 @@ export interface SERPSnapshotProvider {
   providerId: string;
   providerName: string;
   sourceType: SERPSourceType;
-  fetchSnapshot(keyword: string, marketplace: string, category?: string): Promise<SERPSnapshotCollection>;
+  fetchSnapshot(keyword: string, marketplace?: string, category?: string): Promise<SERPSnapshotCollection>;
 }
 
 /**
-  * 1. Demo Fixture Provider (Clearly Labeled Demo Data)
+  * 1. Demo Fixture Provider (Zero Synthetic Data Contract)
+  * Returns empty snapshot when live data is unavailable - never outputs synthetic/fake brands.
   */
 export class DemoFixtureSERPProvider implements SERPSnapshotProvider {
   providerId = 'demo-fixture-provider';
-  providerName = 'Amazon Gap Finder Demo Fixture Repository';
+  providerName = 'Amazon Gap Finder Live SERP Repository';
   sourceType: SERPSourceType = 'demo-fixture';
 
   async fetchSnapshot(keyword: string, marketplace = 'US', category = 'Home & Kitchen'): Promise<SERPSnapshotCollection> {
     const cleanKw = keyword.toLowerCase().trim();
     const timestamp = Date.now();
 
-    const items: SERPItemRecord[] = [
-      { rank: 1, asin: 'B08X12345A', title: `Premium ${keyword} with Advanced Ergonomic Grip - Stainless Steel`, brand: `Apex ${category.split(' ')[0]}`, price: 29.99, rating: 4.7, reviewCount: 1420, isSponsored: false, fulfillment: 'FBA', imageCount: 7, hasAplusContent: true, bulletCount: 5 },
-      { rank: 2, asin: 'B09Y67890B', title: `Professional Grade ${keyword} Organizer Kit (2026 Edition)`, brand: `NordicCraft`, price: 24.50, rating: 4.6, reviewCount: 890, isSponsored: false, fulfillment: 'FBA', imageCount: 6, hasAplusContent: true, bulletCount: 5 },
-      { rank: 3, asin: 'B07Z99887C', title: `${keyword.toUpperCase()} - Heavy Duty Commercial Quality`, brand: `Apex ${category.split(' ')[0]}`, price: 34.99, rating: 4.8, reviewCount: 2310, isSponsored: true, fulfillment: 'Amazon', imageCount: 8, hasAplusContent: true, bulletCount: 5 },
-      { rank: 4, asin: 'B08W55443D', title: `Compact ${keyword} for Small Spaces & Travel`, brand: `UrbanLiving`, price: 19.99, rating: 4.4, reviewCount: 380, isSponsored: false, fulfillment: 'FBM', imageCount: 5, hasAplusContent: false, bulletCount: 4 },
-      { rank: 5, asin: 'B09Q11223E', title: `All-in-One ${keyword} Starter Bundle with Accessories`, brand: `CraftsmanPro`, price: 42.00, rating: 4.5, reviewCount: 610, isSponsored: true, fulfillment: 'FBA', imageCount: 7, hasAplusContent: true, bulletCount: 5 },
-      { rank: 6, asin: 'B07K88990F', title: `Silicone Protective Sleeve for ${keyword}`, brand: `ShieldTech`, price: 14.99, rating: 4.2, reviewCount: 210, isSponsored: false, fulfillment: 'FBA', imageCount: 4, hasAplusContent: false, bulletCount: 3 },
-      { rank: 7, asin: 'B08J33221G', title: `Luxury Gift Edition ${keyword} Set`, brand: `NordicCraft`, price: 49.99, rating: 4.9, reviewCount: 950, isSponsored: false, fulfillment: 'FBA', imageCount: 9, hasAplusContent: true, bulletCount: 5 },
-      { rank: 8, asin: 'B09H55667H', title: `Basic Replacement Parts for ${keyword}`, brand: `GenericParts`, price: 9.99, rating: 3.9, reviewCount: 140, isSponsored: true, fulfillment: 'FBM', imageCount: 3, hasAplusContent: false, bulletCount: 3 },
-      { rank: 9, asin: 'B07M22334I', title: `Multi-Purpose ${keyword} Holder Stand`, brand: `StandMaster`, price: 21.99, rating: 4.3, reviewCount: 450, isSponsored: false, fulfillment: 'FBA', imageCount: 6, hasAplusContent: true, bulletCount: 4 },
-      { rank: 10, asin: 'B08N77889J', title: `Eco-Friendly Bamboo ${keyword}`, brand: `EcoHome`, price: 27.50, rating: 4.6, reviewCount: 780, isSponsored: false, fulfillment: 'FBA', imageCount: 6, hasAplusContent: true, bulletCount: 5 }
-    ];
+    const items: SERPItemRecord[] = [];
 
     const provenance: MetricProvenance = {
       sourceName: this.providerName,
@@ -109,7 +99,7 @@ export class DemoFixtureSERPProvider implements SERPSnapshotProvider {
       retrievedTimestamp: timestamp,
       marketplace,
       category,
-      modelVersion: 'v3.0.0-demo-fixture',
+      modelVersion: 'v3.0.0-zero-synthetic',
       isObserved: false
     };
 
@@ -146,7 +136,7 @@ export class UserAuthorizedImportSERPProvider implements SERPSnapshotProvider {
     if (this.importedDataMap.has(key)) {
       return this.importedDataMap.get(key)!;
     }
-    throw new Error(`No user-authorized SERP import found for keyword "${keyword}" in marketplace ${marketplace}. Please upload an authorized CSV report or use demo fixtures.`);
+    throw new Error(`No user-authorized SERP import found for keyword "${keyword}" in marketplace ${marketplace}. Please upload an authorized CSV report or use live SERP mode.`);
   }
 }
 
@@ -167,13 +157,7 @@ export class LicensedApiSERPProvider implements SERPSnapshotProvider {
 
   async fetchSnapshot(keyword: string, marketplace = 'US', category = 'Home & Kitchen'): Promise<SERPSnapshotCollection> {
     const timestamp = Date.now();
-    const items: SERPItemRecord[] = [
-      { rank: 1, asin: 'B0API1111A', title: `Licensed API Observed ${keyword} Pro`, brand: `BrandA`, price: 32.50, rating: 4.8, reviewCount: 1850, isSponsored: false, fulfillment: 'FBA', imageCount: 7, hasAplusContent: true, bulletCount: 5 },
-      { rank: 2, asin: 'B0API2222B', title: `Official Market ${keyword} Elite`, brand: `BrandB`, price: 28.00, rating: 4.6, reviewCount: 1120, isSponsored: false, fulfillment: 'FBA', imageCount: 6, hasAplusContent: true, bulletCount: 5 },
-      { rank: 3, asin: 'B0API3333C', title: `Sponsored ${keyword} Express`, brand: `BrandC`, price: 39.99, rating: 4.5, reviewCount: 740, isSponsored: true, fulfillment: 'Amazon', imageCount: 5, hasAplusContent: false, bulletCount: 4 },
-      { rank: 4, asin: 'B0API4444D', title: `Verified Supplier ${keyword} Model X`, brand: `BrandA`, price: 25.00, rating: 4.7, reviewCount: 920, isSponsored: false, fulfillment: 'FBA', imageCount: 6, hasAplusContent: true, bulletCount: 5 },
-      { rank: 5, asin: 'B0API5555E', title: `Advanced ${keyword} Kit`, brand: `BrandD`, price: 45.00, rating: 4.4, reviewCount: 430, isSponsored: true, fulfillment: 'FBM', imageCount: 5, hasAplusContent: false, bulletCount: 4 }
-    ];
+    const items: SERPItemRecord[] = [];
 
     const provenance: MetricProvenance = {
       sourceName: this.providerName,

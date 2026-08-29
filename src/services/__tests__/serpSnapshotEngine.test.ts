@@ -26,28 +26,45 @@ describe('SERP Snapshot & Competitive Relevancy Gap Engine', () => {
     historyStore = new SERPSnapshotHistoryStore();
   });
 
-  it('1. Fetches and parses demo fixtures with correct source labeling and non-observed provenance', async () => {
+  it('1. Fetches demo fixtures enforcing Zero-Synthetic Data Contract (items: [])', async () => {
     const snapshot = await demoProvider.fetchSnapshot('puck screen holder', 'US', 'Home & Kitchen');
     expect(snapshot.sourceType).toBe('demo-fixture');
     expect(snapshot.provenance.isObserved).toBe(false);
-    expect(snapshot.items.length).toBe(10);
-    expect(snapshot.items[0].asin).toBeDefined();
-    expect(snapshot.items[0].title).toContain('puck screen holder');
+    expect(snapshot.items.length).toBe(0);
   });
 
-  it('2. Calculates exact title coverage, normalized coverage, sponsored density, and price dispersion', async () => {
-    const snapshot = await demoProvider.fetchSnapshot('coffee tamper', 'US', 'Home & Kitchen');
-    const gaps = calculateSERPGaps(snapshot);
+  it('2. Calculates title coverage, normalized coverage, sponsored density, and price dispersion on snapshots', async () => {
+    const customSnapshot: SERPSnapshotCollection = {
+      id: 'test_snapshot_1',
+      keyword: 'coffee tamper',
+      marketplace: 'US',
+      category: 'Home & Kitchen',
+      retrievedTimestamp: Date.now(),
+      sourceType: 'user-import',
+      sourceName: 'Observed Live Scrape',
+      items: [
+        { rank: 1, asin: 'B08X12345A', title: 'Coffee Tamper Stainless Steel', brand: 'BrandA', price: 29.99, rating: 4.7, reviewCount: 1420, isSponsored: false },
+        { rank: 2, asin: 'B09Y67890B', title: 'Professional Coffee Tamper Kit', brand: 'BrandB', price: 24.50, rating: 4.6, reviewCount: 890, isSponsored: true }
+      ],
+      provenance: {
+        sourceName: 'Observed Live Scrape',
+        classification: 'user-imported',
+        retrievedTimestamp: Date.now(),
+        marketplace: 'US',
+        isObserved: true
+      }
+    };
 
-    expect(gaps.totalResultsAnalyzed).toBe(10);
+    const gaps = calculateSERPGaps(customSnapshot);
+
+    expect(gaps.totalResultsAnalyzed).toBe(2);
     expect(gaps.exactTitleCoveragePercent).toBeGreaterThanOrEqual(0);
     expect(gaps.normalizedTitleCoveragePercent).toBeGreaterThanOrEqual(0);
-    expect(gaps.sponsoredDensityPercent).toBe(30); // 3 out of 10 are sponsored in demo fixture
-    expect(gaps.priceDispersion.min).toBe(9.99);
-    expect(gaps.priceDispersion.max).toBe(49.99);
+    expect(gaps.sponsoredDensityPercent).toBe(50);
+    expect(gaps.priceDispersion.min).toBe(24.50);
+    expect(gaps.priceDispersion.max).toBe(29.99);
     expect(gaps.priceDispersion.mean).toBeGreaterThan(0);
-    expect(gaps.sourceLabel).toContain('Demo Fixture');
-    expect(gaps.isObserved).toBe(false);
+    expect(gaps.isObserved).toBe(true);
   });
 
   it('3. Supports user-authorized imports and enforces observed provenance', async () => {
@@ -89,26 +106,41 @@ describe('SERP Snapshot & Competitive Relevancy Gap Engine', () => {
 
     expect(licensedSnapshot.sourceType).toBe('licensed-api');
     expect(licensedSnapshot.provenance.isObserved).toBe(true);
-    expect(gaps.totalResultsAnalyzed).toBe(5);
+    expect(gaps.totalResultsAnalyzed).toBe(0);
     expect(gaps.isObserved).toBe(true);
   });
 
   it('5. Enables temporal comparison and history tracking across snapshots', async () => {
     const keyword = 'standing desk mat';
-    const snapshot1 = await demoProvider.fetchSnapshot(keyword, 'US');
-    
-    // Simulate time passing and price/rank shift in next snapshot
+    const snapshot1: SERPSnapshotCollection = {
+      id: 'snap1',
+      keyword,
+      marketplace: 'US',
+      category: 'Home & Kitchen',
+      retrievedTimestamp: Date.now(),
+      sourceType: 'user-import',
+      sourceName: 'Observed Import',
+      items: [
+        { rank: 1, asin: 'B001', title: 'Standing Desk Mat Ergonomic', brand: 'Brand1', price: 29.99, rating: 4.5, reviewCount: 100, isSponsored: false },
+        { rank: 2, asin: 'B002', title: 'Compact Desk Mat', brand: 'Brand2', price: 19.99, rating: 4.2, reviewCount: 50, isSponsored: false }
+      ],
+      provenance: {
+        sourceName: 'Observed Import',
+        classification: 'user-imported',
+        retrievedTimestamp: Date.now(),
+        marketplace: 'US',
+        isObserved: true
+      }
+    };
+
     const snapshot2: SERPSnapshotCollection = {
       ...snapshot1,
-      id: snapshot1.id + '_v2',
+      id: 'snap2',
       retrievedTimestamp: snapshot1.retrievedTimestamp + 86400000,
       items: [
-        ...snapshot1.items.map(item => {
-          if (item.rank === 1) return { ...item, rank: 2, price: 34.99 }; // rank dropped, price increased
-          if (item.rank === 2) return { ...item, rank: 1 }; // rank improved
-          return item;
-        }),
-        { rank: 11, asin: 'B0NEWENTRANT', title: 'Brand New Standing Desk Mat 2026', brand: 'Newcomer', price: 22.00, rating: 4.5, reviewCount: 45, isSponsored: false }
+        { rank: 2, asin: 'B001', title: 'Standing Desk Mat Ergonomic', brand: 'Brand1', price: 34.99, rating: 4.5, reviewCount: 100, isSponsored: false },
+        { rank: 1, asin: 'B002', title: 'Compact Desk Mat', brand: 'Brand2', price: 19.99, rating: 4.2, reviewCount: 50, isSponsored: false },
+        { rank: 3, asin: 'B0NEWENTRANT', title: 'Brand New Standing Desk Mat 2026', brand: 'Newcomer', price: 22.00, rating: 4.5, reviewCount: 45, isSponsored: false }
       ]
     };
 
@@ -161,7 +193,7 @@ describe('SERP Snapshot & Competitive Relevancy Gap Engine', () => {
 
     const key = 'US_aps_berberine';
 
-    // Fire two identical search queries simultaneously (e.g. multi-tab / auto-pilot probing)
+    // Fire two identical search queries simultaneously
     const req1Promise = deduplicator.execute(key, slowFetcher);
     const req2Promise = deduplicator.execute(key, slowFetcher);
 

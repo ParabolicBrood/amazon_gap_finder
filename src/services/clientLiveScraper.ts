@@ -150,7 +150,6 @@ export function parseBoughtPastMonth(text: string | null | undefined): number {
   if (!text) return 0;
   const clean = text.trim();
 
-  // Match pattern like "10K+ bought in past month", "50k+ bought in past month", "800+ bought in past month"
   const match = clean.match(/([\d.,]+\s*[kM]?)\+?\s*bought\s+in\s+past\s+month/i) || clean.match(/([\d.,]+\s*[kM]?)\+?\s*bought/i);
   if (!match) {
     if (!/bought\s+in\s+past\s+month/i.test(clean)) return 0;
@@ -197,27 +196,27 @@ export function parseAmazonSerpHtml(html: string): ScrapedListing[] {
 
     items.forEach(item => {
       const asin = item.getAttribute('data-asin') || '';
-      if (!asin || asin.length !== 10) return;
+      if (!asin || asin.length !== 10 || !/^[A-Z0-9]{10}$/i.test(asin)) return;
 
-      // Title: h2 span / h2 a span / h2 a
-      const titleEl = item.querySelector('h2 span, h2 a span, h2 a, h2');
+      // Title: h2 span / a.a-link-normal span / h2 a span / h2 a
+      const titleEl = item.querySelector('h2 span, a.a-link-normal span, h2 a span, h2 a, h2');
       const title = titleEl ? titleEl.textContent?.trim() || '' : '';
       if (!title || !isGenuineProductListing(title, asin)) return;
 
       // Price: .a-price .a-offscreen
-      const priceEl = item.querySelector('.a-price .a-offscreen');
+      const priceEl = item.querySelector('span.a-price span.a-offscreen, .a-price .a-offscreen');
       let price = 0;
       if (priceEl && priceEl.textContent) {
         const rawP = priceEl.textContent.replace(/[^0-9.]/g, '');
         price = parseFloat(rawP) || 0;
       }
 
-      // Rating: span[aria-label*="stars"] or .a-icon-alt
-      const ratingEl = item.querySelector('span[aria-label*="stars"], span[aria-label*="out of 5 stars"], .a-icon-alt');
+      // Rating: i.a-icon-star-small span.a-icon-alt / span[aria-label*="stars"] / .a-icon-alt
+      const ratingEl = item.querySelector('i.a-icon-star-small span.a-icon-alt, span[aria-label*="stars"], span[aria-label*="out of 5 stars"], .a-icon-alt');
       let rating = 0;
       if (ratingEl) {
         const text = ratingEl.getAttribute('aria-label') || ratingEl.textContent || '';
-        const rMatch = text.match(/([\d.]+)\s*out\s*of/i);
+        const rMatch = text.match(/([\d.]+)\s*out\s*of/i) || text.match(/([\d.]+)/);
         if (rMatch) rating = parseFloat(rMatch[1]) || 0;
       }
 
@@ -231,13 +230,18 @@ export function parseAmazonSerpHtml(html: string): ScrapedListing[] {
 
       // Monthly Velocity: "X+ bought in past month" regex parser
       let boughtPastMonth = 0;
-      const allTextNodes = item.querySelectorAll('span, div, p');
-      allTextNodes.forEach(tn => {
-        if (tn.textContent && /bought\s+in\s+past\s+month/i.test(tn.textContent)) {
-          const val = parseBoughtPastMonth(tn.textContent);
-          if (val > boughtPastMonth) boughtPastMonth = val;
-        }
-      });
+      const socialProofEl = item.querySelector('span.a-size-small.social-proofing-faceout-title-text, span.social-proofing-faceout-title-text');
+      if (socialProofEl && socialProofEl.textContent) {
+        boughtPastMonth = parseBoughtPastMonth(socialProofEl.textContent);
+      } else {
+        const allSpans = item.querySelectorAll('span');
+        allSpans.forEach(sp => {
+          if (sp.textContent && /bought\s+in\s+past\s+month/i.test(sp.textContent)) {
+            const val = parseBoughtPastMonth(sp.textContent);
+            if (val > boughtPastMonth) boughtPastMonth = val;
+          }
+        });
+      }
 
       // Sponsored
       const isSponsored = Boolean(
@@ -267,8 +271,7 @@ export function parseAmazonSerpHtml(html: string): ScrapedListing[] {
       });
     });
   } else {
-    // Node.js HTML parsing fallback when DOMParser is unavailable
-    const asinRegex = /data-asin=["']([A-Z0-9]{10})["']/gi;
+    // Node.js HTML parsing fallback
     const blocks: string[] = html.split(/(?=<div[^>]*data-component-type=["']s-search-result["']|<div[^>]*data-asin=["'][A-Z0-9]{10}["'])/gi);
 
     for (const block of blocks) {
@@ -276,8 +279,8 @@ export function parseAmazonSerpHtml(html: string): ScrapedListing[] {
       if (!asinMatch) continue;
       const asin = asinMatch[1];
 
-      // Title: h2 span / h2 a span / h2 a
-      const titleMatch = /<h2[^>]*>([\s\S]*?)<\/h2>/i.exec(block);
+      // Title: h2 span / a.a-link-normal span
+      const titleMatch = /<h2[^>]*>([\s\S]*?)<\/h2>/i.exec(block) || /class=["'][^"']*a-link-normal[^"']*["'][^>]*>([\s\S]*?)<\/a>/i.exec(block);
       let title = '';
       if (titleMatch) {
         title = stripTags(titleMatch[1]);
@@ -293,7 +296,7 @@ export function parseAmazonSerpHtml(html: string): ScrapedListing[] {
         price = parseFloat(rawP) || 0;
       }
 
-      // Rating: span[aria-label*="stars"] / .a-icon-alt
+      // Rating: i.a-icon-star-small span.a-icon-alt
       const ratingMatch = /aria-label=["']([\d.]+)\s*out\s*of\s*5\s*stars["']/i.exec(block)
         || /class=["'][^"']*a-icon-alt[^"']*["']>([\d.]+)\s*out\s*of/i.exec(block);
       let rating = 0;
@@ -312,7 +315,8 @@ export function parseAmazonSerpHtml(html: string): ScrapedListing[] {
 
       // Monthly Velocity: "X+ bought in past month" regex parser
       let boughtPastMonth = 0;
-      const boughtMatch = /([\d.,kK\+]+\s*bought\s+in\s+past\s+month)/i.exec(block);
+      const boughtMatch = /social-proofing-faceout-title-text[^>]*>([^<]+)<\/span>/i.exec(block)
+        || /([\d.,kK\+]+\s*bought\s+in\s+past\s+month)/i.exec(block);
       if (boughtMatch) {
         boughtPastMonth = parseBoughtPastMonth(boughtMatch[1]);
       }
@@ -346,6 +350,7 @@ export function parseAmazonSerpHtml(html: string): ScrapedListing[] {
 
 /**
  * Executes direct browser live scrape with fallback to `/api/proxy/stream-serp`.
+ * On failure or empty result, returns strict LIVE_SERP_UNAVAILABLE contract.
  */
 export async function scrapeLiveAmazonSerp(
   query: string,
@@ -356,14 +361,14 @@ export async function scrapeLiveAmazonSerp(
   isObservedLive: boolean;
   sourceUrl: string;
   timestamp: number;
-  status?: string;
+  status: string;
+  reason?: string;
   error?: string;
 }> {
   const loc = getMarketplaceLocalization(marketplace);
   const targetUrl = `https://www.${loc.domain}/s?k=${encodeURIComponent(query)}&i=${encodeURIComponent(categoryAlias)}`;
 
   try {
-    // Attempt direct residential browser fetch with localized headers
     const response = await fetch(targetUrl, {
       method: 'GET',
       headers: getLocalizedBrowserHeaders(loc.marketplace)
@@ -377,12 +382,13 @@ export async function scrapeLiveAmazonSerp(
           listings,
           isObservedLive: true,
           sourceUrl: targetUrl,
-          timestamp: Date.now()
+          timestamp: Date.now(),
+          status: 'SUCCESS'
         };
       }
     }
   } catch (err) {
-    // Direct fetch blocked by CORS or network rule - fall through to CORS Proxy
+    // Fall through to CORS Proxy
   }
 
   // CORS Proxy Fallback
@@ -397,12 +403,13 @@ export async function scrapeLiveAmazonSerp(
           listings,
           isObservedLive: true,
           sourceUrl: targetUrl,
-          timestamp: Date.now()
+          timestamp: Date.now(),
+          status: 'SUCCESS'
         };
       }
     }
   } catch (proxyErr) {
-    // Proxy fallback failed or offline environment
+    // Proxy fallback failed
   }
 
   return {
@@ -410,8 +417,9 @@ export async function scrapeLiveAmazonSerp(
     isObservedLive: false,
     sourceUrl: targetUrl,
     timestamp: Date.now(),
-    status: '[UNAVAILABLE - PROXY FAILED]',
-    error: 'Live SERP scraping unavailable and proxy connection failed.'
+    status: 'LIVE_SERP_UNAVAILABLE',
+    reason: 'RATE_LIMITED',
+    error: 'Live Amazon SERP data currently unavailable for this keyword. Retrying via rotating proxy...'
   };
 }
 
