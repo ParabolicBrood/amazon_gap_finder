@@ -171,8 +171,28 @@ export function tokenizeAndStem(text: string): string[] {
  * - Tier 2 (Normalized / Stemmed Match): All query root stems present in title regardless of inflections or word order.
  * - Tier 3 (Missing Gap / Blue Ocean Void): Core query noun or defining qualifier is completely absent from competitor title.
  */
-export function classifyTitleMatchTier(title: string, keyword: string): TitleMatchResult {
-  const cleanKw = keyword.toLowerCase().trim().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ");
+export interface PrecomputedKeywordData {
+  cleanKw: string;
+  kwStems: string[];
+}
+
+/**
+ * Classifies title matching into a 3-tier hierarchy:
+ * - Tier 1 (Exact Match): Unbroken sequence of query tokens present in competitor title (case-insensitive).
+ * - Tier 2 (Normalized / Stemmed Match): All query root stems present in title regardless of inflections or word order.
+ * - Tier 3 (Missing Gap / Blue Ocean Void): Core query noun or defining qualifier is completely absent from competitor title.
+ *
+ * Performance Note: Precomputed `kwData` can be provided when evaluating against many titles to avoid repeated regex & stemming overhead.
+ */
+export function classifyTitleMatchTier(
+  title: string,
+  keyword: string,
+  precomputedKwData?: PrecomputedKeywordData
+): TitleMatchResult {
+  const cleanKw = precomputedKwData
+    ? precomputedKwData.cleanKw
+    : keyword.toLowerCase().trim().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ");
+
   if (!cleanKw) {
     return {
       tier: 3,
@@ -184,10 +204,10 @@ export function classifyTitleMatchTier(title: string, keyword: string): TitleMat
   }
 
   const cleanTitleStr = cleanAmazonTitle(title);
+  const kwStems = precomputedKwData ? precomputedKwData.kwStems : tokenizeAndStem(keyword);
 
   // Tier 1: Unbroken sequence of query tokens present in competitor title
   if (cleanTitleStr.includes(cleanKw)) {
-    const kwStems = tokenizeAndStem(keyword);
     return {
       tier: 1,
       matchType: 'Exact Match',
@@ -196,9 +216,6 @@ export function classifyTitleMatchTier(title: string, keyword: string): TitleMat
       missingStems: []
     };
   }
-
-  const kwStems = tokenizeAndStem(keyword);
-  const titleStemsSet = new Set(tokenizeAndStem(cleanTitleStr));
 
   if (kwStems.length === 0) {
     return {
@@ -209,6 +226,8 @@ export function classifyTitleMatchTier(title: string, keyword: string): TitleMat
       missingStems: []
     };
   }
+
+  const titleStemsSet = new Set(tokenizeAndStem(cleanTitleStr));
 
   const matchedStems = kwStems.filter(s => titleStemsSet.has(s));
   const missingStems = kwStems.filter(s => !titleStemsSet.has(s));
@@ -279,12 +298,17 @@ export function calculateRelevancyGap(
   const organicListings = listings.filter(l => !l.sponsored);
   const sponsoredListings = listings.filter(l => Boolean(l.sponsored));
 
+  // Performance Optimization: Precompute keyword cleaning and stemming once for all listings
+  const cleanKw = keyword.toLowerCase().trim().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ");
+  const kwStems = tokenizeAndStem(keyword);
+  const precomputedKwData: PrecomputedKeywordData = { cleanKw, kwStems };
+
   let organicTier1Count = 0;
   let organicTier2Count = 0;
   let organicTier3Count = 0;
 
   organicListings.forEach(l => {
-    const res = classifyTitleMatchTier(l.title, keyword);
+    const res = classifyTitleMatchTier(l.title, keyword, precomputedKwData);
     if (res.tier === 1) organicTier1Count++;
     else if (res.tier === 2) organicTier2Count++;
     else organicTier3Count++;
@@ -295,7 +319,7 @@ export function calculateRelevancyGap(
   let sponsoredTier3Count = 0;
 
   sponsoredListings.forEach(l => {
-    const res = classifyTitleMatchTier(l.title, keyword);
+    const res = classifyTitleMatchTier(l.title, keyword, precomputedKwData);
     if (res.tier === 1) sponsoredTier1Count++;
     else if (res.tier === 2) sponsoredTier2Count++;
     else sponsoredTier3Count++;
@@ -306,7 +330,7 @@ export function calculateRelevancyGap(
   const targetOrganicCount = organicListings.length > 0 ? organicListings.length : listings.length;
   const targetOrganicTier3Count = organicListings.length > 0
     ? organicTier3Count
-    : listings.reduce((acc, l) => acc + (classifyTitleMatchTier(l.title, keyword).tier === 3 ? 1 : 0), 0);
+    : listings.reduce((acc, l) => acc + (classifyTitleMatchTier(l.title, keyword, precomputedKwData).tier === 3 ? 1 : 0), 0);
 
   const relevancyGapPercent = Math.round((targetOrganicTier3Count / targetOrganicCount) * 100);
 
