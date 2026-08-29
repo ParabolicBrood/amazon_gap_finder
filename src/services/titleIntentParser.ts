@@ -1,29 +1,41 @@
-export type TitleMatchType = 'Exact Match' | 'Normalized Semantic Match' | 'Partial / Noise Match' | 'No Match';
-export type TitleMatchTier = 1 | 2 | 3;
+export type TitleMatchType =
+  | 'Exact Phrase Match'
+  | 'Broad Token-Set Match'
+  | 'Partial / Core Noun Match'
+  | 'True Missing Gap'
+  | 'Exact Match'
+  | 'Normalized Semantic Match';
+
+export type TitleMatchTier = 1 | 2 | 3 | 4;
 
 export interface TitleMatchResult {
   tier: TitleMatchTier;
   matchType: TitleMatchType;
-  isMatch: boolean; // true for Tier 1 and Tier 2, false for Tier 3 (Missing Gap)
+  isMatch: boolean; // true for Tier 1 and Tier 2 (Direct/Strong Match), false for Tier 3 and Tier 4 (Gap)
+  matchWeight: number; // 1.0 (Tier 1), 0.85 (Tier 2), 0.4 (Tier 3), 0.0 (Tier 4)
   matchedStems: string[];
   missingStems: string[];
 }
 
 export interface RelevancyGapCalculationResult {
-  relevancyGapPercent: number; // Formula certified Relevancy Gap % (Tier 3 Organic Competitors / Total Organic Sampled * 100)
+  relevancyCoveragePercent: number; // Coverage % = ((Tier 1 * 1.0 + Tier 2 * 0.85 + Tier 3 * 0.4) / Total) * 100
+  relevancyGapPercent: number; // True Relevancy Gap % = 100% - Coverage %
   totalSampled: number;
   organicSampled: number;
   sponsoredSampled: number;
   organicTier1Count: number;
   organicTier2Count: number;
-  organicTier3Count: number; // Missing Gap count
+  organicTier3Count: number;
+  organicTier4Count: number;
   sponsoredTier1Count: number;
   sponsoredTier2Count: number;
   sponsoredTier3Count: number;
+  sponsoredTier4Count: number;
   sponsoredGapPercent: number;
   breakdown: {
     exactMatchCount: number;
-    normalizedMatchCount: number;
+    broadMatchCount: number;
+    partialMatchCount: number;
     missingGapCount: number;
   };
 }
@@ -67,8 +79,18 @@ const COMMON_STOP_WORDS = new Set([
 const STEM_EXCEPTIONS: Record<string, string> = {
   "powders": "powder",
   "powdered": "powder",
+  "packets": "packet",
+  "packet": "packet",
+  "packs": "pack",
+  "pack": "pack",
+  "teas": "tea",
+  "tea": "tea",
+  "drops": "drop",
+  "drop": "drop",
   "capsules": "capsule",
+  "capsule": "capsule",
   "caps": "cap",
+  "cap": "cap",
   "gummies": "gummy",
   "gummy": "gummy",
   "berries": "berry",
@@ -93,8 +115,24 @@ const STEM_EXCEPTIONS: Record<string, string> = {
   "scrubbers": "scrubber",
   "scrubber": "scrubber",
   "warmers": "warmer",
-  "warmer": "warmer"
+  "warmer": "warmer",
+  "gluta": "glutathione",
+  "glutathione": "glutathione",
+  "l-glutathione": "glutathione",
+  "sweeteners": "sweetener",
+  "sweetener": "sweetener"
 };
+
+const RECOGNIZED_CORE_NOUNS = new Set([
+  "electrolytes", "electrolyte", "powder", "capsules", "capsule", "cap", "tea", "turmeric",
+  "berberine", "apigenin", "ergothioneine", "spermidine", "dhm", "supplement", "supplements",
+  "creatine", "protein", "vitamins", "vitamin", "magnesium", "collagen", "ashwagandha",
+  "zinc", "drops", "gummies", "gummy", "extract", "probiotics", "oil", "serum", "cream",
+  "warmer", "stand", "holder", "dispenser", "scrubber", "mat", "tray", "grinder",
+  "scale", "press", "maker", "bottle", "tumbler", "mug", "pan", "pot", "knife",
+  "rack", "organizer", "pitcher", "spoon", "fork", "spatula", "container", "box",
+  "milk", "honey", "glutathione", "whey", "isolate", "sweetener", "sachet", "pack", "packet"
+]);
 
 const TITLE_FILLER_PATTERNS = [
   /\[.*?\]/g,
@@ -121,6 +159,7 @@ export function cleanAmazonTitle(title: string): string {
     cleaned = cleaned.replace(pattern, " ");
   }
 
+  cleaned = cleaned.replace(/[.,\-\/()\[\]|&+]/g, " ");
   cleaned = cleaned.replace(/[^a-z0-9\s]/g, " ");
   return cleaned.replace(/\s+/g, " ").trim();
 }
@@ -187,7 +226,7 @@ export function stemWord(word: string): string {
  * Tokenizes text into stemmed root tokens, removing stop words.
  */
 export function tokenizeAndStem(text: string): string[] {
-  const clean = text.toLowerCase().trim().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ");
+  const clean = text.toLowerCase().trim().replace(/[.,\-\/()\[\]|&+]/g, " ").replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ");
   if (!clean) return [];
 
   const rawTokens = clean.split(" ").filter(Boolean);
@@ -195,6 +234,39 @@ export function tokenizeAndStem(text: string): string[] {
   const tokensToStem = coreTokens.length > 0 ? coreTokens : rawTokens;
 
   return tokensToStem.map(t => stemWord(t));
+}
+
+function isSubarrayConsecutive(titleStems: string[], kwStems: string[]): boolean {
+  if (kwStems.length === 0 || titleStems.length < kwStems.length) return false;
+  for (let i = 0; i <= titleStems.length - kwStems.length; i++) {
+    let match = true;
+    for (let j = 0; j < kwStems.length; j++) {
+      if (titleStems[i + j] !== kwStems[j]) {
+        match = false;
+        break;
+      }
+    }
+    if (match) return true;
+  }
+  return false;
+}
+
+function checkCoreNounMatch(kwStems: string[], matchedStems: string[]): boolean {
+  if (matchedStems.length === 0) return false;
+  const matchedSet = new Set(matchedStems);
+
+  for (const stem of kwStems) {
+    if (RECOGNIZED_CORE_NOUNS.has(stem) && matchedSet.has(stem)) {
+      return true;
+    }
+  }
+
+  const lastKwStem = kwStems[kwStems.length - 1];
+  if (matchedSet.has(lastKwStem)) {
+    return true;
+  }
+
+  return false;
 }
 
 /**
@@ -223,13 +295,14 @@ export function classifyTitleMatchTier(
 ): TitleMatchResult {
   const cleanKw = precomputedKwData
     ? precomputedKwData.cleanKw
-    : keyword.toLowerCase().trim().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ");
+    : keyword.toLowerCase().trim().replace(/[.,\-\/()\[\]|&+]/g, " ").replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ");
 
   if (!cleanKw) {
     return {
-      tier: 3,
-      matchType: 'No Match',
+      tier: 4,
+      matchType: 'True Missing Gap',
       isMatch: false,
+      matchWeight: 0.0,
       matchedStems: [],
       missingStems: []
     };
@@ -238,49 +311,67 @@ export function classifyTitleMatchTier(
   const cleanTitleStr = cleanAmazonTitle(title);
   const kwStems = precomputedKwData ? precomputedKwData.kwStems : tokenizeAndStem(keyword);
 
-  // Tier 1: Unbroken sequence of query tokens present in competitor title
-  if (cleanTitleStr.includes(cleanKw)) {
-    return {
-      tier: 1,
-      matchType: 'Exact Match',
-      isMatch: true,
-      matchedStems: kwStems,
-      missingStems: []
-    };
-  }
-
   if (kwStems.length === 0) {
     return {
-      tier: 3,
-      matchType: 'No Match',
+      tier: 4,
+      matchType: 'True Missing Gap',
       isMatch: false,
+      matchWeight: 0.0,
       matchedStems: [],
       missingStems: []
     };
   }
 
-  const titleStemsSet = new Set(tokenizeAndStem(cleanTitleStr));
+  const titleStems = tokenizeAndStem(cleanTitleStr);
+  const titleStemsSet = new Set(titleStems);
 
   const matchedStems = kwStems.filter(s => titleStemsSet.has(s));
   const missingStems = kwStems.filter(s => !titleStemsSet.has(s));
 
-  // Tier 2: All query root stems present in title regardless of inflections or word order
+  // Tier 1 (Exact Phrase Match): Stemmed query tokens appear consecutively in the title in identical order
+  const isConsecutiveMatch = cleanTitleStr.includes(cleanKw) || isSubarrayConsecutive(titleStems, kwStems);
+  if (isConsecutiveMatch) {
+    return {
+      tier: 1,
+      matchType: 'Exact Phrase Match',
+      isMatch: true,
+      matchWeight: 1.0,
+      matchedStems: kwStems,
+      missingStems: []
+    };
+  }
+
+  // Tier 2 (Broad Token-Set Match): ALL essential/core query tokens appear anywhere in the title
   if (matchedStems.length === kwStems.length) {
     return {
       tier: 2,
-      matchType: 'Normalized Semantic Match',
+      matchType: 'Broad Token-Set Match',
       isMatch: true,
+      matchWeight: 0.85,
       matchedStems,
       missingStems: []
     };
   }
 
-  // Tier 3: Core query noun or defining qualifier is completely absent from competitor title
-  const matchType: TitleMatchType = matchedStems.length > 0 ? 'Partial / Noise Match' : 'No Match';
+  // Tier 3 (Partial / Core Noun Match): Core root noun is present, but modifier is missing
+  const hasCoreNoun = checkCoreNounMatch(kwStems, matchedStems);
+  if (hasCoreNoun && matchedStems.length > 0) {
+    return {
+      tier: 3,
+      matchType: 'Partial / Core Noun Match',
+      isMatch: false,
+      matchWeight: 0.4,
+      matchedStems,
+      missingStems
+    };
+  }
+
+  // Tier 4 (True Missing Gap): Title is missing the primary noun/format entirely
   return {
-    tier: 3,
-    matchType,
+    tier: 4,
+    matchType: 'True Missing Gap',
     isMatch: false,
+    matchWeight: 0.0,
     matchedStems,
     missingStems
   };
@@ -308,6 +399,7 @@ export function calculateRelevancyGap(
 ): RelevancyGapCalculationResult {
   if (!listings || listings.length === 0) {
     return {
+      relevancyCoveragePercent: 0,
       relevancyGapPercent: 0,
       totalSampled: 0,
       organicSampled: 0,
@@ -315,13 +407,16 @@ export function calculateRelevancyGap(
       organicTier1Count: 0,
       organicTier2Count: 0,
       organicTier3Count: 0,
+      organicTier4Count: 0,
       sponsoredTier1Count: 0,
       sponsoredTier2Count: 0,
       sponsoredTier3Count: 0,
+      sponsoredTier4Count: 0,
       sponsoredGapPercent: 0,
       breakdown: {
         exactMatchCount: 0,
-        normalizedMatchCount: 0,
+        broadMatchCount: 0,
+        partialMatchCount: 0,
         missingGapCount: 0
       }
     };
@@ -330,47 +425,54 @@ export function calculateRelevancyGap(
   const organicListings = listings.filter(l => !l.sponsored);
   const sponsoredListings = listings.filter(l => Boolean(l.sponsored));
 
-  // Performance Optimization: Precompute keyword cleaning and stemming once for all listings
-  const cleanKw = keyword.toLowerCase().trim().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ");
+  const cleanKw = keyword.toLowerCase().trim().replace(/[.,\-\/()\[\]|&+]/g, " ").replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ");
   const kwStems = tokenizeAndStem(keyword);
   const precomputedKwData: PrecomputedKeywordData = { cleanKw, kwStems };
 
   let organicTier1Count = 0;
   let organicTier2Count = 0;
   let organicTier3Count = 0;
+  let organicTier4Count = 0;
+  let organicWeightedSum = 0;
 
-  organicListings.forEach(l => {
+  const targetOrganicListings = organicListings.length > 0 ? organicListings : listings;
+
+  targetOrganicListings.forEach(l => {
     const res = classifyTitleMatchTier(l.title, keyword, precomputedKwData);
+    organicWeightedSum += res.matchWeight;
     if (res.tier === 1) organicTier1Count++;
     else if (res.tier === 2) organicTier2Count++;
-    else organicTier3Count++;
+    else if (res.tier === 3) organicTier3Count++;
+    else organicTier4Count++;
   });
 
   let sponsoredTier1Count = 0;
   let sponsoredTier2Count = 0;
   let sponsoredTier3Count = 0;
+  let sponsoredTier4Count = 0;
+  let sponsoredWeightedSum = 0;
 
   sponsoredListings.forEach(l => {
     const res = classifyTitleMatchTier(l.title, keyword, precomputedKwData);
+    sponsoredWeightedSum += res.matchWeight;
     if (res.tier === 1) sponsoredTier1Count++;
     else if (res.tier === 2) sponsoredTier2Count++;
-    else sponsoredTier3Count++;
+    else if (res.tier === 3) sponsoredTier3Count++;
+    else sponsoredTier4Count++;
   });
 
-  // Calculate organic Relevancy Gap % using Formula Certification
-  // If organic listings are present, use organic sampled; if only sponsored exist, fallback to total.
-  const targetOrganicCount = organicListings.length > 0 ? organicListings.length : listings.length;
-  const targetOrganicTier3Count = organicListings.length > 0
-    ? organicTier3Count
-    : listings.reduce((acc, l) => acc + (classifyTitleMatchTier(l.title, keyword, precomputedKwData).tier === 3 ? 1 : 0), 0);
+  const organicTotal = targetOrganicListings.length;
+  const relevancyCoveragePercent = Math.min(100, Math.max(0, Math.round((organicWeightedSum / organicTotal) * 100)));
+  const relevancyGapPercent = Math.max(0, 100 - relevancyCoveragePercent);
 
-  const relevancyGapPercent = Math.round((targetOrganicTier3Count / targetOrganicCount) * 100);
-
-  const sponsoredGapPercent = sponsoredListings.length > 0
-    ? Math.round((sponsoredTier3Count / sponsoredListings.length) * 100)
+  const sponsoredTotal = sponsoredListings.length;
+  const sponsoredCoveragePercent = sponsoredTotal > 0
+    ? Math.min(100, Math.max(0, Math.round((sponsoredWeightedSum / sponsoredTotal) * 100)))
     : 0;
+  const sponsoredGapPercent = sponsoredTotal > 0 ? Math.max(0, 100 - sponsoredCoveragePercent) : 0;
 
   return {
+    relevancyCoveragePercent,
     relevancyGapPercent,
     totalSampled: listings.length,
     organicSampled: organicListings.length,
@@ -378,14 +480,17 @@ export function calculateRelevancyGap(
     organicTier1Count,
     organicTier2Count,
     organicTier3Count,
+    organicTier4Count,
     sponsoredTier1Count,
     sponsoredTier2Count,
     sponsoredTier3Count,
+    sponsoredTier4Count,
     sponsoredGapPercent,
     breakdown: {
       exactMatchCount: organicTier1Count,
-      normalizedMatchCount: organicTier2Count,
-      missingGapCount: organicTier3Count
+      broadMatchCount: organicTier2Count,
+      partialMatchCount: organicTier3Count,
+      missingGapCount: organicTier4Count
     }
   };
 }

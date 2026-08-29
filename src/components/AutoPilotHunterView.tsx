@@ -42,6 +42,10 @@ import {
   AutoPilotHunterSession,
   getCategorySearchAlias
 } from "../services/autopilotHunterEngine";
+import {
+  classifyTitleMatchTier,
+  stemWord
+} from "../services/titleIntentParser";
 import { fetchLiveAmazonTaxonomy, AmazonDepartmentNode } from "../services/amazonTaxonomyCrawler";
 import { generateSanitizedCSV } from "../services/blueOceanMethodEngine";
 import { dispatchAutoPilotPrimeGap } from "../services/webhookService";
@@ -1295,46 +1299,87 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
                   First Page Search Results ({selectedResult.analyzedProductsCount} Sampled Products)
                 </h4>
                 <div className="space-y-2">
-                  {selectedResult.sampleTitles.map((p, idx) => (
-                    <div 
-                      key={idx}
-                      className={`p-3 rounded-xl border-2 flex items-start justify-between gap-3 text-xs ${
-                        !p.containsKeyword 
-                          ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-400/80 dark:border-amber-800 shadow-[1px_1px_0px_0px_rgba(217,119,6,0.3)] dark:shadow-none'
-                          : 'bg-white dark:bg-slate-900 border-neutral-300 dark:border-slate-800'
-                      }`}
-                    >
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-neutral-200 dark:bg-slate-800 text-neutral-800 dark:text-slate-300">
-                            #{idx + 1}
-                          </span>
-                          {!p.containsKeyword ? (
-                            <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-400 text-neutral-950 border border-neutral-900 dark:border-slate-700">
-                              🎯 Title Gap (Missing Keyword)
-                            </span>
-                          ) : (
-                            <span className="text-[9px] font-bold uppercase px-2 py-0.5 rounded-full bg-neutral-200 dark:bg-slate-800 text-neutral-700 dark:text-slate-300">
-                              Exact Match in Title
-                            </span>
-                          )}
-                          {p.sponsored && (
-                            <span className="text-[9px] font-bold uppercase px-1.5 py-0.2 rounded bg-neutral-100 dark:bg-slate-800 text-neutral-500 dark:text-slate-400">
-                              Sponsored
-                            </span>
-                          )}
-                        </div>
-                        <p className="font-semibold text-neutral-900 dark:text-slate-100 text-xs leading-relaxed">
-                          {p.title}
-                        </p>
-                      </div>
+                  {selectedResult.sampleTitles.map((p, idx) => {
+                    const matchRes = classifyTitleMatchTier(p.title, selectedResult.keyword);
+                    const matchedStemsSet = new Set(matchRes.matchedStems);
+                    const titleWords = p.title.split(/(\s+)/);
 
-                      <div className="text-right shrink-0 text-xs">
-                        <strong className="block font-black text-neutral-900 dark:text-white">${p.price.toFixed(2)}</strong>
-                        <span className="text-[10px] text-neutral-500 dark:text-slate-400 font-medium">★ {p.rating} ({p.reviewCount})</span>
+                    return (
+                      <div
+                        key={idx}
+                        className={`p-3 rounded-xl border-2 flex items-start justify-between gap-3 text-xs ${
+                          matchRes.tier === 1 || matchRes.tier === 2
+                            ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800'
+                            : matchRes.tier === 3
+                            ? 'bg-amber-50/70 dark:bg-amber-950/40 border-amber-400/80 dark:border-amber-800 shadow-[1px_1px_0px_0px_rgba(217,119,6,0.3)] dark:shadow-none'
+                            : 'bg-white dark:bg-slate-900 border-neutral-300 dark:border-slate-800'
+                        }`}
+                      >
+                        <div className="space-y-1.5 flex-1">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-neutral-200 dark:bg-slate-800 text-neutral-800 dark:text-slate-300">
+                              #{idx + 1}
+                            </span>
+                            <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full border ${
+                              matchRes.tier === 1
+                                ? 'bg-emerald-300 text-emerald-950 border-emerald-500'
+                                : matchRes.tier === 2
+                                ? 'bg-blue-200 text-blue-950 border-blue-400'
+                                : matchRes.tier === 3
+                                ? 'bg-amber-300 text-amber-950 border-amber-500'
+                                : 'bg-rose-200 text-rose-950 border-rose-400'
+                            }`}>
+                              {matchRes.matchType} (Weight: {matchRes.matchWeight})
+                            </span>
+                            {p.sponsored && (
+                              <span className="text-[9px] font-bold uppercase px-1.5 py-0.2 rounded bg-neutral-100 dark:bg-slate-800 text-neutral-500 dark:text-slate-400">
+                                Sponsored
+                              </span>
+                            )}
+                          </div>
+
+                          <p className="font-semibold text-neutral-900 dark:text-slate-100 text-xs leading-relaxed">
+                            {titleWords.map((part, pIdx) => {
+                              if (!part.trim()) return part;
+                              const wordClean = part.toLowerCase().replace(/[^a-z0-9]/g, "");
+                              const wordStem = wordClean ? stemWord(wordClean) : "";
+                              const isMatch = wordStem && matchedStemsSet.has(wordStem);
+
+                              return isMatch ? (
+                                <mark
+                                  key={pIdx}
+                                  className="bg-emerald-200 text-emerald-950 dark:bg-emerald-900/80 dark:text-emerald-100 px-1 py-0.5 rounded font-black border-b-2 border-emerald-500"
+                                >
+                                  {part}
+                                </mark>
+                              ) : (
+                                <span key={pIdx}>{part}</span>
+                              );
+                            })}
+                          </p>
+
+                          <div className="flex items-center gap-1 flex-wrap pt-0.5 text-[10px]">
+                            <span className="font-bold text-neutral-500 dark:text-slate-400">Tokens:</span>
+                            {matchRes.matchedStems.map((s, sIdx) => (
+                              <span key={`m-${sIdx}`} className="px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-900 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 font-bold">
+                                ✓ {s}
+                              </span>
+                            ))}
+                            {matchRes.missingStems.map((s, sIdx) => (
+                              <span key={`x-${sIdx}`} className="px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-950 text-rose-900 dark:text-rose-300 border border-rose-300 dark:border-rose-800 font-bold">
+                                ✗ {s}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="text-right shrink-0 text-xs">
+                          <strong className="block font-black text-neutral-900 dark:text-white">${p.price.toFixed(2)}</strong>
+                          <span className="text-[10px] text-neutral-500 dark:text-slate-400 font-medium">★ {p.rating} ({p.reviewCount})</span>
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
 
