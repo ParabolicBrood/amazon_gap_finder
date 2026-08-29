@@ -61,7 +61,7 @@ describe("Intelligent SERP Title Parser & NLP Engine", () => {
       expect(res1.tier).toBe(2);
       expect(res1.matchType).toBe("Broad Token-Set Match");
       expect(res1.isMatch).toBe(true);
-      expect(res1.matchWeight).toBe(0.85);
+      expect(res1.matchWeight).toBe(0.5);
 
       // Suffixes and order: "gluta tea loose leaf" vs "L-Glutathione Loose Leaf Herbal Tea"
       const title2 = "L-Glutathione Loose Leaf Herbal Tea";
@@ -70,6 +70,7 @@ describe("Intelligent SERP Title Parser & NLP Engine", () => {
       expect(res2.tier).toBe(2);
       expect(res2.matchType).toBe("Broad Token-Set Match");
       expect(res2.isMatch).toBe(true);
+      expect(res2.matchWeight).toBe(0.5);
 
       // Token order & conjunctions: "carnivore electrolytes" query vs "Electrolytes for Carnivore Diet"
       const title3 = "Electrolytes for Carnivore Diet - Zero Sugar Hydration";
@@ -78,6 +79,7 @@ describe("Intelligent SERP Title Parser & NLP Engine", () => {
       expect(res3.tier).toBe(2);
       expect(res3.matchType).toBe("Broad Token-Set Match");
       expect(res3.isMatch).toBe(true);
+      expect(res3.matchWeight).toBe(0.5);
     });
 
     it("classifies Tier 3 (Partial / Core Noun Match): core root noun present, modifier missing", () => {
@@ -85,11 +87,11 @@ describe("Intelligent SERP Title Parser & NLP Engine", () => {
       const title = "Organic Honey Powdered Sweetener";
       const res = classifyTitleMatchTier(title, keyword);
 
-      // Core nouns "honey" and "powder" present, but "pure" is missing -> Tier 3
+      // Core nouns "honey" and "powder" present, but "pure" is missing -> Tier 3 (Weight 0.0)
       expect(res.tier).toBe(3);
       expect(res.matchType).toBe("Partial / Core Noun Match");
       expect(res.isMatch).toBe(false);
-      expect(res.matchWeight).toBe(0.4);
+      expect(res.matchWeight).toBe(0.0);
       expect(res.matchedStems).toContain("honey");
       expect(res.matchedStems).toContain("powder");
       expect(res.missingStems).toContain("pure");
@@ -113,23 +115,23 @@ describe("Intelligent SERP Title Parser & NLP Engine", () => {
       const keyword = "carnivore electrolytes";
       const competitors = [
         { title: "PeakForm Carnivore Electrolytes Unflavored", sponsored: false }, // Tier 1 (1.0)
-        { title: "Electrolytes for Carnivore Diet", sponsored: false },           // Tier 2 (0.85)
-        { title: "Generic Electrolyte Hydration Sticks", sponsored: false },     // Tier 3 (0.4)
-        { title: "Daily Hydration Electrolyte Drink Mix", sponsored: false },     // Tier 3 (0.4)
+        { title: "Electrolytes for Carnivore Diet", sponsored: false },           // Tier 2 (0.5)
+        { title: "Generic Electrolyte Hydration Sticks", sponsored: false },     // Tier 3 (0.0)
+        { title: "Daily Hydration Electrolyte Drink Mix", sponsored: false },     // Tier 3 (0.0)
         { title: "Organic Coffee Beans Whole Roast", sponsored: false },          // Tier 4 (0.0)
       ];
 
-      // Sum of weights = 1.0 + 0.85 + 0.4 + 0.4 + 0.0 = 2.65
-      // Coverage % = (2.65 / 5) * 100 = 53%
-      // True Relevancy Gap % = 100% - 53% = 47%
+      // Sum of weights = 1.0 + 0.5 + 0.0 + 0.0 + 0.0 = 1.5
+      // Coverage % = (1.5 / 5) * 100 = 30%
+      // True Relevancy Gap % = 100% - 30% = 70%
       const res = calculateRelevancyGap(competitors, keyword);
       expect(res.organicSampled).toBe(5);
       expect(res.organicTier1Count).toBe(1);
       expect(res.organicTier2Count).toBe(1);
       expect(res.organicTier3Count).toBe(2);
       expect(res.organicTier4Count).toBe(1);
-      expect(res.relevancyCoveragePercent).toBe(53);
-      expect(res.relevancyGapPercent).toBe(47);
+      expect(res.relevancyCoveragePercent).toBe(30);
+      expect(res.relevancyGapPercent).toBe(70);
     });
 
     it("tracks sponsored listings separately to prevent organic title density distortion", () => {
@@ -137,8 +139,8 @@ describe("Intelligent SERP Title Parser & NLP Engine", () => {
       const competitors = [
         // Organic competitors (4 sampled)
         { title: "PeakForm Carnivore Electrolytes Powder", sponsored: false }, // Tier 1 (1.0)
-        { title: "Electrolytes for Carnivore Diet", sponsored: false },       // Tier 2 (0.85)
-        { title: "Generic Electrolyte Hydration Drink", sponsored: false },   // Tier 3 (0.4)
+        { title: "Electrolytes for Carnivore Diet", sponsored: false },       // Tier 2 (0.5)
+        { title: "Generic Electrolyte Hydration Drink", sponsored: false },   // Tier 3 (0.0)
         { title: "Organic Green Superfood", sponsored: false },               // Tier 4 (0.0)
 
         // Sponsored listings (2 sampled, both missing exact keyword)
@@ -152,10 +154,10 @@ describe("Intelligent SERP Title Parser & NLP Engine", () => {
       expect(res.organicSampled).toBe(4);
       expect(res.sponsoredSampled).toBe(2);
 
-      // Organic coverage = (1.0 + 0.85 + 0.4 + 0.0) / 4 = 2.25 / 4 = 56.25% -> 56%
-      // Organic True Relevancy Gap = 100% - 56% = 44%
-      expect(res.relevancyCoveragePercent).toBe(56);
-      expect(res.relevancyGapPercent).toBe(44);
+      // Organic coverage = (1.0 + 0.5 + 0.0 + 0.0) / 4 = 1.5 / 4 = 37.5% -> 38%
+      // Organic True Relevancy Gap = 100% - 38% = 62%
+      expect(res.relevancyCoveragePercent).toBe(38);
+      expect(res.relevancyGapPercent).toBe(62);
 
       // Sponsored tracked separately: 0 coverage out of 2 = 100% gap
       expect(res.sponsoredTier4Count).toBe(2);
