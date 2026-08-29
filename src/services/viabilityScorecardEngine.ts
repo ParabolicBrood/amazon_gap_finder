@@ -308,6 +308,8 @@ export function calculateSellerFulfillmentShare(items: SellerListingInput[]): Se
   };
 }
 
+import { calculateRelevancyGap } from "./titleIntentParser";
+
 export interface ScorecardInputParams {
   searchVolume?: number;
   searchVolumeSource?: string;
@@ -321,6 +323,8 @@ export interface ScorecardInputParams {
   isFragileOrHazmat?: boolean;
   profileName?: ScoringProfileName;
   sourceStream?: string;
+  listings?: Array<{ title: string; price?: number; rating?: number; reviewCount?: number; boughtPastMonth?: number; isSponsored?: boolean; category?: string }>;
+  query?: string;
 }
 
 /**
@@ -334,24 +338,94 @@ export function calculateViabilityScorecard(params: ScorecardInputParams): Viabi
   const missingEvidenceWarnings: string[] = [];
   let isComplete = true;
 
+  // If input listings array is explicitly passed as empty or blocked:
+  if (Array.isArray(params.listings) && params.listings.length === 0) {
+    const emptyDim = (key: string, label: string, weight: number): ScorecardDimensionScore => ({
+      dimensionKey: key,
+      dimensionLabel: label,
+      rawScore: 0,
+      weight,
+      weightedScore: 0,
+      maxPoints: Math.round(weight * 100 * 100) / 100,
+      pointsAwarded: 0,
+      source: 'Awaiting Live Data',
+      confidence: 'Incomplete',
+      explanation: 'No live listings available for analysis.'
+    });
+
+    return {
+      overallScore: 0,
+      opportunityTier: 'Incomplete Data',
+      statusBadge: 'AWAITING_LIVE_DATA',
+      isComplete: false,
+      isConfidenceCapped: false,
+      modelVersion: SCORECARD_MODEL_VERSION,
+      profileName,
+      dimensions: {
+        demandConfidence: emptyDim('demandConfidence', 'Demand Confidence', w.demandConfidence),
+        marketAccessibility: emptyDim('marketAccessibility', 'Market Accessibility', w.marketAccessibility),
+        relevancyGap: emptyDim('relevancyGap', 'Relevancy / Listing Gap', w.relevancyGap),
+        reviewDefectOpportunity: emptyDim('reviewDefectOpportunity', 'Review-Defect Opportunity', w.reviewDefectOpportunity),
+        financialViability: emptyDim('financialViability', 'Financial Viability', w.financialViability),
+        trendSeasonalityRisk: emptyDim('trendSeasonalityRisk', 'Trend / Seasonality Risk', w.trendSeasonalityRisk),
+        operationalComplianceRisk: emptyDim('operationalComplianceRisk', 'Operational & Compliance Risk', w.operationalComplianceRisk)
+      },
+      explanations: [],
+      missingEvidenceWarnings: ['Awaiting live data: Input listings array is empty or blocked.'],
+      recordedAssumptions: {
+        searchVolume: 0,
+        avgPrice: 0,
+        notInTitlePercent: 0,
+        top3ReviewMoat: 0,
+        reviewDefectCount: 0,
+        isEvergreen: true,
+        isGatedCategory: false,
+        dataConfidenceTier: '0%'
+      }
+    };
+  }
+
+  // Calculate metrics from live listings array when available
+  let calculatedAvgPrice = params.avgPrice;
+  let calculatedReviewMoat = params.top3ReviewMoat;
+  let calculatedNotInTitlePercent = params.notInTitlePercent;
+
+  if (params.listings && params.listings.length > 0) {
+    const validPrices = params.listings.map(l => l.price || 0).filter(p => p > 0);
+    if (validPrices.length > 0) {
+      calculatedAvgPrice = Number((validPrices.reduce((a, b) => a + b, 0) / validPrices.length).toFixed(2));
+    }
+
+    const top3 = params.listings.slice(0, 3);
+    if (top3.length > 0) {
+      const top3Revs = top3.map(l => l.reviewCount || 0);
+      calculatedReviewMoat = Math.round(top3Revs.reduce((a, b) => a + b, 0) / top3.length);
+    }
+
+    if (params.query) {
+      const gapRes = calculateRelevancyGap(params.listings, params.query);
+      calculatedNotInTitlePercent = gapRes.relevancyGapPercent;
+    }
+  }
+
   // Check mandatory inputs
   if (params.searchVolume === undefined || params.searchVolume === null) {
     missingEvidenceWarnings.push("Missing Search Volume: Volume data required for precise demand scoring.");
     isComplete = false;
   }
-  if (params.avgPrice === undefined || params.avgPrice === null) {
+  if (calculatedAvgPrice === undefined || calculatedAvgPrice === null) {
     missingEvidenceWarnings.push("Missing Average Price: Pricing data required for financial viability score.");
     isComplete = false;
   }
-  if (params.notInTitlePercent === undefined || params.notInTitlePercent === null) {
+  if (calculatedNotInTitlePercent === undefined || calculatedNotInTitlePercent === null) {
     missingEvidenceWarnings.push("Missing Title Relevancy Data: SERP title gap analysis missing.");
     isComplete = false;
   }
 
   const vol = params.searchVolume ?? 0;
-  const price = params.avgPrice ?? 0;
-  const notInTitle = params.notInTitlePercent ?? 0;
-  const reviewMoat = params.top3ReviewMoat ?? 350;
+  const price = calculatedAvgPrice ?? 0;
+  const notInTitle = calculatedNotInTitlePercent ?? 0;
+  const reviewMoat = calculatedReviewMoat ?? 350;
   const defectCount = params.reviewDefectCount ?? 3;
   const isEvergreen = params.isEvergreen ?? true;
   const isGated = params.isGatedCategory ?? false;

@@ -752,13 +752,14 @@ export function analyzeBlueOceanKeyword(
   // Retrieve organic listings for direct velocity analysis
   const activeListings = serpListings && serpListings.length > 0
     ? serpListings
-    : getFallbackSerpListings(clean);
+    : [];
 
   let directMonthlySales = 0;
   let substituteMonthlySales = 0;
   let totalPage1Sales = 0;
   let bsrTotalUnits = 0;
   let isLiveSerpVerified = false;
+  let isVerifiedLive = false;
   let dataSourceBadge: '[LIVE SERP VERIFIED]' | '[AUTOCOMPLETE SUGGESTION]' = '[AUTOCOMPLETE SUGGESTION]';
 
   if (activeListings && activeListings.length > 0) {
@@ -773,27 +774,26 @@ export function analyzeBlueOceanKeyword(
       return sum;
     }, 0);
     isLiveSerpVerified = true;
+    isVerifiedLive = true;
     dataSourceBadge = '[LIVE SERP VERIFIED]';
   }
 
-  const sampleTitles = activeListings && activeListings.length > 0
-    ? activeListings.map(item => {
-        const matchRes = classifyTitleMatchTier(item.title, clean);
-        return {
-          title: item.title,
-          containsKeyword: matchRes.isMatch,
-          price: item.price || 24.99,
-          rating: item.rating || 4.2,
-          reviewCount: item.reviewCount || 100,
-          sponsored: item.isSponsored || false
-        };
-      })
-    : generateMarketplaceProductResults(clean);
+  const sampleTitles = activeListings.map(item => {
+    const matchRes = classifyTitleMatchTier(item.title, clean);
+    return {
+      title: item.title,
+      containsKeyword: matchRes.isMatch,
+      price: item.price || 24.99,
+      rating: item.rating || 4.2,
+      reviewCount: item.reviewCount || 100,
+      sponsored: item.isSponsored || false
+    };
+  });
 
   const totalProducts = sampleTitles.length;
-  const avgPrice = Number(
-    (sampleTitles.reduce((acc, p) => acc + p.price, 0) / Math.max(1, totalProducts)).toFixed(2)
-  );
+  const avgPrice = totalProducts > 0
+    ? Number((sampleTitles.reduce((acc, p) => acc + p.price, 0) / totalProducts).toFixed(2))
+    : getCategoryCalibrationProfile(clean).medianBenchmarkPrice;
 
   const detectedCategory = (activeListings && activeListings.find(l => l.category)?.category) || getCategoryCalibrationProfile(clean).category;
 
@@ -851,19 +851,20 @@ export function analyzeBlueOceanKeyword(
     avgPrice,
     isEvergreen,
     searchVolumeConfidence: volAnalysis.linguisticScore < 50 ? 'Low' : 'Medium',
-    sourceStream: liveSuggestConfirmed ? 'direct-observed' : 'heuristic-fallback'
+    sourceStream: isLiveSerpVerified ? 'direct-observed' : 'heuristic-fallback',
+    listings: activeListings
   });
 
-  let viabilityScore = scorecard.overallScore;
+  let viabilityScore = isVerifiedLive ? scorecard.overallScore : 0;
 
-  // Strict Gap Classification Thresholds:
-  // - PRIME BLUE OCEAN GAP: True Relevancy Gap >= 75% AND Search Volume >= 1,000/mo AND Zero dominant Tier-1/Tier-2 competitors.
-  // - MODERATE OPPORTUNITY: Relevancy Gap between 45% and 74%.
-  // - SATURATED / COMPETITIVE: Relevancy Gap < 45% (If >=55% of Page 1 listings contain core tokens in any order (Coverage >= 55%), immediately classify as Saturated / Low Gap).
   let opportunityLevel: BlueOceanKeywordResult['opportunityLevel'] = 'Low / Saturated';
-  let status: BlueOceanKeywordResult['status'] = '⚠️ SATURATED';
+  let status: BlueOceanKeywordResult['status'] | 'AWAITING_LIVE_DATA' = isVerifiedLive ? '⚠️ SATURATED' : 'AWAITING_LIVE_DATA';
 
-  if (estimatedSearches < 100) {
+  if (!isVerifiedLive) {
+    viabilityScore = 0;
+    opportunityLevel = 'Low / Saturated';
+    status = 'AWAITING_LIVE_DATA' as any;
+  } else if (estimatedSearches < 100) {
     viabilityScore = Math.min(35, viabilityScore);
     opportunityLevel = 'Low / Saturated';
     status = '❌ LOW DEMAND';
@@ -884,6 +885,11 @@ export function analyzeBlueOceanKeyword(
     opportunityLevel = 'Low / Saturated';
     status = '❌ LOW DEMAND';
     details = `❌ PURGED (Regulatory Kill Gate): ${regulatoryGate.purgeReason || 'Failed Path B safety guidelines'}.`;
+  } else if (!isVerifiedLive) {
+    viabilityScore = 0;
+    opportunityLevel = 'Low / Saturated';
+    status = 'AWAITING_LIVE_DATA' as any;
+    details = `⌛ AWAITING LIVE DATA: "${clean}" query requires fresh live SERP listings to analyze market accessibility and unit economics.`;
   } else if (estimatedSearches === 0 || volAnalysis.linguisticScore < 30) {
     details = `❌ UNINDEXED / INVALID: "${clean}" lacks genuine commercial search demand signals on Amazon. Zero verified monthly searches detected.`;
   } else if (notInTitlePercent >= 75 && estimatedSearches >= 1000 && tier1or2Count === 0 && !scorecard.isConfidenceCapped) {
@@ -924,6 +930,7 @@ export function analyzeBlueOceanKeyword(
     timestamp: Date.now(),
     dataSourceBadge,
     isLiveSerpVerified,
+    isVerifiedLive,
     substituteSpillover,
     directMonthlySales,
     substituteMonthlySales,

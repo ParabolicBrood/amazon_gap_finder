@@ -105,10 +105,17 @@ describe("blueOceanMethodEngine - Root Keyword Volume Calibration & Intent Filte
 
   describe("Dynamic Keyword Metric Variation (Eliminate Cloned Data)", () => {
     it("produces distinct non-identical search volumes, SFRs, and prices across different keywords", () => {
-      const resTurmeric = analyzeBlueOceanKeyword("turmeric");
+      const mockTurmericListings: ScrapedListing[] = [
+        { asin: "T001", title: "Organic Turmeric Powder", price: 18.99, rating: 4.5, reviewCount: 1500, boughtPastMonth: 5000, isSponsored: false }
+      ];
+      const mockPuckScreenListings: ScrapedListing[] = [
+        { asin: "P001", title: "Espresso Puck Screen 58mm", price: 14.50, rating: 4.7, reviewCount: 300, boughtPastMonth: 800, isSponsored: false }
+      ];
+
+      const resTurmeric = analyzeBlueOceanKeyword("turmeric", 0, 1, undefined, true, mockTurmericListings);
       const resBerberineTea = analyzeBlueOceanKeyword("berberine tea");
       const resApigeninPowder = analyzeBlueOceanKeyword("apigenin powder");
-      const resPuckScreen = analyzeBlueOceanKeyword("puck screen");
+      const resPuckScreen = analyzeBlueOceanKeyword("puck screen", 0, 1, undefined, true, mockPuckScreenListings);
 
       // Assert high demand root ("turmeric") yields broad root volume tier (50k–300k/mo)
       expect(resTurmeric.estimatedMonthlySearches).toBeGreaterThanOrEqual(50000);

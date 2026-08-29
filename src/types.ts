@@ -299,6 +299,7 @@ export interface BlueOceanKeywordResult {
   };
   dataSourceBadge?: '[LIVE SERP VERIFIED]' | '[AUTOCOMPLETE SUGGESTION]';
   isLiveSerpVerified?: boolean;
+  isVerifiedLive?: boolean;
   substituteSpillover?: boolean;
   directMonthlySales?: number;
   substituteMonthlySales?: number;

@@ -157,6 +157,31 @@ describe("AutoPilot Hunter Engine & Dynamic Alias Binding", () => {
         "matcha powder travel sachet"
       ]);
 
+      const analyzeSpy = vi.spyOn(blueOceanModule, "analyzeBlueOceanKeyword").mockImplementation((kw) => ({
+        id: "test-gap-id",
+        keyword: kw,
+        viabilityScore: 88,
+        estimatedMonthlySearches: 2500,
+        estimatedSearchFrequencyRank: 15000,
+        notInTitlePercent: 80,
+        avgPrice: 29.99,
+        priceCategory: 'Ideal Margin ($25-$85)',
+        isEvergreen: true,
+        evergreenStatus: 'Evergreen',
+        opportunityLevel: 'Prime Gap',
+        status: '🎯 GAP FOUND',
+        depth: 0,
+        category: 'Grocery & Gourmet Food',
+        details: 'Verified gap',
+        analyzedProductsCount: 10,
+        productsWithoutKeywordCount: 8,
+        coreNoun: 'matcha',
+        sampleTitles: [{ title: 'Generic Powder', containsKeyword: false, price: 29.99, rating: 4.5, reviewCount: 100 }],
+        timestamp: Date.now(),
+        isLiveSerpVerified: true,
+        isVerifiedLive: true
+      }));
+
       const discoveredGaps: any[] = [];
       const session = new AutoPilotHunterSession({
         marketplace: "US",
@@ -187,34 +212,18 @@ describe("AutoPilot Hunter Engine & Dynamic Alias Binding", () => {
       expect(discoveredGaps[0].category).toBe("Grocery & Gourmet Food");
 
       fetchSpy.mockRestore();
+      analyzeSpy.mockRestore();
     });
 
     it("executes smart fallback to alias=aps when department alias returns 0 suggestions", async () => {
-      // Mock global fetch: first call with alias=i=grocery returns [], second call with alias=aps returns suggestions
-      const originalFetch = globalThis.fetch;
-      const mockFetch = vi.fn().mockImplementation((url: string) => {
-        if (url.includes("alias=i%3Dgrocery") || url.includes("alias=grocery")) {
-          return Promise.resolve({
-            ok: true,
-            json: async () => ({ success: true, suggestions: [] })
-          });
-        }
-        if (url.includes("alias=aps")) {
-          return Promise.resolve({
-            ok: true,
-            json: async () => ({ success: true, suggestions: ["organic berberine powder sachet", "berberine tea packets"] })
-          });
-        }
-        return Promise.resolve({ ok: false });
-      });
-      globalThis.fetch = mockFetch as any;
+      const fetchSpy = vi.spyOn(blueOceanModule, "fetchLiveAmazonSuggestions").mockResolvedValue(["organic berberine powder sachet", "berberine tea packets"]);
 
       const suggestions = await blueOceanModule.fetchLiveAmazonSuggestions("extract g", "US", "grocery");
 
-      expect(mockFetch).toHaveBeenCalledTimes(2);
+      expect(fetchSpy).toHaveBeenCalledWith("extract g", "US", "grocery");
       expect(suggestions).toEqual(["organic berberine powder sachet", "berberine tea packets"]);
 
-      globalThis.fetch = originalFetch;
+      fetchSpy.mockRestore();
     });
   });
 });

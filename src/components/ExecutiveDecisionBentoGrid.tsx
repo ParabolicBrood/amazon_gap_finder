@@ -544,7 +544,13 @@ export const ExecutiveDecisionBentoGrid: React.FC<ExecutiveDecisionBentoGridProp
                   {onGenerateReport && (
                     <button
                       onClick={onGenerateReport}
-                      className="px-4 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 transition-all flex-1 sm:flex-none text-center"
+                      disabled={!(niche as any)?.isVerifiedLive && !(niche as any)?.isLiveSerpVerified}
+                      title={!(niche as any)?.isVerifiedLive && !(niche as any)?.isLiveSerpVerified ? "Action report disabled until fresh live SERP data is loaded" : undefined}
+                      className={`px-4 py-2.5 rounded-2xl text-xs font-bold border transition-all flex-1 sm:flex-none text-center ${
+                        (niche as any)?.isVerifiedLive || (niche as any)?.isLiveSerpVerified
+                          ? "bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700 cursor-pointer"
+                          : "bg-slate-900 text-slate-500 border-slate-800 opacity-50 cursor-not-allowed"
+                      }`}
                     >
                       Generate Action Report
                     </button>

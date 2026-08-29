@@ -95,7 +95,8 @@ organic herbal tea mix`;
       for (const res of results) {
         expect(res.notInTitlePercent).toBeGreaterThanOrEqual(0);
         expect(res.notInTitlePercent).toBeLessThanOrEqual(100);
-        expect(res.viabilityScore).toBeGreaterThan(0);
+        expect(res.isVerifiedLive).toBe(false);
+        expect(res.viabilityScore).toBe(0);
       }
     });
 
