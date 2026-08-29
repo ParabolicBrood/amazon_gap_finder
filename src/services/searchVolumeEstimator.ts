@@ -10,6 +10,7 @@ import {
   EstimateUncertainty
 } from "../types/provenance.types";
 import { evaluateLinguisticValidity, evaluateCommercialIntent } from "./blueOceanMethodEngine";
+import { detectBrandInKeyword } from "./brandIntelligenceEngine";
 
 export const SEARCH_VOLUME_MODEL_VERSION = "v4.0.0-calibrated";
 
@@ -43,6 +44,10 @@ export interface SearchVolumeEstimate {
   adjustedCVR: number; // Price-elasticity adjusted CVR used
   priceFactor: number; // Gamma price elasticity multiplier
   page1ClickShare: number; // Applied Page 1 click share
+  isBranded?: boolean;
+  brandToken?: string;
+  brandedDemandType?: 'BRANDED_NAVIGATIONAL_SEARCH' | 'GENERIC_COMMERCIAL_SEARCH';
+  genericVolumeP50?: number;
 }
 
 export interface SearchVolumeEstimationInput {
@@ -78,6 +83,8 @@ export interface SearchVolumeEstimationResult {
   provenance: MetricProvenance;
   uncertainty: EstimateUncertainty<number>;
   searchVolumeEstimate: SearchVolumeEstimate;
+  isBranded?: boolean;
+  brandedDemandType?: string;
   inputFeatures: {
     keyword: string;
     marketplace: string;
@@ -415,6 +422,22 @@ export function calculateSearchVolumeEstimate(input: SearchVolumeEstimationInput
   const volumeP10 = Math.max(0, Math.round(volumeP50 * lowMultiplier));
   const volumeP90 = Math.max(volumeP10, Math.round(volumeP50 * highMultiplier));
 
+  const brandDetection = detectBrandInKeyword(input.keyword);
+  const isBranded = brandDetection.isBranded;
+  const brandedDemandType = isBranded ? 'BRANDED_NAVIGATIONAL_SEARCH' : 'GENERIC_COMMERCIAL_SEARCH';
+  let genericVolumeP50 = volumeP50;
+  if (isBranded) {
+    if (brandDetection.genericKeywordCandidate && brandDetection.genericKeywordCandidate !== input.keyword.toLowerCase().trim() && brandDetection.genericKeywordCandidate.length > 2) {
+      const genEst = calculateSearchVolumeEstimate({
+        ...input,
+        keyword: brandDetection.genericKeywordCandidate
+      });
+      genericVolumeP50 = genEst.volumeP50;
+    } else {
+      genericVolumeP50 = 0;
+    }
+  }
+
   return {
     volumeP50,
     volumeP10,
@@ -425,7 +448,11 @@ export function calculateSearchVolumeEstimate(input: SearchVolumeEstimationInput
     substituteSpilloverRatio,
     adjustedCVR: Number(adjustedCVR.toFixed(4)),
     priceFactor: Number(priceFactor.toFixed(4)),
-    page1ClickShare: clickShare
+    page1ClickShare: clickShare,
+    isBranded,
+    brandToken: brandDetection.brand,
+    brandedDemandType,
+    genericVolumeP50
   };
 }
 
@@ -573,6 +600,12 @@ export function estimateSearchVolumeAdvanced(input: SearchVolumeEstimationInput)
     explanation
   };
 
+  const isBranded = searchVolumeEst.isBranded;
+  const brandedDemandType = searchVolumeEst.brandedDemandType;
+  if (isBranded) {
+    explanation = `⚠️ BRANDED NAVIGATIONAL SEARCH ("${searchVolumeEst.brandToken}"): Private label generic demand isolated (${searchVolumeEst.genericVolumeP50?.toLocaleString()} searches/mo) from trademarked traffic.`;
+  }
+
   return {
     lowEstimate: searchVolumeEst.volumeP10,
     likelyEstimate: likelyVolume,
@@ -587,6 +620,8 @@ export function estimateSearchVolumeAdvanced(input: SearchVolumeEstimationInput)
     provenance,
     uncertainty,
     searchVolumeEstimate: searchVolumeEst,
+    isBranded,
+    brandedDemandType,
     inputFeatures: {
       keyword: input.keyword,
       marketplace,

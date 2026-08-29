@@ -3,6 +3,8 @@
  * Amazon Restricted Products, FDA/EPA Compliance & Hazard Classification Guardrails
  */
 
+import { detectBrandInKeyword } from './brandIntelligenceEngine';
+
 export type PathClassification = 'Path B (Conventional Grocery/Hardware/Accessory)' | 'Path A (Dietary Supplement / FDA Gated)';
 
 export interface RegulatoryGateResult {
@@ -112,7 +114,18 @@ export function evaluatePathBRegulatoryGate(text: string): RegulatoryGateResult 
     }
   }
 
-  // Instant Kill Gate 5: Trademarked brands
+  // Instant Kill Gate 5: Trademarked brands & Autonomous Brand Detection
+  const brandDet = detectBrandInKeyword(clean);
+  if (brandDet.isBranded) {
+    return {
+      classification: 'Path B (Conventional Grocery/Hardware/Accessory)',
+      isPurged: true,
+      purgeReason: `Instant Purge Gate: Contains trademarked brand token "${brandDet.brand}"`,
+      remediationGuidance: 'Trademark violation risk. Remove brand token from title, bullets, and backend search terms to avoid IP enforcement takedown.',
+      isApprovedSafeFormat: false
+    };
+  }
+
   for (const brand of TRADEMARKED_BRANDS) {
     if (clean.includes(brand)) {
       return {

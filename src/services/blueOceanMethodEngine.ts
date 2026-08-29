@@ -3,6 +3,7 @@ import { calculateViabilityScorecard } from "./viabilityScorecardEngine";
 import { classifyListingIntent, extractIntentTokens, KNOWN_FORM_FACTORS } from "./transformersIntentEngine";
 import { ScrapedListing, getFallbackSerpListings } from "./clientLiveScraper";
 import { evaluatePathBRegulatoryGate } from "./dataSanitizer";
+import { detectBrandInKeyword } from "./brandIntelligenceEngine";
 import {
   cleanAmazonTitle,
   classifyTitleMatch,
@@ -844,6 +845,8 @@ export function analyzeBlueOceanKeyword(
   }
 
   const regulatoryGate = evaluatePathBRegulatoryGate(clean);
+  const brandDetection = detectBrandInKeyword(clean, { serpListings: activeListings });
+  const isBranded = brandDetection.isBranded;
 
   const scorecard = calculateViabilityScorecard({
     searchVolume: estimatedSearches,
@@ -851,7 +854,8 @@ export function analyzeBlueOceanKeyword(
     avgPrice,
     isEvergreen,
     searchVolumeConfidence: volAnalysis.linguisticScore < 50 ? 'Low' : 'Medium',
-    sourceStream: liveSuggestConfirmed ? 'direct-observed' : 'heuristic-fallback'
+    sourceStream: liveSuggestConfirmed ? 'direct-observed' : 'heuristic-fallback',
+    isBranded
   });
 
   let viabilityScore = scorecard.overallScore;
@@ -863,7 +867,11 @@ export function analyzeBlueOceanKeyword(
   let opportunityLevel: BlueOceanKeywordResult['opportunityLevel'] = 'Low / Saturated';
   let status: BlueOceanKeywordResult['status'] = '⚠️ SATURATED';
 
-  if (estimatedSearches < 100) {
+  if (isBranded) {
+    viabilityScore = Math.min(20, viabilityScore);
+    opportunityLevel = 'Trademark Restricted' as any;
+    status = '❌ TRADEMARK RESTRICTED' as any;
+  } else if (estimatedSearches < 100) {
     viabilityScore = Math.min(35, viabilityScore);
     opportunityLevel = 'Low / Saturated';
     status = '❌ LOW DEMAND';
@@ -879,7 +887,9 @@ export function analyzeBlueOceanKeyword(
   }
 
   let details = "";
-  if (regulatoryGate.isPurged) {
+  if (isBranded) {
+    details = `❌ TRADEMARK RESTRICTED: "${clean}" contains detected brand token "${brandDetection.brand}". Purged from private label candidate queue to avoid IP enforcement. Branded volume isolated from generic demand.`;
+  } else if (regulatoryGate.isPurged) {
     viabilityScore = 0;
     opportunityLevel = 'Low / Saturated';
     status = '❌ LOW DEMAND';

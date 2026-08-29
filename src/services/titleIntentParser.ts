@@ -40,6 +40,8 @@ export interface RelevancyGapCalculationResult {
   };
 }
 
+import { detectBrandInKeyword } from "./brandIntelligenceEngine";
+
 export const RECOGNIZED_BIG_BRANDS = [
   'metamucil', 'crystal light', 'gatorade', 'propel', 'carnation', 'isopure',
   'iso100', 'dymatize', 'nespresso', 'keurig', 'zeasorb', 'tide', 'gain',
@@ -51,6 +53,9 @@ export const RECOGNIZED_BIG_BRANDS = [
 
 export function isRecognizedBigBrand(phrase: string): boolean {
   if (!phrase) return false;
+  const brandDet = detectBrandInKeyword(phrase);
+  if (brandDet.isBranded) return true;
+
   const norm = phrase.toLowerCase().replace(/['’]/g, "'").trim();
   const strippedNorm = phrase.toLowerCase().replace(/['’]/g, "").trim();
 

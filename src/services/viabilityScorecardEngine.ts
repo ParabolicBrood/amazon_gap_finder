@@ -321,6 +321,7 @@ export interface ScorecardInputParams {
   isFragileOrHazmat?: boolean;
   profileName?: ScoringProfileName;
   sourceStream?: string;
+  isBranded?: boolean;
 }
 
 /**
@@ -487,6 +488,11 @@ export function calculateViabilityScorecard(params: ScorecardInputParams): Viabi
     }
   }
 
+  if (params.isBranded) {
+    computedOverall = Math.min(20, computedOverall);
+    missingEvidenceWarnings.push("Trademark Restriction Penalty: Viability score capped at <=20 due to detected brand/trademark token.");
+  }
+
   if (!isComplete) {
     computedOverall = Math.min(40, computedOverall);
   }
@@ -498,6 +504,9 @@ export function calculateViabilityScorecard(params: ScorecardInputParams): Viabi
   if (!isComplete) {
     opportunityTier = 'Incomplete Data';
     statusBadge = '❓ INCOMPLETE';
+  } else if (params.isBranded) {
+    opportunityTier = 'Low / Saturated';
+    statusBadge = '❌ TRADEMARK RESTRICTED';
   } else if (computedOverall >= 85 && notInTitle >= 70 && vol >= 1000 && volConfidence !== 'Low' && !isConfidenceCapped) {
     opportunityTier = 'Prime Gap';
     statusBadge = '🎯 PRIME GAP FOUND';
