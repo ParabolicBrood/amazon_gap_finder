@@ -177,45 +177,49 @@ describe('Adversarial CSV Security & Threat Neutralization Test Suite', () => {
   });
 
   describe('5. Massive Batch Streaming Performance & Containment Test (100 Files)', () => {
-    it('processes 100 CSV streams with 5,000 rows each without OOM or parameter leakage', async () => {
-      const files: BulkFilePayload[] = [];
-      const totalFilesCount = 100;
-      const rowsPerFile = 5000;
+    it(
+      'processes 100 CSV streams with 5,000 rows each without OOM or parameter leakage',
+      { timeout: 30000 },
+      async () => {
+        const files: BulkFilePayload[] = [];
+        const totalFilesCount = 100;
+        const rowsPerFile = 5000;
 
-      // Generate 100 simulated CSV files with mixed clean and threat rows
-      for (let i = 0; i < totalFilesCount; i++) {
-        const lines: string[] = [];
-        lines.push('Keyword Phrase,Search Volume,Search Frequency Rank (SFR),__proto__');
-        for (let r = 0; r < rowsPerFile; r++) {
-          if (r % 500 === 0) {
-            lines.push(`=cmd|' /C calc'!A${r},${1000 + r},${r + 1},malicious_proto_val`);
-          } else if (r % 250 === 0) {
-            lines.push(`<script>alert('xss')</script> test keyword batch ${i} row ${r},${2000 + r},${r + 1},clean_val`);
-          } else {
-            lines.push(`organic stainless steel batch ${i} item ${r},${500 + r},${r + 10},clean_val`);
+        // Generate 100 simulated CSV files with mixed clean and threat rows
+        for (let i = 0; i < totalFilesCount; i++) {
+          const lines: string[] = [];
+          lines.push('Keyword Phrase,Search Volume,Search Frequency Rank (SFR),__proto__');
+          for (let r = 0; r < rowsPerFile; r++) {
+            if (r % 500 === 0) {
+              lines.push(`=cmd|' /C calc'!A${r},${1000 + r},${r + 1},malicious_proto_val`);
+            } else if (r % 250 === 0) {
+              lines.push(`<script>alert('xss')</script> test keyword batch ${i} row ${r},${2000 + r},${r + 1},clean_val`);
+            } else {
+              lines.push(`organic stainless steel batch ${i} item ${r},${500 + r},${r + 10},clean_val`);
+            }
           }
+          files.push({
+            name: `batch_report_${i + 1}.csv`,
+            content: lines.join('\n')
+          });
         }
-        files.push({
-          name: `batch_report_${i + 1}.csv`,
-          content: lines.join('\n')
-        });
+
+        const startTime = Date.now();
+        const result = await executeBulkIngestionPipelineAsync(files);
+        const endTime = Date.now();
+
+        expect(result.telemetry.totalFiles).toBe(100);
+        expect(result.telemetry.totalProcessedRows).toBe(100 * (rowsPerFile + 1));
+        expect(result.telemetry.neutralizedThreats).toBeGreaterThan(0);
+        expect(result.records.length).toBeGreaterThan(0);
+
+        // Verify zero object pollution
+        const plainObj: any = {};
+        expect(plainObj.polluted).toBeUndefined();
+
+        // Assert execution completed within performance budget
+        expect(endTime - startTime).toBeLessThan(30000);
       }
-
-      const startTime = Date.now();
-      const result = await executeBulkIngestionPipelineAsync(files);
-      const endTime = Date.now();
-
-      expect(result.telemetry.totalFiles).toBe(100);
-      expect(result.telemetry.totalProcessedRows).toBe(100 * (rowsPerFile + 1));
-      expect(result.telemetry.neutralizedThreats).toBeGreaterThan(0);
-      expect(result.records.length).toBeGreaterThan(0);
-
-      // Verify zero object pollution
-      const plainObj: any = {};
-      expect(plainObj.polluted).toBeUndefined();
-
-      // Assert execution completed within performance budget
-      expect(endTime - startTime).toBeLessThan(30000);
-    }, 40000);
+    );
   });
 });

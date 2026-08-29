@@ -48,6 +48,11 @@ export function sanitizeXss(str: string): string {
   if (!str) return '';
   let cleaned = stripControlCharacters(str);
 
+  // Fast-path for clean strings without HTML tags or entities
+  if (!cleaned.includes('<') && !cleaned.includes('>') && !cleaned.includes('&')) {
+    return cleaned.trim();
+  }
+
   try {
     const purifier = getPurifier();
     if (purifier && typeof purifier.sanitize === 'function') {
