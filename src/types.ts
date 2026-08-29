@@ -355,6 +355,8 @@ export interface AutoPilotConfig {
   autoSaveGaps: boolean;
   stopAfterGapsFound: number; // -1 for unlimited
   customSeedPrefixes: string[];
+  seedLeads?: string[];
+  strictSeedFiltering?: boolean;
 }
 
 export interface AutoPilotLogEntry {

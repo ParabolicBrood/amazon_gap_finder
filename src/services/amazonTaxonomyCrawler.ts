@@ -498,3 +498,19 @@ export function flattenTaxonomySubCategories(nodes: AmazonDepartmentNode[]): Ama
 
   return result;
 }
+
+/**
+ * Extracts subcategory names and keywords from a department node to serve as default seed lead recommendations.
+ */
+export function extractDepartmentSeedLeads(department: AmazonDepartmentNode): string[] {
+  if (!department || !department.subCategories) return [];
+  const seeds: string[] = [];
+  function collect(list: AmazonSubCategoryNode[]) {
+    for (const item of list) {
+      if (item.name) seeds.push(item.name.toLowerCase());
+      if (item.subCategories) collect(item.subCategories);
+    }
+  }
+  collect(department.subCategories);
+  return Array.from(new Set(seeds));
+}
