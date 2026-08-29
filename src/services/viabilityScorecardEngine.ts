@@ -498,9 +498,17 @@ export function calculateViabilityScorecard(params: ScorecardInputParams): Viabi
   if (!isComplete) {
     opportunityTier = 'Incomplete Data';
     statusBadge = '❓ INCOMPLETE';
+  } else if (computedOverall >= 70 && notInTitle >= 70 && volConfidence !== 'Low' && !isConfidenceCapped) {
+    // Forced Prime Gap alignment when Viability Score >= 70, Not In Title % >= 70%, and evidence confidence is validated
+    opportunityTier = 'Prime Gap';
+    statusBadge = '🎯 PRIME GAP FOUND';
   } else if (computedOverall >= 85 && notInTitle >= 70 && vol >= 1000 && volConfidence !== 'Low' && !isConfidenceCapped) {
     opportunityTier = 'Prime Gap';
     statusBadge = '🎯 PRIME GAP FOUND';
+  } else if (notInTitle < 30 || reviewMoat > 1500) {
+    // Only assign SATURATED if Not In Title % < 30% OR Top 3 Review Barrier > 1,500
+    opportunityTier = 'Low / Saturated';
+    statusBadge = '⚠️ SATURATED';
   } else if (computedOverall >= 68 || (notInTitle >= 65 && vol >= 800)) {
     opportunityTier = 'Strong Opportunity';
     statusBadge = '🔥 STRONG OPPORTUNITY';
@@ -508,8 +516,8 @@ export function calculateViabilityScorecard(params: ScorecardInputParams): Viabi
     opportunityTier = 'Moderate Opportunity';
     statusBadge = '⚡ MODERATE';
   } else {
-    opportunityTier = 'Low / Saturated';
-    statusBadge = '⚠️ SATURATED';
+    opportunityTier = 'Moderate Opportunity';
+    statusBadge = '⚡ MODERATE';
   }
 
   const explanations: ScorecardExplanationItem[] = [

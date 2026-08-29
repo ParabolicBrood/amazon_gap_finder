@@ -33,6 +33,7 @@ export interface SERPSnapshotCollection {
   sourceName: string;
   items: SERPItemRecord[];
   provenance: MetricProvenance;
+  isMockFallback?: boolean;
 }
 
 export interface SERPGapAnalysisResult {
@@ -55,6 +56,7 @@ export interface SERPGapAnalysisResult {
   };
   sourceLabel: string;
   isObserved: boolean;
+  isMockFallback?: boolean;
 }
 
 export interface SERPSnapshotComparison {
@@ -122,7 +124,8 @@ export class DemoFixtureSERPProvider implements SERPSnapshotProvider {
       sourceType: 'demo-fixture',
       sourceName: this.providerName,
       items,
-      provenance
+      provenance,
+      isMockFallback: true
     };
   }
 }
@@ -194,7 +197,8 @@ export class LicensedApiSERPProvider implements SERPSnapshotProvider {
       sourceType: 'licensed-api',
       sourceName: this.providerName,
       items,
-      provenance
+      provenance,
+      isMockFallback: false
     };
   }
 }
@@ -305,7 +309,8 @@ export function calculateSERPGaps(snapshot: SERPSnapshotCollection): SERPGapAnal
     top10ReviewMoatAvg,
     priceDispersion: { min, max, mean, median, stdDev },
     sourceLabel: `${snapshot.sourceName} [${snapshot.sourceType === 'demo-fixture' ? 'Demo Fixture - Non-Observed' : 'Observed / Authorized'}]`,
-    isObserved: snapshot.provenance.isObserved
+    isObserved: snapshot.provenance.isObserved,
+    isMockFallback: snapshot.isMockFallback ?? (snapshot.sourceType === 'demo-fixture')
   };
 }
 

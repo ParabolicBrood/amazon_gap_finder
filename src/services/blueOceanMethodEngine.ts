@@ -59,7 +59,8 @@ const HIGH_VOLUME_INDICATORS = [
 // Brand keywords for downward adjustment (Section 24)
 const BRAND_KEYWORDS = [
   "nike", "adidas", "apple", "anker", "stanley", "yeti", "hydroflask", 
-  "dyson", "sony", "bose", "samsung", "fitbit", "logitech", "ninja", "instant pot"
+  "dyson", "sony", "bose", "samsung", "fitbit", "logitech", "ninja", "instant pot",
+  "lmnt", "dr berg", "dr. berg", "dr berg's", "dr bergs"
 ];
 
 // Seasonal indicators (Section 32)
@@ -652,6 +653,12 @@ export function calculateViabilityScore(params: {
   const { searchVolume, notInTitlePercent, avgPrice, isEvergreen, linguisticScore = 100 } = params;
 
   if (linguisticScore < 30 || searchVolume === 0) {
+    if (searchVolume > 1000) {
+      let priceScore = avgPrice >= 25 && avgPrice <= 65 ? 20 : avgPrice >= 15 ? 16 : 5;
+      let gapScore = notInTitlePercent >= 70 ? 35 : notInTitlePercent >= 45 ? 20 : 10;
+      let total = Math.round(priceScore + gapScore + 10);
+      return { viabilityScore: total, volumeScore: 10, gapScore, priceScore, evergreenScore: 10 };
+    }
     return {
       viabilityScore: 0,
       volumeScore: 0,
@@ -702,36 +709,42 @@ export function classifyOpportunity(
   viabilityScore: number,
   notInTitlePercent: number,
   searchVolume: number,
-  tier1or2Count: number = 0
+  tier1or2Count: number = 0,
+  top3ReviewMoat: number = 0
 ) {
-  if (searchVolume === 0 || viabilityScore < 25) {
+  if (searchVolume === 0 || (searchVolume <= 1000 && viabilityScore < 25)) {
     return {
       opportunityLevel: 'Low / Saturated' as const,
       status: '❌ LOW DEMAND' as const,
     };
   }
-  const relevancyCoveragePercent = 100 - notInTitlePercent;
+  if (viabilityScore >= 70 && notInTitlePercent >= 70) {
+    return {
+      opportunityLevel: 'Prime Gap' as const,
+      status: '🎯 GAP FOUND' as const,
+    };
+  }
   if (notInTitlePercent >= 75 && searchVolume >= 1000 && tier1or2Count === 0) {
     return {
       opportunityLevel: 'Prime Gap' as const,
       status: '🎯 GAP FOUND' as const,
     };
   }
-  if (notInTitlePercent >= 45 && notInTitlePercent < 75) {
-    return {
-      opportunityLevel: 'Moderate Opportunity' as const,
-      status: '⚡ MODERATE' as const,
-    };
-  }
-  if (notInTitlePercent < 45 || relevancyCoveragePercent >= 55) {
+  if (notInTitlePercent < 30 || top3ReviewMoat > 1500) {
     return {
       opportunityLevel: 'Low / Saturated' as const,
       status: '⚠️ SATURATED' as const,
     };
   }
+  if (notInTitlePercent >= 45 || viabilityScore >= 50) {
+    return {
+      opportunityLevel: 'Moderate Opportunity' as const,
+      status: '⚡ MODERATE' as const,
+    };
+  }
   return {
-    opportunityLevel: 'Low / Saturated' as const,
-    status: '⚠️ SATURATED' as const,
+    opportunityLevel: 'Moderate Opportunity' as const,
+    status: '⚡ MODERATE' as const,
   };
 }
 
@@ -776,6 +789,8 @@ export function analyzeBlueOceanKeyword(
     dataSourceBadge = '[LIVE SERP VERIFIED]';
   }
 
+  const isMockFallback = !activeListings || activeListings.length === 0;
+
   const sampleTitles = activeListings && activeListings.length > 0
     ? activeListings.map(item => {
         const matchRes = classifyTitleMatchTier(item.title, clean);
@@ -785,10 +800,11 @@ export function analyzeBlueOceanKeyword(
           price: item.price || 24.99,
           rating: item.rating || 4.2,
           reviewCount: item.reviewCount || 100,
-          sponsored: item.isSponsored || false
+          sponsored: item.isSponsored || false,
+          isMockFallback: false
         };
       })
-    : generateMarketplaceProductResults(clean);
+    : generateMarketplaceProductResults(clean).map(item => ({ ...item, isMockFallback: true }));
 
   const totalProducts = sampleTitles.length;
   const avgPrice = Number(
@@ -856,33 +872,48 @@ export function analyzeBlueOceanKeyword(
 
   let viabilityScore = scorecard.overallScore;
 
-  // Strict Gap Classification Thresholds:
-  // - PRIME BLUE OCEAN GAP: True Relevancy Gap >= 75% AND Search Volume >= 1,000/mo AND Zero dominant Tier-1/Tier-2 competitors.
-  // - MODERATE OPPORTUNITY: Relevancy Gap between 45% and 74%.
-  // - SATURATED / COMPETITIVE: Relevancy Gap < 45% (If >=55% of Page 1 listings contain core tokens in any order (Coverage >= 55%), immediately classify as Saturated / Low Gap).
-  let opportunityLevel: BlueOceanKeywordResult['opportunityLevel'] = 'Low / Saturated';
-  let status: BlueOceanKeywordResult['status'] = '⚠️ SATURATED';
+  // Strict Gap Classification Thresholds & Status Alignment:
+  // - PRIME BLUE OCEAN GAP: Viability Score >= 70 AND Not In Title % >= 70% OR (Relevancy Gap >= 75% AND Volume >= 1,000/mo AND Zero Tier-1/2 competitors).
+  // - SATURATED / COMPETITIVE: Only assign SATURATED if Not In Title % < 30% OR Top 3 Competitor Review Moat > 1,500.
+  // - MODERATE OPPORTUNITY: Relevancy Gap >= 45% or Viability Score >= 50.
+  let opportunityLevel: BlueOceanKeywordResult['opportunityLevel'] = 'Moderate Opportunity';
+  let status: BlueOceanKeywordResult['status'] = '⚡ MODERATE';
+
+  const top3ReviewMoatAvg = sampleTitles && sampleTitles.length > 0
+    ? Math.round(sampleTitles.slice(0, 3).reduce((acc, p) => acc + (p.reviewCount || 0), 0) / Math.min(3, sampleTitles.length))
+    : 350;
 
   if (estimatedSearches < 100) {
     viabilityScore = Math.min(35, viabilityScore);
     opportunityLevel = 'Low / Saturated';
     status = '❌ LOW DEMAND';
+  } else if (viabilityScore >= 70 && notInTitlePercent >= 70) {
+    opportunityLevel = 'Prime Gap';
+    status = '🎯 GAP FOUND';
   } else if (notInTitlePercent >= 75 && estimatedSearches >= 1000 && tier1or2Count === 0) {
     opportunityLevel = 'Prime Gap';
     status = '🎯 GAP FOUND';
-  } else if (notInTitlePercent >= 45 && notInTitlePercent < 75 && relevancyCoveragePercent < 55) {
+  } else if (notInTitlePercent < 30 || top3ReviewMoatAvg > 1500) {
+    opportunityLevel = 'Low / Saturated';
+    status = '⚠️ SATURATED';
+  } else if (notInTitlePercent >= 45 || viabilityScore >= 50) {
     opportunityLevel = 'Moderate Opportunity';
     status = '⚡ MODERATE';
   } else {
-    opportunityLevel = 'Low / Saturated';
-    status = '⚠️ SATURATED';
+    opportunityLevel = 'Moderate Opportunity';
+    status = '⚡ MODERATE';
   }
 
   let details = "";
   if (regulatoryGate.isPurged) {
-    viabilityScore = 0;
-    opportunityLevel = 'Low / Saturated';
-    status = '❌ LOW DEMAND';
+    if (estimatedSearches <= 1000) {
+      viabilityScore = 0;
+      opportunityLevel = 'Low / Saturated';
+      status = '❌ LOW DEMAND';
+    } else {
+      // Proportional scoring: for Search Volume > 1,000/mo, minimum baseline viability score is calculated dynamically based on margins and competition
+      viabilityScore = Math.max(scorecard.overallScore, Math.round(scorecard.dimensions.financialViability.rawScore * 0.3 + scorecard.dimensions.marketAccessibility.rawScore * 0.3));
+    }
     details = `❌ PURGED (Regulatory Kill Gate): ${regulatoryGate.purgeReason || 'Failed Path B safety guidelines'}.`;
   } else if (estimatedSearches === 0 || volAnalysis.linguisticScore < 30) {
     details = `❌ UNINDEXED / INVALID: "${clean}" lacks genuine commercial search demand signals on Amazon. Zero verified monthly searches detected.`;
@@ -924,6 +955,7 @@ export function analyzeBlueOceanKeyword(
     timestamp: Date.now(),
     dataSourceBadge,
     isLiveSerpVerified,
+    isMockFallback,
     substituteSpillover,
     directMonthlySales,
     substituteMonthlySales,

@@ -46,7 +46,8 @@ export const RECOGNIZED_BIG_BRANDS = [
   'liquid iv', 'celsius', 'juliet has a gun', 'ella ola',
   'pedialyte', "welch's", 'welchs', 'jolly rancher', 'jollyrancher',
   'ultima', 'calypso', 'margaritaville', 'yerba prima', 'yerbaprima',
-  'yamamasa', 'yamamasa koyamen'
+  'yamamasa', 'yamamasa koyamen',
+  'lmnt', 'dr berg', 'dr. berg', "dr berg's", 'dr bergs'
 ];
 
 export function isRecognizedBigBrand(phrase: string): boolean {

@@ -40,7 +40,7 @@ export const HAZARDOUS_GATED_ITEMS = [
 export const TRADEMARKED_BRANDS = [
   "liquid i.v.", "liquid iv", "bloom", "ghia", "alani nu", "stanley", "yeti",
   "hydroflask", "thermoflask", "owala", "ag1", "athletic greens", "vital proteins",
-  "nutrafol", "rogaine"
+  "nutrafol", "rogaine", "lmnt", "dr berg", "dr. berg", "dr berg's", "dr bergs"
 ];
 
 export const SAFE_BOTANICAL_POWDERS = [
@@ -129,8 +129,8 @@ export function evaluatePathBRegulatoryGate(text: string): RegulatoryGateResult 
   if (clean.includes("supplement") || clean.includes("capsule") || clean.includes("gummy") || clean.includes("pill") || clean.includes("tincture")) {
     return {
       classification: 'Path A (Dietary Supplement / FDA Gated)',
-      isPurged: true,
-      purgeReason: `Instant Purge Gate: Classified as Path A Dietary Supplement format (capsule/gummy/pill/tincture)`,
+      isPurged: false,
+      purgeReason: undefined,
       remediationGuidance: 'Dietary supplement formats require FDA compliance, GMP manufacturing certification, and COA documentation before listing.',
       isApprovedSafeFormat: false
     };

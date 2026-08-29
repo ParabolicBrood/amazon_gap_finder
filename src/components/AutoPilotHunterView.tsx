@@ -1176,6 +1176,14 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
             {/* Modal Body */}
             <div className="p-6 space-y-4 flex-1 overflow-y-auto [-webkit-overflow-scrolling:touch] bg-neutral-50 dark:bg-slate-950">
               
+              {/* Mock Fallback Indicator Banner */}
+              {selectedResult.isMockFallback && (
+                <div className="p-3 bg-amber-100 dark:bg-amber-950/60 border-2 border-amber-400 dark:border-amber-800 rounded-2xl flex items-center gap-2 text-xs font-bold text-amber-950 dark:text-amber-200">
+                  <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                  <span><strong>Demo Fixture (Mock Fallback):</strong> Displaying sample product titles because live Amazon SERP probe was not executed or is unavailable.</span>
+                </div>
+              )}
+
               {/* Production Blueprint & Sourcing Output Card */}
               {selectedResult.productionBlueprint && (
                 <div className="p-4 bg-amber-50 border-2 border-neutral-900 rounded-2xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] space-y-3">
