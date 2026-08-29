@@ -26,28 +26,41 @@ describe('SERP Snapshot & Competitive Relevancy Gap Engine', () => {
     historyStore = new SERPSnapshotHistoryStore();
   });
 
-  it('1. Fetches and parses demo fixtures with correct source labeling and non-observed provenance', async () => {
-    const snapshot = await demoProvider.fetchSnapshot('puck screen holder', 'US', 'Home & Kitchen');
-    expect(snapshot.sourceType).toBe('demo-fixture');
-    expect(snapshot.provenance.isObserved).toBe(false);
-    expect(snapshot.items.length).toBe(10);
-    expect(snapshot.items[0].asin).toBeDefined();
-    expect(snapshot.items[0].title).toContain('puck screen holder');
+  it('1. Throws explicit SERP_UNAVAILABLE error when live scrape is unavailable and synthetic demo fixtures are disabled', async () => {
+    await expect(demoProvider.fetchSnapshot('puck screen holder', 'US', 'Home & Kitchen')).rejects.toThrow('SERP_UNAVAILABLE');
   });
 
-  it('2. Calculates exact title coverage, normalized coverage, sponsored density, and price dispersion', async () => {
-    const snapshot = await demoProvider.fetchSnapshot('coffee tamper', 'US', 'Home & Kitchen');
+  it('2. Calculates exact title coverage, normalized coverage, sponsored density, and price dispersion for real snapshots', async () => {
+    const snapshot: SERPSnapshotCollection = {
+      id: 'licensed_snapshot_test',
+      keyword: 'coffee tamper',
+      marketplace: 'US',
+      category: 'Home & Kitchen',
+      retrievedTimestamp: Date.now(),
+      sourceType: 'licensed-api',
+      sourceName: 'Licensed API Provider',
+      items: [
+        { rank: 1, asin: 'B0API1111A', title: 'Observed Coffee Tamper 54mm', brand: 'BaristaPro', price: 29.99, rating: 4.8, reviewCount: 1500, isSponsored: false },
+        { rank: 2, asin: 'B0API2222B', title: 'Calibrated Espresso Tamper 58mm', brand: 'Normcore', price: 44.99, rating: 4.7, reviewCount: 2200, isSponsored: true }
+      ],
+      provenance: {
+        sourceName: 'Licensed API Provider',
+        classification: 'licensed/provider data',
+        retrievedTimestamp: Date.now(),
+        marketplace: 'US',
+        isObserved: true
+      }
+    };
     const gaps = calculateSERPGaps(snapshot);
 
-    expect(gaps.totalResultsAnalyzed).toBe(10);
+    expect(gaps.totalResultsAnalyzed).toBe(2);
     expect(gaps.exactTitleCoveragePercent).toBeGreaterThanOrEqual(0);
     expect(gaps.normalizedTitleCoveragePercent).toBeGreaterThanOrEqual(0);
-    expect(gaps.sponsoredDensityPercent).toBe(30); // 3 out of 10 are sponsored in demo fixture
-    expect(gaps.priceDispersion.min).toBe(9.99);
-    expect(gaps.priceDispersion.max).toBe(49.99);
-    expect(gaps.priceDispersion.mean).toBeGreaterThan(0);
-    expect(gaps.sourceLabel).toContain('Demo Fixture');
-    expect(gaps.isObserved).toBe(false);
+    expect(gaps.sponsoredDensityPercent).toBe(50);
+    expect(gaps.priceDispersion.min).toBe(29.99);
+    expect(gaps.priceDispersion.max).toBe(44.99);
+    expect(gaps.priceDispersion.mean).toBe(37.49);
+    expect(gaps.isObserved).toBe(true);
   });
 
   it('3. Supports user-authorized imports and enforces observed provenance', async () => {
@@ -95,20 +108,30 @@ describe('SERP Snapshot & Competitive Relevancy Gap Engine', () => {
 
   it('5. Enables temporal comparison and history tracking across snapshots', async () => {
     const keyword = 'standing desk mat';
-    const snapshot1 = await demoProvider.fetchSnapshot(keyword, 'US');
+    const snapshot1: SERPSnapshotCollection = {
+      id: 'snap1',
+      keyword,
+      marketplace: 'US',
+      category: 'Office',
+      retrievedTimestamp: Date.now(),
+      sourceType: 'user-import',
+      sourceName: 'Import',
+      items: [
+        { rank: 1, asin: 'B001', title: 'Mat 1', brand: 'BrandA', price: 29.99, rating: 4.5, reviewCount: 100, isSponsored: false },
+        { rank: 2, asin: 'B002', title: 'Mat 2', brand: 'BrandB', price: 39.99, rating: 4.6, reviewCount: 200, isSponsored: false }
+      ],
+      provenance: { sourceName: 'Import', classification: 'user-imported', retrievedTimestamp: Date.now(), marketplace: 'US', isObserved: true }
+    };
     
     // Simulate time passing and price/rank shift in next snapshot
     const snapshot2: SERPSnapshotCollection = {
       ...snapshot1,
-      id: snapshot1.id + '_v2',
+      id: 'snap2',
       retrievedTimestamp: snapshot1.retrievedTimestamp + 86400000,
       items: [
-        ...snapshot1.items.map(item => {
-          if (item.rank === 1) return { ...item, rank: 2, price: 34.99 }; // rank dropped, price increased
-          if (item.rank === 2) return { ...item, rank: 1 }; // rank improved
-          return item;
-        }),
-        { rank: 11, asin: 'B0NEWENTRANT', title: 'Brand New Standing Desk Mat 2026', brand: 'Newcomer', price: 22.00, rating: 4.5, reviewCount: 45, isSponsored: false }
+        { rank: 2, asin: 'B001', title: 'Mat 1', brand: 'BrandA', price: 34.99, rating: 4.5, reviewCount: 100, isSponsored: false },
+        { rank: 1, asin: 'B002', title: 'Mat 2', brand: 'BrandB', price: 39.99, rating: 4.6, reviewCount: 200, isSponsored: false },
+        { rank: 3, asin: 'B0NEWENTRANT', title: 'Brand New Standing Desk Mat 2026', brand: 'Newcomer', price: 22.00, rating: 4.5, reviewCount: 45, isSponsored: false }
       ]
     };
 

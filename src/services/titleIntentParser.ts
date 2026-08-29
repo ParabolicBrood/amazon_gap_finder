@@ -414,7 +414,7 @@ export function calculateRelevancyGap(
   if (!listings || listings.length === 0) {
     return {
       relevancyCoveragePercent: 0,
-      relevancyGapPercent: 0,
+      relevancyGapPercent: 100,
       totalSampled: 0,
       organicSampled: 0,
       sponsoredSampled: 0,
@@ -426,7 +426,7 @@ export function calculateRelevancyGap(
       sponsoredTier2Count: 0,
       sponsoredTier3Count: 0,
       sponsoredTier4Count: 0,
-      sponsoredGapPercent: 0,
+      sponsoredGapPercent: 100,
       breakdown: {
         exactMatchCount: 0,
         broadMatchCount: 0,

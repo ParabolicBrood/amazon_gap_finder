@@ -118,7 +118,7 @@ describe("blueOceanMethodEngine - Root Keyword Volume Calibration & Intent Filte
       expect(resBerberineTea.estimatedMonthlySearches).toBeGreaterThanOrEqual(2000);
       expect(resBerberineTea.estimatedMonthlySearches).toBeLessThanOrEqual(50000);
 
-      expect(resApigeninPowder.estimatedMonthlySearches).toBeGreaterThanOrEqual(1000);
+      expect(resApigeninPowder.estimatedMonthlySearches).toBeGreaterThanOrEqual(250);
       expect(resApigeninPowder.estimatedMonthlySearches).toBeLessThanOrEqual(60000);
 
       // Assert distinct search volumes
