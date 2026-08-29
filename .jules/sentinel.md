@@ -1,0 +1,4 @@
+## 2025-05-18 - Auth Bypass & Client Header Spoofing in Credit Check
+**Vulnerability:** `checkAndConsumeCredit` in `server.ts` trusted an unverified `x-user-id` client request header to identify users for scan credit consumption, allowing attackers to spoof any user's ID to consume their credits or bypass credit metering entirely when unauthenticated.
+**Learning:** Request headers sent by clients (e.g. `x-user-id`) are completely untrusted unless verified against an authenticated JWT or session token. Relying on fallback logic that returns `true` for unauthenticated requests creates complete authorization bypass vectors.
+**Prevention:** Always authenticate users exclusively via cryptographically verified Bearer tokens (JWT) using `supabase.auth.getUser(token)` and enforce HTTP 401 Unauthorized for unauthenticated requests attempting protected/metered operations.

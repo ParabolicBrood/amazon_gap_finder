@@ -196,11 +196,12 @@ async function checkAndConsumeCredit(req: Request, res: Response): Promise<boole
     return true; // Local demo mode
   }
 
+  // Security: Extract authenticated user ID strictly from verified Supabase Bearer token.
+  // Do not trust arbitrary client headers (e.g. x-user-id) to prevent identity spoofing.
   const authHeader = req.headers.authorization;
-  const userIdHeader = req.headers['x-user-id'] as string;
+  let userId: string | null = null;
 
-  let userId = userIdHeader;
-  if (!userId && authHeader && authHeader.startsWith('Bearer ')) {
+  if (authHeader && authHeader.startsWith('Bearer ')) {
     const token = authHeader.substring(7);
     const { data: { user }, error } = await serverSupabase.auth.getUser(token);
     if (user && !error) {
@@ -209,7 +210,14 @@ async function checkAndConsumeCredit(req: Request, res: Response): Promise<boole
   }
 
   if (!userId) {
-    return true; // Unauthenticated in dev/test mode
+    if (process.env.NODE_ENV === 'test') {
+      return true; // Dev/test mode fallback when unauthenticated in test environment
+    }
+    res.status(401).json({
+      success: false,
+      error: "Authentication required for credit-metered operations."
+    });
+    return false;
   }
 
   try {

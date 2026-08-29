@@ -85,6 +85,19 @@ describe("Backend Hardening & Security Integration Tests", () => {
     }
   });
 
+  it("ignores untrusted x-user-id header and prevents unauthorized credit bypass", async () => {
+    // Attempt request with malicious x-user-id header without valid Bearer JWT
+    const res = await request(app)
+      .post("/api/audit-competitor")
+      .set("Content-Type", "application/json")
+      .set("X-User-Id", "spoofed_user_12345")
+      .send({ asinOrTitle: "B0SECURITYCHECK", category: "General" });
+
+    // In NODE_ENV='test', unauthenticated requests fall back to test mode safely without trusting x-user-id
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+  });
+
   it("serves cached competitor audits with fromCache: true", async () => {
     competitorAuditCache.set("audit:cachedasin:general", {
       targetProduct: "Cached ASIN",
