@@ -8,9 +8,13 @@ import {
   coercePositiveInteger,
   validateAndSanitizeAsin
 } from '../../src/services/security/csvSanitizer';
+import { Readable } from 'stream';
 import {
+  processCsvStream,
   executeBulkIngestionPipelineAsync,
-  BulkFilePayload
+  BulkFilePayload,
+  BulkIngestionTelemetry,
+  IngestedKeywordRecord
 } from '../../src/services/csvBulkIngestionEngine';
 
 describe('Adversarial CSV Security & Threat Neutralization Test Suite', () => {
@@ -103,7 +107,76 @@ describe('Adversarial CSV Security & Threat Neutralization Test Suite', () => {
     });
   });
 
-  describe('4. Massive Batch Streaming Performance & Containment Test (100 Files)', () => {
+  describe('4. Premature Stream Termination & Readline Exception Handling', () => {
+    it('gracefully handles ERR_STREAM_PREMATURE_CLOSE without throwing', async () => {
+      const canonicalMap = new Map<string, IngestedKeywordRecord>();
+      const telemetry: BulkIngestionTelemetry = {
+        totalFiles: 1,
+        totalProcessedRows: 0,
+        neutralizedThreats: 0,
+        uniqueKeywordsIngested: 0,
+        threatDetails: []
+      };
+
+      const customStream = new Readable({
+        read() {
+          const err: any = new Error('Stream closed prematurely');
+          err.code = 'ERR_STREAM_PREMATURE_CLOSE';
+          this.destroy(err);
+        }
+      });
+
+      await expect(
+        processCsvStream('premature_close.csv', customStream, canonicalMap, telemetry)
+      ).resolves.not.toThrow();
+    });
+
+    it('gracefully handles "readline was closed" error without throwing', async () => {
+      const canonicalMap = new Map<string, IngestedKeywordRecord>();
+      const telemetry: BulkIngestionTelemetry = {
+        totalFiles: 1,
+        totalProcessedRows: 0,
+        neutralizedThreats: 0,
+        uniqueKeywordsIngested: 0,
+        threatDetails: []
+      };
+
+      const customStream = new Readable({
+        read() {
+          const err: any = new Error('readline was closed');
+          this.destroy(err);
+        }
+      });
+
+      await expect(
+        processCsvStream('readline_closed.csv', customStream, canonicalMap, telemetry)
+      ).resolves.not.toThrow();
+    });
+
+    it('re-throws unexpected stream errors', async () => {
+      const canonicalMap = new Map<string, IngestedKeywordRecord>();
+      const telemetry: BulkIngestionTelemetry = {
+        totalFiles: 1,
+        totalProcessedRows: 0,
+        neutralizedThreats: 0,
+        uniqueKeywordsIngested: 0,
+        threatDetails: []
+      };
+
+      const customStream = new Readable({
+        read() {
+          const err = new Error('Unexpected database connection failure');
+          this.destroy(err);
+        }
+      });
+
+      await expect(
+        processCsvStream('unexpected_error.csv', customStream, canonicalMap, telemetry)
+      ).rejects.toThrow('Unexpected database connection failure');
+    });
+  });
+
+  describe('5. Massive Batch Streaming Performance & Containment Test (100 Files)', () => {
     it('processes 100 CSV streams with 5,000 rows each without OOM or parameter leakage', async () => {
       const files: BulkFilePayload[] = [];
       const totalFilesCount = 100;
