@@ -17,7 +17,7 @@ import { ALL_DEPARTMENTS, autoDetectCategory } from "../utils/categoryDetector";
 
 export const ASINReverseAuditor: React.FC = () => {
   const [inputQuery, setInputQuery] = useState("");
-  const [category, setCategory] = useState<string>("Home & Kitchen");
+  const [category, setCategory] = useState<string>(() => autoDetectCategory(inputQuery));
   const [isCategoryUserSelected, setIsCategoryUserSelected] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [auditResult, setAuditResult] = useState<CompetitorAudit | null>(null);
@@ -53,6 +53,16 @@ export const ASINReverseAuditor: React.FC = () => {
         asinOrTitle: inputQuery,
         category,
       });
+
+      if ((result as any).status === 'LIVE_TEARDOWN_UNAVAILABLE') {
+        setErrorMessage(
+          (result as any).error ||
+          `Unable to fetch live reviews for ASIN ${inputQuery}. Amazon blocked the review request or no critical reviews exist.`
+        );
+        setAuditResult(null);
+        return;
+      }
+
       setAuditResult(result);
     } catch (err: any) {
       setErrorMessage(err.message || "Failed to audit competitor.");
