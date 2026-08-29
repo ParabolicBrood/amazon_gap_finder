@@ -10,6 +10,14 @@ import {
   fetchLiveAmazonSuggestions 
 } from "./blueOceanMethodEngine";
 import { evaluatePathBRegulatoryGate } from "./dataSanitizer";
+import { isRecognizedBigBrand, containsTypoOrGarbledToken } from "./titleIntentParser";
+import { isIngestibleBlacklisted } from "./reviewDefectMiningEngine";
+
+export function isIngestibleDepartment(categoryOrAlias: string): boolean {
+  if (!categoryOrAlias) return false;
+  const norm = categoryOrAlias.toLowerCase().trim();
+  return norm.includes("grocery") || norm.includes("food") || norm.includes("health") || norm.includes("household") || norm === "hpc";
+}
 
 export interface ProductionBlueprint {
   defectSummary: string;
@@ -573,6 +581,26 @@ export class AutoPilotHunterSession {
         // Ignore purged items
         if (result.regulatoryGate?.isPurged) {
           this.log('evaluation', `🚫 Purged Path A / Restricted term "${result.keyword}": ${result.regulatoryGate.purgeReason}`);
+          continue;
+        }
+
+        // 2a. Big Brand & Trademark Purge Gate
+        const shouldPurgeBrands = this.config.purgeBigBrands !== false;
+        if (shouldPurgeBrands && isRecognizedBigBrand(kw)) {
+          this.log('evaluation', `🚫 Purged Big Brand / Trademark term "${kw}".`);
+          continue;
+        }
+
+        // 2b. Ingestible / Grocery Domain Isolation Gate
+        const effectiveCategory = this.config.category || effectiveAlias;
+        if (isIngestibleDepartment(effectiveCategory) && isIngestibleBlacklisted(kw)) {
+          this.log('evaluation', `🚫 Blocked Non-Consumable term "${kw}" under Ingestible/Grocery department.`);
+          continue;
+        }
+
+        // 2c. Typo & Linguistic Gate
+        if (containsTypoOrGarbledToken(kw)) {
+          this.log('evaluation', `🚫 Rejected Typo / Garbled phrase "${kw}".`);
           continue;
         }
 

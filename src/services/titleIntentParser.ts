@@ -28,6 +28,38 @@ export interface RelevancyGapCalculationResult {
   };
 }
 
+export const RECOGNIZED_BIG_BRANDS = [
+  'metamucil', 'crystal light', 'gatorade', 'propel', 'carnation', 'isopure',
+  'iso100', 'dymatize', 'nespresso', 'keurig', 'zeasorb', 'tide', 'gain',
+  'liquid iv', 'celsius', 'juliet has a gun', 'ella ola'
+];
+
+export function isRecognizedBigBrand(phrase: string): boolean {
+  if (!phrase) return false;
+  const norm = phrase.toLowerCase().trim();
+  return RECOGNIZED_BIG_BRANDS.some(brand => {
+    const b = brand.toLowerCase();
+    // Word boundary match or substring match for multi-word / trademark terms
+    if (norm === b || norm.startsWith(b + ' ') || norm.endsWith(' ' + b) || norm.includes(' ' + b + ' ')) {
+      return true;
+    }
+    // Direct inclusion check for terms
+    return norm.includes(b);
+  });
+}
+
+export const COMMON_TYPO_TOKENS = [
+  'gor', 'teaa', 'pwoder', 'poowder', 'paks', 'packts', 'flavour', 'fleavor',
+  'watr', 'warter', 'dink', 'drnk'
+];
+
+export function containsTypoOrGarbledToken(phrase: string): boolean {
+  if (!phrase) return false;
+  const clean = phrase.toLowerCase().trim();
+  const words = clean.split(/[\s\-_\/]+/).filter(Boolean);
+  return words.some(w => COMMON_TYPO_TOKENS.includes(w));
+}
+
 const COMMON_STOP_WORDS = new Set([
   "for", "with", "and", "or", "in", "the", "a", "an", "of", "to", "by", "on", "at", "from"
 ]);
