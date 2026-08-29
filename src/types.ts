@@ -357,6 +357,7 @@ export interface AutoPilotConfig {
   customSeedPrefixes: string[];
   seedLeads?: string[];
   strictSeedFiltering?: boolean;
+  purgeBigBrands?: boolean;
 }
 
 export interface AutoPilotLogEntry {

@@ -48,6 +48,24 @@ export interface ReviewTeardownReport {
   generatedAt: number;
 }
 
+export const INGESTIBLE_BLACKLIST = [
+  'nail', 'dip powder', 'chrome', 'insecticide', 'cleaner', 'toilet', 'drain',
+  'detergent', 'laundry', 'hair', 'dispenser', 'highlighter', 'makeup', 'dust',
+  'killer', 'shaker bottle', 'keychain', 'flag'
+];
+
+export function isIngestibleBlacklisted(phrase: string): boolean {
+  if (!phrase) return false;
+  const clean = phrase.toLowerCase().trim();
+  return INGESTIBLE_BLACKLIST.some(token => {
+    const t = token.toLowerCase();
+    if (clean === t || clean.includes(t)) {
+      return true;
+    }
+    return false;
+  });
+}
+
 export type ProductDomainType = 'INGESTIBLE_FOOD_POWDER' | 'BEAUTY_PERSONAL_CARE' | 'PET_SUPPLIES' | 'HARDWARE_DURABLE' | 'GENERAL_CONSUMER';
 
 export interface ReviewTextSnippet {

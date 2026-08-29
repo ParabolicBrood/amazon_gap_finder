@@ -82,10 +82,11 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
   const [minSearchVolume, setMinSearchVolume] = useState<number>(800);
   const [targetPriceMin, setTargetPriceMin] = useState<number>(15);
   const [targetPriceMax, setTargetPriceMax] = useState<number>(85);
-  const [stopAfterGapsFound, setStopAfterGapsFound] = useState<number>(10);
+  const [stopAfterGapsFound, setStopAfterGapsFound] = useState<number>(-1);
   const [soundAlerts, setSoundAlerts] = useState<boolean>(true);
   const [seedLeadsText, setSeedLeadsText] = useState<string>("");
   const [strictSeedFiltering, setStrictSeedFiltering] = useState<boolean>(false);
+  const [purgeBigBrands, setPurgeBigBrands] = useState<boolean>(true);
 
   const QUICK_SEED_PRESETS = [
     {
@@ -205,7 +206,8 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
       stopAfterGapsFound,
       customSeedPrefixes: [],
       seedLeads: parsedSeedLeads,
-      strictSeedFiltering
+      strictSeedFiltering,
+      purgeBigBrands
     };
 
     const newSession = new AutoPilotHunterSession(config);
@@ -628,20 +630,37 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
               </div>
             </div>
 
-            {/* Strict Mode Checkbox */}
-            <label className="flex items-center gap-2 px-3 py-1.5 bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl cursor-pointer select-none shrink-0">
-              <input
-                id="autopilot-strict-seed-checkbox"
-                type="checkbox"
-                checked={strictSeedFiltering}
-                onChange={(e) => setStrictSeedFiltering(e.target.checked)}
-                disabled={sessionStats.status === 'running'}
-                className="w-4 h-4 accent-indigo-600 rounded border-neutral-900 dark:border-slate-700 cursor-pointer"
-              />
-              <span className="text-xs font-black text-neutral-900 dark:text-slate-200">
-                Strict Mode: Only explore phrases containing these keywords
-              </span>
-            </label>
+            <div className="flex items-center gap-3 shrink-0 flex-wrap">
+              {/* Purge Big Brands Checkbox */}
+              <label className="flex items-center gap-2 px-3 py-1.5 bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl cursor-pointer select-none">
+                <input
+                  id="autopilot-purge-brands-checkbox"
+                  type="checkbox"
+                  checked={purgeBigBrands}
+                  onChange={(e) => setPurgeBigBrands(e.target.checked)}
+                  disabled={sessionStats.status === 'running'}
+                  className="w-4 h-4 accent-indigo-600 rounded border-neutral-900 dark:border-slate-700 cursor-pointer"
+                />
+                <span className="text-xs font-black text-neutral-900 dark:text-slate-200">
+                  Auto-Purge Big Brands &amp; Trademarks
+                </span>
+              </label>
+
+              {/* Strict Mode Checkbox */}
+              <label className="flex items-center gap-2 px-3 py-1.5 bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl cursor-pointer select-none">
+                <input
+                  id="autopilot-strict-seed-checkbox"
+                  type="checkbox"
+                  checked={strictSeedFiltering}
+                  onChange={(e) => setStrictSeedFiltering(e.target.checked)}
+                  disabled={sessionStats.status === 'running'}
+                  className="w-4 h-4 accent-indigo-600 rounded border-neutral-900 dark:border-slate-700 cursor-pointer"
+                />
+                <span className="text-xs font-black text-neutral-900 dark:text-slate-200">
+                  Strict Mode: Only explore phrases containing these keywords
+                </span>
+              </label>
+            </div>
           </div>
 
           <div className="space-y-2">

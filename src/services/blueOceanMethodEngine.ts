@@ -9,7 +9,8 @@ import {
   classifyTitleMatchTier,
   calculateRelevancyGap,
   stemWord,
-  tokenizeAndStem
+  tokenizeAndStem,
+  containsTypoOrGarbledToken
 } from "./titleIntentParser";
 import {
   calculateMonthlySalesFromBSR,
@@ -324,6 +325,11 @@ export function evaluateLinguisticValidity(keyword: string): {
   const lastWord = words[words.length - 1];
   if (words.length > 1 && DANGLING_PREPOSITIONS.has(lastWord)) {
     return { score: 10, isValid: false, reason: "Dangling trailing preposition/conjunction produces incomplete phrase." };
+  }
+
+  // Common typo or garbled token check
+  if (containsTypoOrGarbledToken(clean)) {
+    return { score: 10, isValid: false, reason: "Phrase contains garbled or misspelled conjunction/preposition typo." };
   }
 
   return { score: 95, isValid: true, reason: "Valid linguistic and lexical syntax." };
