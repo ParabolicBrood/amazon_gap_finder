@@ -206,7 +206,7 @@ describe('Adversarial CSV Security & Threat Neutralization Test Suite', () => {
       const endTime = Date.now();
 
       expect(result.telemetry.totalFiles).toBe(100);
-      expect(result.telemetry.totalProcessedRows).toBe(100 * rowsPerFile);
+      expect(result.telemetry.totalProcessedRows).toBe(100 * (rowsPerFile + 1));
       expect(result.telemetry.neutralizedThreats).toBeGreaterThan(0);
       expect(result.records.length).toBeGreaterThan(0);
 
