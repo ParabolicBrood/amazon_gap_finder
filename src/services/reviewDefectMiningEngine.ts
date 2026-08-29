@@ -48,22 +48,33 @@ export interface ReviewTeardownReport {
   generatedAt: number;
 }
 
-export const INGESTIBLE_BLACKLIST = [
-  'nail', 'dip powder', 'chrome', 'insecticide', 'cleaner', 'toilet', 'drain',
-  'detergent', 'laundry', 'hair', 'dispenser', 'highlighter', 'makeup', 'dust',
-  'killer', 'shaker bottle', 'keychain', 'flag'
-];
+export const INGESTIBLE_EXCLUSIONS = new Set([
+  // Apparel & Fashion
+  'dress', 'shirt', 'pants', 'shoes', 'women', 'men', 'skirt', 'costume', 'outfit',
+  // Cosmetics & Nails
+  'acrylic', 'nail', 'dip', 'blush', 'eyeshadow', 'makeup', 'highlighter', 'deodorant', 'puff', 'lotion', 'cream', 'hair', 'shampoo', 'chrome',
+  // Hardware, Barware & Cleaners
+  'mixer', 'wand', 'whisk', 'rack', 'holder', 'organizer', 'jar', 'container', 'bottle', 'shaker', 'cleaner', 'tank', 'drain', 'bleach', 'detergent', 'soap', 'insecticide', 'pest', 'killer', 'dust', 'toilet', 'laundry', 'dispenser', 'keychain', 'flag'
+]);
+
+export const INGESTIBLE_BLACKLIST = Array.from(INGESTIBLE_EXCLUSIONS);
 
 export function isIngestibleBlacklisted(phrase: string): boolean {
   if (!phrase) return false;
   const clean = phrase.toLowerCase().trim();
-  return INGESTIBLE_BLACKLIST.some(token => {
-    const t = token.toLowerCase();
-    if (clean === t || clean.includes(t)) {
+  const words = clean.split(/[\s\-_\/]+/).filter(Boolean);
+
+  if (words.some(w => INGESTIBLE_EXCLUSIONS.has(w))) {
+    return true;
+  }
+
+  for (const exclusion of INGESTIBLE_EXCLUSIONS) {
+    if (exclusion.includes(' ') && clean.includes(exclusion)) {
       return true;
     }
-    return false;
-  });
+  }
+
+  return false;
 }
 
 export type ProductDomainType = 'INGESTIBLE_FOOD_POWDER' | 'BEAUTY_PERSONAL_CARE' | 'PET_SUPPLIES' | 'HARDWARE_DURABLE' | 'GENERAL_CONSUMER';

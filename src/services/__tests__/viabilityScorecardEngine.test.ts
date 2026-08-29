@@ -91,7 +91,21 @@ describe('Viability Scorecard Engine (v3.0.0-scorecard)', () => {
     expect(highMarginRes.overallScore).not.toBe(conservativeRes.overallScore);
   });
 
-  it('5. Provides comprehensive explainability output with input sources and point deltas', () => {
+  it('5. Penalizes high review moats (500+ revs) so overall score is capped at <=68', () => {
+    const res = calculateViabilityScorecard({
+      searchVolume: 35000,
+      notInTitlePercent: 85,
+      avgPrice: 40.00,
+      top3ReviewMoat: 800, // High (500+ revs) moat
+      reviewDefectCount: 4,
+      isEvergreen: true
+    });
+
+    expect(res.overallScore).toBeLessThanOrEqual(68);
+    expect(res.missingEvidenceWarnings.some(w => w.includes('Competitor Moat Penalty'))).toBe(true);
+  });
+
+  it('6. Provides comprehensive explainability output with input sources and point deltas', () => {
     const res = calculateViabilityScorecard({
       searchVolume: 18000,
       notInTitlePercent: 75,

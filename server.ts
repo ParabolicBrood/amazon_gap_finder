@@ -1027,8 +1027,8 @@ Return JSON.`;
   app.get("/api/scrape/live-serp", handleLiveSerpScrape);
   app.post("/api/scrape/live-serp", handleLiveSerpScrape);
 
-  // Real Amazon Live Autocomplete Proxy with Validation & Separate Rate Limiter (60 calls/min)
-  app.get("/api/amazon-autocomplete", createAiRateLimiter(60), validateQuery(autocompleteQuerySchema), async (req, res) => {
+  // Real Amazon Live Autocomplete Proxy with Validation (Discovery endpoint excluded from global rate-limiter)
+  app.get("/api/amazon-autocomplete", validateQuery(autocompleteQuerySchema), async (req, res) => {
     try {
       const q = String(req.query.q || "").trim();
       const marketplace = String(req.query.marketplace || "US").toUpperCase();

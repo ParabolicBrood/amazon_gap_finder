@@ -332,6 +332,21 @@ export function evaluateLinguisticValidity(keyword: string): {
     return { score: 10, isValid: false, reason: "Phrase contains garbled or misspelled conjunction/preposition typo." };
   }
 
+  // Price & browsing fragment check (e.g. 'under 4 dollars', 'under $5', 'under 10', 'cheap')
+  if (/\bunder\s+(\$?\d+|\d+\s*dollars?)\b/i.test(clean) || /\bunder\s+\d+\b/i.test(clean)) {
+    return { score: 0, isValid: false, reason: "Phrase contains price filter fragment ('under X dollars')." };
+  }
+
+  // Subjective browsing/descriptor fragment check (e.g. 'yummy', 'tasty', 'cheap')
+  if (/\b(yummy|tasty|delicious|cheap|yummy)\b/i.test(clean)) {
+    return { score: 0, isValid: false, reason: "Phrase contains subjective browsing fragment ('yummy')." };
+  }
+
+  // Fragment operator / non-product expression check (e.g. 'powder x sugar')
+  if (/\b[a-z]+\s+x\s+[a-z]+\b/i.test(clean) && !/\b\d+\s*x\s*\d+\b/i.test(clean)) {
+    return { score: 0, isValid: false, reason: "Phrase contains non-product fragment expression ('x')." };
+  }
+
   return { score: 95, isValid: true, reason: "Valid linguistic and lexical syntax." };
 }
 
@@ -940,13 +955,26 @@ export async function fetchLiveAmazonSuggestions(seed: string, marketplace: stri
 
   try {
     const res = await fetch(fetchUrl(formattedAlias), { signal: AbortSignal.timeout(3000) });
+    if (res.status === 429) {
+      const err = new Error("RATE_LIMIT_429");
+      (err as any).status = 429;
+      throw err;
+    }
     if (res.ok) {
       const data = await res.json();
+      if (data.rateLimited || data.status === 429) {
+        const err = new Error("RATE_LIMIT_429");
+        (err as any).status = 429;
+        throw err;
+      }
       if (Array.isArray(data.suggestions) && data.suggestions.length > 0) {
         return data.suggestions;
       }
     }
-  } catch (err) {
+  } catch (err: any) {
+    if (err?.status === 429 || err?.message?.includes("429") || err?.message?.includes("RATE_LIMIT")) {
+      throw err;
+    }
     // Primary alias fetch failed or timed out
   }
 
@@ -954,14 +982,26 @@ export async function fetchLiveAmazonSuggestions(seed: string, marketplace: stri
   if (formattedAlias !== "aps") {
     try {
       const fallbackRes = await fetch(fetchUrl("aps"), { signal: AbortSignal.timeout(3000) });
+      if (fallbackRes.status === 429) {
+        const err = new Error("RATE_LIMIT_429");
+        (err as any).status = 429;
+        throw err;
+      }
       if (fallbackRes.ok) {
         const fallbackData = await fallbackRes.json();
+        if (fallbackData.rateLimited || fallbackData.status === 429) {
+          const err = new Error("RATE_LIMIT_429");
+          (err as any).status = 429;
+          throw err;
+        }
         if (Array.isArray(fallbackData.suggestions) && fallbackData.suggestions.length > 0) {
           return fallbackData.suggestions;
         }
       }
-    } catch (err) {
-      // Fallback fetch failed
+    } catch (err: any) {
+      if (err?.status === 429 || err?.message?.includes("429") || err?.message?.includes("RATE_LIMIT")) {
+        throw err;
+      }
     }
   }
 

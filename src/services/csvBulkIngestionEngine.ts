@@ -4,7 +4,7 @@
 
 import fs from 'fs';
 import readline from 'readline';
-import { Readable } from 'stream';
+import type { Readable } from 'stream';
 import {
   sanitizeKeywordPhrase,
   coercePositiveInteger,
@@ -254,17 +254,21 @@ export async function executeBulkIngestionPipelineAsync(files: BulkFilePayload[]
 
   const canonicalMap = new Map<string, IngestedKeywordRecord>();
 
+  const NodeReadable = typeof window === 'undefined' ? (require('stream').Readable as typeof Readable) : null;
+
   for (const filePayload of files) {
-    let inputStream: Readable;
+    let inputStream: Readable | null = null;
 
     if (filePayload.filepath && fs.existsSync(filePayload.filepath)) {
       inputStream = fs.createReadStream(filePayload.filepath, { encoding: 'utf-8' });
-    } else if (filePayload.content) {
+    } else if (filePayload.content && NodeReadable) {
       const text = typeof filePayload.content === 'string' ? filePayload.content : filePayload.content.toString('utf-8');
-      inputStream = Readable.from([text]);
+      inputStream = NodeReadable.from([text]);
     } else {
       continue;
     }
+
+    if (!inputStream) continue;
 
     await processCsvStream(filePayload.name, inputStream, canonicalMap, telemetry);
   }
@@ -289,9 +293,12 @@ export function executeBulkIngestionPipeline(files: BulkFilePayload[]): BulkInge
 
   const canonicalMap = new Map<string, IngestedKeywordRecord>();
 
+  const NodeReadableSync = typeof window === 'undefined' ? (require('stream').Readable as typeof Readable) : null;
+
   for (const filePayload of files) {
     const text = typeof filePayload.content === 'string' ? filePayload.content : (filePayload.content ? filePayload.content.toString('utf-8') : '');
-    const inputStream = Readable.from([text]);
+    if (!NodeReadableSync) continue;
+    const inputStream = NodeReadableSync.from([text]);
 
     // Process line-by-line using readline synchronously via event-driven loop
     const rl = readline.createInterface({

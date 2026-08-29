@@ -512,12 +512,19 @@ export class AutoPilotHunterSession {
         category: this.config.category
       });
 
-      // 1. Fetch live autocomplete suggestions from Amazon
+      // 1. Fetch live autocomplete suggestions from Amazon with 450ms-600ms pacing and 429 exponential backoff
       let suggestions: string[] = [];
       try {
         suggestions = await fetchLiveAmazonSuggestions(probe, this.config.marketplace, effectiveAlias);
-      } catch (err) {
-        this.log('alert', `⚠️ Suggestion request timeout for "${probe}".`);
+      } catch (err: any) {
+        if (err?.status === 429 || err?.message?.includes("429") || err?.message?.includes("RATE_LIMIT")) {
+          this.log('alert', `[Auto-Pilot] Rate-limit detected, cooling down...`);
+          const jitter = Math.floor(Math.random() * 1000);
+          await new Promise(r => setTimeout(r, 2500 + jitter));
+          continue;
+        } else {
+          this.log('alert', `⚠️ Suggestion request timeout for "${probe}".`);
+        }
       }
 
       if (suggestions.length === 0) {
@@ -676,8 +683,9 @@ export class AutoPilotHunterSession {
         this.onStatsUpdate({ ...this.sessionStats });
       }
 
-      // Wait for next probe interval
-      await new Promise(r => setTimeout(r, this.config.probeIntervalMs));
+      // Enforce smooth async pacing delay (450ms–600ms minimum) between autocomplete requests
+      const pacingMs = Math.max(450, Math.floor(450 + Math.random() * 150), this.config.probeIntervalMs || 0);
+      await new Promise(r => setTimeout(r, pacingMs));
     }
   }
 

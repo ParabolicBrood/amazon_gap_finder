@@ -351,7 +351,7 @@ export function calculateViabilityScorecard(params: ScorecardInputParams): Viabi
   const vol = params.searchVolume ?? 0;
   const price = params.avgPrice ?? 0;
   const notInTitle = params.notInTitlePercent ?? 0;
-  const reviewMoat = params.top3ReviewMoat ?? 1200;
+  const reviewMoat = params.top3ReviewMoat ?? 350;
   const defectCount = params.reviewDefectCount ?? 3;
   const isEvergreen = params.isEvergreen ?? true;
   const isGated = params.isGatedCategory ?? false;
@@ -374,10 +374,11 @@ export function calculateViabilityScorecard(params: ScorecardInputParams): Viabi
 
   // --- Dimension 2: Market Accessibility (Review Moat & Competition) ---
   let accessRaw = 70;
-  if (reviewMoat > 5000) accessRaw = 25;
-  else if (reviewMoat > 2500) accessRaw = 45;
-  else if (reviewMoat > 1000) accessRaw = 65;
-  else if (reviewMoat > 400) accessRaw = 82;
+  if (reviewMoat > 5000) accessRaw = 0;
+  else if (reviewMoat > 2500) accessRaw = 10;
+  else if (reviewMoat > 1000) accessRaw = 20;
+  else if (reviewMoat > 500) accessRaw = 30;
+  else if (reviewMoat > 200) accessRaw = 70;
   else accessRaw = 95;
 
   const accessInputs: ScorecardEvidenceInput[] = [
@@ -463,6 +464,18 @@ export function calculateViabilityScorecard(params: ScorecardInputParams): Viabi
 
   let computedOverall = Object.values(dimensions).reduce((acc, dim) => acc + dim.pointsAwarded, 0);
   computedOverall = Math.min(100, Math.max(0, Math.round(computedOverall)));
+
+  // --- Heavy Review Moat Penalty & Score Capping ---
+  if (reviewMoat >= 2500) {
+    computedOverall = Math.min(55, computedOverall - 20);
+    missingEvidenceWarnings.push("Competitor Moat Penalty: Score capped at 55 due to extreme competitor review moat (2500+ reviews).");
+  } else if (reviewMoat >= 1000) {
+    computedOverall = Math.min(62, computedOverall - 15);
+    missingEvidenceWarnings.push("Competitor Moat Penalty: Score capped at 62 due to strong competitor review moat (1000+ reviews).");
+  } else if (reviewMoat >= 500) {
+    computedOverall = Math.min(68, computedOverall - 10);
+    missingEvidenceWarnings.push("Competitor Moat Penalty: Score capped at 68 due to high competitor review moat (500+ reviews).");
+  }
 
   // --- Conservative Treatment of Uncertain Data ---
   let isConfidenceCapped = false;
