@@ -54,49 +54,61 @@ export interface BulkFilePayload {
 /**
  * Stream-process a Readable stream line-by-line to guarantee zero memory accumulation or EventLoop blocking.
  */
-export async function processCsvStream(
+export function processCsvStream(
   fileName: string,
   inputStream: Readable,
   canonicalMap: Map<string, IngestedKeywordRecord>,
   telemetry: BulkIngestionTelemetry,
   customMapping?: HeaderMapping
 ): Promise<void> {
-  const rl = readline.createInterface({
-    input: inputStream,
-    crlfDelay: Infinity
-  });
+  return new Promise((resolve, reject) => {
+    const rl = readline.createInterface({
+      input: inputStream,
+      crlfDelay: Infinity
+    });
 
-  let lineIndex = 0;
-  let startRow = 0;
-  let mapping: HeaderMapping = customMapping || {
-    keywordCol: 0,
-    volumeCol: 1,
-    sfrCol: 2,
-    clicksCol: -1,
-    convRateCol: -1,
-    priceCol: -1,
-    competingProductsCol: -1,
-    titleDensityCol: -1,
-    cprCol: -1,
-    topClickedAsinCol: -1,
-    topClickShareCol: -1,
-    topConvShareCol: -1
-  };
+    let lineIndex = 0;
+    let mapping: HeaderMapping = customMapping || {
+      keywordCol: 0,
+      volumeCol: 1,
+      sfrCol: 2,
+      clicksCol: -1,
+      convRateCol: -1,
+      priceCol: -1,
+      competingProductsCol: -1,
+      titleDensityCol: -1,
+      cprCol: -1,
+      topClickedAsinCol: -1,
+      topClickShareCol: -1,
+      topConvShareCol: -1
+    };
 
-  try {
-    for await (let rawLine of rl) {
+    let isDone = false;
+    const cleanup = () => {
+      if (!isDone) {
+        isDone = true;
+        try {
+          rl.close();
+        } catch {}
+        try {
+          inputStream.destroy();
+        } catch {}
+      }
+    };
+
+    rl.on('line', (rawLine: string) => {
       lineIndex++;
-      // Clean UTF BOM and null bytes on first line
+      let line = rawLine;
       if (lineIndex === 1) {
-        rawLine = rawLine.replace(/^[\uFEFF\uFFFE]/, '').replace(/\0/g, '');
+        line = line.replace(/^[\uFEFF\uFFFE]/, '').replace(/\0/g, '');
       } else {
-        rawLine = rawLine.replace(/\0/g, '');
+        line = line.replace(/\0/g, '');
       }
 
-      if (!rawLine || !rawLine.trim()) continue;
+      if (!line || !line.trim()) return;
 
-      const cols = parseCsvLine(rawLine);
-      if (cols.length === 0) continue;
+      const cols = parseCsvLine(line);
+      if (cols.length === 0) return;
 
       telemetry.totalProcessedRows++;
 
@@ -108,7 +120,6 @@ export async function processCsvStream(
         });
 
         if (isHeaderRow) {
-          startRow = 1;
           if (!customMapping) {
             cols.forEach((h, idx) => {
               if (isDangerousPrototypeKey(h)) {
@@ -141,11 +152,12 @@ export async function processCsvStream(
               }
             });
           }
-          continue;
+          return;
         }
       }
+
       const rawKw = cols[mapping.keywordCol] ? cols[mapping.keywordCol].trim() : '';
-      if (!rawKw) continue;
+      if (!rawKw) return;
 
       // Sanitize keyword phrase (Formula Injection, XSS, Control Characters, Length)
       const kwResult = sanitizeKeywordPhrase(rawKw);
@@ -164,7 +176,7 @@ export async function processCsvStream(
       }
 
       if (kwResult.isInvalid || !kwResult.keyword) {
-        continue;
+        return;
       }
 
       const keyword = kwResult.keyword;
@@ -238,14 +250,38 @@ export async function processCsvStream(
           existing.topClickedAsin = topClickedAsin;
         }
       }
-    }
-  } catch (err: any) {
-    if (err?.code !== 'ERR_STREAM_PREMATURE_CLOSE' && !err?.message?.includes('readline was closed')) {
-      throw err;
-    }
-  } finally {
-    rl.close();
-  }
+    });
+
+    let streamError: any = null;
+
+    const handleError = (err: any) => {
+      if (!streamError) {
+        streamError = err;
+      }
+      cleanup();
+      if (err?.code === 'ERR_STREAM_PREMATURE_CLOSE' || err?.message?.includes('readline was closed')) {
+        resolve();
+      } else {
+        reject(err);
+      }
+    };
+
+    rl.on('close', () => {
+      cleanup();
+      if (streamError) {
+        if (streamError?.code === 'ERR_STREAM_PREMATURE_CLOSE' || streamError?.message?.includes('readline was closed')) {
+          resolve();
+        } else {
+          reject(streamError);
+        }
+      } else {
+        resolve();
+      }
+    });
+
+    inputStream.on('error', handleError);
+    rl.on('error', handleError);
+  });
 }
 
 /**
@@ -264,21 +300,27 @@ export async function executeBulkIngestionPipelineAsync(files: BulkFilePayload[]
 
   const NodeReadable = typeof window === 'undefined' ? (require('stream').Readable as typeof Readable) : null;
 
-  for (const filePayload of files) {
-    let inputStream: Readable | null = null;
+  const batchSize = 10;
+  for (let i = 0; i < files.length; i += batchSize) {
+    const chunk = files.slice(i, i + batchSize);
+    await Promise.all(
+      chunk.map(async (filePayload) => {
+        let inputStream: Readable | null = null;
 
-    if (filePayload.filepath && fs.existsSync(filePayload.filepath)) {
-      inputStream = fs.createReadStream(filePayload.filepath, { encoding: 'utf-8' });
-    } else if (filePayload.content && NodeReadable) {
-      const text = typeof filePayload.content === 'string' ? filePayload.content : filePayload.content.toString('utf-8');
-      inputStream = NodeReadable.from([text]);
-    } else {
-      continue;
-    }
+        if (filePayload.filepath && fs.existsSync(filePayload.filepath)) {
+          inputStream = fs.createReadStream(filePayload.filepath, { encoding: 'utf-8' });
+        } else if (filePayload.content && NodeReadable) {
+          const text = typeof filePayload.content === 'string' ? filePayload.content : filePayload.content.toString('utf-8');
+          inputStream = NodeReadable.from([text]);
+        } else {
+          return;
+        }
 
-    if (!inputStream) continue;
+        if (!inputStream) return;
 
-    await processCsvStream(filePayload.name, inputStream, canonicalMap, telemetry);
+        await processCsvStream(filePayload.name, inputStream, canonicalMap, telemetry);
+      })
+    );
   }
 
   telemetry.uniqueKeywordsIngested = canonicalMap.size;
