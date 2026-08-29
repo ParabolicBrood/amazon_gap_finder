@@ -83,160 +83,168 @@ export async function processCsvStream(
     topConvShareCol: -1
   };
 
-  for await (let rawLine of rl) {
-    lineIndex++;
-    // Clean UTF BOM and null bytes on first line
-    if (lineIndex === 1) {
-      rawLine = rawLine.replace(/^[\uFEFF\uFFFE]/, '').replace(/\0/g, '');
-    } else {
-      rawLine = rawLine.replace(/\0/g, '');
-    }
+  try {
+    for await (let rawLine of rl) {
+      lineIndex++;
+      // Clean UTF BOM and null bytes on first line
+      if (lineIndex === 1) {
+        rawLine = rawLine.replace(/^[\uFEFF\uFFFE]/, '').replace(/\0/g, '');
+      } else {
+        rawLine = rawLine.replace(/\0/g, '');
+      }
 
-    if (!rawLine || !rawLine.trim()) continue;
+      if (!rawLine || !rawLine.trim()) continue;
 
-    const cols = parseCsvLine(rawLine);
-    if (cols.length === 0) continue;
+      const cols = parseCsvLine(rawLine);
+      if (cols.length === 0) continue;
 
-    // Line 1 header detection
-    if (lineIndex === 1) {
-      const isHeaderRow = cols.length > 1 && cols.some(h => {
-        const col = h.toLowerCase().trim();
-        return col.includes('keyword') || col.includes('search') || col.includes('query') || col.includes('asin') || col.includes('term');
-      });
+      // Line 1 header detection
+      if (lineIndex === 1) {
+        const isHeaderRow = cols.length > 1 && cols.some(h => {
+          const col = h.toLowerCase().trim();
+          return col.includes('keyword') || col.includes('search') || col.includes('query') || col.includes('asin') || col.includes('term');
+        });
 
-      if (isHeaderRow) {
-        startRow = 1;
-        if (!customMapping) {
-          cols.forEach((h, idx) => {
-            if (isDangerousPrototypeKey(h)) {
-              telemetry.neutralizedThreats++;
-              telemetry.threatDetails.push({
-                fileName,
-                lineNumber: 1,
-                threatType: 'PROTOTYPE_POLLUTION_KEY',
-                rawSample: h,
-                sanitizedSample: '[REJECTED_KEY]'
-              });
-              return;
-            }
+        if (isHeaderRow) {
+          startRow = 1;
+          if (!customMapping) {
+            cols.forEach((h, idx) => {
+              if (isDangerousPrototypeKey(h)) {
+                telemetry.neutralizedThreats++;
+                telemetry.threatDetails.push({
+                  fileName,
+                  lineNumber: 1,
+                  threatType: 'PROTOTYPE_POLLUTION_KEY',
+                  rawSample: h,
+                  sanitizedSample: '[REJECTED_KEY]'
+                });
+                return;
+              }
 
-            const col = h.toLowerCase().trim();
-            if (col.includes('keyword phrase') || col.includes('search term') || col.includes('keyword') || col === 'query') {
-              mapping.keywordCol = idx;
-            } else if (col.includes('search volume') || col === 'volume' || col.includes('monthly searches')) {
-              mapping.volumeCol = idx;
-            } else if (col.includes('search frequency rank') || col === 'sfr') {
-              mapping.sfrCol = idx;
-            } else if (col.includes('competing products')) {
-              mapping.competingProductsCol = idx;
-            } else if (col.includes('title density')) {
-              mapping.titleDensityCol = idx;
-            } else if (col === 'cpr' || col.includes('cpr (8-day)')) {
-              mapping.cprCol = idx;
-            } else if (col.includes('clicked asin')) {
-              mapping.topClickedAsinCol = idx;
-            }
-          });
+              const col = h.toLowerCase().trim();
+              if (col.includes('keyword phrase') || col.includes('search term') || col.includes('keyword') || col === 'query') {
+                mapping.keywordCol = idx;
+              } else if (col.includes('search volume') || col === 'volume' || col.includes('monthly searches')) {
+                mapping.volumeCol = idx;
+              } else if (col.includes('search frequency rank') || col === 'sfr') {
+                mapping.sfrCol = idx;
+              } else if (col.includes('competing products')) {
+                mapping.competingProductsCol = idx;
+              } else if (col.includes('title density')) {
+                mapping.titleDensityCol = idx;
+              } else if (col === 'cpr' || col.includes('cpr (8-day)')) {
+                mapping.cprCol = idx;
+              } else if (col.includes('clicked asin')) {
+                mapping.topClickedAsinCol = idx;
+              }
+            });
+          }
+          continue;
         }
+      }
+
+      telemetry.totalProcessedRows++;
+      const rawKw = cols[mapping.keywordCol] ? cols[mapping.keywordCol].trim() : '';
+      if (!rawKw) continue;
+
+      // Sanitize keyword phrase (Formula Injection, XSS, Control Characters, Length)
+      const kwResult = sanitizeKeywordPhrase(rawKw);
+
+      if (kwResult.neutralizedThreats.length > 0) {
+        telemetry.neutralizedThreats += kwResult.neutralizedThreats.length;
+        kwResult.neutralizedThreats.forEach(threat => {
+          telemetry.threatDetails.push({
+            fileName,
+            lineNumber: lineIndex,
+            threatType: threat.includes('DDE') ? 'FORMULA_INJECTION_DDE' : threat.includes('Formula') ? 'FORMULA_INJECTION_PREFIX' : threat.includes('XSS') ? 'XSS_SCRIPT_TAG' : 'CONTROL_CHARACTERS',
+            rawSample: rawKw.substring(0, 80),
+            sanitizedSample: kwResult.keyword.substring(0, 80)
+          });
+        });
+      }
+
+      if (kwResult.isInvalid || !kwResult.keyword) {
         continue;
       }
-    }
 
-    telemetry.totalProcessedRows++;
-    const rawKw = cols[mapping.keywordCol] ? cols[mapping.keywordCol].trim() : '';
-    if (!rawKw) continue;
+      const keyword = kwResult.keyword;
+      const keyLower = keyword.toLowerCase();
 
-    // Sanitize keyword phrase (Formula Injection, XSS, Control Characters, Length)
-    const kwResult = sanitizeKeywordPhrase(rawKw);
+      // Numerical Field Coercion and Clamping
+      let searchVolume = 0;
+      if (mapping.volumeCol >= 0 && cols[mapping.volumeCol] !== undefined) {
+        searchVolume = coercePositiveInteger(cols[mapping.volumeCol]);
+      }
 
-    if (kwResult.neutralizedThreats.length > 0) {
-      telemetry.neutralizedThreats += kwResult.neutralizedThreats.length;
-      kwResult.neutralizedThreats.forEach(threat => {
-        telemetry.threatDetails.push({
-          fileName,
-          lineNumber: lineIndex,
-          threatType: threat.includes('DDE') ? 'FORMULA_INJECTION_DDE' : threat.includes('Formula') ? 'FORMULA_INJECTION_PREFIX' : threat.includes('XSS') ? 'XSS_SCRIPT_TAG' : 'CONTROL_CHARACTERS',
-          rawSample: rawKw.substring(0, 80),
-          sanitizedSample: kwResult.keyword.substring(0, 80)
+      let sfr = 0;
+      if (mapping.sfrCol >= 0 && cols[mapping.sfrCol] !== undefined) {
+        sfr = coercePositiveInteger(cols[mapping.sfrCol]);
+      }
+
+      let competingProducts: number | undefined;
+      if (mapping.competingProductsCol !== undefined && mapping.competingProductsCol >= 0 && cols[mapping.competingProductsCol] !== undefined) {
+        competingProducts = coercePositiveInteger(cols[mapping.competingProductsCol]);
+      }
+
+      let titleDensity: number | undefined;
+      if (mapping.titleDensityCol !== undefined && mapping.titleDensityCol >= 0 && cols[mapping.titleDensityCol] !== undefined) {
+        titleDensity = coercePositiveInteger(cols[mapping.titleDensityCol]);
+      }
+
+      let cpr: number | undefined;
+      if (mapping.cprCol !== undefined && mapping.cprCol >= 0 && cols[mapping.cprCol] !== undefined) {
+        cpr = coercePositiveInteger(cols[mapping.cprCol]);
+      }
+
+      let topClickedAsin: string | undefined;
+      if (mapping.topClickedAsinCol !== undefined && mapping.topClickedAsinCol >= 0 && cols[mapping.topClickedAsinCol] !== undefined) {
+        const sanitizedAsin = validateAndSanitizeAsin(cols[mapping.topClickedAsinCol]);
+        if (sanitizedAsin) {
+          topClickedAsin = sanitizedAsin;
+        }
+      }
+
+      // Canonicalization & Merge into Map
+      const existing = canonicalMap.get(keyLower);
+      if (!existing) {
+        canonicalMap.set(keyLower, {
+          keyword,
+          searchVolume,
+          sfr,
+          competingProducts,
+          titleDensity,
+          cpr,
+          topClickedAsin,
+          sourceFile: fileName
         });
-      });
-    }
-
-    if (kwResult.isInvalid || !kwResult.keyword) {
-      continue;
-    }
-
-    const keyword = kwResult.keyword;
-    const keyLower = keyword.toLowerCase();
-
-    // Numerical Field Coercion and Clamping
-    let searchVolume = 0;
-    if (mapping.volumeCol >= 0 && cols[mapping.volumeCol] !== undefined) {
-      searchVolume = coercePositiveInteger(cols[mapping.volumeCol]);
-    }
-
-    let sfr = 0;
-    if (mapping.sfrCol >= 0 && cols[mapping.sfrCol] !== undefined) {
-      sfr = coercePositiveInteger(cols[mapping.sfrCol]);
-    }
-
-    let competingProducts: number | undefined;
-    if (mapping.competingProductsCol !== undefined && mapping.competingProductsCol >= 0 && cols[mapping.competingProductsCol] !== undefined) {
-      competingProducts = coercePositiveInteger(cols[mapping.competingProductsCol]);
-    }
-
-    let titleDensity: number | undefined;
-    if (mapping.titleDensityCol !== undefined && mapping.titleDensityCol >= 0 && cols[mapping.titleDensityCol] !== undefined) {
-      titleDensity = coercePositiveInteger(cols[mapping.titleDensityCol]);
-    }
-
-    let cpr: number | undefined;
-    if (mapping.cprCol !== undefined && mapping.cprCol >= 0 && cols[mapping.cprCol] !== undefined) {
-      cpr = coercePositiveInteger(cols[mapping.cprCol]);
-    }
-
-    let topClickedAsin: string | undefined;
-    if (mapping.topClickedAsinCol !== undefined && mapping.topClickedAsinCol >= 0 && cols[mapping.topClickedAsinCol] !== undefined) {
-      const sanitizedAsin = validateAndSanitizeAsin(cols[mapping.topClickedAsinCol]);
-      if (sanitizedAsin) {
-        topClickedAsin = sanitizedAsin;
+      } else {
+        // Merge rules: take highest search volume or non-zero SFR
+        if (searchVolume > existing.searchVolume) {
+          existing.searchVolume = searchVolume;
+        }
+        if (sfr > 0 && (existing.sfr === 0 || sfr < existing.sfr)) {
+          existing.sfr = sfr;
+        }
+        if (competingProducts !== undefined && existing.competingProducts === undefined) {
+          existing.competingProducts = competingProducts;
+        }
+        if (titleDensity !== undefined && existing.titleDensity === undefined) {
+          existing.titleDensity = titleDensity;
+        }
+        if (cpr !== undefined && existing.cpr === undefined) {
+          existing.cpr = cpr;
+        }
+        if (topClickedAsin && !existing.topClickedAsin) {
+          existing.topClickedAsin = topClickedAsin;
+        }
       }
     }
-
-    // Canonicalization & Merge into Map
-    const existing = canonicalMap.get(keyLower);
-    if (!existing) {
-      canonicalMap.set(keyLower, {
-        keyword,
-        searchVolume,
-        sfr,
-        competingProducts,
-        titleDensity,
-        cpr,
-        topClickedAsin,
-        sourceFile: fileName
-      });
-    } else {
-      // Merge rules: take highest search volume or non-zero SFR
-      if (searchVolume > existing.searchVolume) {
-        existing.searchVolume = searchVolume;
-      }
-      if (sfr > 0 && (existing.sfr === 0 || sfr < existing.sfr)) {
-        existing.sfr = sfr;
-      }
-      if (competingProducts !== undefined && existing.competingProducts === undefined) {
-        existing.competingProducts = competingProducts;
-      }
-      if (titleDensity !== undefined && existing.titleDensity === undefined) {
-        existing.titleDensity = titleDensity;
-      }
-      if (cpr !== undefined && existing.cpr === undefined) {
-        existing.cpr = cpr;
-      }
-      if (topClickedAsin && !existing.topClickedAsin) {
-        existing.topClickedAsin = topClickedAsin;
-      }
+  } catch (err: any) {
+    if (err?.code !== 'ERR_STREAM_PREMATURE_CLOSE' && !err?.message?.includes('readline was closed')) {
+      throw err;
     }
+  } finally {
+    rl.close();
   }
 }
 
