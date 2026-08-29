@@ -60,6 +60,71 @@ export function isRecognizedBigBrand(phrase: string): boolean {
   });
 }
 
+export const LEADING_FORMAT_TOKENS = new Set([
+  'powder', 'powdered', 'tea', 'packets', 'packet', 'extract', 'drops', 'drop',
+  'mix', 'syrup', 'gummies', 'gummy', 'capsules', 'capsule', 'tablets', 'tablet',
+  'sachet', 'chews', 'pills', 'pill'
+]);
+
+/**
+ * Normalizes a format token to its canonical singular noun form.
+ */
+export function normalizeFormatToken(token: string): string {
+  const norm = token.toLowerCase().trim();
+  if (norm === 'powdered') return 'powder';
+  if (norm === 'packets') return 'packet';
+  if (norm === 'drops') return 'drop';
+  if (norm === 'gummies') return 'gummy';
+  if (norm === 'capsules') return 'capsule';
+  if (norm === 'tablets') return 'tablet';
+  if (norm === 'pills') return 'pill';
+  return norm;
+}
+
+/**
+ * Detects if a phrase starts with a format token (e.g. `powder xylitol`, `powdered quercetin`, `powder yogurt starter`).
+ */
+export function isFormatFirstPhrase(phrase: string): boolean {
+  if (!phrase) return false;
+  const clean = phrase.toLowerCase().trim();
+  const words = clean.split(/\s+/).filter(Boolean);
+  if (words.length < 2) return false;
+  return LEADING_FORMAT_TOKENS.has(words[0]);
+}
+
+/**
+ * Checks if a phrase is an unranked raw inverted phrase (format-first).
+ */
+export function isRawInvertedPhrase(phrase: string): boolean {
+  return isFormatFirstPhrase(phrase);
+}
+
+/**
+ * Automatically evaluates and canonicalizes format-first phrases to natural order `[ingredient/modifier] + [format]`.
+ * e.g., `powder xylitol` -> `xylitol powder`
+ * `powdered quercetin` -> `quercetin powder`
+ * `powder yogurt starter` -> `yogurt starter powder`
+ *
+ * Preserves clean non-format-first phrases such as `glycine pure powder` and `nmn pure powder`.
+ */
+export function canonicalizeFormatFirstPhrase(phrase: string): string {
+  if (!phrase) return '';
+  const clean = phrase.toLowerCase().trim();
+  const words = clean.split(/\s+/).filter(Boolean);
+  if (words.length < 2) return clean;
+
+  const firstWord = words[0];
+  if (!LEADING_FORMAT_TOKENS.has(firstWord)) {
+    return clean;
+  }
+
+  const normalizedFormat = normalizeFormatToken(firstWord);
+  const ingredientTokens = words.slice(1);
+
+  // Re-order: [ingredient/modifier tokens] + [canonical format token]
+  return `${ingredientTokens.join(' ')} ${normalizedFormat}`.trim();
+}
+
 export const COMMON_TYPO_TOKENS = [
   'gor', 'teaa', 'pwoder', 'poowder', 'paks', 'packts', 'flavour', 'fleavor',
   'watr', 'warter', 'dink', 'drnk'

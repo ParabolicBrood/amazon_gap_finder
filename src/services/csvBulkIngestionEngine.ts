@@ -4,7 +4,7 @@
 
 import fs from 'fs';
 import readline from 'readline';
-import { Readable } from 'stream';
+import type { Readable } from 'stream';
 import {
   sanitizeKeywordPhrase,
   coercePositiveInteger,
@@ -261,7 +261,8 @@ export async function executeBulkIngestionPipelineAsync(files: BulkFilePayload[]
       inputStream = fs.createReadStream(filePayload.filepath, { encoding: 'utf-8' });
     } else if (filePayload.content) {
       const text = typeof filePayload.content === 'string' ? filePayload.content : filePayload.content.toString('utf-8');
-      inputStream = Readable.from([text]);
+      const streamModule = typeof window === 'undefined' ? require('stream') : null;
+      inputStream = streamModule ? streamModule.Readable.from([text]) : (text as any);
     } else {
       continue;
     }
@@ -291,7 +292,8 @@ export function executeBulkIngestionPipeline(files: BulkFilePayload[]): BulkInge
 
   for (const filePayload of files) {
     const text = typeof filePayload.content === 'string' ? filePayload.content : (filePayload.content ? filePayload.content.toString('utf-8') : '');
-    const inputStream = Readable.from([text]);
+    const streamModule = typeof window === 'undefined' ? require('stream') : null;
+    const inputStream = streamModule ? streamModule.Readable.from([text]) : (text as any);
 
     // Process line-by-line using readline synchronously via event-driven loop
     const rl = readline.createInterface({

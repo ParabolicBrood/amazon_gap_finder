@@ -5,7 +5,10 @@ import {
   tokenizeAndStem,
   classifyTitleMatchTier,
   classifyTitleMatch,
-  calculateRelevancyGap
+  calculateRelevancyGap,
+  canonicalizeFormatFirstPhrase,
+  isFormatFirstPhrase,
+  isRawInvertedPhrase
 } from "../../src/services/titleIntentParser";
 
 describe("Intelligent SERP Title Parser & NLP Engine", () => {
@@ -39,6 +42,34 @@ describe("Intelligent SERP Title Parser & NLP Engine", () => {
 
     expect(tokenizeAndStem("running shoes for men")).toEqual(["run", "shoe", "men"]);
     expect(tokenizeAndStem("electrolyte powders")).toEqual(["electrolyte", "powder"]);
+  });
+
+  describe("Format-First Token Detection & Natural Order Canonicalization Engine", () => {
+    it("canonicalizes format-first inverted phrases to natural [ingredient] + [format] order", () => {
+      expect(canonicalizeFormatFirstPhrase("powder xylitol")).toBe("xylitol powder");
+      expect(canonicalizeFormatFirstPhrase("powdered quercetin")).toBe("quercetin powder");
+      expect(canonicalizeFormatFirstPhrase("powder yogurt starter")).toBe("yogurt starter powder");
+      expect(canonicalizeFormatFirstPhrase("drops liquid vitamin d3")).toBe("liquid vitamin d3 drop");
+      expect(canonicalizeFormatFirstPhrase("tea green loose leaf")).toBe("green loose leaf tea");
+    });
+
+    it("preserves canonical phrases in natural order", () => {
+      expect(canonicalizeFormatFirstPhrase("glycine pure powder")).toBe("glycine pure powder");
+      expect(canonicalizeFormatFirstPhrase("nmn pure powder")).toBe("nmn pure powder");
+      expect(canonicalizeFormatFirstPhrase("xylitol powder")).toBe("xylitol powder");
+      expect(canonicalizeFormatFirstPhrase("quercetin powder")).toBe("quercetin powder");
+    });
+
+    it("correctly flags format-first inverted phrases with isFormatFirstPhrase and isRawInvertedPhrase", () => {
+      expect(isFormatFirstPhrase("powder xylitol")).toBe(true);
+      expect(isFormatFirstPhrase("powdered quercetin")).toBe(true);
+      expect(isFormatFirstPhrase("powder yogurt starter")).toBe(true);
+      expect(isRawInvertedPhrase("powder xylitol")).toBe(true);
+
+      expect(isFormatFirstPhrase("glycine pure powder")).toBe(false);
+      expect(isFormatFirstPhrase("nmn pure powder")).toBe(false);
+      expect(isFormatFirstPhrase("xylitol powder")).toBe(false);
+    });
   });
 
   describe("Multi-Tier Linguistic Stemming & Token Matching Hierarchy", () => {

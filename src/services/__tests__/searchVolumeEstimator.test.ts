@@ -97,4 +97,27 @@ describe('SearchVolumeEstimator (v3.0.0-transparent)', () => {
     expect(res1.inputFeatures.modelVersion).toBe(SEARCH_VOLUME_MODEL_VERSION);
     expect(res1.inputFeatures.keyword).toBe('standing desk mat');
   });
+
+  it('9. Filters unranked inverted phrases to zero volume while canonicalizing and evaluating canonical form', () => {
+    // Unranked raw inverted phrase (no direct ABA / sales badges) gets 0 volume artifact protection
+    const invertedRes = estimateSearchVolumeAdvanced({ keyword: 'powder xylitol' });
+    expect(invertedRes.likelyEstimate).toBe(0);
+    expect(invertedRes.confidenceTier).toBe('Low');
+    expect(invertedRes.evidenceExplanation).toContain("Discarded raw inverted phrase artifact 'powder xylitol'");
+    expect(invertedRes.inputFeatures.keyword).toBe('xylitol powder');
+
+    // Canonical phrase in natural order preserves non-zero search volume estimation
+    const canonicalRes = estimateSearchVolumeAdvanced({ keyword: 'xylitol powder' });
+    expect(canonicalRes.likelyEstimate).toBeGreaterThan(0);
+    expect(canonicalRes.confidenceTier).toBe('Medium');
+
+    // Clean phrases like glycine pure powder and nmn pure powder preserve exact phrasing and pass with high volume/viability
+    const glycineRes = estimateSearchVolumeAdvanced({ keyword: 'glycine pure powder' });
+    expect(glycineRes.likelyEstimate).toBeGreaterThan(0);
+    expect(glycineRes.inputFeatures.keyword).toBe('glycine pure powder');
+
+    const nmnRes = estimateSearchVolumeAdvanced({ keyword: 'nmn pure powder' });
+    expect(nmnRes.likelyEstimate).toBeGreaterThan(0);
+    expect(nmnRes.inputFeatures.keyword).toBe('nmn pure powder');
+  });
 });

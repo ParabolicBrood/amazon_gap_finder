@@ -10,6 +10,7 @@ import {
   EstimateUncertainty
 } from "../types/provenance.types";
 import { evaluateLinguisticValidity, evaluateCommercialIntent } from "./blueOceanMethodEngine";
+import { isFormatFirstPhrase, canonicalizeFormatFirstPhrase } from "./titleIntentParser";
 
 export const SEARCH_VOLUME_MODEL_VERSION = "v4.0.0-calibrated";
 
@@ -340,6 +341,30 @@ export function calculateSFRFromAbaVolume(volume: number, wordCount: number = 1)
  * Primary multi-layer search volume estimation function returning structured `SearchVolumeEstimate`.
  */
 export function calculateSearchVolumeEstimate(input: SearchVolumeEstimationInput): SearchVolumeEstimate {
+  const isDirectObserved = (input.importedVolume !== undefined && input.importedVolume >= 0) ||
+    (input.page1Purchases !== undefined && input.page1Purchases > 0) ||
+    (input.bsrUnits !== undefined && input.bsrUnits > 0);
+
+  // Filter unranked raw inverted phrases (starting with format token) that lack direct ABA / sales badge signals
+  if (isFormatFirstPhrase(input.keyword) && !isDirectObserved) {
+    const canonicalKw = canonicalizeFormatFirstPhrase(input.keyword);
+    // If not direct observed, unranked inverted phrases get 0 volume
+    return {
+      volumeP50: 0,
+      volumeP10: 0,
+      volumeP90: 0,
+      sfrEstimate: 15000000,
+      provenanceTier: 'autocomplete-aba',
+      confidenceScore: 0,
+      substituteSpilloverRatio: 0,
+      adjustedCVR: 0.10,
+      priceFactor: 1.0,
+      page1ClickShare: 0.65
+    };
+  }
+
+  // Canonicalize input keyword if it is format-first
+  const effectiveKeyword = canonicalizeFormatFirstPhrase(input.keyword);
   const categoryProfile = getCategoryCalibrationProfile(input.category);
   const priceFactor = calculatePriceElasticityFactor(input.observedASP, categoryProfile.medianBenchmarkPrice);
   const adjustedCVR = categoryProfile.baselineCVR * priceFactor;
@@ -354,7 +379,7 @@ export function calculateSearchVolumeEstimate(input: SearchVolumeEstimationInput
   let provenanceTier: SearchVolumeProvenanceTier = 'autocomplete-aba';
   let confidenceScore = 65;
 
-  const words = input.keyword.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  const words = effectiveKeyword.toLowerCase().trim().split(/\s+/).filter(Boolean);
   const wordCount = words.length;
 
   // Tier 4: Direct CSV Input
@@ -384,7 +409,7 @@ export function calculateSearchVolumeEstimate(input: SearchVolumeEstimationInput
     const rank = input.autocompleteRank && input.autocompleteRank > 0 ? input.autocompleteRank : 1;
     const depth = input.depth || 0;
 
-    sfrEstimate = modelSFRFromKeyword(input.keyword, rank, depth);
+    sfrEstimate = modelSFRFromKeyword(effectiveKeyword, rank, depth);
     volumeP50 = calculateAbaVolumeFromSFR(sfrEstimate, wordCount);
     confidenceScore = 65;
   }
@@ -434,7 +459,66 @@ export function calculateSearchVolumeEstimate(input: SearchVolumeEstimationInput
  * provenance tiers, and statistical confidence intervals (P10, P50, P90).
  */
 export function estimateSearchVolumeAdvanced(input: SearchVolumeEstimationInput): SearchVolumeEstimationResult {
-  const cleanKeyword = input.keyword.toLowerCase().trim();
+  const canonicalKw = canonicalizeFormatFirstPhrase(input.keyword);
+  const isDirectObserved = (input.importedVolume !== undefined && input.importedVolume >= 0) ||
+    (input.page1Purchases !== undefined && input.page1Purchases > 0) ||
+    (input.bsrUnits !== undefined && input.bsrUnits > 0);
+
+  if (isFormatFirstPhrase(input.keyword) && !isDirectObserved) {
+    const prov: MetricProvenance = {
+      sourceName: `Amazon Gap Finder Demand Engine (${SEARCH_VOLUME_MODEL_VERSION})`,
+      classification: 'modeled heuristic',
+      retrievedTimestamp: Date.now(),
+      marketplace: (input.marketplace || 'US').toUpperCase(),
+      category: input.category || 'Default',
+      modelVersion: SEARCH_VOLUME_MODEL_VERSION,
+      isObserved: false
+    };
+
+    const emptyEstimate: SearchVolumeEstimate = {
+      volumeP50: 0,
+      volumeP10: 0,
+      volumeP90: 0,
+      sfrEstimate: 15000000,
+      provenanceTier: 'autocomplete-aba',
+      confidenceScore: 0,
+      substituteSpilloverRatio: 0,
+      adjustedCVR: 0.10,
+      priceFactor: 1.0,
+      page1ClickShare: 0.65
+    };
+
+    return {
+      lowEstimate: 0,
+      likelyEstimate: 0,
+      highEstimate: 0,
+      confidenceTier: 'Low',
+      confidenceScore: 0,
+      evidenceExplanation: `❌ Discarded raw inverted phrase artifact '${input.keyword}' without direct ABA ranking. Evaluated canonical form '${canonicalKw}'.`,
+      sourceStream: 'heuristic-fallback',
+      estimatedSFR: 15000000,
+      sfrTier: 'Unindexed / Inverted Phrase Artifact',
+      top3ClickShareEst: 0,
+      provenance: prov,
+      uncertainty: {
+        lowEstimate: 0, likelyEstimate: 0, highEstimate: 0,
+        confidenceScore: 0, confidenceTier: 'Low',
+        explanation: "Unranked inverted phrase format filtered to zero monthly search volume."
+      },
+      searchVolumeEstimate: emptyEstimate,
+      inputFeatures: {
+        keyword: canonicalKw,
+        marketplace: (input.marketplace || 'US').toUpperCase(),
+        category: input.category || 'Default',
+        autocompleteRank: input.autocompleteRank,
+        hasLiveAutocomplete: !!input.hasLiveAutocomplete,
+        calibrationMultiplier: getCategoryMarketplaceCalibration(input.category, input.marketplace),
+        modelVersion: SEARCH_VOLUME_MODEL_VERSION
+      }
+    };
+  }
+
+  const cleanKeyword = canonicalKw.toLowerCase().trim();
   const marketplace = (input.marketplace || 'US').toUpperCase();
   const category = input.category || 'Home & Kitchen';
   const marketFactor = MARKETPLACE_FACTORS[marketplace] || 1.0;
