@@ -4,7 +4,9 @@ export type TitleMatchType =
   | 'Partial / Core Noun Match'
   | 'True Missing Gap'
   | 'Exact Match'
-  | 'Normalized Semantic Match';
+  | 'Normalized Semantic Match'
+  | 'Stemmed/Partial Match'
+  | 'Missing Gap';
 
 export type TitleMatchTier = 1 | 2 | 3 | 4;
 
@@ -12,14 +14,16 @@ export interface TitleMatchResult {
   tier: TitleMatchTier;
   matchType: TitleMatchType;
   isMatch: boolean; // true for Tier 1 and Tier 2 (Direct/Strong Match), false for Tier 3 and Tier 4 (Gap)
-  matchWeight: number; // 1.0 (Tier 1), 0.85 (Tier 2), 0.4 (Tier 3), 0.0 (Tier 4)
+  matchWeight: number; // 1.0 (Tier 1 Exact), 0.5 (Tier 2 Stemmed/Partial Match >= 75%), 0.0 (Tier 3/4 Missing Gap)
   matchedStems: string[];
   missingStems: string[];
+  presentTokens: string[];
+  missingTokens: string[];
 }
 
 export interface RelevancyGapCalculationResult {
-  relevancyCoveragePercent: number; // Coverage % = ((Tier 1 * 1.0 + Tier 2 * 0.85 + Tier 3 * 0.4) / Total) * 100
-  relevancyGapPercent: number; // True Relevancy Gap % = 100% - Coverage %
+  relevancyCoveragePercent: number; // Coverage % = (sum of Title Weights / Organic Sampled) * 100
+  relevancyGapPercent: number; // True Relevancy Gap % = (1 - (sum of Title Weights / Organic Sampled)) * 100
   totalSampled: number;
   organicSampled: number;
   sponsoredSampled: number;
@@ -86,55 +90,88 @@ export function containsTypoOrGarbledToken(phrase: string): boolean {
   return words.some(w => COMMON_TYPO_TOKENS.includes(w));
 }
 
-const COMMON_STOP_WORDS = new Set([
+export const COMMON_STOP_WORDS = new Set([
   "for", "with", "and", "or", "in", "the", "a", "an", "of", "to", "by", "on", "at", "from"
 ]);
 
 const STEM_EXCEPTIONS: Record<string, string> = {
+  "powder": "powder",
   "powders": "powder",
   "powdered": "powder",
-  "packets": "packet",
   "packet": "packet",
-  "packs": "pack",
+  "packets": "packet",
   "pack": "pack",
-  "teas": "tea",
+  "packs": "pack",
   "tea": "tea",
-  "drops": "drop",
+  "teas": "tea",
   "drop": "drop",
-  "capsules": "capsule",
+  "drops": "drop",
   "capsule": "capsule",
-  "caps": "cap",
+  "capsules": "capsule",
   "cap": "cap",
-  "gummies": "gummy",
+  "caps": "cap",
   "gummy": "gummy",
-  "berries": "berry",
+  "gummies": "gummy",
   "berry": "berry",
-  "shoes": "shoe",
+  "berries": "berry",
   "shoe": "shoe",
+  "shoes": "shoe",
   "running": "run",
   "runner": "run",
   "runners": "run",
-  "electrolytes": "electrolyte",
   "electrolyte": "electrolyte",
-  "supplements": "supplement",
+  "electrolytes": "electrolyte",
   "supplement": "supplement",
-  "vitamins": "vitamin",
+  "supplements": "supplement",
   "vitamin": "vitamin",
-  "accessories": "accessory",
+  "vitamins": "vitamin",
   "accessory": "accessory",
-  "chargers": "charger",
+  "accessories": "accessory",
   "charger": "charger",
-  "cleaners": "cleaner",
+  "chargers": "charger",
   "cleaner": "cleaner",
-  "scrubbers": "scrubber",
+  "cleaners": "cleaner",
   "scrubber": "scrubber",
-  "warmers": "warmer",
+  "scrubbers": "scrubber",
   "warmer": "warmer",
+  "warmers": "warmer",
   "gluta": "glutathione",
   "glutathione": "glutathione",
   "l-glutathione": "glutathione",
+  "sweetener": "sweetener",
   "sweeteners": "sweetener",
-  "sweetener": "sweetener"
+  "smoothie": "smoothie",
+  "smoothies": "smoothie",
+  "blender": "blender",
+  "blenders": "blender",
+  "container": "container",
+  "containers": "container",
+  "organizer": "organizer",
+  "organizers": "organizer",
+  "feeder": "feeder",
+  "feeders": "feeder",
+  "carrier": "carrier",
+  "carriers": "carrier",
+  "dispenser": "dispenser",
+  "dispensers": "dispenser",
+  "grinder": "grinder",
+  "grinders": "grinder",
+  "maker": "maker",
+  "makers": "maker",
+  "pitcher": "pitcher",
+  "pitchers": "pitcher",
+  "shaker": "shaker",
+  "shakers": "shaker",
+  "tumbler": "tumbler",
+  "tumblers": "tumbler",
+  "filter": "filter",
+  "filters": "filter",
+  "steamer": "steamer",
+  "steamers": "steamer",
+  "strainer": "strainer",
+  "strainers": "strainer",
+  "frother": "frother",
+  "frothers": "frother"
 };
 
 const RECOGNIZED_CORE_NOUNS = new Set([
@@ -145,7 +182,14 @@ const RECOGNIZED_CORE_NOUNS = new Set([
   "warmer", "stand", "holder", "dispenser", "scrubber", "mat", "tray", "grinder",
   "scale", "press", "maker", "bottle", "tumbler", "mug", "pan", "pot", "knife",
   "rack", "organizer", "pitcher", "spoon", "fork", "spatula", "container", "box",
-  "milk", "honey", "glutathione", "whey", "isolate", "sweetener", "sachet", "pack", "packet"
+  "milk", "honey", "glutathione", "whey", "isolate", "sweetener", "sachet", "pack", "packet",
+  "leaf"
+]);
+
+const FORM_FACTOR_STEMS = new Set([
+  "powder", "capsule", "cap", "gummy", "drop", "tablet", "pill", "tea",
+  "liquid", "cream", "serum", "oil", "chew", "stick", "sachet", "spray",
+  "patch", "gel", "packet", "pack", "bottle", "tumbler", "mug", "mat"
 ]);
 
 const TITLE_FILLER_PATTERNS = [
@@ -164,10 +208,30 @@ const TITLE_FILLER_PATTERNS = [
 ];
 
 /**
- * Cleans raw Amazon title string by removing promotional filler, years, pack numbers, and punctuation.
+ * Decodes HTML entities commonly found in raw scraped Amazon title strings.
+ */
+export function decodeHtmlEntities(text: string): string {
+  if (!text) return "";
+  return text
+    .replace(/&amp;/gi, "&")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/&apos;/gi, "'")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&#x27;/gi, "'")
+    .replace(/&#x2F;/gi, "/")
+    .replace(/&ndash;/gi, "-")
+    .replace(/&mdash;/gi, "-")
+    .replace(/&reg;/gi, "")
+    .replace(/&trade;/gi, "")
+    .replace(/&copy;/gi, "");
+}
+
+/**
+ * Cleans raw Amazon title string by decoding HTML entities, removing promotional filler, years, pack numbers, and punctuation.
  */
 export function cleanAmazonTitle(title: string): string {
-  let cleaned = title.toLowerCase();
+  let cleaned = decodeHtmlEntities(title).toLowerCase();
 
   for (const pattern of TITLE_FILLER_PATTERNS) {
     cleaned = cleaned.replace(pattern, " ");
@@ -237,17 +301,28 @@ export function stemWord(word: string): string {
 }
 
 /**
- * Tokenizes text into stemmed root tokens, removing stop words.
+ * Extracts essential root tokens from text by decoding HTML entities, removing stop words and punctuation.
  */
-export function tokenizeAndStem(text: string): string[] {
-  const clean = text.toLowerCase().trim().replace(/[.,\-\/()\[\]|&+]/g, " ").replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ");
+export function extractKeywordTokens(text: string): string[] {
+  const clean = decodeHtmlEntities(text)
+    .toLowerCase()
+    .trim()
+    .replace(/[.,\-\/()\[\]|&+]/g, " ")
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ");
   if (!clean) return [];
 
   const rawTokens = clean.split(" ").filter(Boolean);
   const coreTokens = rawTokens.filter(t => !COMMON_STOP_WORDS.has(t));
-  const tokensToStem = coreTokens.length > 0 ? coreTokens : rawTokens;
+  return coreTokens.length > 0 ? coreTokens : rawTokens;
+}
 
-  return tokensToStem.map(t => stemWord(t));
+/**
+ * Tokenizes text into stemmed root tokens, removing stop words.
+ */
+export function tokenizeAndStem(text: string): string[] {
+  const tokens = extractKeywordTokens(text);
+  return tokens.map(t => stemWord(t));
 }
 
 function isSubarrayConsecutive(titleStems: string[], kwStems: string[]): boolean {
@@ -265,42 +340,55 @@ function isSubarrayConsecutive(titleStems: string[], kwStems: string[]): boolean
   return false;
 }
 
-function checkCoreNounMatch(kwStems: string[], matchedStems: string[]): boolean {
-  if (matchedStems.length === 0) return false;
-  const matchedSet = new Set(matchedStems);
+function checkPrimaryNounMissing(
+  kwStems: string[],
+  missingStems: string[],
+  titleStemsSet: Set<string>
+): boolean {
+  if (missingStems.length === 0) return false;
+  const missingSet = new Set(missingStems);
 
-  for (const stem of kwStems) {
-    if (RECOGNIZED_CORE_NOUNS.has(stem) && matchedSet.has(stem)) {
-      return true;
+  // Check if keyword contains a specific form factor
+  const kwFormFactors = kwStems.filter(s => FORM_FACTOR_STEMS.has(s));
+  if (kwFormFactors.length > 0) {
+    for (const ff of kwFormFactors) {
+      if (missingSet.has(ff)) {
+        return true;
+      }
+    }
+    // Check if title has a conflicting form factor (e.g. capsules for powder query)
+    for (const titleStem of titleStemsSet) {
+      if (FORM_FACTOR_STEMS.has(titleStem) && !kwFormFactors.includes(titleStem)) {
+        return true;
+      }
     }
   }
 
-  const lastKwStem = kwStems[kwStems.length - 1];
-  if (matchedSet.has(lastKwStem)) {
-    return true;
+  // Check primary core noun from RECOGNIZED_CORE_NOUNS
+  for (let i = kwStems.length - 1; i >= 0; i--) {
+    const stem = kwStems[i];
+    if (RECOGNIZED_CORE_NOUNS.has(stem)) {
+      if (missingSet.has(stem)) {
+        return true;
+      }
+      break;
+    }
   }
 
   return false;
 }
 
-/**
- * Classifies title matching into a 3-tier hierarchy:
- * - Tier 1 (Exact Match): Unbroken sequence of query tokens present in competitor title (case-insensitive).
- * - Tier 2 (Normalized / Stemmed Match): All query root stems present in title regardless of inflections or word order.
- * - Tier 3 (Missing Gap / Blue Ocean Void): Core query noun or defining qualifier is completely absent from competitor title.
- */
 export interface PrecomputedKeywordData {
   cleanKw: string;
+  kwTokens: string[];
   kwStems: string[];
 }
 
 /**
  * Classifies title matching into a 3-tier hierarchy:
- * - Tier 1 (Exact Match): Unbroken sequence of query tokens present in competitor title (case-insensitive).
- * - Tier 2 (Normalized / Stemmed Match): All query root stems present in title regardless of inflections or word order.
- * - Tier 3 (Missing Gap / Blue Ocean Void): Core query noun or defining qualifier is completely absent from competitor title.
- *
- * Performance Note: Precomputed `kwData` can be provided when evaluating against many titles to avoid repeated regex & stemming overhead.
+ * - Exact Match (Weight: 1.0): Title contains exact phrase or complete contiguous token sequence.
+ * - Stemmed/Partial Match (Weight: 0.5): Title contains >= 75% of individual tokens scattered across title without missing primary noun/form factor.
+ * - Missing Gap (Weight: 0.0): Title misses the primary noun/modifier or contains < 75% of keyword tokens.
  */
 export function classifyTitleMatchTier(
   title: string,
@@ -309,7 +397,12 @@ export function classifyTitleMatchTier(
 ): TitleMatchResult {
   const cleanKw = precomputedKwData
     ? precomputedKwData.cleanKw
-    : keyword.toLowerCase().trim().replace(/[.,\-\/()\[\]|&+]/g, " ").replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ");
+    : decodeHtmlEntities(keyword)
+        .toLowerCase()
+        .trim()
+        .replace(/[.,\-\/()\[\]|&+]/g, " ")
+        .replace(/[^a-z0-9\s]/g, " ")
+        .replace(/\s+/g, " ");
 
   if (!cleanKw) {
     return {
@@ -318,12 +411,14 @@ export function classifyTitleMatchTier(
       isMatch: false,
       matchWeight: 0.0,
       matchedStems: [],
-      missingStems: []
+      missingStems: [],
+      presentTokens: [],
+      missingTokens: []
     };
   }
 
-  const cleanTitleStr = cleanAmazonTitle(title);
-  const kwStems = precomputedKwData ? precomputedKwData.kwStems : tokenizeAndStem(keyword);
+  const kwTokens = precomputedKwData ? precomputedKwData.kwTokens : extractKeywordTokens(keyword);
+  const kwStems = precomputedKwData ? precomputedKwData.kwStems : kwTokens.map(t => stemWord(t));
 
   if (kwStems.length === 0) {
     return {
@@ -332,17 +427,34 @@ export function classifyTitleMatchTier(
       isMatch: false,
       matchWeight: 0.0,
       matchedStems: [],
-      missingStems: []
+      missingStems: [],
+      presentTokens: [],
+      missingTokens: []
     };
   }
 
+  const cleanTitleStr = cleanAmazonTitle(title);
   const titleStems = tokenizeAndStem(cleanTitleStr);
   const titleStemsSet = new Set(titleStems);
 
-  const matchedStems = kwStems.filter(s => titleStemsSet.has(s));
-  const missingStems = kwStems.filter(s => !titleStemsSet.has(s));
+  const matchedStems: string[] = [];
+  const missingStems: string[] = [];
+  const presentTokens: string[] = [];
+  const missingTokens: string[] = [];
 
-  // Tier 1 (Exact Phrase Match): Stemmed query tokens appear consecutively in the title in identical order
+  for (let i = 0; i < kwStems.length; i++) {
+    const stem = kwStems[i];
+    const token = kwTokens[i] || stem;
+    if (titleStemsSet.has(stem)) {
+      matchedStems.push(stem);
+      presentTokens.push(token);
+    } else {
+      missingStems.push(stem);
+      missingTokens.push(token);
+    }
+  }
+
+  // Exact Match (Weight 1.0): Contiguous phrase or exact token sequence match
   const isConsecutiveMatch = cleanTitleStr.includes(cleanKw) || isSubarrayConsecutive(titleStems, kwStems);
   if (isConsecutiveMatch) {
     return {
@@ -351,43 +463,52 @@ export function classifyTitleMatchTier(
       isMatch: true,
       matchWeight: 1.0,
       matchedStems: kwStems,
-      missingStems: []
+      missingStems: [],
+      presentTokens: kwTokens,
+      missingTokens: []
     };
   }
 
-  // Tier 2 (Broad Token-Set Match): ALL essential/core query tokens appear anywhere in the title
-  if (matchedStems.length === kwStems.length) {
+  const matchRatio = matchedStems.length / kwStems.length;
+  const missesPrimaryNoun = checkPrimaryNounMissing(kwStems, missingStems, titleStemsSet);
+
+  // Stemmed/Partial Match (Weight 0.5): Title contains >= 75% of individual tokens scattered across title
+  if (matchRatio >= 0.75 && !missesPrimaryNoun) {
     return {
       tier: 2,
       matchType: 'Broad Token-Set Match',
       isMatch: true,
-      matchWeight: 0.85,
+      matchWeight: 0.5,
       matchedStems,
-      missingStems: []
+      missingStems,
+      presentTokens,
+      missingTokens
     };
   }
 
-  // Tier 3 (Partial / Core Noun Match): Core root noun is present, but modifier is missing
-  const hasCoreNoun = checkCoreNounMatch(kwStems, matchedStems);
-  if (hasCoreNoun && matchedStems.length > 0) {
+  // Missing Gap (Weight 0.0): Title misses the primary noun/modifier or matched < 75% of tokens
+  if (matchedStems.length > 0 && !missesPrimaryNoun) {
     return {
       tier: 3,
       matchType: 'Partial / Core Noun Match',
       isMatch: false,
-      matchWeight: 0.4,
+      matchWeight: 0.0,
       matchedStems,
-      missingStems
+      missingStems,
+      presentTokens,
+      missingTokens
     };
   }
 
-  // Tier 4 (True Missing Gap): Title is missing the primary noun/format entirely
   return {
     tier: 4,
     matchType: 'True Missing Gap',
     isMatch: false,
     matchWeight: 0.0,
     matchedStems,
-    missingStems
+    missingStems,
+    presentTokens,
+    missingTokens
   };
 }
 
@@ -403,7 +524,7 @@ export function classifyTitleMatch(
 
 /**
  * Formula Certification:
- * Relevancy Gap % = (Count of Competitors in Tier 3 (Missing Gap) / Total Page 1 Competitors Sampled) * 100
+ * Relevancy Gap % = (1 - (sum of Title Weights / Organic Sampled)) * 100
  *
  * Ensures sponsored listings are tracked separately from organic listings so organic title density is not distorted.
  */
@@ -439,9 +560,15 @@ export function calculateRelevancyGap(
   const organicListings = listings.filter(l => !l.sponsored);
   const sponsoredListings = listings.filter(l => Boolean(l.sponsored));
 
-  const cleanKw = keyword.toLowerCase().trim().replace(/[.,\-\/()\[\]|&+]/g, " ").replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ");
-  const kwStems = tokenizeAndStem(keyword);
-  const precomputedKwData: PrecomputedKeywordData = { cleanKw, kwStems };
+  const cleanKw = decodeHtmlEntities(keyword)
+    .toLowerCase()
+    .trim()
+    .replace(/[.,\-\/()\[\]|&+]/g, " ")
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ");
+  const kwTokens = extractKeywordTokens(keyword);
+  const kwStems = kwTokens.map(t => stemWord(t));
+  const precomputedKwData: PrecomputedKeywordData = { cleanKw, kwTokens, kwStems };
 
   let organicTier1Count = 0;
   let organicTier2Count = 0;
