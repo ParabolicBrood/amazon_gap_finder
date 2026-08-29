@@ -50,6 +50,7 @@ import { fetchLiveAmazonTaxonomy, AmazonDepartmentNode } from "../services/amazo
 import { generateSanitizedCSV } from "../services/blueOceanMethodEngine";
 import { dispatchAutoPilotPrimeGap } from "../services/webhookService";
 import { sanitizeDisplayText, formatCurrency, formatNumber, isInvalidOrGibberish } from "../utils/sanitizeText";
+import { circuitBreakerScraper, CircuitBreakerStatus } from "../services/circuitBreakerScraper";
 
 interface AutoPilotHunterViewProps {
   marketplace: string;
@@ -66,6 +67,25 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
   onSendToBlueOceanFinder,
   savedKeywords = []
 }) => {
+  // Live Network Circuit Breaker State
+  const [networkStatus, setNetworkStatus] = useState<CircuitBreakerStatus>(
+    circuitBreakerScraper.getStatus()
+  );
+
+  useEffect(() => {
+    const unsubscribe = circuitBreakerScraper.subscribe(status => {
+      setNetworkStatus(status);
+    });
+    const timer = setInterval(() => {
+      setNetworkStatus(circuitBreakerScraper.getStatus());
+    }, 1000);
+
+    return () => {
+      unsubscribe();
+      clearInterval(timer);
+    };
+  }, []);
+
   // Live Taxonomy State
   const [taxonomyNodes, setTaxonomyNodes] = useState<AmazonDepartmentNode[]>([]);
 
@@ -364,6 +384,20 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
                   : 'bg-neutral-200 text-neutral-700'
               }`}>
                 {sessionStats.status === 'running' ? '● AUTONOMOUS PROBING LIVE' : sessionStats.status.toUpperCase()}
+              </span>
+
+              {/* Network Breaker Health Badge */}
+              <span
+                id="autopilot-network-health-badge"
+                className={`text-[10px] font-black uppercase px-2.5 py-1 rounded-full border-2 border-neutral-900 font-mono shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] ${
+                  networkStatus.state === 'CLOSED' || networkStatus.state === 'HALF_OPEN'
+                    ? 'bg-emerald-100 text-emerald-950 border-emerald-600'
+                    : 'bg-amber-300 text-amber-950 border-amber-600'
+                }`}
+              >
+                {networkStatus.state === 'CLOSED' || networkStatus.state === 'HALF_OPEN'
+                  ? '🟢 Live Amazon Connection: OK'
+                  : `🟡 Cooling Down (Resuming in ${networkStatus.retryAfter}s)`}
               </span>
             </div>
             <p className="text-xs font-semibold text-neutral-600 max-w-3xl">

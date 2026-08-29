@@ -1,4 +1,5 @@
 import { BlueOceanKeywordResult, BlueOceanEngineConfig, SampleProductTitle } from "../types";
+import { circuitBreakerScraper } from "./circuitBreakerScraper";
 import { calculateViabilityScorecard } from "./viabilityScorecardEngine";
 import { classifyListingIntent, extractIntentTokens, KNOWN_FORM_FACTORS } from "./transformersIntentEngine";
 import { ScrapedListing, getFallbackSerpListings } from "./clientLiveScraper";
@@ -977,67 +978,69 @@ export function analyzeBlueOceanKeyword(
 }
 
 export async function fetchLiveAmazonSuggestions(seed: string, marketplace: string = "US", categoryAlias: string = "aps"): Promise<string[]> {
-  const formattedAlias = (categoryAlias !== "aps" && !categoryAlias.startsWith("i=")) ? `i=${categoryAlias}` : categoryAlias;
-  const baseUrl = typeof window !== 'undefined'
-    ? '/api/amazon-autocomplete'
-    : 'http://127.0.0.1:3000/api/amazon-autocomplete';
+  return circuitBreakerScraper.execute(async () => {
+    const formattedAlias = (categoryAlias !== "aps" && !categoryAlias.startsWith("i=")) ? `i=${categoryAlias}` : categoryAlias;
+    const baseUrl = typeof window !== 'undefined'
+      ? '/api/amazon-autocomplete'
+      : 'http://127.0.0.1:3000/api/amazon-autocomplete';
 
-  const fetchUrl = (alias: string) =>
-    `${baseUrl}?q=${encodeURIComponent(seed)}&marketplace=${encodeURIComponent(marketplace)}&alias=${encodeURIComponent(alias)}`;
+    const fetchUrl = (alias: string) =>
+      `${baseUrl}?q=${encodeURIComponent(seed)}&marketplace=${encodeURIComponent(marketplace)}&alias=${encodeURIComponent(alias)}`;
 
-  try {
-    const res = await fetch(fetchUrl(formattedAlias), { signal: AbortSignal.timeout(3000) });
-    if (res.status === 429) {
-      const err = new Error("RATE_LIMIT_429");
-      (err as any).status = 429;
-      throw err;
-    }
-    if (res.ok) {
-      const data = await res.json();
-      if (data.rateLimited || data.status === 429) {
-        const err = new Error("RATE_LIMIT_429");
-        (err as any).status = 429;
-        throw err;
-      }
-      if (Array.isArray(data.suggestions) && data.suggestions.length > 0) {
-        return data.suggestions;
-      }
-    }
-  } catch (err: any) {
-    if (err?.status === 429 || err?.message?.includes("429") || err?.message?.includes("RATE_LIMIT")) {
-      throw err;
-    }
-    // Primary alias fetch failed or timed out
-  }
-
-  // Resilient Scoped Fallback: If department-specific query returns 0 or fails, retry with alias=aps
-  if (formattedAlias !== "aps") {
     try {
-      const fallbackRes = await fetch(fetchUrl("aps"), { signal: AbortSignal.timeout(3000) });
-      if (fallbackRes.status === 429) {
+      const res = await fetch(fetchUrl(formattedAlias), { signal: AbortSignal.timeout(3000) });
+      if (res.status === 429) {
         const err = new Error("RATE_LIMIT_429");
         (err as any).status = 429;
         throw err;
       }
-      if (fallbackRes.ok) {
-        const fallbackData = await fallbackRes.json();
-        if (fallbackData.rateLimited || fallbackData.status === 429) {
+      if (res.ok) {
+        const data = await res.json();
+        if (data.rateLimited || data.status === 429) {
           const err = new Error("RATE_LIMIT_429");
           (err as any).status = 429;
           throw err;
         }
-        if (Array.isArray(fallbackData.suggestions) && fallbackData.suggestions.length > 0) {
-          return fallbackData.suggestions;
+        if (Array.isArray(data.suggestions) && data.suggestions.length > 0) {
+          return data.suggestions;
         }
       }
     } catch (err: any) {
-      if (err?.status === 429 || err?.message?.includes("429") || err?.message?.includes("RATE_LIMIT")) {
+      if (err?.status === 429 || err?.status === 'CIRCUIT_OPEN' || err?.message?.includes("429") || err?.message?.includes("RATE_LIMIT")) {
         throw err;
       }
+      // Primary alias fetch failed or timed out
     }
-  }
 
-  return [];
+    // Resilient Scoped Fallback: If department-specific query returns 0 or fails, retry with alias=aps
+    if (formattedAlias !== "aps") {
+      try {
+        const fallbackRes = await fetch(fetchUrl("aps"), { signal: AbortSignal.timeout(3000) });
+        if (fallbackRes.status === 429) {
+          const err = new Error("RATE_LIMIT_429");
+          (err as any).status = 429;
+          throw err;
+        }
+        if (fallbackRes.ok) {
+          const fallbackData = await fallbackRes.json();
+          if (fallbackData.rateLimited || fallbackData.status === 429) {
+            const err = new Error("RATE_LIMIT_429");
+            (err as any).status = 429;
+            throw err;
+          }
+          if (Array.isArray(fallbackData.suggestions) && fallbackData.suggestions.length > 0) {
+            return fallbackData.suggestions;
+          }
+        }
+      } catch (err: any) {
+        if (err?.status === 429 || err?.status === 'CIRCUIT_OPEN' || err?.message?.includes("429") || err?.message?.includes("RATE_LIMIT")) {
+          throw err;
+        }
+      }
+    }
+
+    return [];
+  });
 }
 
 export function getOfflineAutocompleteSuggestions(seed: string): string[] {
