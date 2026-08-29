@@ -8,7 +8,7 @@ import stealth from "puppeteer-extra-plugin-stealth";
 import { proxyManager } from "./src/services/proxyManager";
 import { DEFAULT_AMAZON_TAXONOMY, parseAmazonDirectoryHtml } from "./src/services/amazonTaxonomyCrawler";
 import { generateCategoryAwareAudit, generateReviewTeardownAnalysis } from "./src/services/reviewDefectMiningEngine";
-import { parseAmazonSerpHtml, DEFAULT_BROWSER_HEADERS } from "./src/services/clientLiveScraper";
+import { parseAmazonSerpHtml, DEFAULT_BROWSER_HEADERS, getMarketplaceLocalization, getLocalizedBrowserHeaders } from "./src/services/clientLiveScraper";
 import { serpSnapshotCacheManager, generateSnapshotCacheKey } from "./src/services/serpSnapshotEngine";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
@@ -716,29 +716,25 @@ Return a structured JSON object adhering strictly to the schema.`;
 
   // Live Amazon Taxonomy Extraction Endpoint
   app.get("/api/amazon/taxonomy", async (req: Request, res: Response) => {
-    const ALLOWED_TLDS = new Set(["com", "co.uk", "de", "ca", "co.jp"]);
-    const rawTld = String(req.query.tld || "com").toLowerCase().trim();
-    const tld = ALLOWED_TLDS.has(rawTld) ? rawTld : "com";
+    const rawTldOrMarketplace = String(req.query.tld || req.query.marketplace || "US").trim();
+    const loc = getMarketplaceLocalization(rawTldOrMarketplace);
 
     try {
-      const siteDirUrl = `https://www.amazon.${tld}/gp/site-directory`;
-      const userAgent = getRandomUserAgent();
+      const siteDirUrl = `https://www.${loc.domain}/gp/site-directory`;
       const fetchRes = await fetch(siteDirUrl, {
-        headers: {
-          "User-Agent": userAgent,
-          "Accept-Language": "en-US,en;q=0.9",
-          "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
-        },
+        headers: getLocalizedBrowserHeaders(loc.marketplace),
         signal: AbortSignal.timeout(4000)
       });
 
       if (fetchRes.ok) {
         const html = await fetchRes.text();
-        const extracted = parseAmazonDirectoryHtml(html, tld);
+        const extracted = parseAmazonDirectoryHtml(html, loc.domain);
         if (extracted && extracted.length > 0) {
           return res.json({
             success: true,
-            tld,
+            tld: loc.domain.replace(/^amazon\./, ''),
+            domain: loc.domain,
+            marketplace: loc.marketplace,
             live: true,
             taxonomy: extracted,
             timestamp: new Date().toISOString()
@@ -751,7 +747,9 @@ Return a structured JSON object adhering strictly to the schema.`;
 
     return res.json({
       success: true,
-      tld,
+      tld: loc.domain.replace(/^amazon\./, ''),
+      domain: loc.domain,
+      marketplace: loc.marketplace,
       live: false,
       taxonomy: DEFAULT_AMAZON_TAXONOMY,
       timestamp: new Date().toISOString()
@@ -892,19 +890,12 @@ Return JSON.`;
       const { data, cacheStatus } = await serpSnapshotCacheManager.fetchOrDeduplicate(
         cacheKey,
         async () => {
-          const tldMap: Record<string, string> = {
-            US: "com",
-            UK: "co.uk",
-            DE: "de",
-            CA: "ca",
-            JP: "co.jp"
-          };
-          const tld = tldMap[marketplace] || "com";
-          const targetUrl = `https://www.amazon.${tld}/s?k=${encodeURIComponent(query)}&i=${encodeURIComponent(categoryAlias)}`;
+          const loc = getMarketplaceLocalization(marketplace);
+          const targetUrl = `https://www.${loc.domain}/s?k=${encodeURIComponent(query)}&i=${encodeURIComponent(categoryAlias)}`;
 
           const response = await fetch(targetUrl, {
             method: "GET",
-            headers: DEFAULT_BROWSER_HEADERS,
+            headers: getLocalizedBrowserHeaders(loc.marketplace),
             signal: AbortSignal.timeout(8000)
           });
 
@@ -974,19 +965,9 @@ Return JSON.`;
         return res.json({ success: false, suggestions: [], prefix: "", live: false });
       }
 
-      let mid = "ATVPDKIKX0DER";
-      let domain = "completion.amazon.com";
-
-      if (marketplace === "UK") {
-        mid = "A1F83G8C2ARO7P";
-        domain = "completion.amazon.co.uk";
-      } else if (marketplace === "DE") {
-        mid = "A1PA6795UKMFR9";
-        domain = "completion.amazon.de";
-      } else if (marketplace === "CA") {
-        mid = "A2EUQ1WTGCTBG2";
-        domain = "completion.amazon.ca";
-      }
+      const loc = getMarketplaceLocalization(marketplace);
+      const mid = loc.mid;
+      const domain = loc.completionHost;
 
       const fetchSuggestionsForAlias = async (targetAlias: string): Promise<string[]> => {
         let fetchBrowser: any = null;
@@ -1013,7 +994,7 @@ Return JSON.`;
           const context = await fetchBrowser.newContext({
             userAgent,
             viewport: { width: 1920, height: 1080 },
-            locale: 'en-US',
+            locale: loc.languageHeader.split(',')[0],
             timezoneId: 'America/New_York'
           });
 
@@ -1050,14 +1031,11 @@ Return JSON.`;
 
           // Direct HTTP autocomplete completion API fallback if browser launch or navigation fails
           try {
-            const userAgent = getRandomUserAgent();
             const amazonSuggestUrl = `https://${domain}/api/2017/suggestions?mid=${mid}&alias=${encodeURIComponent(targetAlias)}&prefix=${encodeURIComponent(q)}`;
             const directRes = await fetch(amazonSuggestUrl, {
-              headers: {
-                "User-Agent": userAgent,
-                "Accept": "application/json, text/plain, */*",
-                "Accept-Language": "en-US,en;q=0.9"
-              },
+              headers: getLocalizedBrowserHeaders(loc.marketplace, {
+                "Accept": "application/json, text/plain, */*"
+              }),
               signal: AbortSignal.timeout(3000)
             });
             if (directRes.ok) {

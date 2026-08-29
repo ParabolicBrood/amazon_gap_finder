@@ -4,6 +4,93 @@
  * Extracts complete Page 1 listings directly from the browser to avoid server IP bans.
  */
 
+export interface MarketplaceLocalization {
+  marketplace: string;
+  domain: string;
+  countryCode: string;       // e.g., 'US', 'GB', 'DE', 'CA'
+  defaultZipCode: string;     // e.g., '10001' (US), 'SW1A 1AA' (UK), '10115' (DE), 'M5V 2T6' (CA)
+  currency: string;          // 'USD', 'GBP', 'EUR', 'CAD'
+  languageHeader: string;    // 'en-US,en;q=0.9', 'en-GB,en;q=0.9', 'de-DE,de;q=0.9', 'en-CA,en;q=0.9'
+  mid: string;               // Amazon Marketplace ID (e.g., 'ATVPDKIKX0DER')
+  completionHost: string;    // 'completion.amazon.com', etc.
+}
+
+export const MARKETPLACE_LOCALIZATIONS: Record<string, MarketplaceLocalization> = {
+  US: {
+    marketplace: 'US',
+    domain: 'amazon.com',
+    countryCode: 'US',
+    defaultZipCode: '10001',
+    currency: 'USD',
+    languageHeader: 'en-US,en;q=0.9',
+    mid: 'ATVPDKIKX0DER',
+    completionHost: 'completion.amazon.com'
+  },
+  UK: {
+    marketplace: 'UK',
+    domain: 'amazon.co.uk',
+    countryCode: 'GB',
+    defaultZipCode: 'SW1A 1AA',
+    currency: 'GBP',
+    languageHeader: 'en-GB,en;q=0.9',
+    mid: 'A1F83G8C2ARO7P',
+    completionHost: 'completion.amazon.co.uk'
+  },
+  DE: {
+    marketplace: 'DE',
+    domain: 'amazon.de',
+    countryCode: 'DE',
+    defaultZipCode: '10115',
+    currency: 'EUR',
+    languageHeader: 'de-DE,de;q=0.9',
+    mid: 'A1PA6795UKMFR9',
+    completionHost: 'completion.amazon.de'
+  },
+  CA: {
+    marketplace: 'CA',
+    domain: 'amazon.ca',
+    countryCode: 'CA',
+    defaultZipCode: 'M5V 2T6',
+    currency: 'CAD',
+    languageHeader: 'en-CA,en;q=0.9',
+    mid: 'A2EUQ1WTGCTBG2',
+    completionHost: 'completion.amazon.ca'
+  }
+};
+
+export function getMarketplaceLocalization(marketplace?: string): MarketplaceLocalization {
+  if (!marketplace) return MARKETPLACE_LOCALIZATIONS.US;
+  const upper = marketplace.toUpperCase().trim();
+  if (MARKETPLACE_LOCALIZATIONS[upper]) {
+    return MARKETPLACE_LOCALIZATIONS[upper];
+  }
+  if (upper === 'GB' || upper === 'UK' || upper === 'CO.UK' || upper.includes('AMAZON.CO.UK')) {
+    return MARKETPLACE_LOCALIZATIONS.UK;
+  }
+  if (upper === 'DE' || upper.includes('AMAZON.DE')) {
+    return MARKETPLACE_LOCALIZATIONS.DE;
+  }
+  if (upper === 'CA' || upper.includes('AMAZON.CA')) {
+    return MARKETPLACE_LOCALIZATIONS.CA;
+  }
+  return MARKETPLACE_LOCALIZATIONS.US;
+}
+
+export function getLocalizedBrowserHeaders(marketplace: string = 'US', customHeaders?: Record<string, string>): Record<string, string> {
+  const loc = getMarketplaceLocalization(marketplace);
+  const primaryLang = loc.languageHeader.split(',')[0].replace('-', '_');
+  return {
+    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+    'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+    'Accept-Language': loc.languageHeader,
+    'Sec-Ch-Ua': '"Chromium";v="122", "Not(A:Brand";v="24", "Google Chrome";v="122"',
+    'Sec-Ch-Ua-Mobile': '?0',
+    'Sec-Ch-Ua-Platform': '"Windows"',
+    'Cookie': `i18n-prefs=${loc.currency}; lc-main=${primaryLang}; zip-code=${loc.defaultZipCode}`,
+    ...customHeaders
+  };
+}
+
 export interface ScrapedListing {
   asin: string;
   title: string;
@@ -24,14 +111,7 @@ export interface ScrapedListing {
   sellerRatingPct?: number;
 }
 
-export const DEFAULT_BROWSER_HEADERS = {
-  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
-  'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
-  'Accept-Language': 'en-US,en;q=0.9',
-  'Sec-Ch-Ua': '"Chromium";v="122", "Not(A:Brand";v="24", "Google Chrome";v="122"',
-  'Sec-Ch-Ua-Mobile': '?0',
-  'Sec-Ch-Ua-Platform': '"Windows"'
-};
+export const DEFAULT_BROWSER_HEADERS = getLocalizedBrowserHeaders('US');
 
 /**
  * Parses exact social proof badge strings into integer values:
@@ -254,21 +334,14 @@ export async function scrapeLiveAmazonSerp(
   status?: string;
   error?: string;
 }> {
-  const tldMap: Record<string, string> = {
-    US: 'com',
-    UK: 'co.uk',
-    DE: 'de',
-    CA: 'ca',
-    JP: 'co.jp'
-  };
-  const tld = tldMap[marketplace] || 'com';
-  const targetUrl = `https://www.amazon.${tld}/s?k=${encodeURIComponent(query)}&i=${encodeURIComponent(categoryAlias)}`;
+  const loc = getMarketplaceLocalization(marketplace);
+  const targetUrl = `https://www.${loc.domain}/s?k=${encodeURIComponent(query)}&i=${encodeURIComponent(categoryAlias)}`;
 
   try {
-    // Attempt direct residential browser fetch with full modern browser headers
+    // Attempt direct residential browser fetch with localized headers
     const response = await fetch(targetUrl, {
       method: 'GET',
-      headers: DEFAULT_BROWSER_HEADERS
+      headers: getLocalizedBrowserHeaders(loc.marketplace)
     });
 
     if (response.ok) {
