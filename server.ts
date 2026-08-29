@@ -10,9 +10,15 @@ import formidable from "formidable";
 import { proxyManager } from "./src/services/proxyManager";
 import { DEFAULT_AMAZON_TAXONOMY, parseAmazonDirectoryHtml } from "./src/services/amazonTaxonomyCrawler";
 import { generateCategoryAwareAudit, generateReviewTeardownAnalysis } from "./src/services/reviewDefectMiningEngine";
-import { parseAmazonSerpHtml, DEFAULT_BROWSER_HEADERS, getMarketplaceLocalization, getLocalizedBrowserHeaders } from "./src/services/clientLiveScraper";
+import { parseAmazonSerpHtml, DEFAULT_BROWSER_HEADERS, getMarketplaceLocalization, getLocalizedBrowserHeaders, ScrapedListing } from "./src/services/clientLiveScraper";
 import { serpSnapshotCacheManager, generateSnapshotCacheKey } from "./src/services/serpSnapshotEngine";
 import { executeBulkIngestionPipelineAsync, BulkFilePayload } from "./src/services/csvBulkIngestionEngine";
+import {
+  fetchLiveAutocompleteStream,
+  getRotatingBrowserHeaders,
+  executeWithAdaptiveBackoff,
+  getRandomFingerprint
+} from "./src/services/amazonScraperService";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
@@ -20,16 +26,8 @@ dotenv.config();
 
 chromium.use(stealth());
 
-const USER_AGENTS = [
-  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
-  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36 Edg/122.0.2365.92",
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.2.1 Safari/605.1.15",
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36 Edg/121.0.2277.128"
-];
-
 function getRandomUserAgent(): string {
-  return USER_AGENTS[Math.floor(Math.random() * USER_AGENTS.length)];
+  return getRandomFingerprint().userAgent;
 }
 
 // ==========================================
@@ -810,7 +808,7 @@ Return a structured JSON object adhering strictly to the schema.`;
     try {
       const siteDirUrl = `https://www.${loc.domain}/gp/site-directory`;
       const fetchRes = await fetch(siteDirUrl, {
-        headers: getLocalizedBrowserHeaders(loc.marketplace),
+        headers: getRotatingBrowserHeaders(loc.marketplace, "document"),
         signal: AbortSignal.timeout(4000)
       });
 
@@ -981,29 +979,42 @@ Return JSON.`;
           const loc = getMarketplaceLocalization(marketplace);
           const targetUrl = `https://www.${loc.domain}/s?k=${encodeURIComponent(query)}&i=${encodeURIComponent(categoryAlias)}`;
 
-          const response = await fetch(targetUrl, {
-            method: "GET",
-            headers: getLocalizedBrowserHeaders(loc.marketplace),
-            signal: AbortSignal.timeout(8000)
-          });
+          const result = await executeWithAdaptiveBackoff<ScrapedListing[]>(
+            async (headers) => {
+              const response = await fetch(targetUrl, {
+                method: "GET",
+                headers,
+                signal: AbortSignal.timeout(8000)
+              });
 
-          if (response.status === 503 || response.status === 429 || response.status === 403) {
+              if (response.status === 503 || response.status === 429 || response.status === 403) {
+                return { status: response.status, ok: false };
+              }
+
+              const html = await response.text();
+
+              // Check for Amazon block / captcha signatures in HTML
+              const isBlocked = /validateCaptcha|captcha|robot check|enter the characters you see below|type the characters you see in the image|server busy/i.test(html);
+              if (isBlocked) {
+                return { status: 429, ok: false, rawText: html };
+              }
+
+              const listings = parseAmazonSerpHtml(html);
+
+              return { status: response.status, data: listings, ok: true, rawText: html };
+            },
+            { maxRetries: 3, baseBackoffMs: process.env.NODE_ENV === "test" ? 5 : 3500 },
+            marketplace,
+            "document"
+          );
+
+          if (!result.success || result.rateLimited) {
             throw new Error("AMAZON_BLOCKED");
           }
-
-          const html = await response.text();
-
-          // Check for Amazon block / captcha signatures in HTML
-          const isBlocked = /validateCaptcha|captcha|robot check|enter the characters you see below|type the characters you see in the image|server busy/i.test(html);
-          if (isBlocked) {
-            throw new Error("AMAZON_BLOCKED");
-          }
-
-          const listings = parseAmazonSerpHtml(html);
 
           return {
             success: true,
-            listings,
+            listings: result.data || [],
             query,
             marketplace,
             categoryAlias,
@@ -1053,105 +1064,32 @@ Return JSON.`;
         return res.json({ success: false, suggestions: [], prefix: "", live: false });
       }
 
-      const loc = getMarketplaceLocalization(marketplace);
-      const mid = loc.mid;
-      const domain = loc.completionHost;
-
-      const fetchSuggestionsForAlias = async (targetAlias: string): Promise<string[]> => {
-        let fetchBrowser: any = null;
-        try {
-          const proxySettings = proxyManager.getPlaywrightProxySettings();
-          const userAgent = getRandomUserAgent();
-
-          fetchBrowser = await chromium.launch({
-            headless: true,
-            args: [
-              '--disable-gpu',
-              '--no-sandbox',
-              '--disable-setuid-sandbox',
-              '--disable-dev-shm-usage',
-              '--disable-blink-features=AutomationControlled'
-            ],
-            proxy: proxySettings.server ? {
-              server: proxySettings.server,
-              username: proxySettings.username,
-              password: proxySettings.password
-            } : undefined
-          });
-
-          const context = await fetchBrowser.newContext({
-            userAgent,
-            viewport: { width: 1920, height: 1080 },
-            locale: loc.languageHeader.split(',')[0],
-            timezoneId: 'America/New_York'
-          });
-
-          await context.addInitScript(() => {
-            Object.defineProperty(navigator, 'webdriver', { get: () => false });
-          });
-
-          const page = await context.newPage();
-          const amazonSuggestUrl = `https://${domain}/api/2017/suggestions?mid=${mid}&alias=${encodeURIComponent(targetAlias)}&prefix=${encodeURIComponent(q)}`;
-
-          const response = await page.goto(amazonSuggestUrl, { timeout: 6000, waitUntil: 'domcontentloaded' });
-          if (!response || !response.ok()) {
-            await fetchBrowser.close();
-            return [];
-          }
-
-          const text = await page.evaluate(() => document.body.innerText);
-          await fetchBrowser.close();
-
-          const data = JSON.parse(text);
-          const suggestionsList: string[] = [];
-          if (data && Array.isArray(data.suggestions)) {
-            for (const item of data.suggestions) {
-              if (item && item.value && typeof item.value === "string") {
-                suggestionsList.push(item.value);
-              }
-            }
-          }
-          return suggestionsList;
-        } catch (e) {
-          if (fetchBrowser) {
-            try { await fetchBrowser.close(); } catch {}
-          }
-
-          // Direct HTTP autocomplete completion API fallback if browser launch or navigation fails
-          try {
-            const amazonSuggestUrl = `https://${domain}/api/2017/suggestions?mid=${mid}&alias=${encodeURIComponent(targetAlias)}&prefix=${encodeURIComponent(q)}`;
-            const directRes = await fetch(amazonSuggestUrl, {
-              headers: getLocalizedBrowserHeaders(loc.marketplace, {
-                "Accept": "application/json, text/plain, */*"
-              }),
-              signal: AbortSignal.timeout(3000)
-            });
-            if (directRes.ok) {
-              const data = await directRes.json();
-              const suggestionsList: string[] = [];
-              if (data && Array.isArray(data.suggestions)) {
-                for (const item of data.suggestions) {
-                  if (item && item.value && typeof item.value === "string") {
-                    suggestionsList.push(item.value);
-                  }
-                }
-              }
-              return suggestionsList;
-            }
-          } catch {}
-
-          return [];
-        }
-      };
-
-      let suggestions = await fetchSuggestionsForAlias(alias);
+      let streamerRes = await fetchLiveAutocompleteStream(q, marketplace, alias);
 
       // Smart Fallback: if department-specific alias returns 0 suggestions, retry with alias=aps
-      if (suggestions.length === 0 && alias !== "aps") {
-        suggestions = await fetchSuggestionsForAlias("aps");
+      if ((!streamerRes.suggestions || streamerRes.suggestions.length === 0) && alias !== "aps" && !streamerRes.rateLimited) {
+        streamerRes = await fetchLiveAutocompleteStream(q, marketplace, "aps");
       }
 
-      return res.json({ success: true, suggestions, prefix: q, live: true, alias });
+      if (streamerRes.rateLimited) {
+        return res.status(429).json({
+          success: false,
+          suggestions: [],
+          prefix: q,
+          live: false,
+          rateLimited: true,
+          error: "RATE_LIMITED",
+          message: "Amazon autocomplete API rate limited after retries."
+        });
+      }
+
+      return res.json({
+        success: streamerRes.success,
+        suggestions: streamerRes.suggestions || [],
+        prefix: q,
+        live: streamerRes.success,
+        alias
+      });
     } catch (error) {
       return res.json({ success: false, suggestions: [], prefix: String(req.query.q || ""), live: false });
     }
