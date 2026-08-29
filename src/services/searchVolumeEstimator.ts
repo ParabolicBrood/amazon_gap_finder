@@ -20,6 +20,9 @@ export type SearchVolumeSourceStream =
   | 'heuristic-fallback';
 
 export type SearchVolumeProvenanceTier =
+  | 'live-aba-verified'
+  | 'live-serp-purchases'
+  | 'unindexed-zero-volume'
   | 'live-badge-cvr'
   | 'bsr-powerlaw'
   | 'autocomplete-aba'
@@ -62,6 +65,8 @@ export interface SearchVolumeEstimationInput {
   groupAVolume?: number;         // Direct format monthly sales
   groupBVolume?: number;         // Substitute format monthly sales
   depth?: number;                // Search depth/prefix depth
+  verifiedAbaRank?: number;      // Direct Amazon Brand Analytics (ABA) search frequency rank
+  isUnranked?: boolean;          // Explicit flag if ABA rank is unranked / zero signals
 }
 
 export interface SearchVolumeEstimationResult {
@@ -314,6 +319,34 @@ export function modelSFRFromKeyword(keyword: string, autocompleteRank: number = 
 }
 
 /**
+ * Maps verified Amazon Brand Analytics (ABA) Search Frequency Rank strictly to a calibrated
+ * logarithmic curve benchmarked to Helium 10 data:
+ * - ABA #1,000–#3,000 ≈ 1,200–2,500 SV
+ * - ABA #10,000–#20,000 ≈ 500–1,200 SV
+ */
+export function calculateVolumeFromVerifiedAbaRank(abaRank: number): number {
+  if (!abaRank || abaRank <= 0) return 0;
+  if (abaRank <= 1000) {
+    const vol = Math.round(2500 * Math.pow(1000 / abaRank, 0.72));
+    return vol;
+  }
+  if (abaRank <= 3000) {
+    const vol = Math.round(2500 * Math.pow(1000 / abaRank, 0.668));
+    return vol;
+  }
+  if (abaRank <= 10000) {
+    const vol = Math.round(1200 * Math.pow(3000 / abaRank, 0.42));
+    return vol;
+  }
+  if (abaRank <= 20000) {
+    const vol = Math.round(720 * Math.pow(10000 / abaRank, 0.52));
+    return vol;
+  }
+  const vol = Math.round(500 * Math.pow(20000 / abaRank, 0.8));
+  return Math.max(0, vol);
+}
+
+/**
  * Calculates monthly search volume from ABA Search Frequency Rank using empirical power-law curve:
  * Volume_ABA = Round( [3.2 * 10^7 * (SFR)^(-0.72)] * (0.58)^(wordCount - 1) )
  */
@@ -357,6 +390,8 @@ export function calculateSearchVolumeEstimate(input: SearchVolumeEstimationInput
   const words = input.keyword.toLowerCase().trim().split(/\s+/).filter(Boolean);
   const wordCount = words.length;
 
+  const isZeroVelocity = input.page1Purchases === 0 && (input.isUnranked === true || input.verifiedAbaRank === 0 || input.verifiedAbaRank === undefined);
+
   // Tier 4: Direct CSV Input
   if (input.importedVolume !== undefined && input.importedVolume >= 0) {
     provenanceTier = 'csv-direct';
@@ -364,21 +399,35 @@ export function calculateSearchVolumeEstimate(input: SearchVolumeEstimationInput
     confidenceScore = 95;
     sfrEstimate = calculateSFRFromAbaVolume(volumeP50, wordCount);
   }
-  // Tier 1: Highest Provenance — Live SERP Badges Present
+  // Tier 0: Unindexed / Zero Volume Grounding (0 Page-1 Purchases & Unranked ABA)
+  else if (input.isUnranked === true || isZeroVelocity) {
+    provenanceTier = 'unindexed-zero-volume';
+    volumeP50 = 0;
+    confidenceScore = 90;
+    sfrEstimate = 5000000;
+  }
+  // Tier 1: Social Proof Velocity Grounding — Live SERP Badges Present
   else if (input.page1Purchases !== undefined && input.page1Purchases > 0) {
-    provenanceTier = 'live-badge-cvr';
+    provenanceTier = 'live-serp-purchases';
     volumeP50 = Math.round(input.page1Purchases / (adjustedCVR * clickShare));
-    confidenceScore = 88;
+    confidenceScore = 92;
     sfrEstimate = calculateSFRFromAbaVolume(volumeP50, wordCount);
   }
-  // Tier 2: Secondary — Low Velocity / BSR Power-Law
+  // Tier 2: Direct Verified ABA Rank Available
+  else if (input.verifiedAbaRank !== undefined && input.verifiedAbaRank > 0) {
+    provenanceTier = 'live-aba-verified';
+    volumeP50 = calculateVolumeFromVerifiedAbaRank(input.verifiedAbaRank);
+    confidenceScore = 95;
+    sfrEstimate = input.verifiedAbaRank;
+  }
+  // Tier 3: Secondary — Low Velocity / BSR Power-Law
   else if (input.bsrUnits !== undefined && input.bsrUnits > 0) {
     provenanceTier = 'bsr-powerlaw';
     volumeP50 = Math.round(input.bsrUnits / (adjustedCVR * clickShare));
     confidenceScore = 78;
     sfrEstimate = calculateSFRFromAbaVolume(volumeP50, wordCount);
   }
-  // Tier 3: Autocomplete Discovery Mode / ABA Power-Law
+  // Tier 4: Autocomplete Discovery Mode / ABA Power-Law
   else {
     provenanceTier = 'autocomplete-aba';
     const rank = input.autocompleteRank && input.autocompleteRank > 0 ? input.autocompleteRank : 1;
@@ -400,9 +449,15 @@ export function calculateSearchVolumeEstimate(input: SearchVolumeEstimationInput
   if (provenanceTier === 'csv-direct') {
     lowMultiplier = 0.95;
     highMultiplier = 1.05;
-  } else if (provenanceTier === 'live-badge-cvr') {
+  } else if (provenanceTier === 'live-serp-purchases' || provenanceTier === ('live-badge-cvr' as SearchVolumeProvenanceTier)) {
     lowMultiplier = 0.85;
     highMultiplier = 1.15;
+  } else if (provenanceTier === 'live-aba-verified') {
+    lowMultiplier = 0.90;
+    highMultiplier = 1.10;
+  } else if (provenanceTier === 'unindexed-zero-volume') {
+    lowMultiplier = 0;
+    highMultiplier = 0;
   } else if (provenanceTier === 'bsr-powerlaw') {
     lowMultiplier = 0.75;
     highMultiplier = 1.25;
@@ -513,12 +568,24 @@ export function estimateSearchVolumeAdvanced(input: SearchVolumeEstimationInput)
     sourceName = 'User-Imported CSV / Seller Central Report';
     isObserved = true;
     explanation = `Direct observed volume from user-imported report for marketplace ${marketplace}.`;
-  } else if (searchVolumeEst.provenanceTier === 'live-badge-cvr') {
+  } else if (searchVolumeEst.provenanceTier === 'live-serp-purchases' || searchVolumeEst.provenanceTier === ('live-badge-cvr' as SearchVolumeProvenanceTier)) {
     sourceStream = 'direct-observed';
     classification = 'live serp sales velocity';
     sourceName = 'Amazon Live SERP Purchase Badges';
     isObserved = true;
     explanation = `Reverse-engineered from ${input.page1Purchases?.toLocaleString()} Page 1 verified monthly purchases using category CVR (${(searchVolumeEst.adjustedCVR * 100).toFixed(1)}%) and click share (${(searchVolumeEst.page1ClickShare * 100).toFixed(0)}%).`;
+  } else if (searchVolumeEst.provenanceTier === 'live-aba-verified') {
+    sourceStream = 'direct-observed';
+    classification = 'live autocomplete signal';
+    sourceName = 'Amazon Brand Analytics (ABA) Verified Rank';
+    isObserved = true;
+    explanation = `Mapped strictly from verified ABA Search Frequency Rank #${input.verifiedAbaRank?.toLocaleString()} using calibrated Helium 10 benchmarks.`;
+  } else if (searchVolumeEst.provenanceTier === 'unindexed-zero-volume') {
+    sourceStream = 'heuristic-fallback';
+    classification = 'modeled heuristic';
+    sourceName = 'Amazon Gap Finder Zero-Velocity Signal Engine';
+    isObserved = true;
+    explanation = `Unindexed zero-volume keyword: 0 Page-1 sales badges and unranked ABA status detected. Hard-clamped to < 50 searches/month.`;
   } else if (searchVolumeEst.provenanceTier === 'bsr-powerlaw') {
     sourceStream = 'provider-derived';
     classification = 'bsr logarithmic power-law';

@@ -465,6 +465,12 @@ export function calculateViabilityScorecard(params: ScorecardInputParams): Viabi
   let computedOverall = Object.values(dimensions).reduce((acc, dim) => acc + dim.pointsAwarded, 0);
   computedOverall = Math.min(100, Math.max(0, Math.round(computedOverall)));
 
+  // --- Zero Demand / Low Volume Hard Clamping (Viability Score <= 30/100) ---
+  if (vol < 100 || params.sourceStream === 'unindexed-zero-volume') {
+    computedOverall = Math.min(30, computedOverall);
+    missingEvidenceWarnings.push("Low Demand Warning: Overall score capped at 30 due to zero live sales velocity / unindexed search volume.");
+  }
+
   // --- Heavy Review Moat Penalty & Score Capping ---
   if (reviewMoat >= 2500) {
     computedOverall = Math.min(55, computedOverall - 20);
@@ -498,6 +504,9 @@ export function calculateViabilityScorecard(params: ScorecardInputParams): Viabi
   if (!isComplete) {
     opportunityTier = 'Incomplete Data';
     statusBadge = '❓ INCOMPLETE';
+  } else if (vol < 100 || params.sourceStream === 'unindexed-zero-volume' || computedOverall <= 30) {
+    opportunityTier = 'Low / Saturated';
+    statusBadge = '❌ LOW DEMAND';
   } else if (computedOverall >= 85 && notInTitle >= 70 && vol >= 1000 && volConfidence !== 'Low' && !isConfidenceCapped) {
     opportunityTier = 'Prime Gap';
     statusBadge = '🎯 PRIME GAP FOUND';

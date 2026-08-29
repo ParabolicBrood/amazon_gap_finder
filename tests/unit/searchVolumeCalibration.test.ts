@@ -102,9 +102,9 @@ describe("Enterprise Category Calibration & Price Elasticity", () => {
     expect(csvEst.volumeP50).toBe(42000);
     expect(csvEst.confidenceScore).toBe(95);
 
-    // Tier 1: Live badge CVR
+    // Tier 1: Live badge CVR / Live SERP Purchases
     const liveEst = calculateSearchVolumeEstimate({ keyword: "coffee grinder", page1Purchases: 2500, category: "Home & Kitchen", observedASP: 32 });
-    expect(liveEst.provenanceTier).toBe("live-badge-cvr");
+    expect(liveEst.provenanceTier).toBe("live-serp-purchases");
     expect(liveEst.volumeP50).toBeGreaterThan(20000);
 
     // Tier 2: BSR Power law
@@ -120,7 +120,7 @@ describe("Enterprise Category Calibration & Price Elasticity", () => {
     const res = estimateSearchVolumeAdvanced({ keyword: "organic berberine powder", category: "Health & Household", page1Purchases: 1200 });
     expect(res.searchVolumeEstimate.volumeP10).toBeLessThanOrEqual(res.searchVolumeEstimate.volumeP50);
     expect(res.searchVolumeEstimate.volumeP90).toBeGreaterThanOrEqual(res.searchVolumeEstimate.volumeP50);
-    expect(res.searchVolumeEstimate.provenanceTier).toBe("live-badge-cvr");
+    expect(res.searchVolumeEstimate.provenanceTier).toBe("live-serp-purchases");
   });
 
   it("converts between ABA Search Frequency Rank (SFR) and search volume using power-law equation", () => {
