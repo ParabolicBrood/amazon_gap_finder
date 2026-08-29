@@ -43,20 +43,34 @@ export interface RelevancyGapCalculationResult {
 export const RECOGNIZED_BIG_BRANDS = [
   'metamucil', 'crystal light', 'gatorade', 'propel', 'carnation', 'isopure',
   'iso100', 'dymatize', 'nespresso', 'keurig', 'zeasorb', 'tide', 'gain',
-  'liquid iv', 'celsius', 'juliet has a gun', 'ella ola'
+  'liquid iv', 'celsius', 'juliet has a gun', 'ella ola',
+  'pedialyte', "welch's", 'welchs', 'jolly rancher', 'jollyrancher',
+  'ultima', 'calypso', 'margaritaville', 'yerba prima', 'yerbaprima',
+  'yamamasa', 'yamamasa koyamen'
 ];
 
 export function isRecognizedBigBrand(phrase: string): boolean {
   if (!phrase) return false;
-  const norm = phrase.toLowerCase().trim();
+  const norm = phrase.toLowerCase().replace(/['’]/g, "'").trim();
+  const strippedNorm = phrase.toLowerCase().replace(/['’]/g, "").trim();
+
+  const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
   return RECOGNIZED_BIG_BRANDS.some(brand => {
-    const b = brand.toLowerCase();
-    // Word boundary match or substring match for multi-word / trademark terms
-    if (norm === b || norm.startsWith(b + ' ') || norm.endsWith(' ' + b) || norm.includes(' ' + b + ' ')) {
+    const b = brand.toLowerCase().replace(/['’]/g, "'");
+    const bStripped = brand.toLowerCase().replace(/['’]/g, "");
+
+    if (norm === b || strippedNorm === bStripped) return true;
+    if (norm.startsWith(b + ' ') || norm.endsWith(' ' + b) || norm.includes(' ' + b + ' ')) return true;
+    if (strippedNorm.startsWith(bStripped + ' ') || strippedNorm.endsWith(' ' + bStripped) || strippedNorm.includes(' ' + bStripped + ' ')) return true;
+
+    const bRegex = new RegExp(`\\b${escapeRegex(b)}\\b`, 'i');
+    const bStrippedRegex = new RegExp(`\\b${escapeRegex(bStripped)}\\b`, 'i');
+    if (bRegex.test(norm) || bStrippedRegex.test(strippedNorm)) {
       return true;
     }
-    // Direct inclusion check for terms
-    return norm.includes(b);
+
+    return false;
   });
 }
 
