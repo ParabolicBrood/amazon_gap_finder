@@ -71,7 +71,15 @@ export const UsageProgress: React.FC<UsageProgressProps> = ({ onUpgradeClick }) 
             )}
           </div>
           {!isPro && (
-            <div className="w-24 h-1.5 bg-neutral-100 dark:bg-slate-800 rounded-full overflow-hidden border border-neutral-300 dark:border-slate-700 mt-0.5">
+            <div
+              role="progressbar"
+              aria-label="Daily scan quota used"
+              aria-valuenow={scansUsed}
+              aria-valuemin={0}
+              aria-valuemax={dailyLimit}
+              aria-valuetext={`${remaining} of ${dailyLimit} scans remaining`}
+              className="w-24 h-1.5 bg-neutral-100 dark:bg-slate-800 rounded-full overflow-hidden border border-neutral-300 dark:border-slate-700 mt-0.5"
+            >
               <div 
                 className="h-full bg-amber-500 rounded-full transition-all duration-300"
                 style={{ width: `${percentage}%` }}
@@ -84,7 +92,8 @@ export const UsageProgress: React.FC<UsageProgressProps> = ({ onUpgradeClick }) 
       {!isPro && (
         <button
           onClick={onUpgradeClick || (() => alert("Redirecting to Stripe Checkout ($29.99/mo)..."))}
-          className="flex items-center gap-1 px-2.5 py-1 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-[10px] font-black uppercase tracking-tight border border-neutral-900 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] transition-all active:translate-x-0.5 active:translate-y-0.5"
+          aria-label="Upgrade to Pro for unlimited scans"
+          className="flex items-center gap-1 px-2.5 py-1 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-[10px] font-black uppercase tracking-tight border border-neutral-900 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] transition-all active:translate-x-0.5 active:translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
           title="Upgrade to Pro for unlimited protected proxy scans"
         >
           <span>Upgrade</span>
