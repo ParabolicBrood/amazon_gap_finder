@@ -681,7 +681,11 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
 
                       {/* Data Source Badge */}
                       <td className="p-3.5 text-center shrink-0">
-                        {item.isLiveSerpVerified || item.dataSourceBadge === '[LIVE SERP VERIFIED]' ? (
+                        {item.isMockFallback ? (
+                          <span className="inline-block px-2 py-1 rounded-xl text-[10px] font-black bg-amber-100 text-amber-950 border border-amber-300 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800 shadow-sm" title="Running on demo/mock fallback. Run live probe for real Amazon SERP data.">
+                            ⚠️ DEMO / MOCK DATA FALLBACK
+                          </span>
+                        ) : item.isLiveSerpVerified || item.dataSourceBadge === '[LIVE SERP VERIFIED]' ? (
                           <span className="inline-block px-2 py-1 rounded-xl text-[10px] font-black bg-emerald-100 text-emerald-950 border border-emerald-300 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800 shadow-sm" title="Search volume calculated from actual bought in past month units">
                             [LIVE SERP VERIFIED]
                           </span>
@@ -963,6 +967,14 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
             {/* Modal Body: First-Page Product Title Breakdown */}
             <div className="p-6 space-y-4 flex-1 overflow-y-auto [-webkit-overflow-scrolling:touch] bg-neutral-50 dark:bg-slate-950">
               
+              {/* Mock Fallback Indicator Banner */}
+              {selectedResult.isMockFallback && (
+                <div className="p-3 bg-amber-100 dark:bg-amber-950/60 border-2 border-amber-400 dark:border-amber-800 rounded-2xl flex items-center gap-2 text-xs font-bold text-amber-950 dark:text-amber-200">
+                  <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                  <span><strong>Demo Fixture (Mock Fallback):</strong> Displaying sample product titles because live Amazon SERP probe was not executed or is unavailable.</span>
+                </div>
+              )}
+
               {/* Helium 10 & Amazon Brand Analytics (ABA) Calibration Model Card */}
               {selectedResult.searchVolumeEvidence && (
                 <div className="p-4 bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-2xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none space-y-3">

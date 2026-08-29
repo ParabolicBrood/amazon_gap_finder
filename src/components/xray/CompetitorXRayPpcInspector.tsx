@@ -415,6 +415,9 @@ export const CompetitorXRayPpcInspector: React.FC<CompetitorXRayPpcInspectorProp
                 <span className="px-2.5 py-0.5 bg-neutral-100 text-neutral-800 rounded-full text-xs font-bold border border-neutral-900">
                   {sortedItems.length} Products
                 </span>
+                <span className="px-2.5 py-0.5 bg-amber-100 text-amber-950 rounded-full text-[10px] font-black border border-amber-400" title="Simulated / Demo Fixture Mode">
+                  ⚠️ DEMO FIXTURE / MOCK FALLBACK
+                </span>
               </h3>
               <p className="text-xs font-bold text-neutral-500 mt-0.5">
                 Calculated using category log-decay BSR power-law curves & dimensional FBA size tier formulas.

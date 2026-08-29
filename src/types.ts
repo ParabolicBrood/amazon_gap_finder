@@ -259,6 +259,7 @@ export interface SampleProductTitle {
   reviewCount: number;
   sponsored?: boolean;
   boughtPastMonth?: number;
+  isMockFallback?: boolean;
 }
 
 import { SearchVolumeEstimate } from './services/searchVolumeEstimator';
@@ -299,6 +300,7 @@ export interface BlueOceanKeywordResult {
   };
   dataSourceBadge?: '[LIVE SERP VERIFIED]' | '[AUTOCOMPLETE SUGGESTION]';
   isLiveSerpVerified?: boolean;
+  isMockFallback?: boolean;
   substituteSpillover?: boolean;
   directMonthlySales?: number;
   substituteMonthlySales?: number;
