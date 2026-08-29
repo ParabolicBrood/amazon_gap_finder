@@ -782,9 +782,10 @@ export function analyzeBlueOceanKeyword(
 
   const detectedCategory = (activeListings && activeListings.find(l => l.category)?.category) || getCategoryCalibrationProfile(clean).category;
 
+  const verifiedBadgeSales = activeListings.reduce((sum, item) => sum + (item.boughtPastMonth || 0), 0);
   const purchasesForModel = isFormatSpecific
-    ? directMonthlySales
-    : (totalPage1Sales > 0 ? totalPage1Sales : directMonthlySales);
+    ? (verifiedBadgeSales > 0 ? directMonthlySales : 0)
+    : verifiedBadgeSales;
 
   const svEstimate = calculateSearchVolumeEstimate({
     keyword: clean,
@@ -792,8 +793,8 @@ export function analyzeBlueOceanKeyword(
     autocompleteRank,
     depth,
     hasLiveAutocomplete: liveSuggestConfirmed,
-    page1Purchases: isLiveSerpVerified && purchasesForModel > 0 ? purchasesForModel : undefined,
-    bsrUnits: isLiveSerpVerified && purchasesForModel === 0 && bsrTotalUnits > 0 ? bsrTotalUnits : undefined,
+    page1Purchases: isLiveSerpVerified ? purchasesForModel : undefined,
+    bsrUnits: isLiveSerpVerified && purchasesForModel === 0 && verifiedBadgeSales > 0 && bsrTotalUnits > 0 ? bsrTotalUnits : undefined,
     observedASP: avgPrice,
     groupAVolume: directMonthlySales,
     groupBVolume: substituteMonthlySales

@@ -72,6 +72,23 @@ export function containsTypoOrGarbledToken(phrase: string): boolean {
   return words.some(w => COMMON_TYPO_TOKENS.includes(w));
 }
 
+/**
+ * Normalizes negative preposition phrases like "without [ingredient]" or "no [ingredient]"
+ * into standard industry product claim phrasing (e.g. "[ingredient] free").
+ */
+export function normalizeNegativePrepositionPhrasing(phrase: string): string {
+  if (!phrase) return phrase;
+  let normalized = phrase.toLowerCase().trim();
+
+  // Pattern 1: "... without <ingredient>" -> "... <ingredient> free"
+  normalized = normalized.replace(/\bwithout\s+([a-z0-9]+)\b/gi, '$1 free');
+
+  // Pattern 2: "... no <ingredient>" -> "... <ingredient> free"
+  normalized = normalized.replace(/\bno\s+([a-z0-9]+)\b/gi, '$1 free');
+
+  return normalized.replace(/\s+/g, ' ').trim();
+}
+
 const COMMON_STOP_WORDS = new Set([
   "for", "with", "and", "or", "in", "the", "a", "an", "of", "to", "by", "on", "at", "from"
 ]);

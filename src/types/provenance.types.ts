@@ -14,7 +14,8 @@ export type DataSourceClassification =
   | 'live serp sales velocity'
   | 'bsr logarithmic power-law'
   | 'modeled heuristic'
-  | 'manual user assumption';
+  | 'manual user assumption'
+  | 'unindexed low tail';
 
 export type ConfidenceTier = 'High' | 'Medium' | 'Low';
 

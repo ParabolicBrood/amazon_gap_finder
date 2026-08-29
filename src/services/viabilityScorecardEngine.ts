@@ -478,6 +478,11 @@ export function calculateViabilityScorecard(params: ScorecardInputParams): Viabi
     computedOverall = Math.min(40, computedOverall);
   }
 
+  // Strict Zero-Volume / Low-Demand Hard Cap: If volume < 100/mo, force score <= 30 and status = ❌ LOW DEMAND
+  if (vol < 100) {
+    computedOverall = Math.min(30, computedOverall);
+  }
+
   // Opportunity Tier classification (Strict enforcement of "Prime Gap" threshold)
   let opportunityTier: ViabilityScorecardResult['opportunityTier'] = 'Low / Saturated';
   let statusBadge = '⚠️ SATURATED';
@@ -485,6 +490,9 @@ export function calculateViabilityScorecard(params: ScorecardInputParams): Viabi
   if (!isComplete) {
     opportunityTier = 'Incomplete Data';
     statusBadge = '❓ INCOMPLETE';
+  } else if (vol < 100) {
+    opportunityTier = 'Low / Saturated';
+    statusBadge = '❌ LOW DEMAND';
   } else if (computedOverall >= 85 && notInTitle >= 70 && vol >= 1000 && volConfidence !== 'Low' && !isConfidenceCapped) {
     opportunityTier = 'Prime Gap';
     statusBadge = '🎯 PRIME GAP FOUND';

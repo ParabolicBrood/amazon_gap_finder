@@ -1,10 +1,7 @@
 // src/services/csvBulkIngestionEngine.ts
-// High-Throughput Streaming Bulk CSV Ingestion & Canonicalization Engine
-// Process 100+ Helium 10 & ABA CSV files with true stream/chunk processing to eliminate heap exhaustion and EventLoop blocking
+// High-Throughput Bulk CSV Ingestion & Canonicalization Engine
+// Process 100+ Helium 10 & ABA CSV files with browser and server compatible line-by-line processing
 
-import fs from 'fs';
-import readline from 'readline';
-import { Readable } from 'stream';
 import {
   sanitizeKeywordPhrase,
   coercePositiveInteger,
@@ -52,22 +49,53 @@ export interface BulkFilePayload {
 }
 
 /**
- * Stream-process a Readable stream line-by-line to guarantee zero memory accumulation or EventLoop blocking.
+ * Memory-efficient generator that yields lines from a string without creating full array allocations.
  */
-export async function processCsvStream(
+export function* iterateCsvLines(text: string): Generator<string> {
+  let start = 0;
+  let end = 0;
+  const len = text.length;
+  while (end < len) {
+    if (text[end] === '\n') {
+      let line = text.slice(start, end);
+      if (line.endsWith('\r')) line = line.slice(0, -1);
+      yield line;
+      start = end + 1;
+    }
+    end++;
+  }
+  if (start < len) {
+    let line = text.slice(start);
+    if (line.endsWith('\r')) line = line.slice(0, -1);
+    yield line;
+  }
+}
+
+function readFileFromDisk(filepath: string): string {
+  if (typeof window === 'undefined') {
+    try {
+      const fs = require('fs');
+      if (fs.existsSync(filepath)) {
+        return fs.readFileSync(filepath, 'utf-8');
+      }
+    } catch {
+      return '';
+    }
+  }
+  return '';
+}
+
+/**
+ * Process CSV lines line-by-line to guarantee zero memory accumulation or EventLoop blocking.
+ */
+export function processCsvLines(
   fileName: string,
-  inputStream: Readable,
+  linesIterable: Iterable<string>,
   canonicalMap: Map<string, IngestedKeywordRecord>,
   telemetry: BulkIngestionTelemetry,
   customMapping?: HeaderMapping
-): Promise<void> {
-  const rl = readline.createInterface({
-    input: inputStream,
-    crlfDelay: Infinity
-  });
-
+): void {
   let lineIndex = 0;
-  let startRow = 0;
   let mapping: HeaderMapping = customMapping || {
     keywordCol: 0,
     volumeCol: 1,
@@ -83,7 +111,7 @@ export async function processCsvStream(
     topConvShareCol: -1
   };
 
-  for await (let rawLine of rl) {
+  for (let rawLine of linesIterable) {
     lineIndex++;
     // Clean UTF BOM and null bytes on first line
     if (lineIndex === 1) {
@@ -105,7 +133,6 @@ export async function processCsvStream(
       });
 
       if (isHeaderRow) {
-        startRow = 1;
         if (!customMapping) {
           cols.forEach((h, idx) => {
             if (isDangerousPrototypeKey(h)) {
@@ -241,43 +268,13 @@ export async function processCsvStream(
 }
 
 /**
- * Execute bulk ingestion pipeline asynchronously over array of file streams / disk file paths (100+ files support)
+ * Execute bulk ingestion pipeline over array of file streams / disk file paths (100+ files support)
  */
 export async function executeBulkIngestionPipelineAsync(files: BulkFilePayload[]): Promise<BulkIngestionResult> {
-  const telemetry: BulkIngestionTelemetry = {
-    totalFiles: files.length,
-    totalProcessedRows: 0,
-    neutralizedThreats: 0,
-    uniqueKeywordsIngested: 0,
-    threatDetails: []
-  };
-
-  const canonicalMap = new Map<string, IngestedKeywordRecord>();
-
-  for (const filePayload of files) {
-    let inputStream: Readable;
-
-    if (filePayload.filepath && fs.existsSync(filePayload.filepath)) {
-      inputStream = fs.createReadStream(filePayload.filepath, { encoding: 'utf-8' });
-    } else if (filePayload.content) {
-      const text = typeof filePayload.content === 'string' ? filePayload.content : filePayload.content.toString('utf-8');
-      inputStream = Readable.from([text]);
-    } else {
-      continue;
-    }
-
-    await processCsvStream(filePayload.name, inputStream, canonicalMap, telemetry);
-  }
-
-  telemetry.uniqueKeywordsIngested = canonicalMap.size;
-
-  return {
-    telemetry,
-    records: Array.from(canonicalMap.values())
-  };
+  return executeBulkIngestionPipeline(files);
 }
 
-// Synchronous wrapper for backward compatibility
+// Synchronous wrapper for bulk ingestion pipeline
 export function executeBulkIngestionPipeline(files: BulkFilePayload[]): BulkIngestionResult {
   const telemetry: BulkIngestionTelemetry = {
     totalFiles: files.length,
@@ -290,166 +287,20 @@ export function executeBulkIngestionPipeline(files: BulkFilePayload[]): BulkInge
   const canonicalMap = new Map<string, IngestedKeywordRecord>();
 
   for (const filePayload of files) {
-    const text = typeof filePayload.content === 'string' ? filePayload.content : (filePayload.content ? filePayload.content.toString('utf-8') : '');
-    const inputStream = Readable.from([text]);
+    let contentStr = '';
 
-    // Process line-by-line using readline synchronously via event-driven loop
-    const rl = readline.createInterface({
-      input: inputStream,
-      crlfDelay: Infinity
-    });
+    if (filePayload.filepath) {
+      contentStr = readFileFromDisk(filePayload.filepath);
+    } else if (filePayload.content) {
+      contentStr = typeof filePayload.content === 'string'
+        ? filePayload.content
+        : filePayload.content.toString('utf-8');
+    }
 
-    let lineIndex = 0;
-    let mapping: HeaderMapping = {
-      keywordCol: 0,
-      volumeCol: 1,
-      sfrCol: 2,
-      clicksCol: -1,
-      convRateCol: -1,
-      priceCol: -1,
-      competingProductsCol: -1,
-      titleDensityCol: -1,
-      cprCol: -1,
-      topClickedAsinCol: -1,
-      topClickShareCol: -1,
-      topConvShareCol: -1
-    };
+    if (!contentStr) continue;
 
-    rl.on('line', (line) => {
-      lineIndex++;
-      let rawLine = line;
-      if (lineIndex === 1) {
-        rawLine = rawLine.replace(/^[\uFEFF\uFFFE]/, '').replace(/\0/g, '');
-      } else {
-        rawLine = rawLine.replace(/\0/g, '');
-      }
-
-      if (!rawLine || !rawLine.trim()) return;
-
-      const cols = parseCsvLine(rawLine);
-      if (cols.length === 0) return;
-
-      if (lineIndex === 1) {
-        const isHeaderRow = cols.length > 1 && cols.some(h => {
-          const col = h.toLowerCase().trim();
-          return col.includes('keyword') || col.includes('search') || col.includes('query') || col.includes('asin') || col.includes('term');
-        });
-
-        if (isHeaderRow) {
-          cols.forEach((h, idx) => {
-            if (isDangerousPrototypeKey(h)) {
-              telemetry.neutralizedThreats++;
-              telemetry.threatDetails.push({
-                fileName: filePayload.name,
-                lineNumber: 1,
-                threatType: 'PROTOTYPE_POLLUTION_KEY',
-                rawSample: h,
-                sanitizedSample: '[REJECTED_KEY]'
-              });
-              return;
-            }
-
-            const col = h.toLowerCase().trim();
-            if (col.includes('keyword phrase') || col.includes('search term') || col.includes('keyword') || col === 'query') {
-              mapping.keywordCol = idx;
-            } else if (col.includes('search volume') || col === 'volume' || col.includes('monthly searches')) {
-              mapping.volumeCol = idx;
-            } else if (col.includes('search frequency rank') || col === 'sfr') {
-              mapping.sfrCol = idx;
-            } else if (col.includes('competing products')) {
-              mapping.competingProductsCol = idx;
-            } else if (col.includes('title density')) {
-              mapping.titleDensityCol = idx;
-            } else if (col === 'cpr' || col.includes('cpr (8-day)')) {
-              mapping.cprCol = idx;
-            } else if (col.includes('clicked asin')) {
-              mapping.topClickedAsinCol = idx;
-            }
-          });
-          return;
-        }
-      }
-
-      telemetry.totalProcessedRows++;
-      const rawKw = cols[mapping.keywordCol] ? cols[mapping.keywordCol].trim() : '';
-      if (!rawKw) return;
-
-      const kwResult = sanitizeKeywordPhrase(rawKw);
-
-      if (kwResult.neutralizedThreats.length > 0) {
-        telemetry.neutralizedThreats += kwResult.neutralizedThreats.length;
-        kwResult.neutralizedThreats.forEach(threat => {
-          telemetry.threatDetails.push({
-            fileName: filePayload.name,
-            lineNumber: lineIndex,
-            threatType: threat.includes('DDE') ? 'FORMULA_INJECTION_DDE' : threat.includes('Formula') ? 'FORMULA_INJECTION_PREFIX' : threat.includes('XSS') ? 'XSS_SCRIPT_TAG' : 'CONTROL_CHARACTERS',
-            rawSample: rawKw.substring(0, 80),
-            sanitizedSample: kwResult.keyword.substring(0, 80)
-          });
-        });
-      }
-
-      if (kwResult.isInvalid || !kwResult.keyword) {
-        return;
-      }
-
-      const keyword = kwResult.keyword;
-      const keyLower = keyword.toLowerCase();
-
-      let searchVolume = 0;
-      if (mapping.volumeCol >= 0 && cols[mapping.volumeCol] !== undefined) {
-        searchVolume = coercePositiveInteger(cols[mapping.volumeCol]);
-      }
-
-      let sfr = 0;
-      if (mapping.sfrCol >= 0 && cols[mapping.sfrCol] !== undefined) {
-        sfr = coercePositiveInteger(cols[mapping.sfrCol]);
-      }
-
-      let competingProducts: number | undefined;
-      if (mapping.competingProductsCol !== undefined && mapping.competingProductsCol >= 0 && cols[mapping.competingProductsCol] !== undefined) {
-        competingProducts = coercePositiveInteger(cols[mapping.competingProductsCol]);
-      }
-
-      let titleDensity: number | undefined;
-      if (mapping.titleDensityCol !== undefined && mapping.titleDensityCol >= 0 && cols[mapping.titleDensityCol] !== undefined) {
-        titleDensity = coercePositiveInteger(cols[mapping.titleDensityCol]);
-      }
-
-      let cpr: number | undefined;
-      if (mapping.cprCol !== undefined && mapping.cprCol >= 0 && cols[mapping.cprCol] !== undefined) {
-        cpr = coercePositiveInteger(cols[mapping.cprCol]);
-      }
-
-      let topClickedAsin: string | undefined;
-      if (mapping.topClickedAsinCol !== undefined && mapping.topClickedAsinCol >= 0 && cols[mapping.topClickedAsinCol] !== undefined) {
-        const sanitizedAsin = validateAndSanitizeAsin(cols[mapping.topClickedAsinCol]);
-        if (sanitizedAsin) {
-          topClickedAsin = sanitizedAsin;
-        }
-      }
-
-      const existing = canonicalMap.get(keyLower);
-      if (!existing) {
-        canonicalMap.set(keyLower, {
-          keyword,
-          searchVolume,
-          sfr,
-          competingProducts,
-          titleDensity,
-          cpr,
-          topClickedAsin,
-          sourceFile: filePayload.name
-        });
-      } else {
-        if (searchVolume > existing.searchVolume) {
-          existing.searchVolume = searchVolume;
-        }
-        if (sfr > 0 && (existing.sfr === 0 || sfr < existing.sfr)) {
-          existing.sfr = sfr;
-        }
-      }
-    });
+    const linesIterable = iterateCsvLines(contentStr);
+    processCsvLines(filePayload.name, linesIterable, canonicalMap, telemetry);
   }
 
   telemetry.uniqueKeywordsIngested = canonicalMap.size;

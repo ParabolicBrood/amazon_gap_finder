@@ -23,7 +23,8 @@ export type SearchVolumeProvenanceTier =
   | 'live-badge-cvr'
   | 'bsr-powerlaw'
   | 'autocomplete-aba'
-  | 'csv-direct';
+  | 'csv-direct'
+  | 'unindexed-low-tail';
 
 export interface CategoryCalibrationProfile {
   category: string;
@@ -364,7 +365,14 @@ export function calculateSearchVolumeEstimate(input: SearchVolumeEstimationInput
     confidenceScore = 95;
     sfrEstimate = calculateSFRFromAbaVolume(volumeP50, wordCount);
   }
-  // Tier 1: Highest Provenance — Live SERP Badges Present
+  // Zero Verified Sales Rule: Explicit 0 sales on Page 1 with no imported ABA rank
+  else if (input.page1Purchases !== undefined && input.page1Purchases === 0) {
+    provenanceTier = 'unindexed-low-tail';
+    volumeP50 = 0;
+    confidenceScore = 90;
+    sfrEstimate = 5000000;
+  }
+  // Tier 1: Highest Provenance — Live SERP Badges Present (> 0)
   else if (input.page1Purchases !== undefined && input.page1Purchases > 0) {
     provenanceTier = 'live-badge-cvr';
     volumeP50 = Math.round(input.page1Purchases / (adjustedCVR * clickShare));
@@ -386,6 +394,11 @@ export function calculateSearchVolumeEstimate(input: SearchVolumeEstimationInput
 
     sfrEstimate = modelSFRFromKeyword(input.keyword, rank, depth);
     volumeP50 = calculateAbaVolumeFromSFR(sfrEstimate, wordCount);
+
+    // Unindexed Long-Tail Clamping: Low-tail phrases (4+ words or SFR >= 400,000) without direct ABA data or Page-1 velocity never produce > 500/mo
+    if (wordCount >= 4 || sfrEstimate >= 400000) {
+      volumeP50 = Math.min(500, volumeP50);
+    }
     confidenceScore = 65;
   }
 
@@ -507,7 +520,13 @@ export function estimateSearchVolumeAdvanced(input: SearchVolumeEstimationInput)
   let isObserved = false;
   let explanation = "";
 
-  if (searchVolumeEst.provenanceTier === 'csv-direct') {
+  if (searchVolumeEst.provenanceTier === 'unindexed-low-tail') {
+    sourceStream = 'heuristic-fallback';
+    classification = 'unindexed low tail';
+    sourceName = 'Amazon SERP Verified Zero Sales';
+    isObserved = true;
+    explanation = `UNINDEXED_LOW_TAIL: Keyword has no direct ABA rank and 0 aggregate verified monthly sales on Page-1. Hard-clamped to < 50/mo.`;
+  } else if (searchVolumeEst.provenanceTier === 'csv-direct') {
     sourceStream = 'direct-observed';
     classification = 'first-party seller/account report';
     sourceName = 'User-Imported CSV / Seller Central Report';
@@ -544,7 +563,8 @@ export function estimateSearchVolumeAdvanced(input: SearchVolumeEstimationInput)
   else if (searchVolumeEst.confidenceScore < 60) confidenceTier = 'Low';
 
   let sfrTier = 'Long-Tail (SFR >100k)';
-  if (estimatedSFR <= 5000) sfrTier = 'Top 0.5% (High Velocity Search Term)';
+  if (searchVolumeEst.provenanceTier === 'unindexed-low-tail') sfrTier = 'Unindexed Low Tail (< 50/mo)';
+  else if (estimatedSFR <= 5000) sfrTier = 'Top 0.5% (High Velocity Search Term)';
   else if (estimatedSFR <= 25000) sfrTier = 'Top 2% (Healthy Commercial Niche)';
   else if (estimatedSFR <= 100000) sfrTier = 'Top 8% (Targeted Long-Tail Opportunity)';
   else if (estimatedSFR >= 2500000) sfrTier = 'Unindexed / Obscure';
