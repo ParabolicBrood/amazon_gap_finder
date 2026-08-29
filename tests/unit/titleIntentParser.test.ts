@@ -1,9 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { cleanAmazonTitle, classifyTitleMatch } from "../../src/services/blueOceanMethodEngine";
+import { cleanAmazonTitle } from "../../src/services/blueOceanMethodEngine";
 import {
   stemWord,
   tokenizeAndStem,
   classifyTitleMatchTier,
+  classifyTitleMatch,
   calculateRelevancyGap
 } from "../../src/services/titleIntentParser";
 
@@ -24,6 +25,11 @@ describe("Intelligent SERP Title Parser & NLP Engine", () => {
 
   it("handles stemming of plurals, verb forms, and inflections with stemWord and tokenizeAndStem", () => {
     expect(stemWord("powders")).toBe("powder");
+    expect(stemWord("powdered")).toBe("powder");
+    expect(stemWord("packets")).toBe("packet");
+    expect(stemWord("packs")).toBe("pack");
+    expect(stemWord("teas")).toBe("tea");
+    expect(stemWord("drops")).toBe("drop");
     expect(stemWord("shoes")).toBe("shoe");
     expect(stemWord("berries")).toBe("berry");
     expect(stemWord("gummies")).toBe("gummy");
@@ -35,33 +41,34 @@ describe("Intelligent SERP Title Parser & NLP Engine", () => {
     expect(tokenizeAndStem("electrolyte powders")).toEqual(["electrolyte", "powder"]);
   });
 
-  describe("3-Tier Title Matching Hierarchy", () => {
-    it("classifies Tier 1 (Exact Match): unbroken sequence of query tokens in title", () => {
+  describe("Multi-Tier Linguistic Stemming & Token Matching Hierarchy", () => {
+    it("classifies Tier 1 (Exact Phrase Match): unbroken sequence of query tokens in title", () => {
       const title = "PeakForm Carnivore Electrolytes Unflavored Powder 30 Servings";
       const keyword = "carnivore electrolytes";
 
       const res = classifyTitleMatchTier(title, keyword);
       expect(res.tier).toBe(1);
-      expect(res.matchType).toBe("Exact Match");
+      expect(res.matchType).toBe("Exact Phrase Match");
       expect(res.isMatch).toBe(true);
-
-      expect(classifyTitleMatch(title, keyword)).toBe("Exact Match");
+      expect(res.matchWeight).toBe(1.0);
     });
 
-    it("classifies Tier 2 (Normalized / Stemmed Match): root stems present regardless of inflections or word order", () => {
-      // Inflection difference: "powders" vs "powder"
-      const title1 = "Pure Hydration Electrolyte Powders 60 Sticks";
-      const keyword1 = "electrolyte powder";
+    it("classifies Tier 2 (Broad Token-Set Match): ALL core query tokens appear anywhere in title", () => {
+      // Reordered words & inflections: "instant powder milk" vs "Instant Whole Milk Powder"
+      const title1 = "Instant Whole Milk Powder";
+      const keyword1 = "instant powder milk";
       const res1 = classifyTitleMatchTier(title1, keyword1);
-      expect(res1.tier).toBe(1); // "electrolyte powders" stems to "electrolyte powder" which matches exact stemmed phrase
+      expect(res1.tier).toBe(2);
+      expect(res1.matchType).toBe("Broad Token-Set Match");
       expect(res1.isMatch).toBe(true);
+      expect(res1.matchWeight).toBe(0.85);
 
-      // Word order and inflection: "running shoes" query vs "run shoe" in title
-      const title2 = "Lightweight Mens Run Shoe for Marathons";
-      const keyword2 = "running shoes";
+      // Suffixes and order: "gluta tea loose leaf" vs "L-Glutathione Loose Leaf Herbal Tea"
+      const title2 = "L-Glutathione Loose Leaf Herbal Tea";
+      const keyword2 = "gluta tea loose leaf";
       const res2 = classifyTitleMatchTier(title2, keyword2);
       expect(res2.tier).toBe(2);
-      expect(res2.matchType).toBe("Normalized Semantic Match");
+      expect(res2.matchType).toBe("Broad Token-Set Match");
       expect(res2.isMatch).toBe(true);
 
       // Token order & conjunctions: "carnivore electrolytes" query vs "Electrolytes for Carnivore Diet"
@@ -69,61 +76,74 @@ describe("Intelligent SERP Title Parser & NLP Engine", () => {
       const keyword3 = "carnivore electrolytes";
       const res3 = classifyTitleMatchTier(title3, keyword3);
       expect(res3.tier).toBe(2);
-      expect(res3.matchType).toBe("Normalized Semantic Match");
+      expect(res3.matchType).toBe("Broad Token-Set Match");
       expect(res3.isMatch).toBe(true);
     });
 
-    it("classifies Tier 3 (Missing Gap / Blue Ocean Void): core query noun or qualifier absent", () => {
+    it("classifies Tier 3 (Partial / Core Noun Match): core root noun present, modifier missing", () => {
+      const keyword = "pure powdered honey";
+      const title = "Organic Honey Powdered Sweetener";
+      const res = classifyTitleMatchTier(title, keyword);
+
+      // Core nouns "honey" and "powder" present, but "pure" is missing -> Tier 3
+      expect(res.tier).toBe(3);
+      expect(res.matchType).toBe("Partial / Core Noun Match");
+      expect(res.isMatch).toBe(false);
+      expect(res.matchWeight).toBe(0.4);
+      expect(res.matchedStems).toContain("honey");
+      expect(res.matchedStems).toContain("powder");
+      expect(res.missingStems).toContain("pure");
+    });
+
+    it("classifies Tier 4 (True Missing Gap): core query noun or format completely absent", () => {
       const keyword = "carnivore electrolytes";
 
-      // Completely absent core noun and qualifier
-      const titleNoMatch = "Generic Daily Hydration Powder with Magnesium";
+      // Completely absent core noun and qualifier -> Tier 4 True Missing Gap
+      const titleNoMatch = "Generic Liquid Creamer Vanilla Coffee Syrup";
       const resNoMatch = classifyTitleMatchTier(titleNoMatch, keyword);
-      expect(resNoMatch.tier).toBe(3);
-      expect(resNoMatch.matchType).toBe("No Match");
+      expect(resNoMatch.tier).toBe(4);
+      expect(resNoMatch.matchType).toBe("True Missing Gap");
       expect(resNoMatch.isMatch).toBe(false);
-
-      // Partial match (qualifier missing) -> Tier 3 Void
-      const titlePartial = "Generic Electrolytes Hydration Drink";
-      const resPartial = classifyTitleMatchTier(titlePartial, keyword);
-      expect(resPartial.tier).toBe(3);
-      expect(resPartial.matchType).toBe("Partial / Noise Match");
-      expect(resPartial.isMatch).toBe(false);
+      expect(resNoMatch.matchWeight).toBe(0.0);
     });
   });
 
-  describe("Formula Certification & Sponsored Listing Separation", () => {
-    it("certifies Relevancy Gap % formula: (Tier 3 Organic / Total Organic Sampled) * 100", () => {
+  describe("Strict Relevancy Gap Formula Certification", () => {
+    it("calculates weighted Relevancy Coverage % and True Relevancy Gap % accurately", () => {
       const keyword = "carnivore electrolytes";
       const competitors = [
-        { title: "PeakForm Carnivore Electrolytes Unflavored", sponsored: false }, // Tier 1
-        { title: "Electrolytes for Carnivore Diet", sponsored: false }, // Tier 2
-        { title: "Generic Hydration Powder", sponsored: false }, // Tier 3 Missing Gap
-        { title: "Daily Electrolyte Sticks", sponsored: false }, // Tier 3 Missing Gap
-        { title: "Keto Drink Mix", sponsored: false }, // Tier 3 Missing Gap
+        { title: "PeakForm Carnivore Electrolytes Unflavored", sponsored: false }, // Tier 1 (1.0)
+        { title: "Electrolytes for Carnivore Diet", sponsored: false },           // Tier 2 (0.85)
+        { title: "Generic Electrolyte Hydration Sticks", sponsored: false },     // Tier 3 (0.4)
+        { title: "Daily Hydration Electrolyte Drink Mix", sponsored: false },     // Tier 3 (0.4)
+        { title: "Organic Coffee Beans Whole Roast", sponsored: false },          // Tier 4 (0.0)
       ];
 
+      // Sum of weights = 1.0 + 0.85 + 0.4 + 0.4 + 0.0 = 2.65
+      // Coverage % = (2.65 / 5) * 100 = 53%
+      // True Relevancy Gap % = 100% - 53% = 47%
       const res = calculateRelevancyGap(competitors, keyword);
-      // 3 out of 5 organic competitors are Tier 3
       expect(res.organicSampled).toBe(5);
       expect(res.organicTier1Count).toBe(1);
       expect(res.organicTier2Count).toBe(1);
-      expect(res.organicTier3Count).toBe(3);
-      expect(res.relevancyGapPercent).toBe(60); // (3 / 5) * 100 = 60%
+      expect(res.organicTier3Count).toBe(2);
+      expect(res.organicTier4Count).toBe(1);
+      expect(res.relevancyCoveragePercent).toBe(53);
+      expect(res.relevancyGapPercent).toBe(47);
     });
 
     it("tracks sponsored listings separately to prevent organic title density distortion", () => {
       const keyword = "carnivore electrolytes";
       const competitors = [
         // Organic competitors (4 sampled)
-        { title: "PeakForm Carnivore Electrolytes Powder", sponsored: false }, // Tier 1
-        { title: "Electrolytes for Carnivore Diet", sponsored: false }, // Tier 2
-        { title: "Generic Hydration Powder", sponsored: false }, // Tier 3
-        { title: "Daily Hydration Drink", sponsored: false }, // Tier 3
+        { title: "PeakForm Carnivore Electrolytes Powder", sponsored: false }, // Tier 1 (1.0)
+        { title: "Electrolytes for Carnivore Diet", sponsored: false },       // Tier 2 (0.85)
+        { title: "Generic Electrolyte Hydration Drink", sponsored: false },   // Tier 3 (0.4)
+        { title: "Organic Green Superfood", sponsored: false },               // Tier 4 (0.0)
 
         // Sponsored listings (2 sampled, both missing exact keyword)
-        { title: "Sponsored Superfood Green Blend", sponsored: true }, // Tier 3 Sponsored
-        { title: "Sponsored Multivitamin Gummies", sponsored: true }  // Tier 3 Sponsored
+        { title: "Sponsored Superfood Green Blend", sponsored: true },        // Tier 4
+        { title: "Sponsored Multivitamin Gummies", sponsored: true }         // Tier 4
       ];
 
       const res = calculateRelevancyGap(competitors, keyword);
@@ -132,12 +152,13 @@ describe("Intelligent SERP Title Parser & NLP Engine", () => {
       expect(res.organicSampled).toBe(4);
       expect(res.sponsoredSampled).toBe(2);
 
-      // Organic calculation: 2 missing out of 4 organic competitors = 50%
-      expect(res.organicTier3Count).toBe(2);
-      expect(res.relevancyGapPercent).toBe(50);
+      // Organic coverage = (1.0 + 0.85 + 0.4 + 0.0) / 4 = 2.25 / 4 = 56.25% -> 56%
+      // Organic True Relevancy Gap = 100% - 56% = 44%
+      expect(res.relevancyCoveragePercent).toBe(56);
+      expect(res.relevancyGapPercent).toBe(44);
 
-      // Sponsored calculation tracked separately: 2 missing out of 2 sponsored = 100%
-      expect(res.sponsoredTier3Count).toBe(2);
+      // Sponsored tracked separately: 0 coverage out of 2 = 100% gap
+      expect(res.sponsoredTier4Count).toBe(2);
       expect(res.sponsoredGapPercent).toBe(100);
     });
   });
