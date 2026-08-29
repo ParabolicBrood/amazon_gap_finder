@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { ActiveTab } from "../types";
 import { FreshnessBadge } from "./FreshnessBadge";
+import { UsageProgress } from "./UsageProgress";
 import { getInitialTheme, toggleTheme as doToggleTheme, ThemeMode } from "../utils/theme";
 
 interface SidebarShellProps {
@@ -166,6 +167,9 @@ export const SidebarShell: React.FC<SidebarShellProps> = ({
             <div className="hidden sm:block">
               <FreshnessBadge timestamp={Date.now()} />
             </div>
+
+            {/* Usage Progress Quota Widget */}
+            <UsageProgress />
 
             {/* Marketplace selector */}
             <div className="flex items-center gap-1 text-xs text-slate-800 dark:text-slate-300 bg-white dark:bg-slate-950 px-2.5 py-1 rounded-xl border border-slate-300 dark:border-slate-800">
