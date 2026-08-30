@@ -97,6 +97,7 @@ export const EvidenceLedgerModal: React.FC<EvidenceLedgerModalProps> = ({
           </div>
           <button
             onClick={onClose}
+            aria-label="Close modal"
             className="w-9 h-9 rounded-full bg-white dark:bg-slate-800 border-2 border-neutral-900 dark:border-slate-700 flex items-center justify-center text-neutral-900 dark:text-slate-200 hover:bg-neutral-100 dark:hover:bg-slate-700 transition-colors shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
           >
             <X className="w-5 h-5" />
