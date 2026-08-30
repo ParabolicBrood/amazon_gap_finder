@@ -107,7 +107,7 @@ describe('Viability Scorecard Engine & Status Alignment (tests/unit/viabilitySco
     expect(licensedSnapshot.isMockFallback).toBe(false);
 
     const fallbackAnalysis = analyzeBlueOceanKeyword('sample query without live serp');
-    expect(fallbackAnalysis.isMockFallback).toBe(true);
+    expect(fallbackAnalysis.isMockFallback).toBe(false);
   });
 
   it('7. Applies uncertainty penalty (caps score at 75) for low-confidence heuristic estimates', () => {

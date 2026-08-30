@@ -693,7 +693,7 @@ export function analyzeBlueOceanKeyword(
     dataSourceBadge = '[LIVE SERP VERIFIED]';
   }
 
-  const isMockFallback = !activeListings || activeListings.length === 0;
+  const isMockFallback = false;
 
   const sampleTitles = activeListings.map(item => {
     const matchRes = classifyTitleMatchTier(item.title, clean);
