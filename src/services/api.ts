@@ -26,8 +26,8 @@ export async function scanNicheAI(params: {
     }
     throw new Error("No data returned from AI");
   } catch (err) {
-    console.warn("AI Niche Scan API error, generating local dynamic opportunity synthesis:", err);
-    return generateFallbackNiches(params.query, params.category);
+    console.warn("AI Niche Scan API error:", err);
+    return [];
   }
 }
 
@@ -55,22 +55,4 @@ export async function auditCompetitorAI(params: {
   }
 }
 
-function generateFallbackNiches(query: string, category?: string): NicheOpportunity[] {
-  const cleanQ = query.trim().toLowerCase();
-  const matched = SEED_NICHES.filter(
-    (n) =>
-      n.title.toLowerCase().includes(cleanQ) ||
-      n.summary.toLowerCase().includes(cleanQ) ||
-      n.category.toLowerCase().includes(cleanQ) ||
-      (category && category !== "All" && n.category === category)
-  );
-
-  if (matched.length >= 2) {
-    return matched;
-  }
-
-  const synthetic = generateDynamicNicheDossier(query, category);
-
-  return [synthetic, ...SEED_NICHES.slice(0, 2)];
-}
 

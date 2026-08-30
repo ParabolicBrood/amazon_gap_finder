@@ -568,7 +568,7 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
       {liveDataUnavailable && (
         <div id="live-amazon-error-banner" className="p-4 bg-rose-100 dark:bg-rose-950/80 border-2 border-rose-600 dark:border-rose-800 rounded-2xl text-rose-950 dark:text-rose-100 font-bold text-sm shadow-md flex items-center gap-3">
           <AlertCircle className="w-6 h-6 text-rose-600 dark:text-rose-400 shrink-0" />
-          <span>❌ Live Amazon Data Unavailable: The request to Amazon was throttled or blocked. Analysis halted to ensure zero fake data.</span>
+          <span>❌ Real-time Amazon data could not be fetched. Scraping was throttled or blocked by Amazon. No fake data was generated.</span>
         </div>
       )}
 
