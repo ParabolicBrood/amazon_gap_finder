@@ -59,18 +59,21 @@ export const MARKETPLACE_LOCALIZATIONS: Record<string, MarketplaceLocalization> 
 };
 
 export function getMarketplaceLocalization(marketplace?: string): MarketplaceLocalization {
-  if (!marketplace) return MARKETPLACE_LOCALIZATIONS.US;
-  const upper = marketplace.toUpperCase().trim();
-  if (MARKETPLACE_LOCALIZATIONS[upper]) {
-    return MARKETPLACE_LOCALIZATIONS[upper];
+  if (!marketplace || typeof marketplace !== 'string') return MARKETPLACE_LOCALIZATIONS.US;
+  // Security input sanitization: restrict parameter length and neutralize special character injection
+  const cleaned = marketplace.replace(/[^a-zA-Z0-9.-]/g, '').toUpperCase().trim();
+  if (!cleaned || cleaned.length > 100) return MARKETPLACE_LOCALIZATIONS.US;
+
+  if (MARKETPLACE_LOCALIZATIONS[cleaned]) {
+    return MARKETPLACE_LOCALIZATIONS[cleaned];
   }
-  if (upper === 'GB' || upper === 'UK' || upper === 'CO.UK' || upper.includes('AMAZON.CO.UK')) {
+  if (cleaned === 'GB' || cleaned === 'UK' || cleaned === 'CO.UK' || cleaned.includes('AMAZON.CO.UK')) {
     return MARKETPLACE_LOCALIZATIONS.UK;
   }
-  if (upper === 'DE' || upper.includes('AMAZON.DE')) {
+  if (cleaned === 'DE' || cleaned.includes('AMAZON.DE')) {
     return MARKETPLACE_LOCALIZATIONS.DE;
   }
-  if (upper === 'CA' || upper.includes('AMAZON.CA')) {
+  if (cleaned === 'CA' || cleaned.includes('AMAZON.CA')) {
     return MARKETPLACE_LOCALIZATIONS.CA;
   }
   return MARKETPLACE_LOCALIZATIONS.US;

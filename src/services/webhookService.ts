@@ -266,6 +266,24 @@ export async function dispatchWebhook(
         headers['X-Webhook-Secret'] = endpoint.secretHeader;
       }
 
+      // Security SSRF Validation: Prevent Webhook dispatch to local/internal network interfaces
+      const parsedUrl = new URL(endpoint.url);
+      const hostname = parsedUrl.hostname.toLowerCase();
+      if (
+        hostname === 'localhost' ||
+        hostname === '127.0.0.1' ||
+        hostname === '0.0.0.0' ||
+        hostname === '::1' ||
+        hostname.endsWith('.local') ||
+        hostname.endsWith('.internal') ||
+        /^10\./.test(hostname) ||
+        /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(hostname) ||
+        /^192\.168\./.test(hostname) ||
+        /^169\.254\./.test(hostname)
+      ) {
+        throw new Error('SSRF_RESTRICTION: Webhook destination URL targeting internal/loopback network addresses is restricted.');
+      }
+
       const res = await fetch(endpoint.url, {
         method: 'POST',
         headers,
