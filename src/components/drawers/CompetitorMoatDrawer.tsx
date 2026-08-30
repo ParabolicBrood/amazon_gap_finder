@@ -2,63 +2,34 @@ import React from "react";
 import { Shield, Users, BarChart2, Star, Award, TrendingUp } from "lucide-react";
 import { SlideOverDrawer } from "../common/SlideOverDrawer";
 
+export interface CompetitorMoatItem {
+  asin: string;
+  brand: string;
+  title: string;
+  price: number;
+  reviews: number;
+  rating: number;
+  marketSharePercent: number;
+  moatLevel: string;
+}
+
 interface CompetitorMoatDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   title?: string;
   avgReviewsTop10?: number;
   adDensityPercent?: number;
+  competitors?: CompetitorMoatItem[];
 }
 
 export const CompetitorMoatDrawer: React.FC<CompetitorMoatDrawerProps> = ({
   isOpen,
   onClose,
-  title = "Bamboo Matcha Whisk (Relevancy Gap)",
-  avgReviewsTop10 = 145,
-  adDensityPercent = 25,
+  title = "Competitor Moat Analysis",
+  avgReviewsTop10 = 0,
+  adDensityPercent = 0,
+  competitors = [],
 }) => {
-  const mockCompetitors = [
-    {
-      asin: "B0912Z88QL",
-      brand: "Tealyra",
-      title: "Bamboo Matcha Whisk (Chasen) - 80 Pronged",
-      price: 16.50,
-      reviews: 210,
-      rating: 4.6,
-      marketSharePercent: 28,
-      moatLevel: "Low Moat",
-    },
-    {
-      asin: "B07K3M99X2",
-      brand: "JadeLeaf",
-      title: "Authentic Bamboo Chasen for Tea Ceremony",
-      price: 18.95,
-      reviews: 3890,
-      rating: 4.8,
-      marketSharePercent: 42,
-      moatLevel: "High Moat",
-    },
-    {
-      asin: "B089X1K9PL",
-      brand: "ZenMatcha",
-      title: "Handcrafted Whisk Tool with 100 Tines",
-      price: 24.99,
-      reviews: 1420,
-      rating: 4.4,
-      marketSharePercent: 18,
-      moatLevel: "Moderate",
-    },
-    {
-      asin: "B08W7721MN",
-      brand: "MatchaDNA",
-      title: "Japanese Style Tea Frother Tool",
-      price: 21.99,
-      reviews: 84,
-      rating: 4.1,
-      marketSharePercent: 12,
-      moatLevel: "Low Moat",
-    },
-  ];
 
   const moatTier =
     avgReviewsTop10 < 150
@@ -123,20 +94,24 @@ export const CompetitorMoatDrawer: React.FC<CompetitorMoatDrawerProps> = ({
         </div>
 
         <div className="space-y-3">
-          {mockCompetitors.map((comp) => (
-            <div key={comp.asin} className="space-y-1">
-              <div className="flex justify-between text-xs">
-                <span className="font-bold text-neutral-800 dark:text-slate-200">{comp.brand} ({comp.asin})</span>
-                <span className="font-mono text-indigo-600 dark:text-indigo-400 font-bold">{comp.marketSharePercent}% share</span>
+          {competitors.length === 0 ? (
+            <p className="text-xs text-neutral-500 dark:text-slate-400 italic">No live competitor concentration data available.</p>
+          ) : (
+            competitors.map((comp) => (
+              <div key={comp.asin} className="space-y-1">
+                <div className="flex justify-between text-xs">
+                  <span className="font-bold text-neutral-800 dark:text-slate-200">{comp.brand} ({comp.asin})</span>
+                  <span className="font-mono text-indigo-600 dark:text-indigo-400 font-bold">{comp.marketSharePercent}% share</span>
+                </div>
+                <div className="h-2 w-full bg-neutral-200 dark:bg-slate-900 rounded-full overflow-hidden">
+                  <div
+                    className="bg-indigo-500 h-full rounded-full transition-all duration-500"
+                    style={{ width: `${comp.marketSharePercent}%` }}
+                  />
+                </div>
               </div>
-              <div className="h-2 w-full bg-neutral-200 dark:bg-slate-900 rounded-full overflow-hidden">
-                <div
-                  className="bg-indigo-500 h-full rounded-full transition-all duration-500"
-                  style={{ width: `${comp.marketSharePercent}%` }}
-                />
-              </div>
-            </div>
-          ))}
+            ))
+          )}
         </div>
       </div>
 
@@ -158,19 +133,27 @@ export const CompetitorMoatDrawer: React.FC<CompetitorMoatDrawerProps> = ({
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-200 dark:divide-slate-900">
-              {mockCompetitors.map((comp) => (
-                <tr key={comp.asin} className="hover:bg-neutral-100 dark:hover:bg-slate-900/40 transition-colors">
-                  <td className="py-2.5 font-medium text-neutral-900 dark:text-white">
-                    {comp.brand} <span className="text-neutral-500 dark:text-slate-500 text-[10px]">({comp.asin})</span>
+              {competitors.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-4 text-center text-xs text-neutral-500 dark:text-slate-400 italic">
+                    No live competitor breakdown available.
                   </td>
-                  <td className="py-2.5 font-mono text-emerald-600 dark:text-emerald-400 font-bold">${comp.price.toFixed(2)}</td>
-                  <td className="py-2.5 font-mono">{comp.reviews.toLocaleString()}</td>
-                  <td className="py-2.5 font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1">
-                    <Star className="w-3 h-3 fill-amber-400 text-amber-500" /> {comp.rating}
-                  </td>
-                  <td className="py-2.5 text-right font-bold text-indigo-600 dark:text-indigo-400">{comp.moatLevel}</td>
                 </tr>
-              ))}
+              ) : (
+                competitors.map((comp) => (
+                  <tr key={comp.asin} className="hover:bg-neutral-100 dark:hover:bg-slate-900/40 transition-colors">
+                    <td className="py-2.5 font-medium text-neutral-900 dark:text-white">
+                      {comp.brand} <span className="text-neutral-500 dark:text-slate-500 text-[10px]">({comp.asin})</span>
+                    </td>
+                    <td className="py-2.5 font-mono text-emerald-600 dark:text-emerald-400 font-bold">${comp.price.toFixed(2)}</td>
+                    <td className="py-2.5 font-mono">{comp.reviews.toLocaleString()}</td>
+                    <td className="py-2.5 font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1">
+                      <Star className="w-3 h-3 fill-amber-400 text-amber-500" /> {comp.rating}
+                    </td>
+                    <td className="py-2.5 text-right font-bold text-indigo-600 dark:text-indigo-400">{comp.moatLevel}</td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>

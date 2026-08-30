@@ -59,9 +59,7 @@ export const ASINReverseAuditor: React.FC = () => {
       if ((result as any).status === 'LIVE_TEARDOWN_UNAVAILABLE' || (result as any).error === 'AMAZON_BLOCKED_OR_UNAVAILABLE') {
         setLiveDataUnavailable(true);
         setErrorMessage(
-          (result as any).error === 'AMAZON_BLOCKED_OR_UNAVAILABLE'
-            ? "❌ Live Amazon Data Unavailable: The request to Amazon was throttled or blocked. Analysis halted to ensure zero fake data."
-            : ((result as any).error || `Unable to fetch live reviews for ASIN ${inputQuery}. Amazon blocked the review request or no critical reviews exist.`)
+          "❌ Real-time Amazon data could not be fetched. Scraping was throttled or blocked by Amazon. No fake data was generated."
         );
         setAuditResult(null);
         return;
@@ -70,7 +68,7 @@ export const ASINReverseAuditor: React.FC = () => {
       setAuditResult(result);
     } catch (err: any) {
       setLiveDataUnavailable(true);
-      setErrorMessage("❌ Live Amazon Data Unavailable: The request to Amazon was throttled or blocked. Analysis halted to ensure zero fake data.");
+      setErrorMessage("❌ Real-time Amazon data could not be fetched. Scraping was throttled or blocked by Amazon. No fake data was generated.");
       setAuditResult(null);
     } finally {
       setIsLoading(false);
@@ -188,7 +186,7 @@ export const ASINReverseAuditor: React.FC = () => {
         {(errorMessage || liveDataUnavailable) && (
           <div id="asin-auditor-error-banner" className="mt-4 p-4 rounded-2xl bg-rose-100 dark:bg-rose-950/80 border-2 border-rose-600 dark:border-rose-800 text-sm font-bold text-rose-950 dark:text-rose-100 shadow-md flex items-center gap-3">
             <ShieldAlert className="w-6 h-6 text-rose-600 dark:text-rose-400 shrink-0" />
-            <span>{errorMessage || "❌ Live Amazon Data Unavailable: The request to Amazon was throttled or blocked. Analysis halted to ensure zero fake data."}</span>
+            <span>{errorMessage || "❌ Real-time Amazon data could not be fetched. Scraping was throttled or blocked by Amazon. No fake data was generated."}</span>
           </div>
         )}
       </div>

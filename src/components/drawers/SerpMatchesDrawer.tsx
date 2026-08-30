@@ -2,88 +2,39 @@ import React, { useState } from "react";
 import { Search, Tag, CheckCircle2, AlertTriangle, ExternalLink, Filter } from "lucide-react";
 import { SlideOverDrawer } from "../common/SlideOverDrawer";
 
+export interface SerpListingItem {
+  asin: string;
+  brand: string;
+  title: string;
+  rank: number;
+  price: number;
+  reviews: number;
+  exactMatch: boolean;
+  normalizedMatch?: boolean;
+  missingTerms?: string[];
+  sponsored?: boolean;
+}
+
 interface SerpMatchesDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   keyword?: string;
   monthlyVolume?: number;
   notInTitlePercent?: number;
+  listings?: SerpListingItem[];
 }
 
 export const SerpMatchesDrawer: React.FC<SerpMatchesDrawerProps> = ({
   isOpen,
   onClose,
-  keyword = "bamboo matcha whisk",
-  monthlyVolume = 48500,
-  notInTitlePercent = 72,
+  keyword = "Target Keyword",
+  monthlyVolume = 0,
+  notInTitlePercent = 0,
+  listings = [],
 }) => {
   const [filterType, setFilterType] = useState<"all" | "missing" | "exact">("all");
 
-  // Mock SERP page 1 listings analysis
-  const mockSerpListings = [
-    {
-      asin: "B089X1K9PL",
-      brand: "ZenMatcha",
-      title: "Handcrafted Whisk Tool with 100 Tines - Traditional Tea Maker",
-      rank: 1,
-      price: 24.99,
-      reviews: 1420,
-      exactMatch: false,
-      normalizedMatch: true,
-      missingTerms: ["bamboo", "matcha"],
-      sponsored: true,
-    },
-    {
-      asin: "B07K3M99X2",
-      brand: "JadeLeaf",
-      title: "Authentic Bamboo Chasen for Traditional Tea Ceremony",
-      rank: 2,
-      price: 18.95,
-      reviews: 3890,
-      exactMatch: false,
-      normalizedMatch: true,
-      missingTerms: ["matcha", "whisk"],
-      sponsored: false,
-    },
-    {
-      asin: "B0912Z88QL",
-      brand: "Tealyra",
-      title: "Bamboo Matcha Whisk (Chasen) - 80 Pronged Golden Bamboo",
-      rank: 3,
-      price: 16.50,
-      reviews: 210,
-      exactMatch: true,
-      normalizedMatch: true,
-      missingTerms: [],
-      sponsored: false,
-    },
-    {
-      asin: "B08W7721MN",
-      brand: "MatchaDNA",
-      title: "Japanese Style Tea Frother Tool - Eco Friendly Natural Wooden Strainer",
-      rank: 4,
-      price: 21.99,
-      reviews: 84,
-      exactMatch: false,
-      normalizedMatch: false,
-      missingTerms: ["bamboo", "matcha", "whisk"],
-      sponsored: false,
-    },
-    {
-      asin: "B07H89KLP1",
-      brand: "CraftTea Co",
-      title: "Traditional 100-Prong Bamboo Whisk for Powdered Green Tea",
-      rank: 5,
-      price: 19.99,
-      reviews: 340,
-      exactMatch: false,
-      normalizedMatch: true,
-      missingTerms: ["matcha"],
-      sponsored: true,
-    },
-  ];
-
-  const filteredListings = mockSerpListings.filter((item) => {
+  const filteredListings = listings.filter((item) => {
     if (filterType === "missing") return !item.exactMatch;
     if (filterType === "exact") return item.exactMatch;
     return true;
@@ -163,7 +114,7 @@ export const SerpMatchesDrawer: React.FC<SerpMatchesDrawerProps> = ({
                 : "text-neutral-600 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-white"
             }`}
           >
-            All (5)
+            All ({listings.length})
           </button>
           <button
             onClick={() => setFilterType("missing")}
@@ -173,7 +124,7 @@ export const SerpMatchesDrawer: React.FC<SerpMatchesDrawerProps> = ({
                 : "text-neutral-600 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-white"
             }`}
           >
-            Title Gaps ({mockSerpListings.filter((i) => !i.exactMatch).length})
+            Title Gaps ({listings.filter((i) => !i.exactMatch).length})
           </button>
           <button
             onClick={() => setFilterType("exact")}
@@ -183,76 +134,80 @@ export const SerpMatchesDrawer: React.FC<SerpMatchesDrawerProps> = ({
                 : "text-neutral-600 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-white"
             }`}
           >
-            Exact Matches ({mockSerpListings.filter((i) => i.exactMatch).length})
+            Exact Matches ({listings.filter((i) => i.exactMatch).length})
           </button>
         </div>
       </div>
 
       {/* SERP Competitor Listings Feed */}
       <div className="space-y-3">
-        {filteredListings.map((listing) => (
-          <div
-            key={listing.asin}
-            className="p-4 rounded-2xl bg-neutral-50 dark:bg-slate-950/60 border border-neutral-200 dark:border-slate-800 hover:border-neutral-300 dark:hover:border-slate-700 transition-colors space-y-3"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-neutral-200 dark:bg-slate-800 text-neutral-700 dark:text-slate-300 text-xs font-bold flex items-center justify-center border border-neutral-300 dark:border-slate-700">
-                  #{listing.rank}
-                </span>
-                <span className="text-xs font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-wide">
-                  {listing.brand}
-                </span>
-                {listing.sponsored && (
-                  <span className="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-500/10 text-amber-950 dark:text-amber-400 text-[10px] font-bold border border-amber-300 dark:border-amber-500/20">
-                    Sponsored Ad
+        {filteredListings.length === 0 ? (
+          <p className="p-6 text-center text-xs text-neutral-500 dark:text-slate-400 italic">No live SERP listing matches available.</p>
+        ) : (
+          filteredListings.map((listing) => (
+            <div
+              key={listing.asin}
+              className="p-4 rounded-2xl bg-neutral-50 dark:bg-slate-950/60 border border-neutral-200 dark:border-slate-800 hover:border-neutral-300 dark:hover:border-slate-700 transition-colors space-y-3"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <span className="w-6 h-6 rounded-full bg-neutral-200 dark:bg-slate-800 text-neutral-700 dark:text-slate-300 text-xs font-bold flex items-center justify-center border border-neutral-300 dark:border-slate-700">
+                    #{listing.rank}
                   </span>
-                )}
-              </div>
-              <span className="text-xs font-mono font-bold text-neutral-500 dark:text-slate-400">
-                {listing.asin}
-              </span>
-            </div>
-
-            <h4 className="text-sm font-semibold text-neutral-900 dark:text-slate-200 leading-snug">
-              {listing.title}
-            </h4>
-
-            {/* Match Status & Tags */}
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-neutral-200 dark:border-slate-900">
-              <div className="flex items-center gap-2">
-                {listing.exactMatch ? (
-                  <span className="text-xs text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">
-                    <CheckCircle2 className="w-3.5 h-3.5" /> Exact Phrase Match
+                  <span className="text-xs font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-wide">
+                    {listing.brand}
                   </span>
-                ) : (
-                  <span className="text-xs text-amber-600 dark:text-amber-400 font-bold flex items-center gap-1">
-                    <AlertTriangle className="w-3.5 h-3.5" /> Missing Exact Phrase
-                  </span>
-                )}
-              </div>
-
-              {listing.missingTerms.length > 0 && (
-                <div className="flex items-center gap-1 text-[11px]">
-                  <span className="text-neutral-500 dark:text-slate-500">Missing tags:</span>
-                  {listing.missingTerms.map((term) => (
-                    <span
-                      key={term}
-                      className="px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-500/10 text-rose-950 dark:text-rose-300 font-mono text-[10px] border border-rose-300 dark:border-rose-500/20"
-                    >
-                      +{term}
+                  {listing.sponsored && (
+                    <span className="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-500/10 text-amber-950 dark:text-amber-400 text-[10px] font-bold border border-amber-300 dark:border-amber-500/20">
+                      Sponsored Ad
                     </span>
-                  ))}
+                  )}
                 </div>
-              )}
-            </div>
+                <span className="text-xs font-mono font-bold text-neutral-500 dark:text-slate-400">
+                  {listing.asin}
+                </span>
+              </div>
 
-            <div className="flex items-center justify-between text-xs text-neutral-600 dark:text-slate-400 pt-1">
-              <span>Price: <strong className="text-neutral-900 dark:text-white">${listing.price}</strong></span>
-              <span>Reviews: <strong className="text-neutral-900 dark:text-white">{listing.reviews.toLocaleString()}</strong></span>
+              <h4 className="text-sm font-semibold text-neutral-900 dark:text-slate-200 leading-snug">
+                {listing.title}
+              </h4>
+
+              {/* Match Status & Tags */}
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-neutral-200 dark:border-slate-900">
+                <div className="flex items-center gap-2">
+                  {listing.exactMatch ? (
+                    <span className="text-xs text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">
+                      <CheckCircle2 className="w-3.5 h-3.5" /> Exact Phrase Match
+                    </span>
+                  ) : (
+                    <span className="text-xs text-amber-600 dark:text-amber-400 font-bold flex items-center gap-1">
+                      <AlertTriangle className="w-3.5 h-3.5" /> Missing Exact Phrase
+                    </span>
+                  )}
+                </div>
+
+                {listing.missingTerms && listing.missingTerms.length > 0 && (
+                  <div className="flex items-center gap-1 text-[11px]">
+                    <span className="text-neutral-500 dark:text-slate-500">Missing tags:</span>
+                    {listing.missingTerms.map((term) => (
+                      <span
+                        key={term}
+                        className="px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-500/10 text-rose-950 dark:text-rose-300 font-mono text-[10px] border border-rose-300 dark:border-rose-500/20"
+                      >
+                        +{term}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center justify-between text-xs text-neutral-600 dark:text-slate-400 pt-1">
+                <span>Price: <strong className="text-neutral-900 dark:text-white">${listing.price}</strong></span>
+                <span>Reviews: <strong className="text-neutral-900 dark:text-white">{listing.reviews.toLocaleString()}</strong></span>
+              </div>
             </div>
-          </div>
-        ))}
+          ))
+        )}
       </div>
 
       {/* Action Prompt */}
