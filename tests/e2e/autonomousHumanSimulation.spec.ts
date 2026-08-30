@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { chromium, Browser, Page } from "playwright";
-import { writeFileSync, unlinkSync, existsSync, mkdirSync } from "fs";
-import { join, dirname } from "path";
+import { writeFileSync, unlinkSync, existsSync, mkdirSync } from "node:fs";
+import { join, dirname } from "node:path";
+import process from "node:process";
 
 describe("Autonomous Headless Browser E2E Simulation & Zero-Mock Verification", () => {
   let browser: Browser;
@@ -16,12 +17,13 @@ describe("Autonomous Headless Browser E2E Simulation & Zero-Mock Verification", 
       rows.push(`"synthetic gap product ${i}",${1000 + i},${24.99 + (i % 10)},${100 + (i % 50)},${70 + (i % 25)},${75 + (i % 20)}`);
     }
     const fixtureDir = dirname(fixturePath);
-    if (!existsSync(fixtureDir)) {
-      mkdirSync(fixtureDir, { recursive: true });
-    }
+    mkdirSync(fixtureDir, { recursive: true });
     writeFileSync(fixturePath, csvHeaders + rows.join("\n"), "utf-8");
 
-    browser = await chromium.launch({ headless: true });
+    browser = await chromium.launch({
+      headless: true,
+      args: ['--no-sandbox', '--disable-setuid-sandbox']
+    });
     page = await browser.newPage();
   }, 30000);
 
