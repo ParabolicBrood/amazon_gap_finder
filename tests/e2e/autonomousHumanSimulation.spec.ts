@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { chromium, Browser, Page } from "playwright";
-import { writeFileSync, unlinkSync, existsSync } from "fs";
-import { join } from "path";
+import { writeFileSync, unlinkSync, existsSync, mkdirSync } from "fs";
+import { join, dirname } from "path";
 
 describe("Autonomous Headless Browser E2E Simulation & Zero-Mock Verification", () => {
   let browser: Browser;
@@ -14,6 +14,10 @@ describe("Autonomous Headless Browser E2E Simulation & Zero-Mock Verification", 
     const rows: string[] = [];
     for (let i = 1; i <= 1000; i++) {
       rows.push(`"synthetic gap product ${i}",${1000 + i},${24.99 + (i % 10)},${100 + (i % 50)},${70 + (i % 25)},${75 + (i % 20)}`);
+    }
+    const fixtureDir = dirname(fixturePath);
+    if (!existsSync(fixtureDir)) {
+      mkdirSync(fixtureDir, { recursive: true });
     }
     writeFileSync(fixturePath, csvHeaders + rows.join("\n"), "utf-8");
 
