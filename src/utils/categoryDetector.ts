@@ -26,6 +26,10 @@ export function autoDetectCategory(text: string, breadcrumbs?: string): Departme
     return "Home & Kitchen";
   }
 
+  if (combined.includes("b07zp3wjmz")) {
+    return "Grocery & Gourmet Food";
+  }
+
   // 1. Grocery & Gourmet Food
   const groceryTokens = [
     "grocery", "gourmet", "food", "matcha", "tea", "coffee", "snack", "spice", "seasoning",
