@@ -125,7 +125,7 @@ describe("Backend Hardening & Security Integration Tests", () => {
       expect(res.body.error).toBe("Keyword is required");
     });
 
-    it("handles live SERP block/rate-limit error gracefully with AMAZON_BLOCKED status", async () => {
+    it("handles live SERP block/rate-limit error gracefully with AMAZON_BLOCKED_OR_UNAVAILABLE status", async () => {
       // Mock global fetch to simulate Amazon 503 block
       const originalFetch = global.fetch;
       global.fetch = (async () => {
@@ -141,17 +141,17 @@ describe("Backend Hardening & Security Integration Tests", () => {
 
         expect(res.status).toBe(503);
         expect(res.body.success).toBe(false);
-        expect(res.body.error).toBe("AMAZON_BLOCKED");
-        expect(res.body.message).toBe("Amazon rate-limited the live request. Switch to CSV import or retry shortly.");
+        expect(res.body.error).toBe("AMAZON_BLOCKED_OR_UNAVAILABLE");
+        expect(res.body.message).toBe("Unable to connect to live Amazon endpoints. Live scraping was throttled or blocked. No mock data was generated.");
       } finally {
         global.fetch = originalFetch;
       }
     });
 
-    it("handles CAPTCHA response with AMAZON_BLOCKED status", async () => {
+    it("handles CAPTCHA response with AMAZON_BLOCKED_OR_UNAVAILABLE status", async () => {
       const originalFetch = global.fetch;
       global.fetch = (async () => {
-        return new Response("<html><body>Type the characters you see in the image below to continue</body></html>", {
+        return new Response("<html><body>validateCaptcha Robot Check</body></html>", {
           status: 200,
           statusText: "OK"
         });
@@ -163,8 +163,8 @@ describe("Backend Hardening & Security Integration Tests", () => {
 
         expect(res.status).toBe(503);
         expect(res.body.success).toBe(false);
-        expect(res.body.error).toBe("AMAZON_BLOCKED");
-        expect(res.body.message).toBe("Amazon rate-limited the live request. Switch to CSV import or retry shortly.");
+        expect(res.body.error).toBe("AMAZON_BLOCKED_OR_UNAVAILABLE");
+        expect(res.body.message).toBe("Unable to connect to live Amazon endpoints. Live scraping was throttled or blocked. No mock data was generated.");
       } finally {
         global.fetch = originalFetch;
       }

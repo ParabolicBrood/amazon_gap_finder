@@ -101,6 +101,7 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
 
   // Execution State
   const [isRunning, setIsRunning] = useState<boolean>(false);
+  const [liveDataUnavailable, setLiveDataUnavailable] = useState<boolean>(false);
   const [currentProgress, setCurrentProgress] = useState<{
     processedCount: number;
     currentKeyword: string;
@@ -113,12 +114,11 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
 
   // Results State
   const [results, setResults] = useState<BlueOceanKeywordResult[]>(() => {
-    // Pre-populate with immediate initial high-relevancy results based on seeds
     return [
-      analyzeBlueOceanKeyword("carnivore electrolytes", 0, 1),
-      analyzeBlueOceanKeyword("berberine tea", 0, 1),
-      analyzeBlueOceanKeyword("organic turmeric", 0, 1),
-      analyzeBlueOceanKeyword("apigenin powder", 0, 1)
+      analyzeBlueOceanKeyword("carnivore electrolytes", 0, 1, undefined, true),
+      analyzeBlueOceanKeyword("berberine tea", 0, 1, undefined, true),
+      analyzeBlueOceanKeyword("organic turmeric", 0, 1, undefined, true),
+      analyzeBlueOceanKeyword("apigenin powder", 0, 1, undefined, true)
     ];
   });
 
@@ -183,6 +183,7 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
     if (seeds.length === 0) return;
 
     setIsRunning(true);
+    setLiveDataUnavailable(false);
     setRemainingCredits(prev => Math.max(0, prev - 1));
     setCurrentProgress({
       processedCount: 0,
@@ -203,9 +204,16 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
           setResults(update.results);
         }
       );
-      setResults(discovered);
+      if (!discovered || discovered.length === 0) {
+        setResults([]);
+        setLiveDataUnavailable(true);
+      } else {
+        setResults(discovered);
+      }
     } catch (err) {
       console.error("Discovery error:", err);
+      setResults([]);
+      setLiveDataUnavailable(true);
     } finally {
       setIsRunning(false);
     }
@@ -350,7 +358,8 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
             <button
               id="export-blue-ocean-csv-btn"
               onClick={handleExportSanitizedCSV}
-              className="px-4 py-2.5 rounded-2xl bg-neutral-900 dark:bg-slate-950 hover:bg-neutral-800 text-white text-xs font-black uppercase tracking-tight border-2 border-neutral-900 dark:border-slate-700 flex items-center justify-center gap-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none active:translate-x-0.5 active:translate-y-0.5 transition-all w-full sm:w-auto"
+              disabled={liveDataUnavailable || filteredResults.length === 0}
+              className="px-4 py-2.5 rounded-2xl bg-neutral-900 dark:bg-slate-950 hover:bg-neutral-800 disabled:opacity-50 text-white text-xs font-black uppercase tracking-tight border-2 border-neutral-900 dark:border-slate-700 flex items-center justify-center gap-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none active:translate-x-0.5 active:translate-y-0.5 transition-all w-full sm:w-auto"
             >
               <Download className="w-4 h-4 text-amber-400" />
               <span>Export Sanitized CSV</span>
@@ -554,6 +563,14 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
         </div>
 
       </div>
+
+      {/* Fail-Closed Live Data Error Alert Banner */}
+      {liveDataUnavailable && (
+        <div id="live-amazon-error-banner" className="p-4 bg-rose-100 dark:bg-rose-950/80 border-2 border-rose-600 dark:border-rose-800 rounded-2xl text-rose-950 dark:text-rose-100 font-bold text-sm shadow-md flex items-center gap-3">
+          <AlertCircle className="w-6 h-6 text-rose-600 dark:text-rose-400 shrink-0" />
+          <span>❌ Live Amazon Data Unavailable: The request to Amazon was throttled or blocked. Analysis halted to ensure zero fake data.</span>
+        </div>
+      )}
 
       {/* Primary Results Table (Section 34) */}
       <div className="bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none space-y-5">

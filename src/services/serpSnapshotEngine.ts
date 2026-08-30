@@ -6,7 +6,15 @@
 import { MetricProvenance } from '../types/provenance.types';
 import { getMarketplaceLocalization } from './clientLiveScraper';
 
-export type SERPSourceType = 'user-import' | 'licensed-api' | 'demo-fixture';
+export class AmazonLiveBlockedException extends Error {
+  public readonly code = 'AMAZON_BLOCKED_OR_UNAVAILABLE';
+  constructor(message = 'Unable to connect to live Amazon endpoints. Live scraping was throttled or blocked. No mock data was generated.') {
+    super(message);
+    this.name = 'AmazonLiveBlockedException';
+  }
+}
+
+export type SERPSourceType = 'user-import' | 'licensed-api';
 
 export interface SERPItemRecord {
   rank: number; // 1-indexed rank on SERP
@@ -81,57 +89,7 @@ export interface SERPSnapshotProvider {
 }
 
 /**
-  * 1. Demo Fixture Provider (Clearly Labeled Demo Data)
-  */
-export class DemoFixtureSERPProvider implements SERPSnapshotProvider {
-  providerId = 'demo-fixture-provider';
-  providerName = 'Amazon Gap Finder Demo Fixture Repository';
-  sourceType: SERPSourceType = 'demo-fixture';
-
-  async fetchSnapshot(keyword: string, marketplace = 'US', category = 'Home & Kitchen'): Promise<SERPSnapshotCollection> {
-    const cleanKw = keyword.toLowerCase().trim();
-    const timestamp = Date.now();
-
-    const items: SERPItemRecord[] = [
-      { rank: 1, asin: 'B08X12345A', title: `Premium ${keyword} with Advanced Ergonomic Grip - Stainless Steel`, brand: `Apex ${category.split(' ')[0]}`, price: 29.99, rating: 4.7, reviewCount: 1420, isSponsored: false, fulfillment: 'FBA', imageCount: 7, hasAplusContent: true, bulletCount: 5 },
-      { rank: 2, asin: 'B09Y67890B', title: `Professional Grade ${keyword} Organizer Kit (2026 Edition)`, brand: `NordicCraft`, price: 24.50, rating: 4.6, reviewCount: 890, isSponsored: false, fulfillment: 'FBA', imageCount: 6, hasAplusContent: true, bulletCount: 5 },
-      { rank: 3, asin: 'B07Z99887C', title: `${keyword.toUpperCase()} - Heavy Duty Commercial Quality`, brand: `Apex ${category.split(' ')[0]}`, price: 34.99, rating: 4.8, reviewCount: 2310, isSponsored: true, fulfillment: 'Amazon', imageCount: 8, hasAplusContent: true, bulletCount: 5 },
-      { rank: 4, asin: 'B08W55443D', title: `Compact ${keyword} for Small Spaces & Travel`, brand: `UrbanLiving`, price: 19.99, rating: 4.4, reviewCount: 380, isSponsored: false, fulfillment: 'FBM', imageCount: 5, hasAplusContent: false, bulletCount: 4 },
-      { rank: 5, asin: 'B09Q11223E', title: `All-in-One ${keyword} Starter Bundle with Accessories`, brand: `CraftsmanPro`, price: 42.00, rating: 4.5, reviewCount: 610, isSponsored: true, fulfillment: 'FBA', imageCount: 7, hasAplusContent: true, bulletCount: 5 },
-      { rank: 6, asin: 'B07K88990F', title: `Silicone Protective Sleeve for ${keyword}`, brand: `ShieldTech`, price: 14.99, rating: 4.2, reviewCount: 210, isSponsored: false, fulfillment: 'FBA', imageCount: 4, hasAplusContent: false, bulletCount: 3 },
-      { rank: 7, asin: 'B08J33221G', title: `Luxury Gift Edition ${keyword} Set`, brand: `NordicCraft`, price: 49.99, rating: 4.9, reviewCount: 950, isSponsored: false, fulfillment: 'FBA', imageCount: 9, hasAplusContent: true, bulletCount: 5 },
-      { rank: 8, asin: 'B09H55667H', title: `Basic Replacement Parts for ${keyword}`, brand: `GenericParts`, price: 9.99, rating: 3.9, reviewCount: 140, isSponsored: true, fulfillment: 'FBM', imageCount: 3, hasAplusContent: false, bulletCount: 3 },
-      { rank: 9, asin: 'B07M22334I', title: `Multi-Purpose ${keyword} Holder Stand`, brand: `StandMaster`, price: 21.99, rating: 4.3, reviewCount: 450, isSponsored: false, fulfillment: 'FBA', imageCount: 6, hasAplusContent: true, bulletCount: 4 },
-      { rank: 10, asin: 'B08N77889J', title: `Eco-Friendly Bamboo ${keyword}`, brand: `EcoHome`, price: 27.50, rating: 4.6, reviewCount: 780, isSponsored: false, fulfillment: 'FBA', imageCount: 6, hasAplusContent: true, bulletCount: 5 }
-    ];
-
-    const provenance: MetricProvenance = {
-      sourceName: this.providerName,
-      classification: 'modeled heuristic',
-      retrievedTimestamp: timestamp,
-      marketplace,
-      category,
-      modelVersion: 'v3.0.0-demo-fixture',
-      isObserved: false
-    };
-
-    return {
-      id: `demo_snapshot_${cleanKw.replace(/\s+/g, '_')}_${timestamp}`,
-      keyword: inputKeywordFormatter(keyword),
-      marketplace,
-      category,
-      retrievedTimestamp: timestamp,
-      sourceType: 'demo-fixture',
-      sourceName: this.providerName,
-      items,
-      provenance,
-      isMockFallback: true
-    };
-  }
-}
-
-/**
-  * 2. User-Authorized Import Provider (CSV / Seller Central / API Token Export)
+  * 1. User-Authorized Import Provider (CSV / Seller Central / API Token Export)
   */
 export class UserAuthorizedImportSERPProvider implements SERPSnapshotProvider {
   providerId = 'user-import-provider';
@@ -149,7 +107,7 @@ export class UserAuthorizedImportSERPProvider implements SERPSnapshotProvider {
     if (this.importedDataMap.has(key)) {
       return this.importedDataMap.get(key)!;
     }
-    throw new Error(`No user-authorized SERP import found for keyword "${keyword}" in marketplace ${marketplace}. Please upload an authorized CSV report or use demo fixtures.`);
+    throw new AmazonLiveBlockedException(`No user-authorized SERP import found for keyword "${keyword}" in marketplace ${marketplace}. No mock data generated.`);
   }
 }
 
@@ -308,9 +266,9 @@ export function calculateSERPGaps(snapshot: SERPSnapshotCollection): SERPGapAnal
     top3ReviewMoatAvg,
     top10ReviewMoatAvg,
     priceDispersion: { min, max, mean, median, stdDev },
-    sourceLabel: `${snapshot.sourceName} [${snapshot.sourceType === 'demo-fixture' ? 'Demo Fixture - Non-Observed' : 'Observed / Authorized'}]`,
+    sourceLabel: `${snapshot.sourceName} [Observed / Authorized]`,
     isObserved: snapshot.provenance.isObserved,
-    isMockFallback: snapshot.isMockFallback ?? (snapshot.sourceType === 'demo-fixture')
+    isMockFallback: false
   };
 }
 
