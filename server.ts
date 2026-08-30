@@ -11,7 +11,7 @@ import { proxyManager } from "./src/services/proxyManager";
 import { DEFAULT_AMAZON_TAXONOMY, parseAmazonDirectoryHtml } from "./src/services/amazonTaxonomyCrawler";
 import { generateCategoryAwareAudit, generateReviewTeardownAnalysis } from "./src/services/reviewDefectMiningEngine";
 import { parseAmazonSerpHtml, DEFAULT_BROWSER_HEADERS, getMarketplaceLocalization, getLocalizedBrowserHeaders, ScrapedListing } from "./src/services/clientLiveScraper";
-import { serpSnapshotCacheManager, generateSnapshotCacheKey } from "./src/services/serpSnapshotEngine";
+import { serpSnapshotCacheManager, generateSnapshotCacheKey, AmazonLiveBlockedException } from "./src/services/serpSnapshotEngine";
 import { executeBulkIngestionPipelineAsync, BulkFilePayload } from "./src/services/csvBulkIngestionEngine";
 import {
   fetchLiveAutocompleteStream,
@@ -1009,7 +1009,7 @@ Return JSON.`;
           );
 
           if (!result.success || result.rateLimited) {
-            throw new Error("AMAZON_BLOCKED");
+            throw new AmazonLiveBlockedException();
           }
 
           return {
@@ -1029,21 +1029,23 @@ Return JSON.`;
       res.setHeader("X-Cache-Status", "MISS");
       return res.status(503).json({
         success: false,
-        error: "AMAZON_BLOCKED",
-        message: "Amazon rate-limited the live request. Switch to CSV import or retry shortly."
+        error: "AMAZON_BLOCKED_OR_UNAVAILABLE",
+        message: "Unable to connect to live Amazon endpoints. Live scraping was throttled or blocked. No mock data was generated."
       });
     }
   };
 
+  app.get("/api/serp", handleLiveSerpScrape);
+  app.post("/api/serp", handleLiveSerpScrape);
   app.get("/api/scrape/live-serp", handleLiveSerpScrape);
   app.post("/api/scrape/live-serp", handleLiveSerpScrape);
 
-  // Real Amazon Live Autocomplete Proxy with Validation (Discovery endpoint excluded from global rate-limiter)
-  app.get("/api/amazon-autocomplete", validateQuery(autocompleteQuerySchema), async (req, res) => {
+  // Real Amazon Live Autocomplete Proxy Handler
+  const handleLiveAutocomplete = async (req: Request, res: Response) => {
     try {
-      const q = String(req.query.q || "").trim();
-      const marketplace = String(req.query.marketplace || "US").toUpperCase();
-      const rawAlias = String(req.query.alias || "aps").trim();
+      const q = String(req.query.q || req.query.keyword || req.body?.q || req.body?.keyword || "").trim();
+      const marketplace = String(req.query.marketplace || req.body?.marketplace || "US").toUpperCase();
+      const rawAlias = String(req.query.alias || req.query.categoryAlias || req.body?.alias || req.body?.categoryAlias || "aps").trim();
 
       let mappedAlias = rawAlias;
       if (rawAlias.startsWith("i=")) {
@@ -1071,16 +1073,8 @@ Return JSON.`;
         streamerRes = await fetchLiveAutocompleteStream(q, marketplace, "aps");
       }
 
-      if (streamerRes.rateLimited) {
-        return res.status(429).json({
-          success: false,
-          suggestions: [],
-          prefix: q,
-          live: false,
-          rateLimited: true,
-          error: "RATE_LIMITED",
-          message: "Amazon autocomplete API rate limited after retries."
-        });
+      if (streamerRes.rateLimited || !streamerRes.success) {
+        throw new AmazonLiveBlockedException();
       }
 
       return res.json({
@@ -1091,9 +1085,16 @@ Return JSON.`;
         alias
       });
     } catch (error) {
-      return res.json({ success: false, suggestions: [], prefix: String(req.query.q || ""), live: false });
+      return res.status(503).json({
+        success: false,
+        error: "AMAZON_BLOCKED_OR_UNAVAILABLE",
+        message: "Unable to connect to live Amazon endpoints. Live scraping was throttled or blocked. No mock data was generated."
+      });
     }
-  });
+  };
+
+  app.get("/api/amazon-suggest", validateQuery(autocompleteQuerySchema), handleLiveAutocomplete);
+  app.get("/api/amazon-autocomplete", validateQuery(autocompleteQuerySchema), handleLiveAutocomplete);
 
   // Global Safe Error Handling Middleware
   app.use((err: any, req: Request, res: Response, _next: NextFunction) => {

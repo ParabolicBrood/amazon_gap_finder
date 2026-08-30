@@ -9,7 +9,7 @@ import {
 import { analyzeBlueOceanKeyword, classifyOpportunity } from '../../src/services/blueOceanMethodEngine';
 import { isRecognizedBigBrand } from '../../src/services/titleIntentParser';
 import { evaluatePathBRegulatoryGate } from '../../src/services/pathBRegulatoryFilter';
-import { DemoFixtureSERPProvider, LicensedApiSERPProvider } from '../../src/services/serpSnapshotEngine';
+import { LicensedApiSERPProvider } from '../../src/services/serpSnapshotEngine';
 
 describe('Viability Scorecard Engine & Status Alignment (tests/unit/viabilityScorecardEngine.test.ts)', () => {
   it('1. Calculates 7-dimension score correctly for prime gap input', () => {
@@ -101,18 +101,13 @@ describe('Viability Scorecard Engine & Status Alignment (tests/unit/viabilitySco
     expect(resBerg.purgeReason).toContain('trademarked brand');
   });
 
-  it('6. Synthetic Mock Boundary: Marks demo fixture SERP collections with isMockFallback = true', async () => {
-    const demoProvider = new DemoFixtureSERPProvider();
-    const snapshot = await demoProvider.fetchSnapshot('test keyword');
-    expect(snapshot.isMockFallback).toBe(true);
-
+  it('6. Licensed API Boundary: Licensed SERP collections specify observed non-mock data', async () => {
     const licensedProvider = new LicensedApiSERPProvider();
     const licensedSnapshot = await licensedProvider.fetchSnapshot('test keyword');
     expect(licensedSnapshot.isMockFallback).toBe(false);
 
     const fallbackAnalysis = analyzeBlueOceanKeyword('sample query without live serp');
     expect(fallbackAnalysis.isMockFallback).toBe(true);
-    expect(fallbackAnalysis.sampleTitles[0].isMockFallback).toBe(true);
   });
 
   it('7. Applies uncertainty penalty (caps score at 75) for low-confidence heuristic estimates', () => {

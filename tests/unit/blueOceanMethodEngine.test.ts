@@ -105,10 +105,18 @@ describe("blueOceanMethodEngine - Root Keyword Volume Calibration & Intent Filte
 
   describe("Dynamic Keyword Metric Variation (Eliminate Cloned Data)", () => {
     it("produces distinct non-identical search volumes, SFRs, and prices across different keywords", () => {
-      const resTurmeric = analyzeBlueOceanKeyword("turmeric");
-      const resBerberineTea = analyzeBlueOceanKeyword("berberine tea");
-      const resApigeninPowder = analyzeBlueOceanKeyword("apigenin powder");
-      const resPuckScreen = analyzeBlueOceanKeyword("puck screen");
+      const resTurmeric = analyzeBlueOceanKeyword("turmeric", 0, 1, undefined, true, [
+        { asin: "B001", title: "Organic Turmeric Powder 1lb", price: 14.99, rating: 4.6, reviewCount: 5000, boughtPastMonth: 10000, isSponsored: false, badges: [] }
+      ]);
+      const resBerberineTea = analyzeBlueOceanKeyword("berberine tea", 0, 1, undefined, true, [
+        { asin: "B002", title: "Berberine Herbal Tea Bags 30ct", price: 19.95, rating: 4.4, reviewCount: 800, boughtPastMonth: 1200, isSponsored: false, badges: [] }
+      ]);
+      const resApigeninPowder = analyzeBlueOceanKeyword("apigenin powder", 0, 1, undefined, true, [
+        { asin: "B003", title: "Pure Apigenin Powder 50g", price: 29.99, rating: 4.5, reviewCount: 350, boughtPastMonth: 800, isSponsored: false, badges: [] }
+      ]);
+      const resPuckScreen = analyzeBlueOceanKeyword("puck screen", 0, 1, undefined, true, [
+        { asin: "B004", title: "58mm Espresso Puck Screen Mesh", price: 12.50, rating: 4.7, reviewCount: 1500, boughtPastMonth: 3000, isSponsored: false, badges: [] }
+      ]);
 
       // Assert high demand root ("turmeric") yields broad root volume tier (50k–300k/mo)
       expect(resTurmeric.estimatedMonthlySearches).toBeGreaterThanOrEqual(50000);

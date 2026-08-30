@@ -159,6 +159,7 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
   const [searchTerm, setSearchTerm] = useState<string>("");
   const [showAdvancedConfig, setShowAdvancedConfig] = useState<boolean>(false);
   const [autoScroll, setAutoScroll] = useState<boolean>(true);
+  const [liveDataUnavailable, setLiveDataUnavailable] = useState<boolean>(false);
 
   const terminalEndRef = useRef<HTMLDivElement | null>(null);
   const sessionRef = useRef<AutoPilotHunterSession | null>(null);
@@ -259,6 +260,7 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
       // Completed callback
     };
 
+    setLiveDataUnavailable(false);
     newSession.start();
   }, [
     sessionStats.status,
@@ -319,7 +321,7 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
 
   // Export CSV
   const handleExportCSV = () => {
-    if (discoveredGaps.length === 0) return;
+    if (discoveredGaps.length === 0 || liveDataUnavailable) return;
     const csvContent = generateSanitizedCSV(discoveredGaps, marketplace);
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -363,6 +365,14 @@ export const AutoPilotHunterView: React.FC<AutoPilotHunterViewProps> = ({
   return (
     <div className="space-y-6">
       
+      {/* Fail-Closed Live Data Error Alert Banner */}
+      {liveDataUnavailable && (
+        <div id="autopilot-live-error-banner" className="p-4 bg-rose-100 dark:bg-rose-950/80 border-2 border-rose-600 dark:border-rose-800 rounded-2xl text-rose-950 dark:text-rose-100 font-bold text-sm shadow-md flex items-center gap-3">
+          <AlertCircle className="w-6 h-6 text-rose-600 dark:text-rose-400 shrink-0" />
+          <span>❌ Live Amazon Data Unavailable: The request to Amazon was throttled or blocked. Analysis halted to ensure zero fake data.</span>
+        </div>
+      )}
+
       {/* 1. Header & Autonomous Control Mission Bar */}
       <div className="p-6 bg-white border-2 border-neutral-900 rounded-3xl shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] space-y-6">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">

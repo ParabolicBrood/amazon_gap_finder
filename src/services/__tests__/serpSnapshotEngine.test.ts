@@ -1,7 +1,6 @@
 // src/services/__tests__/serpSnapshotEngine.test.ts
 import { describe, it, expect, beforeEach } from 'vitest';
 import { 
-  DemoFixtureSERPProvider, 
   UserAuthorizedImportSERPProvider, 
   LicensedApiSERPProvider, 
   calculateSERPGaps, 
@@ -14,40 +13,28 @@ import {
 } from '../serpSnapshotEngine';
 
 describe('SERP Snapshot & Competitive Relevancy Gap Engine', () => {
-  let demoProvider: DemoFixtureSERPProvider;
   let importProvider: UserAuthorizedImportSERPProvider;
   let apiProvider: LicensedApiSERPProvider;
   let historyStore: SERPSnapshotHistoryStore;
 
   beforeEach(() => {
-    demoProvider = new DemoFixtureSERPProvider();
     importProvider = new UserAuthorizedImportSERPProvider();
     apiProvider = new LicensedApiSERPProvider();
     historyStore = new SERPSnapshotHistoryStore();
   });
 
-  it('1. Fetches and parses demo fixtures with correct source labeling and non-observed provenance', async () => {
-    const snapshot = await demoProvider.fetchSnapshot('puck screen holder', 'US', 'Home & Kitchen');
-    expect(snapshot.sourceType).toBe('demo-fixture');
-    expect(snapshot.provenance.isObserved).toBe(false);
-    expect(snapshot.items.length).toBe(10);
-    expect(snapshot.items[0].asin).toBeDefined();
-    expect(snapshot.items[0].title).toContain('puck screen holder');
-  });
+  it('1. Calculates exact title coverage, normalized coverage, sponsored density, and price dispersion', async () => {
+    const licensedSnapshot = await apiProvider.fetchSnapshot('coffee tamper', 'US', 'Home & Kitchen');
+    const gaps = calculateSERPGaps(licensedSnapshot);
 
-  it('2. Calculates exact title coverage, normalized coverage, sponsored density, and price dispersion', async () => {
-    const snapshot = await demoProvider.fetchSnapshot('coffee tamper', 'US', 'Home & Kitchen');
-    const gaps = calculateSERPGaps(snapshot);
-
-    expect(gaps.totalResultsAnalyzed).toBe(10);
+    expect(gaps.totalResultsAnalyzed).toBe(5);
     expect(gaps.exactTitleCoveragePercent).toBeGreaterThanOrEqual(0);
     expect(gaps.normalizedTitleCoveragePercent).toBeGreaterThanOrEqual(0);
-    expect(gaps.sponsoredDensityPercent).toBe(30); // 3 out of 10 are sponsored in demo fixture
-    expect(gaps.priceDispersion.min).toBe(9.99);
-    expect(gaps.priceDispersion.max).toBe(49.99);
+    expect(gaps.priceDispersion.min).toBe(25.00);
+    expect(gaps.priceDispersion.max).toBe(45.00);
     expect(gaps.priceDispersion.mean).toBeGreaterThan(0);
-    expect(gaps.sourceLabel).toContain('Demo Fixture');
-    expect(gaps.isObserved).toBe(false);
+    expect(gaps.sourceLabel).toContain('Observed / Authorized');
+    expect(gaps.isObserved).toBe(true);
   });
 
   it('3. Supports user-authorized imports and enforces observed provenance', async () => {
@@ -95,7 +82,7 @@ describe('SERP Snapshot & Competitive Relevancy Gap Engine', () => {
 
   it('5. Enables temporal comparison and history tracking across snapshots', async () => {
     const keyword = 'standing desk mat';
-    const snapshot1 = await demoProvider.fetchSnapshot(keyword, 'US');
+    const snapshot1 = await apiProvider.fetchSnapshot(keyword, 'US');
     
     // Simulate time passing and price/rank shift in next snapshot
     const snapshot2: SERPSnapshotCollection = {
