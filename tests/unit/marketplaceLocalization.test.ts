@@ -65,6 +65,15 @@ describe('Marketplace Geo-IP & Delivery Postal Code Localization', () => {
     expect(getMarketplaceLocalization().marketplace).toBe('US');
   });
 
+  it('should sanitize malformed, non-string, or path injection inputs safely to US defaults', () => {
+    expect(getMarketplaceLocalization(null as any).marketplace).toBe('US');
+    expect(getMarketplaceLocalization(undefined as any).marketplace).toBe('US');
+    expect(getMarketplaceLocalization(12345 as any).marketplace).toBe('US');
+    expect(getMarketplaceLocalization('../../etc/passwd').marketplace).toBe('US');
+    expect(getMarketplaceLocalization('<script>alert("xss")</script>').marketplace).toBe('US');
+    expect(getMarketplaceLocalization('A'.repeat(150)).marketplace).toBe('US');
+  });
+
   it('should construct localized browser headers with exact postal code and language headers', () => {
     const usHeaders = getLocalizedBrowserHeaders('US');
     expect(usHeaders['Accept-Language']).toBe('en-US,en;q=0.9');
