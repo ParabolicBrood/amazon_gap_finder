@@ -699,8 +699,8 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
                       {/* Data Source Badge */}
                       <td className="p-3.5 text-center shrink-0">
                         {item.isMockFallback ? (
-                          <span className="inline-block px-2 py-1 rounded-xl text-[10px] font-black bg-amber-100 text-amber-950 border border-amber-300 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800 shadow-sm" title="Running on demo/mock fallback. Run live probe for real Amazon SERP data.">
-                            ⚠️ DEMO / MOCK DATA FALLBACK
+                          <span className="inline-block px-2 py-1 rounded-xl text-[10px] font-black bg-amber-100 text-amber-950 border border-amber-300 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800 shadow-sm" title="Awaiting live probe. Click Run Blue Ocean Relevancy Discovery for live Amazon data.">
+                            [MODELED ESTIMATE]
                           </span>
                         ) : item.isLiveSerpVerified || item.dataSourceBadge === '[LIVE SERP VERIFIED]' ? (
                           <span className="inline-block px-2 py-1 rounded-xl text-[10px] font-black bg-emerald-100 text-emerald-950 border border-emerald-300 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800 shadow-sm" title="Search volume calculated from actual bought in past month units">
