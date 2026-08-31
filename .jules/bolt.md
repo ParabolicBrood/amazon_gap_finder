@@ -9,3 +9,9 @@
 **Learning:** `isRecognizedBigBrand` repeatedly re-normalized brand strings, re-built boundary string concatenations, and instantiated new `RegExp` instances (`bRegex`, `bStrippedRegex`) on every invocation for every brand entry inside loops. In high-frequency autocomplete purging and search loops, this generated severe CPU overhead (~4.7s per 10k iterations). Pre-building `PRECOMPILED_BIG_BRANDS` at module initialization reduced execution latency by ~87% down to ~0.63s for 10k checks.
 
 **Action:** Whenever matching input queries against a static list of string/regex patterns in hot paths, precompile and cache all normalized forms and `RegExp` instances at module load time.
+
+## 2026-08-31 - Memoize SERP Title Stemming and Precompile Filler Patterns
+
+**Learning:** `calculateRelevancyGap` and `classifyTitleMatchTier` matched keywords against listing titles by repeatedly running `cleanAmazonTitle()` (which ran 12 individual global regex replacement passes per title string) and `tokenizeAndStem()` (creating a new `Set` on every match). In bulk SERP evaluation, matching 50 listings across multiple keywords caused severe CPU bottlenecking (~7.1s for 5k calls). Consolidating filler regexes into a single `COMBINED_TITLE_FILLER_REGEX` and caching title stems in a bounded `titleParseCache` via `getPrecomputedTitleData()` reduced execution latency by ~99.6% down to ~26ms.
+
+**Action:** When evaluating N-to-M combinations of search terms against candidate text strings, consolidate regex cleanup passes into a single compiled RegExp and memoize pre-tokenized/stemmed target text structures in a bounded Map cache.
