@@ -20,6 +20,17 @@ describe("Backend Hardening & Security Integration Tests", () => {
     expect(res.body.success).toBe(false);
     expect(res.body.error).toBe("Invalid request payload");
     expect(res.body.details).toBeDefined();
+
+    // Missing required asinOrTitle for /api/asin/teardown
+    const teardownRes = await request(app)
+      .post("/api/asin/teardown")
+      .set("Content-Type", "application/json")
+      .send({ category: "General" }); // missing asinOrTitle
+
+    expect(teardownRes.status).toBe(400);
+    expect(teardownRes.body.success).toBe(false);
+    expect(teardownRes.body.error).toBe("Invalid request payload");
+    expect(teardownRes.body.details).toBeDefined();
   });
 
   it("rejects invalid query parameters with 400 Bad Request", async () => {
