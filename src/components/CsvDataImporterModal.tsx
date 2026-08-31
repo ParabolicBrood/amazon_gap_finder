@@ -271,7 +271,11 @@ bamboo matcha scoop,"$8,200",340`;
             </div>
           </div>
 
-          <button onClick={onClose} className="p-2 rounded-xl text-neutral-400 hover:text-white hover:bg-neutral-800 dark:hover:bg-slate-800 transition-colors">
+          <button
+            onClick={onClose}
+            aria-label="Close modal"
+            className="p-2 rounded-xl text-neutral-400 hover:text-white hover:bg-neutral-800 dark:hover:bg-slate-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 min-h-[44px] min-w-[44px] flex items-center justify-center"
+          >
             <X className="w-5 h-5" />
           </button>
         </div>
