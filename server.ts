@@ -798,7 +798,7 @@ Return a structured JSON object adhering strictly to the schema.`;
   };
 
   app.post("/api/audit-competitor", createAiRateLimiter(30), validateBody(auditCompetitorSchema), handleCompetitorAudit);
-  app.post("/api/asin/teardown", createAiRateLimiter(30), handleCompetitorAudit);
+  app.post("/api/asin/teardown", createAiRateLimiter(30), validateBody(auditCompetitorSchema), handleCompetitorAudit);
 
   // Live Amazon Taxonomy Extraction Endpoint
   app.get("/api/amazon/taxonomy", async (req: Request, res: Response) => {
