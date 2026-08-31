@@ -229,20 +229,11 @@ const FORM_FACTOR_STEMS = new Set([
   "patch", "gel", "packet", "pack", "bottle", "tumbler", "mug", "mat"
 ]);
 
-const TITLE_FILLER_PATTERNS = [
-  /\[.*?\]/g,
-  /\(.*?\)/g,
-  /\b\d+\s*-\s*pack\b/gi,
-  /\bpack\s+of\s+\d+\b/gi,
-  /\b\d+\s*pack\b/gi,
-  /\b\d+%\s*pure\s*organic\b/gi,
-  /\b\d+%\s*natural\b/gi,
-  /\bbest\s+gift\b/gi,
-  /\btop\s+rated\b/gi,
-  /\bpremium\s+quality\b/gi,
-  /\bupgraded\s+version\b/gi,
-  /\b202[4-9]\b/g,
-];
+/**
+ * Performance Optimization (Bolt): Precompile combined regex for title filler patterns.
+ * Consolidating 12 individual regexes into a single pattern eliminates redundant string scanning passes.
+ */
+const COMBINED_TITLE_FILLER_REGEX = /\[.*?\]|\(.*?\)|(?:\b\d+\s*-\s*pack\b|\bpack\s+of\s+\d+\b|\b\d+\s*pack\b|\b\d+%\s*pure\s*organic\b|\b\d+%\s*natural\b|\bbest\s+gift\b|\btop\s+rated\b|\bpremium\s+quality\b|\bupgraded\s+version\b|\b202[4-9]\b)/gi;
 
 /**
  * Decodes HTML entities commonly found in raw scraped Amazon title strings.
@@ -268,12 +259,9 @@ export function decodeHtmlEntities(text: string): string {
  * Cleans raw Amazon title string by decoding HTML entities, removing promotional filler, years, pack numbers, and punctuation.
  */
 export function cleanAmazonTitle(title: string): string {
+  if (!title) return "";
   let cleaned = decodeHtmlEntities(title).toLowerCase();
-
-  for (const pattern of TITLE_FILLER_PATTERNS) {
-    cleaned = cleaned.replace(pattern, " ");
-  }
-
+  cleaned = cleaned.replace(COMBINED_TITLE_FILLER_REGEX, " ");
   cleaned = cleaned.replace(/[.,\-\/()\[\]|&+]/g, " ");
   cleaned = cleaned.replace(/[^a-z0-9\s]/g, " ");
   return cleaned.replace(/\s+/g, " ").trim();
@@ -421,6 +409,47 @@ export interface PrecomputedKeywordData {
   kwStems: string[];
 }
 
+export interface PrecomputedTitleData {
+  cleanTitleStr: string;
+  titleStems: string[];
+  titleStemsSet: Set<string>;
+}
+
+/**
+ * Performance Optimization (Bolt): Bounded cache for parsed SERP title stem data.
+ * Prevents redundant cleanAmazonTitle(), tokenizeAndStem(), and Set allocations when matching
+ * dozens of keywords against identical listing titles.
+ */
+const TITLE_CACHE_MAX_SIZE = 2000;
+const titleParseCache = new Map<string, PrecomputedTitleData>();
+
+export function getPrecomputedTitleData(title: string): PrecomputedTitleData {
+  if (!title) {
+    return { cleanTitleStr: "", titleStems: [], titleStemsSet: new Set() };
+  }
+  let cached = titleParseCache.get(title);
+  if (!cached) {
+    const cleanTitleStr = cleanAmazonTitle(title);
+    const titleStems = tokenizeAndStem(cleanTitleStr);
+    const titleStemsSet = new Set(titleStems);
+    cached = { cleanTitleStr, titleStems, titleStemsSet };
+
+    if (titleParseCache.size >= TITLE_CACHE_MAX_SIZE) {
+      const iterator = titleParseCache.keys();
+      for (let i = 0; i < 500; i++) {
+        const key = iterator.next().value;
+        if (key !== undefined) {
+          titleParseCache.delete(key);
+        } else {
+          break;
+        }
+      }
+    }
+    titleParseCache.set(title, cached);
+  }
+  return cached;
+}
+
 /**
  * Classifies title matching into a 3-tier hierarchy:
  * - Exact Match (Weight: 1.0): Title contains exact phrase or complete contiguous token sequence.
@@ -430,7 +459,8 @@ export interface PrecomputedKeywordData {
 export function classifyTitleMatchTier(
   title: string,
   keyword: string,
-  precomputedKwData?: PrecomputedKeywordData
+  precomputedKwData?: PrecomputedKeywordData,
+  precomputedTitleData?: PrecomputedTitleData
 ): TitleMatchResult {
   const cleanKw = precomputedKwData
     ? precomputedKwData.cleanKw
@@ -470,9 +500,10 @@ export function classifyTitleMatchTier(
     };
   }
 
-  const cleanTitleStr = cleanAmazonTitle(title);
-  const titleStems = tokenizeAndStem(cleanTitleStr);
-  const titleStemsSet = new Set(titleStems);
+  const titleData = precomputedTitleData || getPrecomputedTitleData(title);
+  const cleanTitleStr = titleData.cleanTitleStr;
+  const titleStems = titleData.titleStems;
+  const titleStemsSet = titleData.titleStemsSet;
 
   const matchedStems: string[] = [];
   const missingStems: string[] = [];
@@ -616,7 +647,8 @@ export function calculateRelevancyGap(
   const targetOrganicListings = organicListings.length > 0 ? organicListings : listings;
 
   targetOrganicListings.forEach(l => {
-    const res = classifyTitleMatchTier(l.title, keyword, precomputedKwData);
+    const preTitle = getPrecomputedTitleData(l.title);
+    const res = classifyTitleMatchTier(l.title, keyword, precomputedKwData, preTitle);
     organicWeightedSum += res.matchWeight;
     if (res.tier === 1) organicTier1Count++;
     else if (res.tier === 2) organicTier2Count++;
@@ -631,7 +663,8 @@ export function calculateRelevancyGap(
   let sponsoredWeightedSum = 0;
 
   sponsoredListings.forEach(l => {
-    const res = classifyTitleMatchTier(l.title, keyword, precomputedKwData);
+    const preTitle = getPrecomputedTitleData(l.title);
+    const res = classifyTitleMatchTier(l.title, keyword, precomputedKwData, preTitle);
     sponsoredWeightedSum += res.matchWeight;
     if (res.tier === 1) sponsoredTier1Count++;
     else if (res.tier === 2) sponsoredTier2Count++;
