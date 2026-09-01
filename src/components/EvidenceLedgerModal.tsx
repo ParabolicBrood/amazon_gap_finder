@@ -77,6 +77,9 @@ export const EvidenceLedgerModal: React.FC<EvidenceLedgerModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neutral-950/80 backdrop-blur-sm dark:bg-black/85 animate-fade-in">
       <div 
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="evidence-ledger-title"
         className="bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 rounded-3xl border-2 border-neutral-900 dark:border-slate-800 w-full max-w-3xl max-h-[90vh] overflow-hidden shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] dark:shadow-none flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
@@ -87,7 +90,7 @@ export const EvidenceLedgerModal: React.FC<EvidenceLedgerModalProps> = ({
               <ShieldCheck className="w-5 h-5 text-amber-400" />
             </div>
             <div>
-              <h3 className="text-lg font-black text-neutral-900 dark:text-white tracking-tight">
+              <h3 id="evidence-ledger-title" className="text-lg font-black text-neutral-900 dark:text-white tracking-tight">
                 {title}
               </h3>
               <p className="text-xs font-bold text-neutral-800 dark:text-slate-400">
@@ -98,17 +101,21 @@ export const EvidenceLedgerModal: React.FC<EvidenceLedgerModalProps> = ({
           <button
             onClick={onClose}
             aria-label="Close modal"
-            className="w-9 h-9 rounded-full bg-white dark:bg-slate-800 border-2 border-neutral-900 dark:border-slate-700 flex items-center justify-center text-neutral-900 dark:text-slate-200 hover:bg-neutral-100 dark:hover:bg-slate-700 transition-colors shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+            className="w-9 h-9 rounded-full bg-white dark:bg-slate-800 border-2 border-neutral-900 dark:border-slate-700 flex items-center justify-center text-neutral-900 dark:text-slate-200 hover:bg-neutral-100 dark:hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 transition-colors shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Tab Switcher */}
-        <div className="flex border-b-2 border-neutral-900 dark:border-slate-800 bg-neutral-50 dark:bg-slate-950 px-6 pt-3 gap-3">
+        <div role="tablist" aria-label="Evidence ledger tabs" className="flex border-b-2 border-neutral-900 dark:border-slate-800 bg-neutral-50 dark:bg-slate-950 px-6 pt-3 gap-3">
           <button
+            id="tab-metrics"
+            role="tab"
+            aria-selected={activeTab === 'metrics'}
+            aria-controls="tabpanel-metrics"
             onClick={() => setActiveTab('metrics')}
-            className={`px-5 py-2.5 text-xs font-black uppercase tracking-wider rounded-t-2xl border-t-2 border-x-2 border-neutral-900 dark:border-slate-800 transition-all ${
+            className={`px-5 py-2.5 text-xs font-black uppercase tracking-wider rounded-t-2xl border-t-2 border-x-2 border-neutral-900 dark:border-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 transition-all ${
               activeTab === 'metrics'
                 ? 'bg-white dark:bg-slate-900 text-neutral-950 dark:text-white -mb-[2px] pb-3 shadow-[0_-2px_0_0_rgba(0,0,0,1)] dark:shadow-none'
                 : 'bg-neutral-200 dark:bg-slate-800 text-neutral-600 dark:text-slate-400 hover:bg-neutral-300 dark:hover:bg-slate-700'
@@ -117,8 +124,12 @@ export const EvidenceLedgerModal: React.FC<EvidenceLedgerModalProps> = ({
             🔍 Metric Provenance & Uncertainty
           </button>
           <button
+            id="tab-glossary"
+            role="tab"
+            aria-selected={activeTab === 'glossary'}
+            aria-controls="tabpanel-glossary"
             onClick={() => setActiveTab('glossary')}
-            className={`px-5 py-2.5 text-xs font-black uppercase tracking-wider rounded-t-2xl border-t-2 border-x-2 border-neutral-900 dark:border-slate-800 transition-all ${
+            className={`px-5 py-2.5 text-xs font-black uppercase tracking-wider rounded-t-2xl border-t-2 border-x-2 border-neutral-900 dark:border-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 transition-all ${
               activeTab === 'glossary'
                 ? 'bg-white dark:bg-slate-900 text-neutral-950 dark:text-white -mb-[2px] pb-3 shadow-[0_-2px_0_0_rgba(0,0,0,1)] dark:shadow-none'
                 : 'bg-neutral-200 dark:bg-slate-800 text-neutral-600 dark:text-slate-400 hover:bg-neutral-300 dark:hover:bg-slate-700'
@@ -131,7 +142,7 @@ export const EvidenceLedgerModal: React.FC<EvidenceLedgerModalProps> = ({
         {/* Body Content */}
         <div className="p-6 overflow-y-auto space-y-6 flex-1 bg-neutral-50/50 dark:bg-slate-950/50">
           {activeTab === 'metrics' ? (
-            <div className="space-y-4">
+            <div id="tabpanel-metrics" role="tabpanel" aria-labelledby="tab-metrics" className="space-y-4">
               <div className="bg-amber-50 dark:bg-amber-950/40 border-2 border-amber-300 dark:border-amber-800 rounded-2xl p-4 flex items-start gap-3">
                 <Info className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
                 <div className="text-xs text-amber-900 dark:text-amber-300 font-medium leading-relaxed">
@@ -232,7 +243,7 @@ export const EvidenceLedgerModal: React.FC<EvidenceLedgerModalProps> = ({
               })}
             </div>
           ) : (
-            <div className="space-y-4">
+            <div id="tabpanel-glossary" role="tabpanel" aria-labelledby="tab-glossary" className="space-y-4">
               <div className="bg-indigo-50 dark:bg-indigo-950/40 border-2 border-indigo-300 dark:border-indigo-800 rounded-2xl p-4 flex items-start gap-3">
                 <HelpCircle className="w-5 h-5 text-indigo-700 dark:text-indigo-400 shrink-0 mt-0.5" />
                 <div className="text-xs text-indigo-950 dark:text-indigo-300 font-medium leading-relaxed">
@@ -264,7 +275,7 @@ export const EvidenceLedgerModal: React.FC<EvidenceLedgerModalProps> = ({
           </span>
           <button
             onClick={onClose}
-            className="px-6 py-2.5 rounded-2xl bg-neutral-900 dark:bg-slate-800 text-white font-black text-xs uppercase tracking-wider hover:bg-neutral-800 dark:hover:bg-slate-700 transition-colors shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+            className="px-6 py-2.5 rounded-2xl bg-neutral-900 dark:bg-slate-800 text-white font-black text-xs uppercase tracking-wider hover:bg-neutral-800 dark:hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 transition-colors shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
           >
             Close Ledger
           </button>
