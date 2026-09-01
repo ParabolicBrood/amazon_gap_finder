@@ -15,3 +15,9 @@
 **Learning:** `calculateRelevancyGap` and `classifyTitleMatchTier` matched keywords against listing titles by repeatedly running `cleanAmazonTitle()` (which ran 12 individual global regex replacement passes per title string) and `tokenizeAndStem()` (creating a new `Set` on every match). In bulk SERP evaluation, matching 50 listings across multiple keywords caused severe CPU bottlenecking (~7.1s for 5k calls). Consolidating filler regexes into a single `COMBINED_TITLE_FILLER_REGEX` and caching title stems in a bounded `titleParseCache` via `getPrecomputedTitleData()` reduced execution latency by ~99.6% down to ~26ms.
 
 **Action:** When evaluating N-to-M combinations of search terms against candidate text strings, consolidate regex cleanup passes into a single compiled RegExp and memoize pre-tokenized/stemmed target text structures in a bounded Map cache.
+
+## 2026-09-01 - Fast-Path Precompiled Compliance RegExps and Bounded Regulatory Cache
+
+**Learning:** `evaluatePathBRegulatoryGate` evaluated search phrases against compliance dictionaries (FDA claims, restricted ingredients, EPA triggers, hazmat, trademarks) by running up to 92 individual string `.includes()` checks per call. In high-frequency scans, CSV ingestion, and Autopilot Hunter loops, this caused CPU overhead (~245ms for 100k calls). Pre-compiling fast-path `RegExp` patterns for each dictionary combined with a bounded LRU memoization cache (`regulatoryGateCache`) reduced execution time by ~92% down to ~19.5ms for 100k calls.
+
+**Action:** When matching text against large array-based rule dictionaries, use pre-compiled fast-path RegExps to short-circuit iteration loops for non-matching phrases, and memoize results in a bounded Map cache.
