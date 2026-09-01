@@ -274,6 +274,20 @@ ${unmetDemandMessage}
 
 
 /**
+ * Bolt Performance Optimization: Pre-allocate keyboard smash patterns and dangling prepositions set
+ * at module-level scope to avoid instantiating new RegExp objects and Sets on every invocation.
+ */
+const KEYBOARD_SMASH_PATTERNS = [
+  /^[asdfghjkl]+$/,
+  /^[qwertyuiop]+$/,
+  /^[zxcvbnm]+$/,
+  /(.)\1{3,}/,
+  /[bcdfghjklmnpqrstvwxyz]{6,}/i
+];
+
+const DANGLING_PREPOSITIONS = new Set(["for", "with", "in", "and", "of", "to", "at", "from", "by", "on", "about"]);
+
+/**
  * Validates whether a keyword is linguistically sound and not gibberish / spam.
  */
 export function evaluateLinguisticValidity(keyword: string): {
@@ -286,16 +300,8 @@ export function evaluateLinguisticValidity(keyword: string): {
     return { score: 0, isValid: false, reason: "Keyword is empty or too short." };
   }
 
-  const keyboardSmashPatterns = [
-    /^[asdfghjkl]+$/,
-    /^[qwertyuiop]+$/,
-    /^[zxcvbnm]+$/,
-    /(.)\1{3,}/,
-    /[bcdfghjklmnpqrstvwxyz]{6,}/i
-  ];
-
-  for (const pattern of keyboardSmashPatterns) {
-    if (pattern.test(clean) && clean.length > 5) {
+  for (let i = 0; i < KEYBOARD_SMASH_PATTERNS.length; i++) {
+    if (KEYBOARD_SMASH_PATTERNS[i].test(clean) && clean.length > 5) {
       return { score: 5, isValid: false, reason: "Detected keyboard smash / unnatural consonant clustering." };
     }
   }
@@ -322,8 +328,6 @@ export function evaluateLinguisticValidity(keyword: string): {
     return { score: 15, isValid: false, reason: "Repetitive low-entropy character pattern." };
   }
 
-  // Dangling trailing preposition / conjunction check
-  const DANGLING_PREPOSITIONS = new Set(["for", "with", "in", "and", "of", "to", "at", "from", "by", "on", "about"]);
   const lastWord = words[words.length - 1];
   if (words.length > 1 && DANGLING_PREPOSITIONS.has(lastWord)) {
     return { score: 10, isValid: false, reason: "Dangling trailing preposition/conjunction produces incomplete phrase." };
