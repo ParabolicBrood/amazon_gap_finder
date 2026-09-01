@@ -75,6 +75,8 @@ describe("Backend Hardening & Security Integration Tests", () => {
     expect(res.headers["x-content-type-options"]).toBe("nosniff");
     expect(res.headers["x-frame-options"]).toBe("DENY");
     expect(res.headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+    expect(res.headers["permissions-policy"]).toBe("geolocation=(), microphone=(), camera=(), payment=()");
+    expect(res.headers["strict-transport-security"]).toBe("max-age=31536000; includeSubDomains");
     expect(res.headers["x-powered-by"]).toBeUndefined();
   });
 
