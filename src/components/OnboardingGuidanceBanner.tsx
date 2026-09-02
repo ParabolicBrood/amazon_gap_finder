@@ -85,7 +85,8 @@ export const OnboardingGuidanceBanner: React.FC<OnboardingGuidanceBannerProps> =
         {onDismiss && (
           <button
             onClick={onDismiss}
-            className="p-1 text-slate-400 hover:text-slate-200 rounded-lg hover:bg-slate-800/60 transition-colors shrink-0"
+            className="p-1.5 text-slate-400 hover:text-slate-200 rounded-lg hover:bg-slate-800/60 transition-colors shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+            aria-label="Dismiss onboarding guidance"
             title="Dismiss onboarding guidance"
           >
             <X className="w-4 h-4" />
