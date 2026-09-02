@@ -143,11 +143,14 @@ export function calculateCosineSimilarity(vecA: number[], vecB: number[]): numbe
 
 /**
   * Classifies a Page 1 listing title against the target search query and intent tokens.
+  * Bolt Performance Optimization: Accepts optional precomputedQueryVector to reuse query vector embedding
+  * across bulk SERP evaluation loops, eliminating redundant vector recalculations per listing.
   */
 export function classifyListingIntent(
   title: string,
   query: string,
-  queryTokens?: IntentTokens
+  queryTokens?: IntentTokens,
+  precomputedQueryVector?: number[]
 ): ClassifiedListingIntent {
   const tokens = queryTokens || extractIntentTokens(query);
   const cleanTitle = title.toLowerCase();
@@ -163,7 +166,7 @@ export function classifyListingIntent(
 
   const matchedAttributes = tokens.attributes.filter(attr => cleanTitle.includes(attr));
 
-  const queryVec = embedTextVector(cleanQuery);
+  const queryVec = precomputedQueryVector || embedTextVector(cleanQuery);
   const titleVec = embedTextVector(cleanTitle);
   let sim = calculateCosineSimilarity(queryVec, titleVec);
 

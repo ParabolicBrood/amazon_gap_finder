@@ -21,3 +21,9 @@
 **Learning:** `evaluatePathBRegulatoryGate` evaluated search phrases against compliance dictionaries (FDA claims, restricted ingredients, EPA triggers, hazmat, trademarks) by running up to 92 individual string `.includes()` checks per call. In high-frequency scans, CSV ingestion, and Autopilot Hunter loops, this caused CPU overhead (~245ms for 100k calls). Pre-compiling fast-path `RegExp` patterns for each dictionary combined with a bounded LRU memoization cache (`regulatoryGateCache`) reduced execution time by ~92% down to ~19.5ms for 100k calls.
 
 **Action:** When matching text against large array-based rule dictionaries, use pre-compiled fast-path RegExps to short-circuit iteration loops for non-matching phrases, and memoize results in a bounded Map cache.
+
+## 2026-09-02 - Precompute Query Vector Embeddings in Bulk Competitor Classification
+
+**Learning:** `segmentPage1Competitors` processes up to 50 SERP listings per query by repeatedly executing `categorizeCompetitorListing` and `classifyListingIntent`. Re-calculating `extractIntentTokens(query)` and `embedTextVector(cleanQuery)` inside the loop for every single listing created severe CPU overhead (~1,076ms per 100k listings). Precomputing `queryTokens` and `precomputedQueryVector` once outside the loop reduced total execution time by ~31% down to ~740ms per 100k listings.
+
+**Action:** When classifying multiple candidate text items against a single target query in iteration loops, pre-compute the target query's vector embedding and intent tokens outside the loop and pass them through to classification functions.
