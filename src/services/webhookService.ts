@@ -69,6 +69,7 @@ export const INITIAL_SAMPLE_WEBHOOKS: WebhookEndpoint[] = [
 
 export function getWebhookEndpoints(): WebhookEndpoint[] {
   try {
+    if (typeof localStorage === 'undefined') return INITIAL_SAMPLE_WEBHOOKS;
     const raw = localStorage.getItem(STORAGE_KEY_WEBHOOKS);
     if (!raw) {
       localStorage.setItem(STORAGE_KEY_WEBHOOKS, JSON.stringify(INITIAL_SAMPLE_WEBHOOKS));
@@ -82,7 +83,9 @@ export function getWebhookEndpoints(): WebhookEndpoint[] {
 
 export function saveWebhookEndpoints(endpoints: WebhookEndpoint[]): void {
   try {
-    localStorage.setItem(STORAGE_KEY_WEBHOOKS, JSON.stringify(endpoints));
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(STORAGE_KEY_WEBHOOKS, JSON.stringify(endpoints));
+    }
   } catch (e) {
     console.error('Failed to save webhook endpoints:', e);
   }
@@ -90,6 +93,7 @@ export function saveWebhookEndpoints(endpoints: WebhookEndpoint[]): void {
 
 export function getAppIntegrationsConfig(): AppIntegrationsConfig {
   try {
+    if (typeof localStorage === 'undefined') return DEFAULT_INTEGRATIONS_CONFIG;
     const raw = localStorage.getItem(STORAGE_KEY_CONFIG);
     if (!raw) {
       localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(DEFAULT_INTEGRATIONS_CONFIG));
@@ -103,7 +107,9 @@ export function getAppIntegrationsConfig(): AppIntegrationsConfig {
 
 export function saveAppIntegrationsConfig(config: AppIntegrationsConfig): void {
   try {
-    localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(config));
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(config));
+    }
   } catch (e) {
     console.error('Failed to save integration config:', e);
   }
@@ -111,6 +117,7 @@ export function saveAppIntegrationsConfig(config: AppIntegrationsConfig): void {
 
 export function getWebhookLogs(): WebhookDispatchLog[] {
   try {
+    if (typeof localStorage === 'undefined') return [];
     const raw = localStorage.getItem(STORAGE_KEY_LOGS);
     if (!raw) return [];
     return JSON.parse(raw);
@@ -121,7 +128,9 @@ export function getWebhookLogs(): WebhookDispatchLog[] {
 
 export function saveWebhookLogs(logs: WebhookDispatchLog[]): void {
   try {
-    localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(logs.slice(0, 100))); // Keep last 100
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(logs.slice(0, 100))); // Keep last 100
+    }
   } catch (e) {
     console.error('Failed to save webhook logs:', e);
   }
@@ -129,7 +138,9 @@ export function saveWebhookLogs(logs: WebhookDispatchLog[]): void {
 
 export function clearWebhookLogs(): void {
   try {
-    localStorage.removeItem(STORAGE_KEY_LOGS);
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem(STORAGE_KEY_LOGS);
+    }
   } catch (e) {
     console.error('Failed to clear logs:', e);
   }
@@ -266,16 +277,38 @@ export async function dispatchWebhook(
         headers['X-Webhook-Secret'] = endpoint.secretHeader;
       }
 
-      // Security SSRF Validation: Prevent Webhook dispatch to local/internal network interfaces
+      // Security SSRF Validation: Prevent Webhook dispatch to non-HTTP protocols and local/internal network interfaces
       const parsedUrl = new URL(endpoint.url);
-      const hostname = parsedUrl.hostname.toLowerCase();
+      if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
+        throw new Error('SSRF_RESTRICTION: Only HTTP and HTTPS protocols are allowed for webhooks.');
+      }
+      let hostname = parsedUrl.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+      if (hostname.startsWith('::ffff:')) {
+        const rest = hostname.substring(7);
+        if (rest.includes('.')) {
+          hostname = rest;
+        } else {
+          const parts = rest.split(':');
+          if (parts.length === 2) {
+            const high = parseInt(parts[0], 16);
+            const low = parseInt(parts[1], 16);
+            if (!isNaN(high) && !isNaN(low)) {
+              hostname = `${(high >> 8) & 255}.${high & 255}.${(low >> 8) & 255}.${low & 255}`;
+            }
+          }
+        }
+      }
       if (
         hostname === 'localhost' ||
         hostname === '127.0.0.1' ||
         hostname === '0.0.0.0' ||
+        hostname === '::' ||
         hostname === '::1' ||
+        hostname === '0:0:0:0:0:0:0:1' ||
+        hostname === '0000:0000:0000:0000:0000:0000:0000:0001' ||
         hostname.endsWith('.local') ||
         hostname.endsWith('.internal') ||
+        /^127\./.test(hostname) ||
         /^10\./.test(hostname) ||
         /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(hostname) ||
         /^192\.168\./.test(hostname) ||
