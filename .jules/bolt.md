@@ -27,3 +27,9 @@
 **Learning:** `segmentPage1Competitors` processes up to 50 SERP listings per query by repeatedly executing `categorizeCompetitorListing` and `classifyListingIntent`. Re-calculating `extractIntentTokens(query)` and `embedTextVector(cleanQuery)` inside the loop for every single listing created severe CPU overhead (~1,076ms per 100k listings). Precomputing `queryTokens` and `precomputedQueryVector` once outside the loop reduced total execution time by ~31% down to ~740ms per 100k listings.
 
 **Action:** When classifying multiple candidate text items against a single target query in iteration loops, pre-compute the target query's vector embedding and intent tokens outside the loop and pass them through to classification functions.
+
+## 2026-09-03 - Memoize 64-Dimensional Pseudo-Semantic Vector Embeddings
+
+**Learning:** `embedTextVector` computes 64-dimensional pseudo-semantic vector embeddings by executing string cleaning, regex substitution, token splitting, string hashing, 64-element array allocation, and L2 normalization math per call. Across multi-keyword scans and bulk intent classification (`classifyListingIntent`), identical titles and queries were repeatedly re-vectorized. Bounded Map memoization (`vectorEmbeddingCache` up to 2,000 entries) eliminates redundant computation and array allocations on repeat inputs.
+
+**Action:** For pure numerical transformer/embedding vector generators processing repetitive input text in client-side NLP pipelines, wrap the embedding function in a bounded LRU Map cache.

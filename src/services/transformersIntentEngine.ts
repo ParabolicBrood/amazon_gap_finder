@@ -95,15 +95,40 @@ export function extractIntentTokens(query: string): IntentTokens {
 }
 
 /**
+ * Bolt Performance Optimization: Bounded Map cache for 64-dimensional pseudo-semantic vector embeddings.
+ * In bulk SERP categorization and multi-keyword intent analysis, repeating text cleaning, tokenization,
+ * hashing, array allocation, and L2 normalization on identical listing titles or queries creates substantial CPU overhead.
+ * Memoizing vector embeddings in a bounded LRU cache (max 2,000 entries) makes repeat lookups instant O(1).
+ */
+const VECTOR_CACHE_MAX_SIZE = 2000;
+const vectorEmbeddingCache = new Map<string, number[]>();
+
+/**
   * Generates a 64-dimensional pseudo-semantic vector embedding for a given text phrase.
   * Allows client-side WASM/Transformers calculation with zero server dependency.
   */
 export function embedTextVector(text: string): number[] {
+  if (!text) {
+    return new Array(64).fill(0);
+  }
+
+  const cached = vectorEmbeddingCache.get(text);
+  if (cached) {
+    return cached;
+  }
+
   const clean = text.toLowerCase().trim().replace(/[^a-z0-9\s]/g, ' ');
   const tokens = clean.split(/\s+/).filter(Boolean);
   const vector = new Array(64).fill(0);
 
-  if (tokens.length === 0) return vector;
+  if (tokens.length === 0) {
+    if (vectorEmbeddingCache.size >= VECTOR_CACHE_MAX_SIZE) {
+      const firstKey = vectorEmbeddingCache.keys().next().value;
+      if (firstKey !== undefined) vectorEmbeddingCache.delete(firstKey);
+    }
+    vectorEmbeddingCache.set(text, vector);
+    return vector;
+  }
 
   tokens.forEach((token, idx) => {
     let hash = 0;
@@ -117,7 +142,22 @@ export function embedTextVector(text: string): number[] {
 
   // L2 Normalize
   const norm = Math.sqrt(vector.reduce((sum, val) => sum + val * val, 0));
-  return norm > 0 ? vector.map(v => v / norm) : vector;
+  const resultVector = norm > 0 ? vector.map(v => v / norm) : vector;
+
+  if (vectorEmbeddingCache.size >= VECTOR_CACHE_MAX_SIZE) {
+    const iterator = vectorEmbeddingCache.keys();
+    for (let i = 0; i < 200; i++) {
+      const key = iterator.next().value;
+      if (key !== undefined) {
+        vectorEmbeddingCache.delete(key);
+      } else {
+        break;
+      }
+    }
+  }
+  vectorEmbeddingCache.set(text, resultVector);
+
+  return resultVector;
 }
 
 /**
