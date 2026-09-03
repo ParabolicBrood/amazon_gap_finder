@@ -87,7 +87,8 @@ export const NicheFilterBar: React.FC<NicheFilterBarProps> = ({
           <button
             id="filter-quick-wins-toggle"
             onClick={() => setFilters(prev => ({ ...prev, quickWinsOnly: !prev.quickWinsOnly }))}
-            className={`px-4 py-2 rounded-2xl text-xs font-black uppercase tracking-tight transition-all flex items-center gap-2 border-2 ${
+            aria-pressed={Boolean(filters.quickWinsOnly)}
+            className={`px-4 py-2 rounded-2xl text-xs font-black uppercase tracking-tight transition-all flex items-center gap-2 border-2 focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none ${
               filters.quickWinsOnly
                 ? "bg-amber-400 text-neutral-950 border-neutral-900 dark:border-slate-700 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none scale-[1.02]"
                 : "bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-amber-950 dark:text-amber-300 border-amber-300 dark:border-amber-800 shadow-[1px_1px_0px_0px_rgba(0,0,0,0.3)] dark:shadow-none"
@@ -113,7 +114,8 @@ export const NicheFilterBar: React.FC<NicheFilterBarProps> = ({
             key={cat}
             id={`filter-cat-${cat.replace(/\s+/g, '-').toLowerCase()}`}
             onClick={() => setFilters((prev) => ({ ...prev, category: cat }))}
-            className={`px-3 py-1 text-[11px] font-black uppercase tracking-tight rounded-full transition-all whitespace-nowrap border-2 ${
+            aria-pressed={filters.category === cat}
+            className={`px-3 py-1 text-[11px] font-black uppercase tracking-tight rounded-full transition-all whitespace-nowrap border-2 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none ${
               filters.category === cat
                 ? "bg-neutral-900 dark:bg-slate-950 text-white border-neutral-900 dark:border-slate-800 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
                 : "bg-neutral-100 dark:bg-slate-800 text-neutral-700 dark:text-slate-300 hover:text-neutral-950 dark:hover:text-white hover:bg-neutral-200 dark:hover:bg-slate-700 border-neutral-300 dark:border-slate-700"
@@ -289,7 +291,7 @@ export const NicheFilterBar: React.FC<NicheFilterBarProps> = ({
             <button
               id="reset-filters-btn"
               onClick={resetFilters}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-neutral-900 dark:bg-slate-800 hover:bg-neutral-800 text-white font-black uppercase text-[10px] shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none transition-all"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-neutral-900 dark:bg-slate-800 hover:bg-neutral-800 text-white font-black uppercase text-[10px] shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none transition-all"
             >
               <RotateCcw className="w-3 h-3" /> Reset
             </button>
@@ -304,7 +306,7 @@ export const NicheFilterBar: React.FC<NicheFilterBarProps> = ({
 
           <button
             onClick={openAIGapScanner}
-            className="inline-flex items-center gap-1 text-indigo-700 dark:text-indigo-400 hover:text-indigo-900 dark:hover:text-indigo-300 font-black uppercase text-[11px] tracking-wide transition-colors"
+            className="inline-flex items-center gap-1 text-indigo-700 dark:text-indigo-400 hover:text-indigo-900 dark:hover:text-indigo-300 font-black uppercase text-[11px] tracking-wide focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none rounded-lg transition-colors"
           >
             <Sparkles className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
             <span>Custom AI Discovery &rarr;</span>
