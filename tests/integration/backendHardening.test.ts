@@ -34,13 +34,29 @@ describe("Backend Hardening & Security Integration Tests", () => {
   });
 
   it("rejects invalid query parameters with 400 Bad Request", async () => {
-    // Invalid marketplace enum value
+    // Invalid marketplace enum value in autocomplete
     const res = await request(app)
       .get("/api/amazon-autocomplete?q=test&marketplace=INVALID");
 
     expect(res.status).toBe(400);
     expect(res.body.success).toBe(false);
     expect(res.body.error).toBe("Invalid query parameters");
+
+    // Invalid marketplace enum value in taxonomy
+    const taxRes = await request(app)
+      .get("/api/amazon/taxonomy?marketplace=INVALID");
+
+    expect(taxRes.status).toBe(400);
+    expect(taxRes.body.success).toBe(false);
+    expect(taxRes.body.error).toBe("Invalid query parameters");
+
+    // Oversized tld parameter in taxonomy
+    const longTldRes = await request(app)
+      .get(`/api/amazon/taxonomy?tld=${'a'.repeat(51)}`);
+
+    expect(longTldRes.status).toBe(400);
+    expect(longTldRes.body.success).toBe(false);
+    expect(longTldRes.body.error).toBe("Invalid query parameters");
   });
 
   it("enforces rate limiting on AI and autocomplete routes", async () => {
