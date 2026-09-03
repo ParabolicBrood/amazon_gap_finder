@@ -149,6 +149,11 @@ const autocompleteQuerySchema = z.object({
   alias: z.string().max(50).default("aps"),
 });
 
+const taxonomyQuerySchema = z.object({
+  tld: z.string().max(50).optional(),
+  marketplace: z.enum(["US", "UK", "DE", "CA", "JP"]).optional(),
+});
+
 const liveSerpSchema = z.object({
   keyword: z.string().max(200).optional(),
   q: z.string().max(200).optional(),
@@ -803,7 +808,7 @@ Return a structured JSON object adhering strictly to the schema.`;
   app.post("/api/asin/teardown", createAiRateLimiter(30), validateBody(auditCompetitorSchema), handleCompetitorAudit);
 
   // Live Amazon Taxonomy Extraction Endpoint
-  app.get("/api/amazon/taxonomy", async (req: Request, res: Response) => {
+  app.get("/api/amazon/taxonomy", validateQuery(taxonomyQuerySchema), async (req: Request, res: Response) => {
     const rawTldOrMarketplace = String(req.query.tld || req.query.marketplace || "US").trim();
     const loc = getMarketplaceLocalization(rawTldOrMarketplace);
 
