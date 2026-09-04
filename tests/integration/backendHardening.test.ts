@@ -57,6 +57,23 @@ describe("Backend Hardening & Security Integration Tests", () => {
     expect(longTldRes.status).toBe(400);
     expect(longTldRes.body.success).toBe(false);
     expect(longTldRes.body.error).toBe("Invalid query parameters");
+
+    // Invalid marketplace enum value in GET /api/serp
+    const serpRes = await request(app)
+      .get("/api/serp?keyword=test&marketplace=INVALID");
+
+    expect(serpRes.status).toBe(400);
+    expect(serpRes.body.success).toBe(false);
+    expect(serpRes.body.error).toBe("Invalid query parameters");
+
+    // Oversized keyword in POST /api/scrape/live-serp
+    const longKeywordRes = await request(app)
+      .post("/api/scrape/live-serp")
+      .send({ keyword: 'a'.repeat(201) });
+
+    expect(longKeywordRes.status).toBe(400);
+    expect(longKeywordRes.body.success).toBe(false);
+    expect(longKeywordRes.body.error).toBe("Invalid request payload");
   });
 
   it("enforces rate limiting on AI and autocomplete routes", async () => {

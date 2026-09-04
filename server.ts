@@ -1042,10 +1042,10 @@ Return JSON.`;
     }
   };
 
-  app.get("/api/serp", handleLiveSerpScrape);
-  app.post("/api/serp", handleLiveSerpScrape);
-  app.get("/api/scrape/live-serp", handleLiveSerpScrape);
-  app.post("/api/scrape/live-serp", handleLiveSerpScrape);
+  app.get("/api/serp", validateQuery(liveSerpSchema), handleLiveSerpScrape);
+  app.post("/api/serp", validateBody(liveSerpSchema), handleLiveSerpScrape);
+  app.get("/api/scrape/live-serp", validateQuery(liveSerpSchema), handleLiveSerpScrape);
+  app.post("/api/scrape/live-serp", validateBody(liveSerpSchema), handleLiveSerpScrape);
 
   // Real Amazon Live Autocomplete Proxy Handler
   const handleLiveAutocomplete = async (req: Request, res: Response) => {
