@@ -10,6 +10,7 @@ import formidable from "formidable";
 import { proxyManager } from "./src/services/proxyManager";
 import { DEFAULT_AMAZON_TAXONOMY, parseAmazonDirectoryHtml } from "./src/services/amazonTaxonomyCrawler";
 import { generateCategoryAwareAudit, generateReviewTeardownAnalysis } from "./src/services/reviewDefectMiningEngine";
+import { generateDynamicNicheDossier } from "./src/services/nicheOpportunityEngine";
 import { parseAmazonSerpHtml, DEFAULT_BROWSER_HEADERS, getMarketplaceLocalization, getLocalizedBrowserHeaders, ScrapedListing } from "./src/services/clientLiveScraper";
 import { serpSnapshotCacheManager, generateSnapshotCacheKey, AmazonLiveBlockedException } from "./src/services/serpSnapshotEngine";
 import { executeBulkIngestionPipelineAsync, BulkFilePayload } from "./src/services/csvBulkIngestionEngine";
@@ -296,160 +297,15 @@ async function generateWithModelFallback(
 }
 
 function synthesizeNichesFallback(query: string, category?: string, targetPrice?: string) {
-  const q = (query || "Specialty Ergonomic Product").trim();
-  const cat = category && category !== "All" ? category : "Home & Kitchen";
-  const basePrice = targetPrice && targetPrice.includes("$") ? parseFloat(targetPrice.replace(/[^0-9.]/g, "")) || 34.99 : 34.99;
-  const now = Date.now();
-
-  return [
-    {
-      id: `ai-niche-${now}-1`,
-      title: `${q.charAt(0).toUpperCase() + q.slice(1)} with Anti-Fatigue Quick-Release Grip`,
-      category: cat,
-      subCategory: "Specialty Tools & Everyday Carry",
-      opportunityScore: 94,
-      gapType: "Feature Gap",
-      summary: `Existing top 10 listings for "${q}" suffer from 22% 1-star reviews citing flimsy plastic latches and poor heat resistance. Adding CNC-milled aluminum reinforcement and modular magnetic docking creates an instant 4.6+ star market leader.`,
-      monthlySearchVolume: 38400,
-      searchTrendPercentage: 54,
-      avgMonthlyRevenue: 52000,
-      avgSellingPrice: basePrice,
-      avgReviewsTop10: 165,
-      avgRatingTop10: 3.8,
-      brandDominancePercent: 18,
-      competitionLevel: "Low",
-      unitEconomics: {
-        sellingPrice: basePrice,
-        cogsFOB: Number((basePrice * 0.17).toFixed(2)),
-        shippingDDP: Number((basePrice * 0.06).toFixed(2)),
-        fbaReferralFee: Number((basePrice * 0.15).toFixed(2)),
-        fbaFulfillmentFee: 4.35,
-        estimatedPpcCostPerSale: Number((basePrice * 0.12).toFixed(2)),
-        netProfitPerUnit: Number((basePrice * 0.44).toFixed(2)),
-        netProfitMargin: 44.2,
-        roiPercentage: 188,
-        fbaSizeTier: "Large standard-size",
-        packageWeightLbs: 0.95,
-      },
-      reviewFlaws: [
-        {
-          flaw: "Locking mechanism snaps after 3 weeks of daily use",
-          percentageOfComplaints: 42,
-          solutionBlueprint: "Replace injection molded ABS clip with 6061 aircraft grade anodized aluminum latch."
-        },
-        {
-          flaw: "Lack of travel pouch or protective storage cap",
-          percentageOfComplaints: 28,
-          solutionBlueprint: "Include custom-fitted EVA hard-shell zippered travel case with moisture-resistant interior."
-        },
-        {
-          flaw: "Instruction manual is unclear with broken English translation",
-          percentageOfComplaints: 18,
-          solutionBlueprint: "Provide full-color QR code video quick-start tutorial and bilingual printed manual."
-        }
-      ],
-      sourcingSpecs: {
-        targetFobPrice: `$${(basePrice * 0.17).toFixed(2)} - $${(basePrice * 0.22).toFixed(2)} / unit`,
-        suggestedMoq: 500,
-        primaryMaterials: ["Anodized Aluminum", "BPA-Free Silicone", "EVA Foam"],
-        leadTimeDays: 22,
-        supplierSearchKeywords: [
-          `${q} OEM manufacturer`,
-          "Precision CNC aluminum accessories factory",
-          "Custom silicone molding Ningbo"
-        ],
-        qualityChecklist: [
-          "10,000-cycle stress test on quick-release hinges",
-          "Food-grade & BPA-free material test reports (FDA compliant)",
-          "Drop test from 1.5m onto concrete with zero cosmetic defect"
-        ]
-      },
-      topKeywords: [
-        { keyword: `${q.toLowerCase()} for daily use`, searchVolume: 18500, cpcBid: 0.85, competitionRating: "Low" },
-        { keyword: `best ${q.toLowerCase()} heavy duty`, searchVolume: 11200, cpcBid: 1.10, competitionRating: "Medium" },
-        { keyword: `portable ${q.toLowerCase()} with case`, searchVolume: 8700, cpcBid: 0.72, competitionRating: "Low" }
-      ],
-      launchStrategy: {
-        optimizedTitle: `Upgraded ${q} - Reinforced Aviation Aluminum Quick-Release with Protective Travel Case`,
-        bulletPoints: [
-          "PATENT-PENDING ZERO-CRACK LATCH: Upgraded from fragile plastic to CNC-machined 6061 aluminum alloy.",
-          "PREMIUM TRAVEL READY: Includes shockproof custom EVA case and micro-fiber cleaning cloth.",
-          "ERGONOMIC DUAL-TEXTURE GRIP: Non-slip textured silicone ensures precision handling without hand fatigue."
-        ],
-        differentiationAngle: "High-durability metal reinforcement solving the #1 failure mode of the current market leader.",
-        initialReviewTarget: 35
-      }
-    },
-    {
-      id: `ai-niche-${now}-2`,
-      title: `Compact Modular ${q.charAt(0).toUpperCase() + q.slice(1)} Kit for Small Spaces`,
-      category: cat,
-      subCategory: "Space Saving & Organization",
-      opportunityScore: 88,
-      gapType: "Audience Gap",
-      summary: `High search intent from apartment dwellers and travelers looking for a 50% more compact footprint of "${q}". Incumbents are bulky, heavy, and lack multi-use modular accessories.`,
-      monthlySearchVolume: 24600,
-      searchTrendPercentage: 38,
-      avgMonthlyRevenue: 39000,
-      avgSellingPrice: Number((basePrice * 0.88).toFixed(2)),
-      avgReviewsTop10: 95,
-      avgRatingTop10: 4.0,
-      brandDominancePercent: 12,
-      competitionLevel: "Very Low",
-      unitEconomics: {
-        sellingPrice: Number((basePrice * 0.88).toFixed(2)),
-        cogsFOB: Number((basePrice * 0.15).toFixed(2)),
-        shippingDDP: Number((basePrice * 0.05).toFixed(2)),
-        fbaReferralFee: Number((basePrice * 0.13).toFixed(2)),
-        fbaFulfillmentFee: 3.86,
-        estimatedPpcCostPerSale: Number((basePrice * 0.10).toFixed(2)),
-        netProfitPerUnit: Number((basePrice * 0.42).toFixed(2)),
-        netProfitMargin: 45.0,
-        roiPercentage: 210,
-        fbaSizeTier: "Small standard-size",
-        packageWeightLbs: 0.65,
-      },
-      reviewFlaws: [
-        {
-          flaw: "Takes up too much counter/desk space",
-          percentageOfComplaints: 36,
-          solutionBlueprint: "Fold-flat magnetic nesting architecture cutting storage volume by 55%."
-        },
-        {
-          flaw: "Difficult to clean hard-to-reach crevices",
-          percentageOfComplaints: 25,
-          solutionBlueprint: "Dishwasher-safe modular disassembly with seamless curved interior corners."
-        }
-      ],
-      sourcingSpecs: {
-        targetFobPrice: `$${(basePrice * 0.14).toFixed(2)} - $${(basePrice * 0.18).toFixed(2)}`,
-        suggestedMoq: 400,
-        primaryMaterials: ["Recycled Polycarbonate", "Neodymium Magnets"],
-        leadTimeDays: 18,
-        supplierSearchKeywords: [
-          `Modular ${q} manufacturer`,
-          "Magnetic nesting plastics supplier Yiwu"
-        ],
-        qualityChecklist: [
-          "N52 magnet retention force testing (>1.2kg holding power)",
-          "Dishwasher cycle test (50 cycles at 65°C without warping)"
-        ]
-      },
-      topKeywords: [
-        { keyword: `compact ${q.toLowerCase()}`, searchVolume: 14200, cpcBid: 0.68, competitionRating: "Very Low" },
-        { keyword: `small apartment ${q.toLowerCase()}`, searchVolume: 6400, cpcBid: 0.55, competitionRating: "Low" }
-      ],
-      launchStrategy: {
-        optimizedTitle: `Space-Saving Modular ${q} - Magnetic Fold-Flat Design for Travel & Compact Spaces`,
-        bulletPoints: [
-          "50% SMALLER FOOTPRINT: Proprietary fold-flat geometry stores in any standard drawer or carry-on.",
-          "MAGNETIC QUICK-ASSEMBLY: Snap-lock neodymium magnets assemble into rigid work position in under 3 seconds."
-        ],
-        differentiationAngle: "Collapsible magnetic architecture engineered specifically for minimalist urban spaces.",
-        initialReviewTarget: 25
-      }
+  const dossier = generateDynamicNicheDossier(query || "Specialty Product", category);
+  if (targetPrice && targetPrice.includes("$")) {
+    const customPrice = parseFloat(targetPrice.replace(/[^0-9.]/g, ""));
+    if (customPrice && !isNaN(customPrice)) {
+      dossier.avgSellingPrice = customPrice;
+      dossier.unitEconomics.sellingPrice = customPrice;
     }
-  ];
+  }
+  return [dossier];
 }
 
 function synthesizeAuditFallback(asinOrTitle: string, category?: string) {
