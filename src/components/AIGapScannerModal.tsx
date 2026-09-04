@@ -138,7 +138,8 @@ export const AIGapScannerModal: React.FC<AIGapScannerModalProps> = ({
             id="close-ai-scanner-btn"
             onClick={onClose}
             disabled={isLoading}
-            className="p-2 rounded-xl bg-neutral-800 dark:bg-slate-800 border-2 border-neutral-700 dark:border-slate-700 text-neutral-300 dark:text-slate-400 hover:text-white hover:bg-neutral-700 dark:hover:bg-slate-700 transition-colors disabled:opacity-50"
+            aria-label="Close modal"
+            className="p-2 rounded-xl bg-neutral-800 dark:bg-slate-800 border-2 border-neutral-700 dark:border-slate-700 text-neutral-300 dark:text-slate-400 hover:text-white hover:bg-neutral-700 dark:hover:bg-slate-700 transition-colors disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none"
           >
             <X className="w-4 h-4" />
           </button>
@@ -178,7 +179,7 @@ export const AIGapScannerModal: React.FC<AIGapScannerModalProps> = ({
                   type="button"
                   onClick={() => setQuery(idea)}
                   disabled={isLoading}
-                  className="px-3 py-1.5 rounded-xl text-xs font-bold bg-neutral-100 dark:bg-slate-800 hover:bg-amber-100 dark:hover:bg-amber-900/40 text-neutral-900 dark:text-slate-100 border-2 border-neutral-900 dark:border-slate-700 transition-all text-left shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none active:translate-x-0.5 active:translate-y-0.5"
+                  className="px-3 py-1.5 rounded-xl text-xs font-bold bg-neutral-100 dark:bg-slate-800 hover:bg-amber-100 dark:hover:bg-amber-900/40 text-neutral-900 dark:text-slate-100 border-2 border-neutral-900 dark:border-slate-700 transition-all text-left shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none active:translate-x-0.5 active:translate-y-0.5 focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none"
                 >
                   {idea}
                 </button>
