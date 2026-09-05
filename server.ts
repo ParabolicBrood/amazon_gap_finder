@@ -163,6 +163,16 @@ const liveSerpSchema = z.object({
   alias: z.string().max(50).optional(),
 });
 
+const generateListingSchema = z.object({
+  productTitle: z.string().max(200).optional(),
+  coreKeyword: z.string().max(200).optional(),
+  category: z.string().max(100).optional(),
+  brandName: z.string().max(100).optional(),
+  materials: z.array(z.string().max(100)).max(20).optional(),
+  gapKeywords: z.array(z.string().max(200)).max(50).optional(),
+  competitorWeaknesses: z.array(z.string().max(300)).max(20).optional(),
+});
+
 function validateBody(schema: z.ZodSchema) {
   return (req: Request, res: Response, next: NextFunction) => {
     const result = schema.safeParse(req.body);
@@ -705,8 +715,8 @@ Return a structured JSON object adhering strictly to the schema.`;
     });
   });
 
-  // AI Listing Optimizer Endpoint
-  app.post("/api/generate-listing", (req, res) => {
+  // AI Listing Optimizer Endpoint with Input Validation & Rate Limiting
+  app.post("/api/generate-listing", createAiRateLimiter(30), validateBody(generateListingSchema), (req, res) => {
     return res.json({ success: true, synthesized: true, source: "deterministic-math-engine" });
   });
 
