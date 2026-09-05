@@ -74,6 +74,15 @@ describe("Backend Hardening & Security Integration Tests", () => {
     expect(longKeywordRes.status).toBe(400);
     expect(longKeywordRes.body.success).toBe(false);
     expect(longKeywordRes.body.error).toBe("Invalid request payload");
+
+    // Oversized productTitle in POST /api/generate-listing
+    const longTitleRes = await request(app)
+      .post("/api/generate-listing")
+      .send({ productTitle: 'a'.repeat(201) });
+
+    expect(longTitleRes.status).toBe(400);
+    expect(longTitleRes.body.success).toBe(false);
+    expect(longTitleRes.body.error).toBe("Invalid request payload");
   });
 
   it("enforces rate limiting on AI and autocomplete routes", async () => {
@@ -92,6 +101,16 @@ describe("Backend Hardening & Security Integration Tests", () => {
     expect(res.status).toBe(429);
     expect(res.body.success).toBe(false);
     expect(res.body.rateLimited).toBe(true);
+
+    const listingRes = await request(app)
+      .post("/api/generate-listing")
+      .set("Content-Type", "application/json")
+      .set("X-Forwarded-For", testIp)
+      .send({ productTitle: "Valid Title" });
+
+    expect(listingRes.status).toBe(429);
+    expect(listingRes.body.success).toBe(false);
+    expect(listingRes.body.rateLimited).toBe(true);
   });
 
   it("includes request ID in response headers and operational logs", async () => {
