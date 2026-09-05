@@ -175,7 +175,8 @@ export const NicheDetailModal: React.FC<NicheDetailModalProps> = ({
             <button
               id="detail-modal-close-btn"
               onClick={onClose}
-              className="p-2.5 rounded-2xl bg-neutral-800 dark:bg-slate-800 border-2 border-neutral-900 dark:border-slate-700 text-neutral-300 dark:text-slate-300 hover:text-white hover:bg-neutral-700 transition-colors shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none min-h-[44px] min-w-[44px] flex items-center justify-center"
+              aria-label="Close modal"
+              className="p-2.5 rounded-2xl bg-neutral-800 dark:bg-slate-800 border-2 border-neutral-900 dark:border-slate-700 text-neutral-300 dark:text-slate-300 hover:text-white hover:bg-neutral-700 focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none transition-colors shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none min-h-[44px] min-w-[44px] flex items-center justify-center"
             >
               <X className="w-5 h-5" />
             </button>

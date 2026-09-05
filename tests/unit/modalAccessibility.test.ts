@@ -4,6 +4,7 @@ import { renderToString } from 'react-dom/server';
 import { ReviewDefectMinerModal } from '../../src/components/ReviewDefectMinerModal';
 import { CsvDataImporterModal } from '../../src/components/CsvDataImporterModal';
 import { AIGapScannerModal } from '../../src/components/AIGapScannerModal';
+import { NicheDetailModal } from '../../src/components/NicheDetailModal';
 
 describe('Modal Accessibility Suite', () => {
   it('renders ReviewDefectMinerModal close button with aria-label="Close modal" and focus ring styling', () => {
@@ -36,6 +37,61 @@ describe('Modal Accessibility Suite', () => {
         isOpen: true,
         onClose: () => {},
         onNichesDiscovered: () => {}
+      })
+    );
+
+    expect(html).toContain('aria-label="Close modal"');
+    expect(html).toContain('focus-visible:ring-amber-400');
+  });
+
+  it('renders NicheDetailModal close button with aria-label="Close modal" and focus ring styling', () => {
+    const mockNiche = {
+      id: 'niche-1',
+      title: 'Organic Electrolyte Powder',
+      summary: 'High demand low competition electrolyte powder',
+      category: 'Health & Household',
+      subCategory: 'Supplements',
+      gapType: 'Formulation Gap',
+      opportunityScore: 88,
+      avgSellingPrice: 24.99,
+      avgMonthlyRevenue: 15000,
+      monthlySearchVolume: 12000,
+      searchTrendPercentage: 25,
+      brandDominancePercent: 15,
+      avgReviewsTop10: 120,
+      reviewFlaws: [],
+      unitEconomics: {
+        fbaSizeTier: 'Standard',
+        packageWeightLbs: 0.8,
+        cogsFOB: 3.5,
+        shippingDDP: 1.2,
+        estimatedPpcCostPerSale: 4.0,
+        fbaFulfillmentFee: 3.8,
+        netProfitMargin: 42
+      },
+      sourcingSpecs: {
+        targetFobPrice: '$3.50',
+        suggestedMoq: 500,
+        leadTimeDays: 20,
+        primaryMaterials: ['Stevia', 'Citric Acid'],
+        supplierSearchKeywords: ['electrolyte powder OEM'],
+        qualityChecklist: []
+      },
+      topKeywords: [],
+      launchStrategy: {
+        differentiationAngle: 'Zero Sugar',
+        optimizedTitle: 'Organic Electrolyte Powder Zero Sugar',
+        bulletPoints: [],
+        initialReviewTarget: 30
+      }
+    };
+
+    const html = renderToString(
+      React.createElement(NicheDetailModal, {
+        niche: mockNiche as any,
+        onClose: () => {},
+        onToggleBookmark: () => {},
+        isBookmarked: false
       })
     );
 
