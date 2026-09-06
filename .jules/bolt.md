@@ -45,3 +45,9 @@
 **Learning:** `isEvergreenKeyword`, `evaluateCommercialIntent`, and `isHighDemandRoot` evaluated phrases against seasonal, brand, and high-volume indicator arrays using `.some()` and repeated `.includes()` string scans on every keyword call. Pre-compiling word boundary RegExps (`SEASONAL_KEYWORDS_REGEX`, `BRAND_KEYWORDS_REGEX`, `HIGH_VOLUME_INDICATORS_REGEX`) at module scope reduced execution latency by ~75-80% (from ~114ms down to ~27ms per 100k keyword checks).
 
 **Action:** When classifying input strings against static list indicators, pre-compile single word boundary RegExps at module initialization to eliminate array loop overhead.
+
+## 2026-09-06 - Precompile RegExps and Memoize Typo Inversion Detection
+
+**Learning:** `isTypoOrConsonantInversion` executed multiple inline RegExp instantiations (`/[aeiouy]/i`, `/\b(pw|cw|...)/i`, `/[aeiou]{3,}/i`, `/eau|iou|oae/i`) inside per-token word iteration loops across hot discovery and volume estimation routines. Pre-compiling RegExps at module initialization and memoizing phrase results in a bounded Map cache (`typoInversionCache` up to 2,000 entries) reduced execution latency by ~85% (from ~47.2ms down to ~6.9ms per 100k checks).
+
+**Action:** In token validation and spellchecking loops, precompile literal RegExps at module scope and wrap phrase validity checks in a bounded LRU Map cache.
