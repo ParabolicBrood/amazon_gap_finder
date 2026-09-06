@@ -79,4 +79,18 @@ describe("Webhook SSRF Protection Unit Tests", () => {
     const log3 = await dispatchWebhook(private172, "TEST_EVENT", sampleData);
     expect(log3.status).toBe("failed");
   });
+
+  it("blocks IPv6 link-local [fe80::1] and unique-local [fd00::1] subnet addresses", async () => {
+    const linkLocal = { ...baseEndpoint, url: "http://[fe80::1]/webhook" };
+    const log1 = await dispatchWebhook(linkLocal, "TEST_EVENT", sampleData);
+    expect(log1.status).toBe("failed");
+    expect(log1.errorMessage).toContain("SSRF_RESTRICTION");
+    expect(log1.errorMessage).toContain("internal/loopback network addresses is restricted");
+
+    const uniqueLocal = { ...baseEndpoint, url: "http://[fd00::1]/webhook" };
+    const log2 = await dispatchWebhook(uniqueLocal, "TEST_EVENT", sampleData);
+    expect(log2.status).toBe("failed");
+    expect(log2.errorMessage).toContain("SSRF_RESTRICTION");
+    expect(log2.errorMessage).toContain("internal/loopback network addresses is restricted");
+  });
 });

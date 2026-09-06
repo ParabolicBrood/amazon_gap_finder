@@ -312,7 +312,9 @@ export async function dispatchWebhook(
         /^10\./.test(hostname) ||
         /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(hostname) ||
         /^192\.168\./.test(hostname) ||
-        /^169\.254\./.test(hostname)
+        /^169\.254\./.test(hostname) ||
+        /^\[?fe[89ab]/i.test(hostname) ||
+        /^\[?f[cd]/i.test(hostname)
       ) {
         throw new Error('SSRF_RESTRICTION: Webhook destination URL targeting internal/loopback network addresses is restricted.');
       }
