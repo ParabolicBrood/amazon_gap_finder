@@ -111,7 +111,9 @@ export const SidebarShell: React.FC<SidebarShellProps> = ({
             <button
               id="sidebar-toggle-pin-btn"
               onClick={() => setIsSidebarExpanded((prev) => !prev)}
-              className="hidden md:flex w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white items-center justify-center border border-slate-300 dark:border-slate-700 transition-colors shrink-0"
+              aria-label={isSidebarExpanded ? "Collapse sidebar" : "Expand sidebar"}
+              aria-expanded={isSidebarExpanded}
+              className="hidden md:flex w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white items-center justify-center border border-slate-300 dark:border-slate-700 transition-colors shrink-0 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
               title={isSidebarExpanded ? "Retract Sidebar" : "Expand Sidebar"}
             >
               <Menu className="w-4 h-4" />
@@ -121,7 +123,10 @@ export const SidebarShell: React.FC<SidebarShellProps> = ({
             <button
               id="mobile-sidebar-toggle-btn"
               onClick={() => setIsMobileSidebarOpen(true)}
-              className="md:hidden w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center justify-center border border-slate-300 dark:border-slate-700 transition-colors shrink-0"
+              aria-label="Open mobile menu"
+              aria-expanded={isMobileSidebarOpen}
+              aria-controls="mobile-navigation-drawer"
+              className="md:hidden w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center justify-center border border-slate-300 dark:border-slate-700 transition-colors shrink-0 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
             >
               <Menu className="w-4 h-4" />
             </button>
@@ -177,6 +182,7 @@ export const SidebarShell: React.FC<SidebarShellProps> = ({
               <select
                 value={marketplace}
                 onChange={(e) => setMarketplace(e.target.value)}
+                aria-label="Select marketplace"
                 className="bg-transparent font-bold text-slate-900 dark:text-white uppercase focus:outline-none cursor-pointer text-xs"
               >
                 <option value="US" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">US</option>
@@ -190,7 +196,8 @@ export const SidebarShell: React.FC<SidebarShellProps> = ({
             <button
               id="sidebar-theme-toggle-btn"
               onClick={toggleTheme}
-              className="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 text-xs font-bold transition-colors"
+              aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              className="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 text-xs font-bold transition-colors focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
               title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             >
               {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-indigo-600" />}
@@ -272,7 +279,9 @@ export const SidebarShell: React.FC<SidebarShellProps> = ({
             )}
             <button
               onClick={() => setIsSidebarExpanded((prev) => !prev)}
-              className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center justify-center transition-colors mx-auto"
+              aria-label={isSidebarExpanded ? "Collapse sidebar" : "Expand sidebar"}
+              aria-expanded={isSidebarExpanded}
+              className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center justify-center transition-colors mx-auto focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
             >
               {isSidebarExpanded ? (
                 <ChevronLeft className="w-4 h-4" />
@@ -285,7 +294,13 @@ export const SidebarShell: React.FC<SidebarShellProps> = ({
 
         {/* Mobile Slide-over Sidebar Drawer Overlay */}
         {isMobileSidebarOpen && (
-          <div className="fixed inset-0 z-50 md:hidden flex">
+          <div
+            id="mobile-navigation-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mobile navigation"
+            className="fixed inset-0 z-50 md:hidden flex"
+          >
             <div
               className="fixed inset-0 bg-neutral-950/80 backdrop-blur-sm dark:bg-black/85"
               onClick={() => setIsMobileSidebarOpen(false)}
@@ -295,7 +310,8 @@ export const SidebarShell: React.FC<SidebarShellProps> = ({
                 <span className="font-black text-slate-900 dark:text-white text-base">Navigation</span>
                 <button
                   onClick={() => setIsMobileSidebarOpen(false)}
-                  className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 flex items-center justify-center text-xs"
+                  aria-label="Close navigation menu"
+                  className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 flex items-center justify-center text-xs focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
                 >
                   ✕
                 </button>
