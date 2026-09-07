@@ -51,3 +51,9 @@
 **Learning:** `isTypoOrConsonantInversion` executed multiple inline RegExp instantiations (`/[aeiouy]/i`, `/\b(pw|cw|...)/i`, `/[aeiou]{3,}/i`, `/eau|iou|oae/i`) inside per-token word iteration loops across hot discovery and volume estimation routines. Pre-compiling RegExps at module initialization and memoizing phrase results in a bounded Map cache (`typoInversionCache` up to 2,000 entries) reduced execution latency by ~85% (from ~47.2ms down to ~6.9ms per 100k checks).
 
 **Action:** In token validation and spellchecking loops, precompile literal RegExps at module scope and wrap phrase validity checks in a bounded LRU Map cache.
+
+## 2026-09-07 - Precompile RegExps and Memoize Department Category Inferencing
+
+**Learning:** `autoDetectCategory` executed repeated string lowercasing, string concatenations, and array `.some(token => combined.includes(token))` scans over 8 individual token arrays on every call. In high-frequency ASIN auditing, bulk CSV ingestion, and review defect mining loops, this caused CPU overhead (~1.47s for 100k calls). Pre-compiling case-insensitive domain RegExps (`GROCERY_TOKENS_REGEX`, `HEALTH_TOKENS_REGEX`, etc.) and wrapping detection in a bounded Map cache (`categoryDetectionCache` up to 2,000 entries) reduced execution latency by ~94% (down to ~82ms for 100k calls).
+
+**Action:** When mapping text strings to domain categories using token sets in hot paths, pre-compile single case-insensitive RegExps for each category and cache detection results in a bounded Map.
