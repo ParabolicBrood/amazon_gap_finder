@@ -50,12 +50,40 @@ describe("Webhook SSRF Protection Unit Tests", () => {
     expect(log.errorMessage).toContain("internal/loopback network addresses is restricted");
   });
 
-  it("blocks IPv4-mapped IPv6 loopback addresses [::ffff:127.0.0.1]", async () => {
+  it("blocks IPv4-mapped IPv6 loopback addresses [::ffff:127.0.0.1] and hex notation [::ffff:7f00:1]", async () => {
     const ipv4MappedEndpoint = { ...baseEndpoint, url: "http://[::ffff:127.0.0.1]/webhook" };
-    const log = await dispatchWebhook(ipv4MappedEndpoint, "TEST_EVENT", sampleData);
-    expect(log.status).toBe("failed");
-    expect(log.errorMessage).toContain("SSRF_RESTRICTION");
-    expect(log.errorMessage).toContain("internal/loopback network addresses is restricted");
+    const log1 = await dispatchWebhook(ipv4MappedEndpoint, "TEST_EVENT", sampleData);
+    expect(log1.status).toBe("failed");
+    expect(log1.errorMessage).toContain("SSRF_RESTRICTION");
+    expect(log1.errorMessage).toContain("internal/loopback network addresses is restricted");
+
+    const hexMappedEndpoint = { ...baseEndpoint, url: "http://[::ffff:7f00:1]/webhook" };
+    const log2 = await dispatchWebhook(hexMappedEndpoint, "TEST_EVENT", sampleData);
+    expect(log2.status).toBe("failed");
+    expect(log2.errorMessage).toContain("SSRF_RESTRICTION");
+    expect(log2.errorMessage).toContain("internal/loopback network addresses is restricted");
+  });
+
+  it("blocks hex-encoded IPv4-compatible IPv6 addresses ([::7f00:1], [::a00:1], [::c0a8:101], [::a9fe:a9fe])", async () => {
+    const ipv6HexLoopback = { ...baseEndpoint, url: "http://[::7f00:1]/webhook" };
+    const log1 = await dispatchWebhook(ipv6HexLoopback, "TEST_EVENT", sampleData);
+    expect(log1.status).toBe("failed");
+    expect(log1.errorMessage).toContain("SSRF_RESTRICTION");
+
+    const ipv6HexPrivate10 = { ...baseEndpoint, url: "http://[::a00:1]/webhook" };
+    const log2 = await dispatchWebhook(ipv6HexPrivate10, "TEST_EVENT", sampleData);
+    expect(log2.status).toBe("failed");
+    expect(log2.errorMessage).toContain("SSRF_RESTRICTION");
+
+    const ipv6HexPrivate192 = { ...baseEndpoint, url: "http://[::c0a8:101]/webhook" };
+    const log3 = await dispatchWebhook(ipv6HexPrivate192, "TEST_EVENT", sampleData);
+    expect(log3.status).toBe("failed");
+    expect(log3.errorMessage).toContain("SSRF_RESTRICTION");
+
+    const ipv6HexMetadata = { ...baseEndpoint, url: "http://[::a9fe:a9fe]/webhook" };
+    const log4 = await dispatchWebhook(ipv6HexMetadata, "TEST_EVENT", sampleData);
+    expect(log4.status).toBe("failed");
+    expect(log4.errorMessage).toContain("SSRF_RESTRICTION");
   });
 
   it("blocks cloud metadata service IP (169.254.169.254)", async () => {

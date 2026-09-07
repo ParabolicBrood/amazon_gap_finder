@@ -283,8 +283,11 @@ export async function dispatchWebhook(
         throw new Error('SSRF_RESTRICTION: Only HTTP and HTTPS protocols are allowed for webhooks.');
       }
       let hostname = parsedUrl.hostname.toLowerCase().replace(/^\[|\]$/g, '');
-      if (hostname.startsWith('::ffff:')) {
-        const rest = hostname.substring(7);
+      // Security: Normalize IPv4-mapped (::ffff:) and IPv4-compatible (::) hex-encoded IPv6 notation (e.g. ::7f00:1, ::ffff:a00:1)
+      // Node WHATWG URL parser converts IPv4-compatible/mapped bracketed IPv6 strings like [::127.0.0.1] to hex [::7f00:1]
+      if (hostname.startsWith('::ffff:') || hostname.startsWith('::')) {
+        const prefix = hostname.startsWith('::ffff:') ? '::ffff:' : '::';
+        const rest = hostname.substring(prefix.length);
         if (rest.includes('.')) {
           hostname = rest;
         } else {
@@ -292,7 +295,7 @@ export async function dispatchWebhook(
           if (parts.length === 2) {
             const high = parseInt(parts[0], 16);
             const low = parseInt(parts[1], 16);
-            if (!isNaN(high) && !isNaN(low)) {
+            if (!isNaN(high) && !isNaN(low) && parts[0].length <= 4 && parts[1].length <= 4) {
               hostname = `${(high >> 8) & 255}.${high & 255}.${(low >> 8) & 255}.${low & 255}`;
             }
           }
