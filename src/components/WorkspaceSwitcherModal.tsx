@@ -65,7 +65,12 @@ export const WorkspaceSwitcherModal: React.FC<WorkspaceSwitcherModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/80 backdrop-blur-sm dark:bg-black/85 p-4 animate-fadeIn">
-      <div className="bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 rounded-2xl shadow-2xl dark:shadow-none border-2 border-neutral-900 dark:border-slate-800 w-full max-w-lg overflow-hidden flex flex-col">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="workspace-switcher-title"
+        className="bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 rounded-2xl shadow-2xl dark:shadow-none border-2 border-neutral-900 dark:border-slate-800 w-full max-w-lg overflow-hidden flex flex-col"
+      >
         {/* Header */}
         <div className="bg-neutral-900 dark:bg-slate-950 text-white px-6 py-4 flex items-center justify-between border-b-2 border-neutral-900 dark:border-slate-800">
           <div className="flex items-center gap-3">
@@ -73,13 +78,14 @@ export const WorkspaceSwitcherModal: React.FC<WorkspaceSwitcherModalProps> = ({
               <Building2 className="w-5 h-5 text-white" />
             </div>
             <div>
-              <h2 className="text-lg font-black tracking-tight">Team Workspaces</h2>
+              <h2 id="workspace-switcher-title" className="text-lg font-black tracking-tight">Team Workspaces</h2>
               <p className="text-xs text-neutral-400 dark:text-slate-400">Manage team collaboration & resource isolation</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-neutral-800 dark:hover:bg-slate-800 text-neutral-400 hover:text-white transition-colors"
+            aria-label="Close modal"
+            className="p-1.5 rounded-lg hover:bg-neutral-800 dark:hover:bg-slate-800 text-neutral-400 hover:text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
           >
             <X className="w-5 h-5" />
           </button>
@@ -153,10 +159,12 @@ export const WorkspaceSwitcherModal: React.FC<WorkspaceSwitcherModalProps> = ({
               {workspaces.map(ws => {
                 const isSelected = ws.id === activeWsId;
                 return (
-                  <div
+                  <button
+                    type="button"
                     key={ws.id}
+                    aria-pressed={isSelected}
                     onClick={() => handleSelectWorkspace(ws.id)}
-                    className={`p-3.5 rounded-xl border-2 transition-all cursor-pointer flex items-center justify-between ${
+                    className={`w-full text-left p-3.5 rounded-xl border-2 transition-all cursor-pointer flex items-center justify-between focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
                       isSelected
                         ? 'border-neutral-900 dark:border-slate-700 bg-neutral-900 dark:bg-slate-950 text-white shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] dark:shadow-none'
                         : 'border-neutral-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 hover:border-neutral-400 dark:hover:border-slate-700 hover:bg-neutral-50 dark:hover:bg-slate-800'
@@ -167,8 +175,8 @@ export const WorkspaceSwitcherModal: React.FC<WorkspaceSwitcherModalProps> = ({
                         <Building2 className="w-4 h-4" />
                       </div>
                       <div>
-                        <div className="font-bold text-sm">{ws.name}</div>
-                        <div className={`text-xs ${isSelected ? 'text-neutral-400 dark:text-slate-400' : 'text-neutral-500 dark:text-slate-400'}`}>
+                        <div className="font-bold text-sm text-left">{ws.name}</div>
+                        <div className={`text-xs text-left ${isSelected ? 'text-neutral-400 dark:text-slate-400' : 'text-neutral-500 dark:text-slate-400'}`}>
                           Created {new Date(ws.createdAt).toLocaleDateString()}
                         </div>
                       </div>
@@ -178,7 +186,7 @@ export const WorkspaceSwitcherModal: React.FC<WorkspaceSwitcherModalProps> = ({
                         <Check className="w-3.5 h-3.5" /> Active
                       </span>
                     )}
-                  </div>
+                  </button>
                 );
               })}
             </div>
