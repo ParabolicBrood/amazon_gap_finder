@@ -5,8 +5,22 @@ import { ReviewDefectMinerModal } from '../../src/components/ReviewDefectMinerMo
 import { CsvDataImporterModal } from '../../src/components/CsvDataImporterModal';
 import { AIGapScannerModal } from '../../src/components/AIGapScannerModal';
 import { NicheDetailModal } from '../../src/components/NicheDetailModal';
+import { AlibabaRfqModal } from '../../src/components/AlibabaRfqModal';
 
 describe('Modal Accessibility Suite', () => {
+  it('renders AlibabaRfqModal close button with aria-label="Close modal" and focus ring styling', () => {
+    const html = renderToString(
+      React.createElement(AlibabaRfqModal, {
+        isOpen: true,
+        onClose: () => {}
+      })
+    );
+
+    expect(html).toContain('role="dialog"');
+    expect(html).toContain('aria-modal="true"');
+    expect(html).toContain('aria-label="Close modal"');
+    expect(html).toContain('focus-visible:ring-blue-400');
+  });
   it('renders ReviewDefectMinerModal close button with aria-label="Close modal" and focus ring styling', () => {
     const html = renderToString(
       React.createElement(ReviewDefectMinerModal, {
