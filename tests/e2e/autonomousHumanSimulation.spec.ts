@@ -7,6 +7,7 @@ import process from "node:process";
 describe("Autonomous Headless Browser E2E Simulation & Zero-Mock Verification", () => {
   let browser: Browser;
   let page: Page;
+  let serverInstance: any = null;
   const fixturePath = join(process.cwd(), "tests", "fixtures", "e2e_1000_rows.csv");
 
   beforeAll(async () => {
@@ -19,6 +20,27 @@ describe("Autonomous Headless Browser E2E Simulation & Zero-Mock Verification", 
     const fixtureDir = dirname(fixturePath);
     mkdirSync(fixtureDir, { recursive: true });
     writeFileSync(fixturePath, csvHeaders + rows.join("\n"), "utf-8");
+
+    // Ensure server is reachable at http://localhost:3000/
+    try {
+      await fetch("http://localhost:3000/api/health", { signal: AbortSignal.timeout(1500) });
+    } catch {
+      const { createExpressApp } = await import("../../server");
+      const app = createExpressApp();
+      const distPath = join(process.cwd(), "dist");
+      if (existsSync(distPath)) {
+        const express = (await import("express")).default;
+        app.use(express.static(distPath));
+        app.get("*", (_req, res) => {
+          res.sendFile(join(distPath, "index.html"));
+        });
+      }
+      await new Promise<void>((resolve) => {
+        serverInstance = app.listen(3000, "0.0.0.0", () => {
+          resolve();
+        });
+      });
+    }
 
     browser = await chromium.launch({
       headless: true,
@@ -33,6 +55,11 @@ describe("Autonomous Headless Browser E2E Simulation & Zero-Mock Verification", 
     }
     if (browser) {
       await browser.close();
+    }
+    if (serverInstance && typeof serverInstance.close === "function") {
+      await new Promise<void>((resolve) => {
+        serverInstance.close(() => resolve());
+      });
     }
   });
 
