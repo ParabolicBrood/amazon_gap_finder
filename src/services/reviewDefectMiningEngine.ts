@@ -59,22 +59,44 @@ export const INGESTIBLE_EXCLUSIONS = new Set([
 
 export const INGESTIBLE_BLACKLIST = Array.from(INGESTIBLE_EXCLUSIONS);
 
+function escapeRegex(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * Pre-compiled word-boundary RegExp for ingestible domain exclusions.
+ * Consolidates all exclusion patterns into a single pass regex evaluated at module scope.
+ */
+const INGESTIBLE_EXCLUSIONS_REGEX = new RegExp(
+  `\\b(?:${Array.from(INGESTIBLE_EXCLUSIONS).map(escapeRegex).join('|')})\\b`,
+  'i'
+);
+
+/**
+ * Bounded Map cache for memoizing non-consumable keyword blacklist detection.
+ * Provides O(1) instant lookup for high-frequency Autopilot and CSV discovery loops.
+ */
+const ingestibleBlacklistCache = new Map<string, boolean>();
+const MAX_BLACKLIST_CACHE_SIZE = 2000;
+
 export function isIngestibleBlacklisted(phrase: string): boolean {
   if (!phrase) return false;
   const clean = phrase.toLowerCase().trim();
-  const words = clean.split(/[\s\-_\/]+/).filter(Boolean);
+  if (!clean) return false;
 
-  if (words.some(w => INGESTIBLE_EXCLUSIONS.has(w))) {
-    return true;
+  const cached = ingestibleBlacklistCache.get(clean);
+  if (cached !== undefined) {
+    return cached;
   }
 
-  for (const exclusion of INGESTIBLE_EXCLUSIONS) {
-    if (exclusion.includes(' ') && clean.includes(exclusion)) {
-      return true;
-    }
-  }
+  const result = INGESTIBLE_EXCLUSIONS_REGEX.test(clean);
 
-  return false;
+  if (ingestibleBlacklistCache.size >= MAX_BLACKLIST_CACHE_SIZE) {
+    ingestibleBlacklistCache.clear();
+  }
+  ingestibleBlacklistCache.set(clean, result);
+
+  return result;
 }
 
 export type ProductDomainType = 'INGESTIBLE_FOOD_POWDER' | 'BEAUTY_PERSONAL_CARE' | 'PET_SUPPLIES' | 'HARDWARE_DURABLE' | 'GENERAL_CONSUMER';
