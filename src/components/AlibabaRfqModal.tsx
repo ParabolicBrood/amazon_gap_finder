@@ -114,7 +114,12 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/80 backdrop-blur-sm dark:bg-black/85 p-3 sm:p-4 overflow-y-auto">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="alibaba-rfq-modal-title"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/80 backdrop-blur-sm dark:bg-black/85 p-3 sm:p-4 overflow-y-auto"
+    >
       <div className="bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 border-2 border-neutral-900 dark:border-slate-800 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] dark:shadow-none rounded-2xl w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
         
         {/* Header */}
@@ -125,7 +130,7 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-lg font-black tracking-tight text-white">Alibaba Supplier RFQ & Volumetric Freight Estimator</h2>
+                <h2 id="alibaba-rfq-modal-title" className="text-lg font-black tracking-tight text-white">Alibaba Supplier RFQ & Volumetric Freight Estimator</h2>
                 <span className="px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/40 text-[10px] font-black uppercase tracking-wider">
                   Bilingual English & 中文
                 </span>
@@ -157,7 +162,8 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
 
           <button
             onClick={onClose}
-            className="p-2 rounded-xl text-neutral-400 hover:text-white hover:bg-neutral-800 dark:hover:bg-slate-800 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
+            aria-label="Close modal"
+            className="p-2 rounded-xl text-neutral-400 hover:text-white hover:bg-neutral-800 dark:hover:bg-slate-800 transition-colors focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:outline-none min-h-[44px] min-w-[44px] flex items-center justify-center"
           >
             <X className="w-5 h-5" />
           </button>
@@ -358,7 +364,7 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
               <div className="flex items-center gap-1.5 bg-neutral-200 dark:bg-slate-800 p-1 rounded-xl overflow-x-auto">
                 <button
                   onClick={() => setActiveTab('rfq_en')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all whitespace-nowrap min-h-[44px] ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all whitespace-nowrap min-h-[44px] focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none ${
                     activeTab === 'rfq_en' ? 'bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 shadow-xs' : 'text-neutral-600 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-slate-200'
                   }`}
                 >
@@ -366,7 +372,7 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
                 </button>
                 <button
                   onClick={() => setActiveTab('rfq_cn')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all whitespace-nowrap min-h-[44px] ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all whitespace-nowrap min-h-[44px] focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none ${
                     activeTab === 'rfq_cn' ? 'bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 shadow-xs' : 'text-neutral-600 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-slate-200'
                   }`}
                 >
@@ -374,7 +380,7 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
                 </button>
                 <button
                   onClick={() => setActiveTab('outlay')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all whitespace-nowrap min-h-[44px] ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all whitespace-nowrap min-h-[44px] focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none ${
                     activeTab === 'outlay' ? 'bg-emerald-600 text-white shadow-xs' : 'text-neutral-600 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-slate-200'
                   }`}
                 >
@@ -382,7 +388,7 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
                 </button>
                 <button
                   onClick={() => setActiveTab('carton')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all whitespace-nowrap min-h-[44px] ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all whitespace-nowrap min-h-[44px] focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none ${
                     activeTab === 'carton' ? 'bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 shadow-xs' : 'text-neutral-600 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-slate-200'
                   }`}
                 >
@@ -390,7 +396,7 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
                 </button>
                 <button
                   onClick={() => setActiveTab('freight')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all whitespace-nowrap min-h-[44px] ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all whitespace-nowrap min-h-[44px] focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none ${
                     activeTab === 'freight' ? 'bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 shadow-xs' : 'text-neutral-600 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-slate-200'
                   }`}
                 >
