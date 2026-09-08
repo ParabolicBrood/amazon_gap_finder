@@ -18,6 +18,8 @@ export interface WatchlistVersionedState {
   lastUpdated: number;
 }
 
+import { isDangerousPrototypeKey } from './security/csvSanitizer';
+
 export interface OptimisticLockResult {
   success: boolean;
   currentVersion: number;
@@ -183,7 +185,13 @@ export function applyOptimisticWatchlistUpdate(
 
   let conflictDetected = false;
   let finalSavedIds = [...newSavedIds];
-  let finalNotes = newNotes ? { ...newNotes } : undefined;
+  let finalNotes: Record<string, string> | undefined = undefined;
+  if (newNotes) {
+    finalNotes = {};
+    for (const [k, v] of Object.entries(newNotes)) {
+      if (!isDangerousPrototypeKey(k)) finalNotes[k] = v;
+    }
+  }
 
   // Detect conflict: known tab version is behind current stored version
   if (knownTabVersion !== undefined && knownTabVersion < currentStoredVersion) {
@@ -203,7 +211,11 @@ export function applyOptimisticWatchlistUpdate(
         if (newNotes) {
           const storedNotesStr = localStorage.getItem(WATCHLIST_NOTES_KEY);
           const storedNotes: Record<string, string> = storedNotesStr ? JSON.parse(storedNotesStr) : {};
-          finalNotes = { ...storedNotes, ...newNotes };
+          const cleanStored: Record<string, string> = {};
+          for (const [k, v] of Object.entries(storedNotes)) {
+            if (!isDangerousPrototypeKey(k)) cleanStored[k] = v;
+          }
+          finalNotes = { ...cleanStored, ...finalNotes };
         }
       }
     } catch (e) {

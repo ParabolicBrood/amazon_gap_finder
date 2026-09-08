@@ -25,6 +25,8 @@ import { ProTipsDrawer } from "./components/ProTipsDrawer";
 import { EvidenceLedgerModal } from "./components/EvidenceLedgerModal";
 import { ErrorBoundary } from "./components/common/ErrorBoundary";
 import { lazyWithRetry } from "./utils/lazyWithRetry";
+import { isDangerousPrototypeKey } from "./services/security/csvSanitizer";
+import { sanitizeDisplayText } from "./utils/sanitizeText";
 
 // Code-split heavy views and modals for runtime performance & minimal entry bundle size with auto-retry
 const AutoPilotHunterView = lazyWithRetry(() => import("./components/AutoPilotHunterView").then(m => ({ default: m.AutoPilotHunterView })));
@@ -172,7 +174,9 @@ export default function App() {
 
   // Update private notes with optimistic locking across tabs
   const handleUpdateNotes = (id: string, notes: string) => {
-    const nextNotes = { ...nicheNotes, [id]: notes };
+    if (!id || isDangerousPrototypeKey(id)) return;
+    const cleanNote = sanitizeDisplayText(notes);
+    const nextNotes = { ...nicheNotes, [id]: cleanNote };
     setNicheNotes(nextNotes);
     updateWatchlistWithOptimisticLock(savedIds, nextNotes);
   };
@@ -181,9 +185,13 @@ export default function App() {
   const handleImportWorkspace = (data: { savedNiches: NicheOpportunity[]; nicheNotes: Record<string, string> }) => {
     try {
       const newNichesMap = new Map(allNiches.map(n => [n.id, n]));
-      data.savedNiches.forEach(n => {
-        newNichesMap.set(n.id, n);
-      });
+      if (Array.isArray(data.savedNiches)) {
+        data.savedNiches.forEach(n => {
+          if (n && n.id && typeof n.id === 'string' && !isDangerousPrototypeKey(n.id)) {
+            newNichesMap.set(n.id, n);
+          }
+        });
+      }
       const updatedAllNiches: NicheOpportunity[] = Array.from(newNichesMap.values()) as NicheOpportunity[];
       setAllNiches(updatedAllNiches);
       try {
@@ -193,13 +201,22 @@ export default function App() {
         console.error(e);
       }
 
-      const importedSavedIds = data.savedNiches.map(n => n.id);
+      const importedSavedIds = Array.isArray(data.savedNiches)
+        ? data.savedNiches.filter(n => n && n.id && typeof n.id === 'string' && !isDangerousPrototypeKey(n.id)).map(n => n.id)
+        : [];
       setSavedIds(importedSavedIds);
 
-      const mergedNotes = data.nicheNotes ? { ...nicheNotes, ...data.nicheNotes } : nicheNotes;
-      if (data.nicheNotes) {
-        setNicheNotes(mergedNotes);
+      const sanitizedImportedNotes: Record<string, string> = {};
+      if (data.nicheNotes && typeof data.nicheNotes === 'object') {
+        for (const [key, value] of Object.entries(data.nicheNotes)) {
+          if (!isDangerousPrototypeKey(key) && typeof value === 'string') {
+            sanitizedImportedNotes[key] = sanitizeDisplayText(value);
+          }
+        }
       }
+
+      const mergedNotes = { ...nicheNotes, ...sanitizedImportedNotes };
+      setNicheNotes(mergedNotes);
 
       updateWatchlistWithOptimisticLock(importedSavedIds, mergedNotes);
       alert(`Successfully imported workspace with ${importedSavedIds.length} FBA opportunities!`);
