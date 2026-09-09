@@ -47,6 +47,11 @@ export function sanitizeDisplayText(text?: string | null): string {
 
   let cleaned = text;
 
+  // Pre-normalize entity-encoded angle brackets so DOMPurify detects and strips hidden HTML/script tags
+  cleaned = cleaned
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">");
+
   // Use DOMPurify to strip all HTML tags and executable scripts/handlers safely
   try {
     const purifier = getPurifier();
@@ -62,8 +67,6 @@ export function sanitizeDisplayText(text?: string | null): string {
   // Decode common HTML entities that might remain as literal strings
   cleaned = cleaned
     .replace(/&amp;/gi, "&")
-    .replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">")
     .replace(/&quot;/gi, '"')
     .replace(/&#39;/gi, "'")
     .replace(/&apos;/gi, "'")

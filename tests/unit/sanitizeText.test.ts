@@ -8,6 +8,16 @@ describe("SanitizeText & Data Formatting Utilities", () => {
     expect(cleaned).toBe('Stainless Steel & BPA-Free "Eco" Travel Mug \'Special\' Edition');
   });
 
+  it("should neutralize HTML entity-encoded script and event handler payloads without re-instantiating executable tags", () => {
+    const encodedScript = "&lt;script&gt;alert('XSS_ENTITY')&lt;/script&gt; Stainless Steel Bottle";
+    const encodedImg = "Organic Berberine &lt;img src=x onerror=alert(1)&gt;";
+    const encodedLink = "&lt;a href=\"javascript:alert(1)\"&gt;Click Here&lt;/a&gt; Supplement";
+
+    expect(sanitizeDisplayText(encodedScript)).toBe("Stainless Steel Bottle");
+    expect(sanitizeDisplayText(encodedImg)).toBe("Organic Berberine");
+    expect(sanitizeDisplayText(encodedLink)).toBe("Click Here Supplement");
+  });
+
   it("should sanitize CSV cell values against spreadsheet formula injection", () => {
     expect(sanitizeCsvCell("=SUM(1,2)")).toBe('"\'=SUM(1,2)"');
     expect(sanitizeCsvCell("+100")).toBe('"\' +100"'.replace(" ", ""));
