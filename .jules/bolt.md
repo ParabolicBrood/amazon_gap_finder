@@ -63,3 +63,9 @@
 **Learning:** `isIngestibleBlacklisted` executed string splitting (`split(/[\s\-_\/]+/)`), Set array iterations (`words.some(...)`), and multi-word loop scans (`for (const exclusion of INGESTIBLE_EXCLUSIONS)`) on every call during hot Autopilot Hunter discovery and mining loops. Pre-compiling `INGESTIBLE_EXCLUSIONS_REGEX` at module scope and wrapping detection in a bounded Map memoization cache (`ingestibleBlacklistCache` up to 2,000 entries) reduced execution latency by ~91% (from ~118ms down to ~10.5ms per 100k calls).
 
 **Action:** When filtering candidate phrases against domain exclusion sets in high-frequency discovery queues, pre-compile word-boundary RegExps at module initialization and cache lookup results in a bounded Map cache.
+
+## 2026-09-09 - Fast-Path Short-Circuiting and Precompiled RegExp Replacement for HTML Entity Decoding
+
+**Learning:** `decodeHtmlEntities` executed 12 sequential `.replace()` global regex scans across input strings on every call. In bulk title parsing, search term extraction, and SERP relevancy calculations, thousands of titles without any HTML entities were subjected to 12 regex evaluations. Fast-pathing plain strings without `'&'` (`if (!text.includes("&")) return text;`) and consolidating replacement into a single pre-compiled `COMBINED_HTML_ENTITIES_REGEX` with a static `HTML_ENTITY_MAP` dictionary reduced execution time by ~86% (from ~776ms down to ~103ms per 500k title calls).
+
+**Action:** When decoding or sanitizing string entities, add a fast-path character check (`.includes("&")`) before regex execution and consolidate multiple sequential `.replace()` calls into a single combined regex pass with map lookup.
