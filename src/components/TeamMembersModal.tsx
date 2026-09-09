@@ -56,7 +56,12 @@ export const TeamMembersModal: React.FC<TeamMembersModalProps> = ({ isOpen, onCl
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/80 backdrop-blur-sm dark:bg-black/85 p-4 animate-fadeIn">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="team-members-modal-title"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/80 backdrop-blur-sm dark:bg-black/85 p-4 animate-fadeIn"
+    >
       <div className="bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 rounded-2xl shadow-2xl dark:shadow-none border-2 border-neutral-900 dark:border-slate-800 w-full max-w-2xl overflow-hidden flex flex-col">
         {/* Header */}
         <div className="bg-neutral-900 dark:bg-slate-950 text-white px-6 py-4 flex items-center justify-between border-b-2 border-neutral-900 dark:border-slate-800">
@@ -65,13 +70,14 @@ export const TeamMembersModal: React.FC<TeamMembersModalProps> = ({ isOpen, onCl
               <Users className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-lg font-black tracking-tight">Team Members & Permissions</h2>
+              <h2 id="team-members-modal-title" className="text-lg font-black tracking-tight">Team Members & Permissions</h2>
               <p className="text-xs text-neutral-400 dark:text-slate-400">Configure workspace roles (Owner, Admin, Editor, Viewer)</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-neutral-800 dark:hover:bg-slate-800 text-neutral-400 hover:text-white transition-colors"
+            aria-label="Close modal"
+            className="p-1.5 rounded-lg hover:bg-neutral-800 dark:hover:bg-slate-800 text-neutral-400 hover:text-white transition-colors focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-hidden"
           >
             <X className="w-5 h-5" />
           </button>
@@ -95,12 +101,14 @@ export const TeamMembersModal: React.FC<TeamMembersModalProps> = ({ isOpen, onCl
                 value={inviteEmail}
                 onChange={e => setInviteEmail(e.target.value)}
                 placeholder="colleague@brand.com"
+                aria-label="Team member email address"
                 className="sm:col-span-2 px-3 py-2 text-sm border-2 border-neutral-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 focus:outline-hidden focus:border-indigo-600"
                 required
               />
               <select
                 value={inviteRole}
                 onChange={e => setInviteRole(e.target.value as WorkspaceRole)}
+                aria-label="Select member role"
                 className="px-3 py-2 text-sm border-2 border-neutral-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 font-bold"
               >
                 <option value="admin">Admin</option>
@@ -139,6 +147,7 @@ export const TeamMembersModal: React.FC<TeamMembersModalProps> = ({ isOpen, onCl
                       value={mem.role}
                       onChange={e => handleRoleChange(mem.userId, e.target.value as WorkspaceRole)}
                       disabled={mem.role === 'owner'}
+                      aria-label="Change member role"
                       className={`text-xs font-bold px-2.5 py-1.5 rounded-lg border-2 ${
                         mem.role === 'owner' ? 'bg-amber-100 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300 border-amber-300 dark:border-amber-800 cursor-not-allowed' : 'bg-white dark:bg-slate-950 border-neutral-300 dark:border-slate-700 text-neutral-800 dark:text-slate-200'
                       }`}
@@ -152,7 +161,8 @@ export const TeamMembersModal: React.FC<TeamMembersModalProps> = ({ isOpen, onCl
                     {mem.role !== 'owner' && (
                       <button
                         onClick={() => handleRemove(mem.userId)}
-                        className="p-2 text-neutral-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors"
+                        aria-label="Remove member"
+                        className="p-2 text-neutral-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:outline-hidden"
                         title="Remove Member"
                       >
                         <Trash2 className="w-4 h-4" />

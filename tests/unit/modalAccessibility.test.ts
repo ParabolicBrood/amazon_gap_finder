@@ -6,8 +6,23 @@ import { CsvDataImporterModal } from '../../src/components/CsvDataImporterModal'
 import { AIGapScannerModal } from '../../src/components/AIGapScannerModal';
 import { NicheDetailModal } from '../../src/components/NicheDetailModal';
 import { AlibabaRfqModal } from '../../src/components/AlibabaRfqModal';
+import { TeamMembersModal } from '../../src/components/TeamMembersModal';
 
 describe('Modal Accessibility Suite', () => {
+  it('renders TeamMembersModal close button with aria-label="Close modal" and focus ring styling', () => {
+    const html = renderToString(
+      React.createElement(TeamMembersModal, {
+        isOpen: true,
+        onClose: () => {}
+      })
+    );
+
+    expect(html).toContain('role="dialog"');
+    expect(html).toContain('aria-modal="true"');
+    expect(html).toContain('aria-label="Close modal"');
+    expect(html).toContain('focus-visible:ring-indigo-500');
+  });
+
   it('renders AlibabaRfqModal close button with aria-label="Close modal" and focus ring styling', () => {
     const html = renderToString(
       React.createElement(AlibabaRfqModal, {
