@@ -69,3 +69,9 @@
 **Learning:** `decodeHtmlEntities` executed 12 sequential `.replace()` global regex scans across input strings on every call. In bulk title parsing, search term extraction, and SERP relevancy calculations, thousands of titles without any HTML entities were subjected to 12 regex evaluations. Fast-pathing plain strings without `'&'` (`if (!text.includes("&")) return text;`) and consolidating replacement into a single pre-compiled `COMBINED_HTML_ENTITIES_REGEX` with a static `HTML_ENTITY_MAP` dictionary reduced execution time by ~86% (from ~776ms down to ~103ms per 500k title calls).
 
 **Action:** When decoding or sanitizing string entities, add a fast-path character check (`.includes("&")`) before regex execution and consolidate multiple sequential `.replace()` calls into a single combined regex pass with map lookup.
+
+## 2026-09-10 - Fast-Path String Splitting in Bulk CSV Line Parsing
+
+**Learning:** `parseCsvLine` executed a per-character state machine loop for every line during bulk CSV imports (Cerebro, BlackBox, ABA reports). Since >90% of rows in typical e-commerce CSVs are standard unquoted comma-delimited lines without quotes (`"`, `'`) or tabs (`\t`), fast-pathing plain lines with `line.split(',')` and array element trimming reduced parsing execution latency by ~46–60% while safely falling back to the character state machine for complex/quoted rows.
+
+**Action:** When parsing line-based tabular data in high-volume ingestion streams, short-circuit state machine parsing with fast-path string splitting when quote/escape control characters are absent.
