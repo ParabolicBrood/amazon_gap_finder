@@ -7,8 +7,24 @@ import { AIGapScannerModal } from '../../src/components/AIGapScannerModal';
 import { NicheDetailModal } from '../../src/components/NicheDetailModal';
 import { AlibabaRfqModal } from '../../src/components/AlibabaRfqModal';
 import { TeamMembersModal } from '../../src/components/TeamMembersModal';
+import { ListingOptimizerModal } from '../../src/components/ListingOptimizerModal';
 
 describe('Modal Accessibility Suite', () => {
+  it('renders ListingOptimizerModal close button with aria-label="Close modal" and focus ring styling', () => {
+    const html = renderToString(
+      React.createElement(ListingOptimizerModal, {
+        isOpen: true,
+        onClose: () => {}
+      })
+    );
+
+    expect(html).toContain('role="dialog"');
+    expect(html).toContain('aria-modal="true"');
+    expect(html).toContain('aria-labelledby="listing-optimizer-modal-title"');
+    expect(html).toContain('aria-label="Close modal"');
+    expect(html).toContain('focus-visible:ring-amber-400');
+  });
+
   it('renders TeamMembersModal close button with aria-label="Close modal" and focus ring styling', () => {
     const html = renderToString(
       React.createElement(TeamMembersModal, {
