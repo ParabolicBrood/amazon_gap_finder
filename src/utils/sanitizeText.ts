@@ -120,8 +120,8 @@ export function sanitizeCsvCell(val: any): string {
   if (val === null || val === undefined) return '""';
   let str = String(val);
 
-  // CSV Injection prevention: prepend single quote if cell starts with formula trigger characters
-  if (/^[=+\-@]/.test(str)) {
+  // CSV Formula Injection prevention: prepend single quote if cell starts with formula trigger characters (=, +, -, @, \t, \r, |)
+  if (/^[=+\-@\t\r|]/.test(str)) {
     str = `'` + str;
   }
 
