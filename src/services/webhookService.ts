@@ -311,6 +311,7 @@ export async function dispatchWebhook(
         hostname === '0000:0000:0000:0000:0000:0000:0000:0001' ||
         hostname.endsWith('.local') ||
         hostname.endsWith('.internal') ||
+        /^0\./.test(hostname) ||
         /^127\./.test(hostname) ||
         /^10\./.test(hostname) ||
         /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(hostname) ||
