@@ -94,6 +94,18 @@ describe("Webhook SSRF Protection Unit Tests", () => {
     expect(log.errorMessage).toContain("internal/loopback network addresses is restricted");
   });
 
+  it("blocks 0.0.0.0/8 IPv4 subnet addresses (0.0.0.1, 0.0.0.2, 0.1.2.3)", async () => {
+    const zero1 = { ...baseEndpoint, url: "http://0.0.0.1/webhook" };
+    const log1 = await dispatchWebhook(zero1, "TEST_EVENT", sampleData);
+    expect(log1.status).toBe("failed");
+    expect(log1.errorMessage).toContain("SSRF_RESTRICTION");
+
+    const zero2 = { ...baseEndpoint, url: "http://0.0.0.2/webhook" };
+    const log2 = await dispatchWebhook(zero2, "TEST_EVENT", sampleData);
+    expect(log2.status).toBe("failed");
+    expect(log2.errorMessage).toContain("SSRF_RESTRICTION");
+  });
+
   it("blocks private IPv4 subnet addresses (10.0.0.1, 192.168.1.1, 172.16.0.1)", async () => {
     const private10 = { ...baseEndpoint, url: "http://10.0.0.1/webhook" };
     const log1 = await dispatchWebhook(private10, "TEST_EVENT", sampleData);
