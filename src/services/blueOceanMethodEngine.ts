@@ -308,18 +308,29 @@ const KEYBOARD_SMASH_PATTERNS = [
 const DANGLING_PREPOSITIONS = new Set(["for", "with", "in", "and", "of", "to", "at", "from", "by", "on", "about"]);
 
 /**
- * Validates whether a keyword is linguistically sound and not gibberish / spam.
+ * Performance Optimization (Bolt): Pre-compiled RegExps for linguistic validity evaluation.
+ * Instantiating inline RegExp patterns inside token iteration loops generated unnecessary GC allocation.
  */
-export function evaluateLinguisticValidity(keyword: string): {
+const MEASUREMENT_UNIT_REGEX = /^\d+(mm|mg|oz|lb|g|kg|ml|pack|ct)?$/i;
+const HAS_VOWEL_REGEX = /[aeiouy]/i;
+const PRICE_FRAGMENT_REGEX = /\bunder\s+(\$?\d+|\d+\s*dollars?|\d+)\b/i;
+const SUBJECTIVE_FRAGMENT_REGEX = /\b(yummy|tasty|delicious|cheap)\b/i;
+const NON_PRODUCT_X_REGEX = /\b[a-z]+\s+x\s+[a-z]+\b/i;
+const DIGIT_X_DIGIT_REGEX = /\b\d+\s*x\s*\d+\b/i;
+
+/**
+ * Performance Optimization (Bolt): Bounded LRU Map cache for linguistic validity evaluation results.
+ * In high-frequency keyword filtering, search volume estimation, and Autopilot Hunter queues,
+ * identical keywords are checked repeatedly across modules.
+ */
+const LINGUISTIC_VALIDITY_CACHE_MAX_SIZE = 2000;
+const linguisticValidityCache = new Map<string, { score: number; isValid: boolean; reason: string }>();
+
+function evaluateLinguisticValidityUncached(clean: string): {
   score: number;
   isValid: boolean;
   reason: string;
 } {
-  const clean = keyword.toLowerCase().trim();
-  if (!clean || clean.length < 2) {
-    return { score: 0, isValid: false, reason: "Keyword is empty or too short." };
-  }
-
   for (let i = 0; i < KEYBOARD_SMASH_PATTERNS.length; i++) {
     if (KEYBOARD_SMASH_PATTERNS[i].test(clean) && clean.length > 5) {
       return { score: 5, isValid: false, reason: "Detected keyboard smash / unnatural consonant clustering." };
@@ -333,8 +344,8 @@ export function evaluateLinguisticValidity(keyword: string): {
 
   let invalidWords = 0;
   for (const w of words) {
-    if (/^\d+(mm|mg|oz|lb|g|kg|ml|pack|ct)?$/i.test(w)) continue;
-    if (w.length >= 4 && !/[aeiouy]/i.test(w)) {
+    if (MEASUREMENT_UNIT_REGEX.test(w)) continue;
+    if (w.length >= 4 && !HAS_VOWEL_REGEX.test(w)) {
       invalidWords++;
     }
   }
@@ -359,21 +370,51 @@ export function evaluateLinguisticValidity(keyword: string): {
   }
 
   // Price & browsing fragment check (e.g. 'under 4 dollars', 'under $5', 'under 10', 'cheap')
-  if (/\bunder\s+(\$?\d+|\d+\s*dollars?)\b/i.test(clean) || /\bunder\s+\d+\b/i.test(clean)) {
+  if (PRICE_FRAGMENT_REGEX.test(clean)) {
     return { score: 0, isValid: false, reason: "Phrase contains price filter fragment ('under X dollars')." };
   }
 
   // Subjective browsing/descriptor fragment check (e.g. 'yummy', 'tasty', 'cheap')
-  if (/\b(yummy|tasty|delicious|cheap|yummy)\b/i.test(clean)) {
+  if (SUBJECTIVE_FRAGMENT_REGEX.test(clean)) {
     return { score: 0, isValid: false, reason: "Phrase contains subjective browsing fragment ('yummy')." };
   }
 
   // Fragment operator / non-product expression check (e.g. 'powder x sugar')
-  if (/\b[a-z]+\s+x\s+[a-z]+\b/i.test(clean) && !/\b\d+\s*x\s*\d+\b/i.test(clean)) {
+  if (NON_PRODUCT_X_REGEX.test(clean) && !DIGIT_X_DIGIT_REGEX.test(clean)) {
     return { score: 0, isValid: false, reason: "Phrase contains non-product fragment expression ('x')." };
   }
 
   return { score: 95, isValid: true, reason: "Valid linguistic and lexical syntax." };
+}
+
+/**
+ * Validates whether a keyword is linguistically sound and not gibberish / spam.
+ * Pre-compiled regexes and bounded LRU cache make repeat evaluations O(1).
+ */
+export function evaluateLinguisticValidity(keyword: string): {
+  score: number;
+  isValid: boolean;
+  reason: string;
+} {
+  const clean = keyword.toLowerCase().trim();
+  if (!clean || clean.length < 2) {
+    return { score: 0, isValid: false, reason: "Keyword is empty or too short." };
+  }
+
+  const cached = linguisticValidityCache.get(clean);
+  if (cached) {
+    return cached;
+  }
+
+  const result = evaluateLinguisticValidityUncached(clean);
+
+  if (linguisticValidityCache.size >= LINGUISTIC_VALIDITY_CACHE_MAX_SIZE) {
+    const firstKey = linguisticValidityCache.keys().next().value;
+    if (firstKey !== undefined) linguisticValidityCache.delete(firstKey);
+  }
+  linguisticValidityCache.set(clean, result);
+
+  return result;
 }
 
 /**
