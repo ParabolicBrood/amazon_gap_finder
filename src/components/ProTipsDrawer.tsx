@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { 
   Lightbulb, 
   X, 
@@ -19,6 +19,22 @@ interface ProTipsDrawerProps {
 }
 
 export const ProTipsDrawer: React.FC<ProTipsDrawerProps> = ({ isOpen, onClose }) => {
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && isOpen) {
+        onClose();
+      }
+    };
+
+    if (isOpen) {
+      window.addEventListener("keydown", handleKeyDown);
+    }
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen, onClose]);
+
   return (
     <AnimatePresence>
       {isOpen && (
@@ -38,6 +54,9 @@ export const ProTipsDrawer: React.FC<ProTipsDrawerProps> = ({ isOpen, onClose })
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "spring", damping: 25, stiffness: 200 }}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="protips-drawer-title"
             className="fixed top-0 right-0 bottom-0 w-full max-w-xl bg-white border-l-2 border-neutral-900 z-50 flex flex-col shadow-2xl overflow-hidden"
           >
             {/* Header */}
@@ -53,7 +72,7 @@ export const ProTipsDrawer: React.FC<ProTipsDrawerProps> = ({ isOpen, onClose })
                     </span>
                     <span className="text-xs font-bold text-neutral-600">FBA Margin Mastery</span>
                   </div>
-                  <h2 className="text-lg font-black tracking-tight text-neutral-900">
+                  <h2 id="protips-drawer-title" className="text-lg font-black tracking-tight text-neutral-900">
                     Amazon FBA Pro-Tips & Death Traps
                   </h2>
                 </div>
@@ -62,8 +81,8 @@ export const ProTipsDrawer: React.FC<ProTipsDrawerProps> = ({ isOpen, onClose })
               <button
                 id="close-protips-btn"
                 onClick={onClose}
-                className="w-9 h-9 rounded-xl bg-white hover:bg-neutral-100 text-neutral-900 flex items-center justify-center border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all"
-                aria-label="Close Pro-Tips"
+                className="w-9 h-9 rounded-xl bg-white hover:bg-neutral-100 text-neutral-900 flex items-center justify-center border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none"
+                aria-label="Close Pro-Tips drawer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -179,7 +198,7 @@ export const ProTipsDrawer: React.FC<ProTipsDrawerProps> = ({ isOpen, onClose })
               </span>
               <button
                 onClick={onClose}
-                className="px-5 py-2.5 rounded-2xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-black uppercase tracking-tight border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all"
+                className="px-5 py-2.5 rounded-2xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-black uppercase tracking-tight border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none"
               >
                 Got It, Let's Scan
               </button>

@@ -8,8 +8,23 @@ import { NicheDetailModal } from '../../src/components/NicheDetailModal';
 import { AlibabaRfqModal } from '../../src/components/AlibabaRfqModal';
 import { TeamMembersModal } from '../../src/components/TeamMembersModal';
 import { ListingOptimizerModal } from '../../src/components/ListingOptimizerModal';
+import { ProTipsDrawer } from '../../src/components/ProTipsDrawer';
 
 describe('Modal Accessibility Suite', () => {
+  it('renders ProTipsDrawer with dialog ARIA attributes, close button aria-label and focus ring styling', () => {
+    const html = renderToString(
+      React.createElement(ProTipsDrawer, {
+        isOpen: true,
+        onClose: () => {}
+      })
+    );
+
+    expect(html).toContain('role="dialog"');
+    expect(html).toContain('aria-modal="true"');
+    expect(html).toContain('aria-labelledby="protips-drawer-title"');
+    expect(html).toContain('aria-label="Close Pro-Tips drawer"');
+    expect(html).toContain('focus-visible:ring-amber-500');
+  });
   it('renders ListingOptimizerModal close button with aria-label="Close modal" and focus ring styling', () => {
     const html = renderToString(
       React.createElement(ListingOptimizerModal, {
