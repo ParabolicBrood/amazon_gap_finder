@@ -133,4 +133,60 @@ describe("Webhook SSRF Protection Unit Tests", () => {
     expect(log2.errorMessage).toContain("SSRF_RESTRICTION");
     expect(log2.errorMessage).toContain("internal/loopback network addresses is restricted");
   });
+
+  it("blocks Carrier-Grade NAT (CGNAT) 100.64.0.0/10 addresses", async () => {
+    const cgnat1 = { ...baseEndpoint, url: "http://100.64.0.1/webhook" };
+    const log1 = await dispatchWebhook(cgnat1, "TEST_EVENT", sampleData);
+    expect(log1.status).toBe("failed");
+    expect(log1.errorMessage).toContain("SSRF_RESTRICTION");
+
+    const cgnat2 = { ...baseEndpoint, url: "http://100.127.255.254/webhook" };
+    const log2 = await dispatchWebhook(cgnat2, "TEST_EVENT", sampleData);
+    expect(log2.status).toBe("failed");
+    expect(log2.errorMessage).toContain("SSRF_RESTRICTION");
+  });
+
+  it("blocks TEST-NET, Benchmarking, and Reserved IP ranges", async () => {
+    const testNet1 = { ...baseEndpoint, url: "http://192.0.2.1/webhook" };
+    const log1 = await dispatchWebhook(testNet1, "TEST_EVENT", sampleData);
+    expect(log1.status).toBe("failed");
+    expect(log1.errorMessage).toContain("SSRF_RESTRICTION");
+
+    const testNet2 = { ...baseEndpoint, url: "http://198.51.100.1/webhook" };
+    const log2 = await dispatchWebhook(testNet2, "TEST_EVENT", sampleData);
+    expect(log2.status).toBe("failed");
+    expect(log2.errorMessage).toContain("SSRF_RESTRICTION");
+
+    const testNet3 = { ...baseEndpoint, url: "http://203.0.113.1/webhook" };
+    const log3 = await dispatchWebhook(testNet3, "TEST_EVENT", sampleData);
+    expect(log3.status).toBe("failed");
+    expect(log3.errorMessage).toContain("SSRF_RESTRICTION");
+
+    const benchmark = { ...baseEndpoint, url: "http://198.18.0.1/webhook" };
+    const log4 = await dispatchWebhook(benchmark, "TEST_EVENT", sampleData);
+    expect(log4.status).toBe("failed");
+    expect(log4.errorMessage).toContain("SSRF_RESTRICTION");
+
+    const multicast = { ...baseEndpoint, url: "http://224.0.0.1/webhook" };
+    const log5 = await dispatchWebhook(multicast, "TEST_EVENT", sampleData);
+    expect(log5.status).toBe("failed");
+    expect(log5.errorMessage).toContain("SSRF_RESTRICTION");
+  });
+
+  it("blocks internal local domain suffixes (.localhost, .lan, .home.arpa)", async () => {
+    const localHostDomain = { ...baseEndpoint, url: "http://app.service.localhost/webhook" };
+    const log1 = await dispatchWebhook(localHostDomain, "TEST_EVENT", sampleData);
+    expect(log1.status).toBe("failed");
+    expect(log1.errorMessage).toContain("SSRF_RESTRICTION");
+
+    const lanDomain = { ...baseEndpoint, url: "http://router.lan/webhook" };
+    const log2 = await dispatchWebhook(lanDomain, "TEST_EVENT", sampleData);
+    expect(log2.status).toBe("failed");
+    expect(log2.errorMessage).toContain("SSRF_RESTRICTION");
+
+    const homeArpaDomain = { ...baseEndpoint, url: "http://device.home.arpa/webhook" };
+    const log3 = await dispatchWebhook(homeArpaDomain, "TEST_EVENT", sampleData);
+    expect(log3.status).toBe("failed");
+    expect(log3.errorMessage).toContain("SSRF_RESTRICTION");
+  });
 });
