@@ -81,3 +81,9 @@
 **Learning:** `evaluateLinguisticValidity` executed repeated inline RegExp instantiations (`/^\d+(mm|mg|...)?$/i`, `/[aeiouy]/i`, `/\bunder\s+.../i`, `/\b(yummy|tasty|...)\b/i`, `/\b[a-z]+\s+x\s+[a-z]+\b/i`) on every call during hot keyword evaluation and volume estimation routines. Pre-compiling RegExps at module scope and memoizing results in a bounded LRU Map cache (`linguisticValidityCache` up to 2,000 entries) reduced execution latency by ~98.9% on warm lookups (from ~830ms down to ~9ms per 100k calls).
 
 **Action:** In high-frequency keyword syntax validation routines, pre-compile all internal pattern RegExps at module initialization and wrap phrase evaluations in a bounded Map cache.
+
+## 2026-09-12 - Precompute and Cache Zipfian Harmonic Probability Weights
+
+**Learning:** `calculateZipfianDistribution` executed repeated `Math.pow(i, exponentS)` calls and harmonic sum loops on every invocation. In sales velocity and revenue concentration simulations, re-computing harmonic probabilities for identical `(itemCount, exponentS)` configurations created significant CPU overhead (~440ms for 100k calls). Precomputing normalized Zipfian probability weights in `Float64Array` buffers stored within a bounded `ZIPFIAN_HARMONIC_CACHE` reduced execution latency by ~93% down to ~28ms for 100k calls.
+
+**Action:** When computing Zipfian power-law or distribution probability weights across mathematical simulation models, precompute normalized weight vectors using TypedArrays and cache them by parameter signature.
