@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
   DollarSign, 
   TrendingUp, 
@@ -56,6 +56,21 @@ export const CompetitorXRayPpcInspector: React.FC<CompetitorXRayPpcInspectorProp
   const [selectedAsin, setSelectedAsin] = useState<CompetitorXRayItem | null>(null);
   const [showFormulaModal, setShowFormulaModal] = useState<boolean>(false);
   const [customCvr, setCustomCvr] = useState<number>(12); // 12% conversion rate
+
+  // Escape key listener to dismiss formula modal
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && showFormulaModal) {
+        setShowFormulaModal(false);
+      }
+    };
+    if (showFormulaModal) {
+      window.addEventListener('keydown', handleKeyDown);
+    }
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [showFormulaModal]);
   const [customMargin, setCustomMargin] = useState<number>(32); // 32% margin
 
   // Generate X-Ray Analysis
@@ -900,15 +915,21 @@ export const CompetitorXRayPpcInspector: React.FC<CompetitorXRayPpcInspectorProp
       {/* Formula Transparency Modal */}
       {showFormulaModal && (
         <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
-          <div className="bg-white border-4 border-neutral-900 rounded-3xl max-w-2xl w-full p-6 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] space-y-4 max-h-[90vh] overflow-y-auto">
+          <div
+            className="bg-white border-4 border-neutral-900 rounded-3xl max-w-2xl w-full p-6 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] space-y-4 max-h-[90vh] overflow-y-auto"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="formula-modal-title"
+          >
             <div className="flex items-center justify-between border-b-2 border-neutral-900 pb-3">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-5 h-5 text-amber-500" />
-                <h3 className="text-base font-black text-neutral-950 uppercase">Mathematical Models & Formula Transparency</h3>
+                <h3 id="formula-modal-title" className="text-base font-black text-neutral-950 uppercase">Mathematical Models & Formula Transparency</h3>
               </div>
               <button
                 onClick={() => setShowFormulaModal(false)}
-                className="p-1 rounded-xl hover:bg-neutral-100 text-neutral-700 font-black text-sm"
+                className="p-1 rounded-xl hover:bg-neutral-100 text-neutral-700 font-black text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                aria-label="Close formula transparency modal"
               >
                 ✕
               </button>
@@ -949,7 +970,7 @@ export const CompetitorXRayPpcInspector: React.FC<CompetitorXRayPpcInspectorProp
             <div className="pt-2 flex justify-end">
               <button
                 onClick={() => setShowFormulaModal(false)}
-                className="px-5 py-2.5 bg-neutral-900 text-white font-black text-xs uppercase tracking-tight rounded-2xl border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+                className="px-5 py-2.5 bg-neutral-900 text-white font-black text-xs uppercase tracking-tight rounded-2xl border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] hover:bg-neutral-800 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
               >
                 Got It
               </button>
