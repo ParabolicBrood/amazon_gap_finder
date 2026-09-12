@@ -301,6 +301,7 @@ export async function dispatchWebhook(
           }
         }
       }
+      // Security SSRF Protection: Block loopback, private subnets, CGNAT, TEST-NET, benchmarking, and reserved ranges
       if (
         hostname === 'localhost' ||
         hostname === '127.0.0.1' ||
@@ -311,12 +312,21 @@ export async function dispatchWebhook(
         hostname === '0000:0000:0000:0000:0000:0000:0000:0001' ||
         hostname.endsWith('.local') ||
         hostname.endsWith('.internal') ||
+        hostname.endsWith('.localhost') ||
+        hostname.endsWith('.lan') ||
+        hostname.endsWith('.home.arpa') ||
         /^0\./.test(hostname) ||
         /^127\./.test(hostname) ||
         /^10\./.test(hostname) ||
+        /^100\.(6[4-9]|[7-9][0-9]|1[0-1][0-9]|12[0-7])\./.test(hostname) || // Carrier-Grade NAT 100.64.0.0/10
         /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(hostname) ||
         /^192\.168\./.test(hostname) ||
         /^169\.254\./.test(hostname) ||
+        /^192\.0\.2\./.test(hostname) || // TEST-NET-1 192.0.2.0/24
+        /^198\.51\.100\./.test(hostname) || // TEST-NET-2 198.51.100.0/24
+        /^203\.0\.113\./.test(hostname) || // TEST-NET-3 203.0.113.0/24
+        /^198\.(1[89])\./.test(hostname) || // Benchmarking 198.18.0.0/15
+        /^(22[4-9]|2[3-5][0-9])\./.test(hostname) || // Multicast (224.0.0.0/4) & Reserved (240.0.0.0/4)
         /^\[?fe[89ab]/i.test(hostname) ||
         /^\[?f[cd]/i.test(hostname)
       ) {
