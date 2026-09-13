@@ -28,7 +28,12 @@ interface NicheCardProps {
   index?: number;
 }
 
-export const NicheCard: React.FC<NicheCardProps> = ({
+/**
+ * Bolt Performance Optimization:
+ * Wrap NicheCard in React.memo to prevent unnecessary component re-renders when parent state
+ * (such as active tab changes, global search queries, drawer toggles, or unrelated filters) changes.
+ */
+export const NicheCard: React.FC<NicheCardProps> = React.memo(({
   niche,
   onSelect,
   onToggleBookmark,
@@ -277,4 +282,4 @@ export const NicheCard: React.FC<NicheCardProps> = ({
       </motion.div>
     </div>
   );
-};
+});
