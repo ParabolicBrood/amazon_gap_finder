@@ -50,4 +50,13 @@ describe('Security: Workspace Import & Notes Synchronization Prototype Pollution
     expect(sanitized).not.toContain('onerror');
     expect(sanitized).toContain('High margin candidate!');
   });
+
+  it('sanitizes entity-encoded XSS payloads in research notes without tag re-instantiation', () => {
+    const encodedPayload = '&lt;script&gt;alert(1)&lt;/script&gt;Supplier research note';
+    const sanitized = sanitizeDisplayText(encodedPayload);
+
+    expect(sanitized).not.toContain('<script>');
+    expect(sanitized).not.toContain('&lt;script&gt;');
+    expect(sanitized).toContain('Supplier research note');
+  });
 });

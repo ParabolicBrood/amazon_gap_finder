@@ -388,7 +388,7 @@ export const WatchlistView: React.FC<WatchlistViewProps> = ({
                     }}
                     className="text-xs text-neutral-800 dark:text-slate-200 hover:text-neutral-950 dark:hover:text-white cursor-pointer italic bg-neutral-100 dark:bg-slate-800 hover:bg-amber-50 dark:hover:bg-amber-950/40 p-2.5 rounded-xl border border-neutral-300 dark:border-slate-700 font-medium"
                   >
-                    {niche.notes ? `📝 Note: ${niche.notes}` : "+ Click to add private supplier or sample research note..."}
+                    {niche.notes ? `📝 Note: ${sanitizeDisplayText(niche.notes)}` : "+ Click to add private supplier or sample research note..."}
                   </div>
                 )}
               </div>
