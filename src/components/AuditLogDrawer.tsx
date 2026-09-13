@@ -22,6 +22,16 @@ export const AuditLogDrawer: React.FC<AuditLogDrawerProps> = ({ isOpen, onClose 
     }
   }, [isOpen]);
 
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isOpen) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   const loadLogs = async () => {
     setLoading(true);
     const data = await getAuditLogs(activeWsId);
@@ -47,7 +57,12 @@ export const AuditLogDrawer: React.FC<AuditLogDrawerProps> = ({ isOpen, onClose 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-xs animate-fadeIn">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="audit-log-drawer-title"
+      className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-xs animate-fadeIn"
+    >
       <div className="bg-white w-full max-w-xl h-full shadow-2xl border-l-2 border-neutral-900 flex flex-col">
         {/* Header */}
         <div className="bg-neutral-900 text-white px-6 py-4 flex items-center justify-between">
@@ -56,13 +71,14 @@ export const AuditLogDrawer: React.FC<AuditLogDrawerProps> = ({ isOpen, onClose 
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-lg font-black tracking-tight">Immutable Audit Ledger</h2>
+              <h2 id="audit-log-drawer-title" className="text-lg font-black tracking-tight">Immutable Audit Ledger</h2>
               <p className="text-xs text-neutral-400">Append-only compliance & decision history</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-neutral-800 text-neutral-400 hover:text-white transition-colors"
+            aria-label="Close audit log drawer"
+            className="p-1.5 rounded-lg hover:bg-neutral-800 text-neutral-400 hover:text-white transition-colors focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:outline-none"
           >
             <X className="w-5 h-5" />
           </button>
@@ -75,7 +91,8 @@ export const AuditLogDrawer: React.FC<AuditLogDrawerProps> = ({ isOpen, onClose 
             <select
               value={filterAction}
               onChange={e => setFilterAction(e.target.value)}
-              className="text-xs font-bold px-3 py-1.5 rounded-lg border-2 border-neutral-300 bg-white"
+              aria-label="Filter audit log actions"
+              className="text-xs font-bold px-3 py-1.5 rounded-lg border-2 border-neutral-300 bg-white focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:outline-none"
             >
               <option value="ALL">All Audit Actions</option>
               <option value="LAUNCH_DECISION">Launch Decisions</option>
@@ -139,7 +156,8 @@ export const AuditLogDrawer: React.FC<AuditLogDrawerProps> = ({ isOpen, onClose 
           <span className="text-xs text-neutral-500">Immutable Ledger enforced by DB policies</span>
           <button
             onClick={onClose}
-            className="px-4 py-2 bg-neutral-900 text-white font-bold text-xs rounded-xl hover:bg-neutral-800"
+            aria-label="Close audit log drawer"
+            className="px-4 py-2 bg-neutral-900 text-white font-bold text-xs rounded-xl hover:bg-neutral-800 focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:outline-none"
           >
             Close Ledger
           </button>

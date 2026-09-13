@@ -9,8 +9,25 @@ import { AlibabaRfqModal } from '../../src/components/AlibabaRfqModal';
 import { TeamMembersModal } from '../../src/components/TeamMembersModal';
 import { ListingOptimizerModal } from '../../src/components/ListingOptimizerModal';
 import { ProTipsDrawer } from '../../src/components/ProTipsDrawer';
+import { AuditLogDrawer } from '../../src/components/AuditLogDrawer';
 
 describe('Modal Accessibility Suite', () => {
+  it('renders AuditLogDrawer with dialog ARIA attributes, close button aria-label, filter aria-label and focus ring styling', () => {
+    const html = renderToString(
+      React.createElement(AuditLogDrawer, {
+        isOpen: true,
+        onClose: () => {}
+      })
+    );
+
+    expect(html).toContain('role="dialog"');
+    expect(html).toContain('aria-modal="true"');
+    expect(html).toContain('aria-labelledby="audit-log-drawer-title"');
+    expect(html).toContain('aria-label="Close audit log drawer"');
+    expect(html).toContain('aria-label="Filter audit log actions"');
+    expect(html).toContain('focus-visible:ring-emerald-400');
+  });
+
   it('renders ProTipsDrawer with dialog ARIA attributes, close button aria-label and focus ring styling', () => {
     const html = renderToString(
       React.createElement(ProTipsDrawer, {
