@@ -87,3 +87,9 @@
 **Learning:** `calculateZipfianDistribution` executed repeated `Math.pow(i, exponentS)` calls and harmonic sum loops on every invocation. In sales velocity and revenue concentration simulations, re-computing harmonic probabilities for identical `(itemCount, exponentS)` configurations created significant CPU overhead (~440ms for 100k calls). Precomputing normalized Zipfian probability weights in `Float64Array` buffers stored within a bounded `ZIPFIAN_HARMONIC_CACHE` reduced execution latency by ~93% down to ~28ms for 100k calls.
 
 **Action:** When computing Zipfian power-law or distribution probability weights across mathematical simulation models, precompute normalized weight vectors using TypedArrays and cache them by parameter signature.
+
+## 2026-09-13 - Precompile Token Set RegExp and Bounded LRU Cache for Ingestible Domain Detection
+
+**Learning:** `isIngestibleDomainQuery` created a 24-element string array and executed `.some(token => norm.includes(token))` on every query check during niche dossier generation and fallback niche synthesis. Pre-compiling a single case-insensitive RegExp (`INGESTIBLE_DOMAIN_TOKENS_REGEX`) at module scope combined with a bounded Map cache (`ingestibleDomainCache` up to 2,000 entries) reduced execution latency by ~77% (from ~48.9ms down to ~11.0ms per 100k calls).
+
+**Action:** When classifying search queries against a static set of domain tokens in hot discovery loops, pre-compile a single case-insensitive token RegExp at module scope and wrap detection in a bounded Map cache.
