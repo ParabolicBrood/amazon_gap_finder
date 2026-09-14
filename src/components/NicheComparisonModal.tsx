@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { 
   X, 
   CheckCircle2, 
@@ -38,6 +38,16 @@ export const NicheComparisonModal: React.FC<NicheComparisonModalProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<"cards" | "chart">("cards");
 
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
+
   if (niches.length === 0) return null;
 
   // Prepare chart data comparing key metrics
@@ -63,7 +73,12 @@ export const NicheComparisonModal: React.FC<NicheComparisonModalProps> = ({
   const productColors = ["#f59e0b", "#10b981", "#6366f1"];
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-neutral-950/80 backdrop-blur-sm dark:bg-black/85 flex items-center justify-center p-3 sm:p-4 md:p-6 animate-in fade-in duration-150">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="niche-comparison-modal-title"
+      className="fixed inset-0 z-50 overflow-y-auto bg-neutral-950/80 backdrop-blur-sm dark:bg-black/85 flex items-center justify-center p-3 sm:p-4 md:p-6 animate-in fade-in duration-150"
+    >
       <div 
         id="niche-comparison-modal"
         className="relative bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 w-full max-w-5xl rounded-3xl shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] dark:shadow-none border-2 border-neutral-900 dark:border-slate-800 overflow-hidden flex flex-col max-h-[95vh] my-4"
@@ -78,14 +93,17 @@ export const NicheComparisonModal: React.FC<NicheComparisonModalProps> = ({
               </span>
               <span className="text-xs text-neutral-400 dark:text-slate-400 font-bold">{niches.length} / 3 Selected</span>
             </div>
-            <h3 className="text-xl font-black tracking-tight text-white mt-1">Side-by-Side Niche Comparison</h3>
+            <h3 id="niche-comparison-modal-title" className="text-xl font-black tracking-tight text-white mt-1">Side-by-Side Niche Comparison</h3>
           </div>
 
           <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
-            <div className="bg-neutral-800 dark:bg-slate-800 p-1 rounded-xl border border-neutral-700 dark:border-slate-700 flex items-center gap-1">
+            <div role="tablist" className="bg-neutral-800 dark:bg-slate-800 p-1 rounded-xl border border-neutral-700 dark:border-slate-700 flex items-center gap-1">
               <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "cards"}
                 onClick={() => setActiveTab("cards")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-tight transition-all flex items-center gap-1.5 ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-tight transition-all flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-hidden ${
                   activeTab === "cards" 
                     ? "bg-amber-400 text-neutral-950 shadow-[2px_2px_0px_0px_rgba(0,0,0,0.5)] dark:shadow-none"
                     : "text-neutral-300 dark:text-slate-400 hover:text-white"
@@ -95,8 +113,11 @@ export const NicheComparisonModal: React.FC<NicheComparisonModalProps> = ({
                 <span>Matrix Cards</span>
               </button>
               <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "chart"}
                 onClick={() => setActiveTab("chart")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-tight transition-all flex items-center gap-1.5 ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-tight transition-all flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-hidden ${
                   activeTab === "chart" 
                     ? "bg-amber-400 text-neutral-950 shadow-[2px_2px_0px_0px_rgba(0,0,0,0.5)] dark:shadow-none"
                     : "text-neutral-300 dark:text-slate-400 hover:text-white"
@@ -108,8 +129,10 @@ export const NicheComparisonModal: React.FC<NicheComparisonModalProps> = ({
             </div>
 
             <button
+              type="button"
               onClick={onClose}
-              className="p-2 rounded-xl bg-neutral-800 dark:bg-slate-800 border-2 border-neutral-700 dark:border-slate-700 text-neutral-300 dark:text-slate-400 hover:text-white hover:bg-neutral-700 transition-colors"
+              aria-label="Close modal"
+              className="p-2 rounded-xl bg-neutral-800 dark:bg-slate-800 border-2 border-neutral-700 dark:border-slate-700 text-neutral-300 dark:text-slate-400 hover:text-white hover:bg-neutral-700 transition-colors focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-hidden"
             >
               <X className="w-5 h-5" />
             </button>
@@ -138,8 +161,10 @@ export const NicheComparisonModal: React.FC<NicheComparisonModalProps> = ({
                           {niche.gapType}
                         </span>
                         <button
+                          type="button"
                           onClick={() => onRemoveFromCompare(niche.id)}
-                          className="text-xs font-bold text-neutral-500 hover:text-rose-600 transition-colors"
+                          aria-label={`Remove ${sanitizeDisplayText(niche.title)} from comparison`}
+                          className="text-xs font-bold text-neutral-500 hover:text-rose-600 transition-colors focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-hidden rounded-sm px-1"
                         >
                           Remove
                         </button>
@@ -196,11 +221,13 @@ export const NicheComparisonModal: React.FC<NicheComparisonModalProps> = ({
 
                     {/* Card CTA */}
                     <button
+                      type="button"
                       onClick={() => {
                         onSelectNiche(niche);
                         onClose();
                       }}
-                      className="w-full py-2.5 bg-amber-400 hover:bg-amber-300 text-neutral-950 font-black uppercase tracking-tight text-xs rounded-xl border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] transition-all flex items-center justify-center gap-1 active:translate-x-0.5 active:translate-y-0.5"
+                      aria-label={`Open full dossier for ${sanitizeDisplayText(niche.title)}`}
+                      className="w-full py-2.5 bg-amber-400 hover:bg-amber-300 text-neutral-950 font-black uppercase tracking-tight text-xs rounded-xl border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] transition-all flex items-center justify-center gap-1 active:translate-x-0.5 active:translate-y-0.5 focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-hidden"
                     >
                       <span>Open Full Dossier</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -290,8 +317,10 @@ export const NicheComparisonModal: React.FC<NicheComparisonModalProps> = ({
             {activeTab === "cards" ? "Toggle to Recharts Benchmark to view side-by-side graphical metrics." : "Showing comparative multi-metric benchmark bars."}
           </span>
           <button
+            type="button"
             onClick={onClose}
-            className="px-5 py-2.5 bg-neutral-900 text-white text-xs font-black uppercase tracking-tight rounded-xl border-2 border-neutral-900 hover:bg-neutral-800 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5"
+            aria-label="Close comparison modal"
+            className="px-5 py-2.5 bg-neutral-900 text-white text-xs font-black uppercase tracking-tight rounded-xl border-2 border-neutral-900 hover:bg-neutral-800 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-hidden"
           >
             Done Comparing
           </button>

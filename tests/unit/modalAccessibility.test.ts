@@ -5,6 +5,7 @@ import { ReviewDefectMinerModal } from '../../src/components/ReviewDefectMinerMo
 import { CsvDataImporterModal } from '../../src/components/CsvDataImporterModal';
 import { AIGapScannerModal } from '../../src/components/AIGapScannerModal';
 import { NicheDetailModal } from '../../src/components/NicheDetailModal';
+import { NicheComparisonModal } from '../../src/components/NicheComparisonModal';
 import { AlibabaRfqModal } from '../../src/components/AlibabaRfqModal';
 import { TeamMembersModal } from '../../src/components/TeamMembersModal';
 import { ListingOptimizerModal } from '../../src/components/ListingOptimizerModal';
@@ -173,6 +174,41 @@ describe('Modal Accessibility Suite', () => {
     );
 
     expect(html).toContain('aria-label="Close modal"');
+    expect(html).toContain('focus-visible:ring-amber-400');
+  });
+
+  it('renders NicheComparisonModal with dialog ARIA attributes, close button aria-label, tab roles, and focus ring styling', () => {
+    const mockNiche = {
+      id: 'niche-1',
+      title: 'Matcha Tea Powder',
+      category: 'Grocery & Gourmet Food',
+      gapType: 'Packaging Gap',
+      opportunityScore: 85,
+      avgSellingPrice: 19.99,
+      monthlySearchVolume: 8500,
+      unitEconomics: { netProfitMargin: 0.35, netProfitPerUnit: 7.0 },
+      avgReviewsTop10: 200,
+      competitionLevel: 'Medium',
+      sourcingSpecs: { targetFobPrice: '$2.50', suggestedMoq: 1000 }
+    };
+
+    const html = renderToString(
+      React.createElement(NicheComparisonModal, {
+        niches: [mockNiche as any],
+        onClose: () => {},
+        onSelectNiche: () => {},
+        onRemoveFromCompare: () => {}
+      })
+    );
+
+    expect(html).toContain('role="dialog"');
+    expect(html).toContain('aria-modal="true"');
+    expect(html).toContain('aria-labelledby="niche-comparison-modal-title"');
+    expect(html).toContain('id="niche-comparison-modal-title"');
+    expect(html).toContain('aria-label="Close modal"');
+    expect(html).toContain('role="tablist"');
+    expect(html).toContain('role="tab"');
+    expect(html).toContain('aria-selected="true"');
     expect(html).toContain('focus-visible:ring-amber-400');
   });
 });

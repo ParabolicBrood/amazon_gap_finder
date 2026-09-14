@@ -5,3 +5,7 @@
 ## 2025-09-07 - Modal Dialog & Item Selector Accessibility
 **Learning:** Modal option list containers (such as team workspace lists or item selection dialogs) often use clickable `div` elements without semantic `<button>` tags, `aria-pressed`, or keyboard focus ring indicators (`focus-visible:ring-2`), rendering them unusable for screen reader and keyboard navigation users.
 **Action:** Always wrap modal item selectors in semantic `<button type="button">` elements with explicit `aria-pressed` states, `focus-visible:ring-2` outline styles, and modal container ARIA attributes (`role="dialog"`, `aria-modal="true"`, `aria-labelledby`).
+
+## 2026-09-14 - Modal Dialog & Benchmark Tab Accessibility
+**Learning:** Comparison and benchmarking modals with view-switching tabs often lack `role="dialog"`, `role="tablist"`, `role="tab"`, `aria-selected`, `Escape` key dismissal, and `focus-visible:ring-2` focus indicators.
+**Action:** Always include dialog ARIA attributes, keyboard `Escape` dismissal listener, tab semantics, and `focus-visible:ring-2` focus rings on comparison and benchmark modal controls.
