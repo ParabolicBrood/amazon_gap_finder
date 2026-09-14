@@ -30,6 +30,7 @@ import {
   StageStatus
 } from "../services/validationWorkflowEngine";
 import { evaluatePathBRegulatoryGate } from "../services/pathBRegulatoryFilter";
+import { sanitizeEvidenceLink } from "../utils/urlSanitizer";
 
 interface OpportunityValidationWorkflowViewProps {
   nicheId?: string;
@@ -66,10 +67,16 @@ export const OpportunityValidationWorkflowView: React.FC<OpportunityValidationWo
     setWorkflow({ ...updated });
   };
 
+
   const handleAddEvidenceLink = (stageId: ValidationStageId, link: string) => {
-    if (!link.trim()) return;
+    const sanitized = sanitizeEvidenceLink(link);
+    if (!sanitized) {
+      setActionError("Invalid or restricted URL protocol. Only HTTP/HTTPS links are permitted.");
+      return;
+    }
+    setActionError(null);
     const stage = workflow.stages[stageId];
-    const newLinks = [...stage.evidenceLinks, link.trim()];
+    const newLinks = [...stage.evidenceLinks, sanitized];
     const updated = validationWorkflowEngine.updateStage(nicheId, stageId, { evidenceLinks: newLinks });
     setWorkflow({ ...updated });
   };
