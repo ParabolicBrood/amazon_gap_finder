@@ -93,3 +93,9 @@
 **Learning:** `isIngestibleDomainQuery` created a 24-element string array and executed `.some(token => norm.includes(token))` on every query check during niche dossier generation and fallback niche synthesis. Pre-compiling a single case-insensitive RegExp (`INGESTIBLE_DOMAIN_TOKENS_REGEX`) at module scope combined with a bounded Map cache (`ingestibleDomainCache` up to 2,000 entries) reduced execution latency by ~77% (from ~48.9ms down to ~11.0ms per 100k calls).
 
 **Action:** When classifying search queries against a static set of domain tokens in hot discovery loops, pre-compile a single case-insensitive token RegExp at module scope and wrap detection in a bounded Map cache.
+
+## 2026-09-15 - Reuse Pre-Extracted N-Gram Vectors and Precompile Bucket RegExps in Review Sentiment Clustering
+
+**Learning:** `extractReviewSentimentClusters` processed customer reviews by calling `extractNgrams(text)` twice per document (once during TF-IDF corpus indexing and again during complaint bucket classification) while executing array `.some(k => lower.includes(k))` string scans over keyword lists. Reusing pre-extracted `docNgrams[i]` vectors and pre-compiling `BUCKET_REGEXES` with `Set<string>` gram tracking eliminates redundant string parsing, regex instantiations, and array searches across bulk review sentiment mining.
+
+**Action:** When extracting sentiment or classification clusters over document corpora, reuse precomputed document n-gram arrays from the indexing pass instead of re-parsing text, and use pre-compiled module RegExps with Sets for category bucket matching.
