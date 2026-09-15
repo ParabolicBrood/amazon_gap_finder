@@ -213,8 +213,8 @@ describe("Autonomous Headless Browser E2E Simulation & Zero-Mock Verification", 
     }
 
     // Assert Net Landed Margin % recalculates instantly without NaN
-    const calcContent = await page.content();
-    expect(calcContent).not.toContain("NaN");
+    const calcText = await page.locator("body").textContent();
+    expect(calcText).not.toContain("NaN");
 
     // 2. Navigate to Validation Workflow
     const navWorkflow = page.locator("button:has-text('Validation Workflow'), button:has-text('Workflow')").first();
@@ -229,9 +229,9 @@ describe("Autonomous Headless Browser E2E Simulation & Zero-Mock Verification", 
       }
     }
 
-    const workflowContent = await page.content();
-    expect(workflowContent).not.toContain("NaN");
-    expect(workflowContent).not.toContain("Error:");
+    const workflowText = await page.locator("body").textContent();
+    expect(workflowText).not.toContain("NaN");
+    expect(workflowText).not.toContain("Error:");
   }, 30000);
 
   it("STEP E: CSV IMPORTER & BULK INGESTION", async () => {

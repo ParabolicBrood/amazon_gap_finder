@@ -290,11 +290,36 @@ export function classifyProductDomain(
 }
 
 /**
+ * Pre-compiled module-scope RegExps for N-gram cleaning, word splitting, and bucket keyword matching
+ */
+const NGRAM_CLEAN_REGEX = /[^a-z0-9\s-]/g;
+const WHITESPACE_SPLIT_REGEX = /\s+/;
+
+const BUCKET_REGEXES: Record<keyof typeof BUCKET_KEYWORDS, RegExp> = {
+  'Packaging / Logistics Failures': new RegExp(
+    `\\b(?:${BUCKET_KEYWORDS['Packaging / Logistics Failures'].map(escapeRegex).join('|')})\\b`,
+    'i'
+  ),
+  'Product Quality / Performance Failures': new RegExp(
+    `\\b(?:${BUCKET_KEYWORDS['Product Quality / Performance Failures'].map(escapeRegex).join('|')})\\b`,
+    'i'
+  ),
+  'Expectation / Sizing Mismatches': new RegExp(
+    `\\b(?:${BUCKET_KEYWORDS['Expectation / Sizing Mismatches'].map(escapeRegex).join('|')})\\b`,
+    'i'
+  ),
+  'Safety / Adverse Effects': new RegExp(
+    `\\b(?:${BUCKET_KEYWORDS['Safety / Adverse Effects'].map(escapeRegex).join('|')})\\b`,
+    'i'
+  )
+};
+
+/**
  * Extracts N-grams (1-gram, 2-gram, 3-gram) from normalized text.
  */
 function extractNgrams(text: string): string[] {
-  const cleaned = text.toLowerCase().replace(/[^a-z0-9\s-]/g, " ");
-  const words = cleaned.split(/\s+/).filter(w => w.length > 1 && !STOP_WORDS.has(w));
+  const cleaned = text.toLowerCase().replace(NGRAM_CLEAN_REGEX, " ");
+  const words = cleaned.split(WHITESPACE_SPLIT_REGEX).filter(w => w.length > 1 && !STOP_WORDS.has(w));
   const ngrams: string[] = [];
 
   // 1-grams
@@ -390,24 +415,34 @@ export function extractReviewSentimentClusters(
     'Safety / Adverse Effects': []
   };
 
-  rawTexts.forEach(text => {
+  const bucketGramSets: Record<CoreBucket, Set<string>> = {
+    'Packaging / Logistics Failures': new Set(),
+    'Product Quality / Performance Failures': new Set(),
+    'Expectation / Sizing Mismatches': new Set(),
+    'Safety / Adverse Effects': new Set()
+  };
+
+  rawTexts.forEach((text, i) => {
     const lower = text.toLowerCase();
-    const gramsInText = extractNgrams(text);
+    // Reuse pre-extracted n-grams from docNgrams to avoid redundant extractNgrams parsing
+    const gramsInText = docNgrams[i];
 
     coreBuckets.forEach(b => {
-      const keywords = BUCKET_KEYWORDS[b];
-      const matchesKeyword = keywords.some(k => lower.includes(k));
+      const bucketRegex = BUCKET_REGEXES[b];
+      const matchesKeyword = bucketRegex.test(lower);
       if (matchesKeyword) {
         bucketMatchCount[b] += 1;
         if (bucketQuotes[b].length < 3) {
           bucketQuotes[b].push(text);
         }
 
-        // Track top TF-IDF grams for this bucket
+        // Track top TF-IDF grams for this bucket using O(1) Set lookup
+        const gramSet = bucketGramSets[b];
         gramsInText.forEach(g => {
-          if (keywords.some(k => g.includes(k))) {
+          if (bucketRegex.test(g)) {
             const score = tfidfScores[g] || 1;
-            if (!bucketTopTfidfGrams[b].some(item => item.gram === g)) {
+            if (!gramSet.has(g)) {
+              gramSet.add(g);
               bucketTopTfidfGrams[b].push({ gram: g, score });
             }
           }
