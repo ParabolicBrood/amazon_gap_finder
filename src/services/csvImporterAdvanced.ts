@@ -3,6 +3,11 @@
 
 import { BlueOceanKeywordResult } from "../types";
 import { analyzeBlueOceanKeyword, calculateViabilityScore, classifyOpportunity } from "./blueOceanMethodEngine";
+import {
+  sanitizeKeywordPhrase,
+  validateAndSanitizeAsin,
+  isDangerousPrototypeKey
+} from "./security/csvSanitizer";
 
 export type ReportSourceType =
   | 'Amazon Seller Report'
@@ -293,6 +298,9 @@ export function parseAndScoreCsvKeywordsAdvanced(
 
   if (!customMapping && isHeaderRow) {
     headers.forEach((h, idx) => {
+      // Security: Prototype Pollution Containment Gate - reject unsafe keys
+      if (isDangerousPrototypeKey(h)) return;
+
       const col = h.toLowerCase().trim();
 
       // Keyword Phrase / Search Term / Query
@@ -397,18 +405,23 @@ export function parseAndScoreCsvKeywordsAdvanced(
 
     const rawKeyword = cols[mapping.keywordCol] ? cols[mapping.keywordCol].replace(/^["']|["']$/g, '').trim() : '';
 
+    // Security: Threat Neutralization Gate - sanitize against Formula Injection, XSS & Control Chars
+    const kwResult = sanitizeKeywordPhrase(rawKeyword);
+
     // Validation check
-    if (!rawKeyword || rawKeyword.length < 2 || rawKeyword.toLowerCase() === 'keyword phrase' || rawKeyword.toLowerCase() === 'search term' || rawKeyword.toLowerCase() === 'query') {
+    if (!rawKeyword || kwResult.isInvalid || !kwResult.keyword || rawKeyword.toLowerCase() === 'keyword phrase' || rawKeyword.toLowerCase() === 'search term' || rawKeyword.toLowerCase() === 'query') {
       invalidCount++;
       rowResults.push({
         rowNumber: rowNum,
         rawValues: cols,
-        keyword: rawKeyword || '(empty)',
+        keyword: kwResult.keyword || rawKeyword || '(empty)',
         status: 'invalid',
-        errorMessage: 'Missing or malformed keyword phrase (< 2 chars).'
+        errorMessage: kwResult.errorMessage || 'Missing or malformed keyword phrase (< 2 chars).'
       });
       continue;
     }
+
+    const sanitizedKeyword = kwResult.keyword;
 
     let volume: number | undefined = undefined;
     if (mapping.volumeCol !== undefined && mapping.volumeCol >= 0 && cols[mapping.volumeCol] !== undefined) {
@@ -460,7 +473,8 @@ export function parseAndScoreCsvKeywordsAdvanced(
 
     let topClickedAsin: string | undefined = undefined;
     if (mapping.topClickedAsinCol !== undefined && mapping.topClickedAsinCol >= 0 && cols[mapping.topClickedAsinCol] !== undefined) {
-      topClickedAsin = cols[mapping.topClickedAsinCol].replace(/^["']|["']$/g, '').trim();
+      // Security: ASIN validation and normalization
+      topClickedAsin = validateAndSanitizeAsin(cols[mapping.topClickedAsinCol]) || undefined;
     }
 
     let topClickShare: number | undefined = undefined;
@@ -473,7 +487,7 @@ export function parseAndScoreCsvKeywordsAdvanced(
       topConvShare = sanitizeNumericValue(cols[mapping.topConvShareCol]);
     }
 
-    const keyLower = rawKeyword.toLowerCase();
+    const keyLower = sanitizedKeyword.toLowerCase();
     const existingItem = existingKeywordsMap.get(keyLower);
 
     if (uniqueParsedMap.has(keyLower)) {
@@ -481,7 +495,7 @@ export function parseAndScoreCsvKeywordsAdvanced(
       rowResults.push({
         rowNumber: rowNum,
         rawValues: cols,
-        keyword: rawKeyword,
+        keyword: sanitizedKeyword,
         volume,
         sfr,
         clicks,
@@ -518,7 +532,7 @@ export function parseAndScoreCsvKeywordsAdvanced(
     }
 
     uniqueParsedMap.set(keyLower, {
-      keyword: rawKeyword,
+      keyword: sanitizedKeyword,
       volume,
       sfr,
       clicks,
@@ -537,7 +551,7 @@ export function parseAndScoreCsvKeywordsAdvanced(
     rowResults.push({
       rowNumber: rowNum,
       rawValues: cols,
-      keyword: rawKeyword,
+      keyword: sanitizedKeyword,
       volume,
       sfr,
       clicks,

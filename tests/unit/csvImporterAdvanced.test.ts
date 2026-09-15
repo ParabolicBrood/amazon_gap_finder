@@ -125,4 +125,25 @@ describe("Production CSV Ingestion & Provenance Engine Tests", () => {
     expect(malformedResult.summary.invalidCount).toBe(1); // "a" (< 2 chars)
   });
 
+  it("neutralizes Formula Injection, XSS tags, prototype keys, and malformed ASINs", () => {
+    const maliciousCsv = `Search Term,Search Frequency Rank (SFR),#1 Clicked ASIN,__proto__
+"=cmd|' /C calc'!A0",1500,B08N5WRWNW,danger
+"=HYPERLINK(""http://evil.com"")",2500,INVALID_ASIN_123,danger
+"<script>alert('XSS')</script>organic matcha",3500,B07X8YZ123,danger`;
+
+    const result = parseAndScoreCsvKeywordsAdvanced(maliciousCsv, "malicious.csv");
+
+    // Verify formula injection prefixes/DDE tokens were stripped and prepended with single quote or cleaned
+    expect(result.rows[0].keyword).not.toContain("=cmd|");
+    expect(result.rows[0].keyword.startsWith("'")).toBe(true);
+
+    expect(result.rows[1].keyword).not.toContain("HYPERLINK");
+    expect(result.rows[1].topClickedAsin).toBeUndefined(); // INVALID_ASIN_123 rejected
+
+    // Verify XSS script tags stripped
+    expect(result.rows[2].keyword).not.toContain("<script>");
+    expect(result.rows[2].keyword).toContain("organic matcha");
+    expect(result.rows[2].topClickedAsin).toBe("B07X8YZ123");
+  });
+
 });
