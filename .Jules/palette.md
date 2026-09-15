@@ -9,3 +9,7 @@
 ## 2026-09-14 - Modal Dialog & Benchmark Tab Accessibility
 **Learning:** Comparison and benchmarking modals with view-switching tabs often lack `role="dialog"`, `role="tablist"`, `role="tab"`, `aria-selected`, `Escape` key dismissal, and `focus-visible:ring-2` focus indicators.
 **Action:** Always include dialog ARIA attributes, keyboard `Escape` dismissal listener, tab semantics, and `focus-visible:ring-2` focus rings on comparison and benchmark modal controls.
+
+## 2026-09-15 - Team Management Modal Keyboard Navigation & Focus Ring Standards
+**Learning:** Secondary management modals (e.g. `TeamMembersModal`) with inputs, select controls, and action buttons frequently lack keyboard `Escape` key listeners and visible focus indicators (`focus-visible:ring-2 focus-visible:ring-indigo-500`), creating accessibility barriers for keyboard-only users.
+**Action:** Ensure all team and management modal dialogs bind `Escape` key listeners and enforce `focus-visible:ring-2` on all nested text inputs, select elements, and action buttons.

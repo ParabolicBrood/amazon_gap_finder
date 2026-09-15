@@ -24,6 +24,16 @@ export const TeamMembersModal: React.FC<TeamMembersModalProps> = ({ isOpen, onCl
     }
   }, [isOpen]);
 
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isOpen) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   const loadMembers = async () => {
     setLoading(true);
     const list = await getWorkspaceMembers(activeWsId);
@@ -102,14 +112,14 @@ export const TeamMembersModal: React.FC<TeamMembersModalProps> = ({ isOpen, onCl
                 onChange={e => setInviteEmail(e.target.value)}
                 placeholder="colleague@brand.com"
                 aria-label="Team member email address"
-                className="sm:col-span-2 px-3 py-2 text-sm border-2 border-neutral-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 focus:outline-hidden focus:border-indigo-600"
+                className="sm:col-span-2 px-3 py-2 text-sm border-2 border-neutral-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 focus:outline-hidden focus:border-indigo-600 focus-visible:ring-2 focus-visible:ring-indigo-500"
                 required
               />
               <select
                 value={inviteRole}
                 onChange={e => setInviteRole(e.target.value as WorkspaceRole)}
                 aria-label="Select member role"
-                className="px-3 py-2 text-sm border-2 border-neutral-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 font-bold"
+                className="px-3 py-2 text-sm border-2 border-neutral-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 font-bold focus-visible:ring-2 focus-visible:ring-indigo-500"
               >
                 <option value="admin">Admin</option>
                 <option value="editor">Editor</option>
@@ -119,7 +129,7 @@ export const TeamMembersModal: React.FC<TeamMembersModalProps> = ({ isOpen, onCl
             <div className="flex justify-end">
               <button
                 type="submit"
-                className="px-4 py-2 bg-indigo-600 text-white text-xs font-bold rounded-xl hover:bg-indigo-700 shadow-xs flex items-center gap-1.5"
+                className="px-4 py-2 bg-indigo-600 text-white text-xs font-bold rounded-xl hover:bg-indigo-700 shadow-xs flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-hidden"
               >
                 <UserPlus className="w-3.5 h-3.5" /> Send Invitation
               </button>
@@ -148,7 +158,7 @@ export const TeamMembersModal: React.FC<TeamMembersModalProps> = ({ isOpen, onCl
                       onChange={e => handleRoleChange(mem.userId, e.target.value as WorkspaceRole)}
                       disabled={mem.role === 'owner'}
                       aria-label="Change member role"
-                      className={`text-xs font-bold px-2.5 py-1.5 rounded-lg border-2 ${
+                      className={`text-xs font-bold px-2.5 py-1.5 rounded-lg border-2 focus-visible:ring-2 focus-visible:ring-indigo-500 ${
                         mem.role === 'owner' ? 'bg-amber-100 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300 border-amber-300 dark:border-amber-800 cursor-not-allowed' : 'bg-white dark:bg-slate-950 border-neutral-300 dark:border-slate-700 text-neutral-800 dark:text-slate-200'
                       }`}
                     >
@@ -180,7 +190,7 @@ export const TeamMembersModal: React.FC<TeamMembersModalProps> = ({ isOpen, onCl
           <span>Role permissions strictly enforced at DB level</span>
           <button
             onClick={onClose}
-            className="px-4 py-1.5 bg-neutral-900 dark:bg-slate-800 text-white font-bold rounded-xl hover:bg-neutral-800 dark:hover:bg-slate-700"
+            className="px-4 py-1.5 bg-neutral-900 dark:bg-slate-800 text-white font-bold rounded-xl hover:bg-neutral-800 dark:hover:bg-slate-700 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-hidden"
           >
             Done
           </button>
