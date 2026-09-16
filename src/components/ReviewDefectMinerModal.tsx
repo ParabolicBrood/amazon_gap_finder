@@ -61,6 +61,17 @@ export const ReviewDefectMinerModal: React.FC<ReviewDefectMinerModalProps> = ({
     }
   }, [productQuery, isCategoryUserSelected]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
+
   const handleAnalyzeReviews = async (overrideQuery?: string, overrideCategory?: string) => {
     const q = overrideQuery ?? productQuery;
     const cat = overrideCategory ?? selectedCategory;
@@ -98,7 +109,12 @@ export const ReviewDefectMinerModal: React.FC<ReviewDefectMinerModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/80 backdrop-blur-sm dark:bg-black/85 p-3 sm:p-4 overflow-y-auto">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="review-defect-miner-title"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/80 backdrop-blur-sm dark:bg-black/85 p-3 sm:p-4 overflow-y-auto"
+    >
       <div className="bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 border-2 border-neutral-900 dark:border-slate-800 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] dark:shadow-none rounded-2xl w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
         
         {/* Header */}
@@ -109,7 +125,7 @@ export const ReviewDefectMinerModal: React.FC<ReviewDefectMinerModalProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-lg font-black tracking-tight text-white">Competitor Review Sentiment & Defect Miner</h2>
+                <h2 id="review-defect-miner-title" className="text-lg font-black tracking-tight text-white">Competitor Review Sentiment & Defect Miner</h2>
                 <span className="px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 border border-red-500/40 text-[10px] font-black uppercase tracking-wider">
                   Product Teardown
                 </span>
@@ -139,8 +155,9 @@ export const ReviewDefectMinerModal: React.FC<ReviewDefectMinerModalProps> = ({
               <input
                 type="text"
                 value={productQuery}
+                aria-label="Target ASIN or competitor product title"
                 onChange={e => setProductQuery(e.target.value)}
-                className="w-full text-xs font-bold px-3.5 py-2.5 bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-700 text-neutral-900 dark:text-slate-100 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none min-h-[44px]"
+                className="w-full text-xs font-bold px-3.5 py-2.5 bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-700 text-neutral-900 dark:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none min-h-[44px]"
                 placeholder="Enter ASIN or competitor product title to teardown..."
               />
             </div>
@@ -148,11 +165,12 @@ export const ReviewDefectMinerModal: React.FC<ReviewDefectMinerModalProps> = ({
             <div className="w-full sm:w-48 shrink-0">
               <select
                 value={selectedCategory}
+                aria-label="Department category filter"
                 onChange={e => {
                   setSelectedCategory(e.target.value);
                   setIsCategoryUserSelected(true);
                 }}
-                className="w-full text-xs font-bold px-3 py-2.5 bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-700 text-neutral-900 dark:text-slate-100 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none cursor-pointer min-h-[44px]"
+                className="w-full text-xs font-bold px-3 py-2.5 bg-white dark:bg-slate-900 border-2 border-neutral-900 dark:border-slate-700 text-neutral-900 dark:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none cursor-pointer min-h-[44px]"
               >
                 {ALL_DEPARTMENTS.map(dept => (
                   <option key={dept} value={dept}>{dept}</option>
@@ -163,7 +181,7 @@ export const ReviewDefectMinerModal: React.FC<ReviewDefectMinerModalProps> = ({
             <button
               onClick={() => handleAnalyzeReviews()}
               disabled={loading}
-              className="w-full sm:w-auto px-4 py-2.5 bg-neutral-900 dark:bg-slate-800 text-white rounded-xl text-xs font-black hover:bg-neutral-800 dark:hover:bg-slate-700 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-50 min-h-[44px]"
+              className="w-full sm:w-auto px-4 py-2.5 bg-neutral-900 dark:bg-slate-800 text-white rounded-xl text-xs font-black hover:bg-neutral-800 dark:hover:bg-slate-700 focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-50 min-h-[44px]"
             >
               {loading ? <RefreshCw className="w-3.5 h-3.5 animate-spin text-amber-400" /> : <Flame className="w-3.5 h-3.5 text-amber-400" />}
               <span>Extract Flaws</span>
@@ -179,7 +197,7 @@ export const ReviewDefectMinerModal: React.FC<ReviewDefectMinerModalProps> = ({
                   competitorWeaknesses: report.topComplaintClusters.map(c => c.rootCauseEngineeringAnalysis)
                 });
               }}
-              className="px-3.5 py-2 bg-amber-400 border-2 border-neutral-900 dark:border-amber-500 text-neutral-900 rounded-xl text-xs font-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none hover:bg-amber-300 transition-all flex items-center gap-1.5 min-h-[44px]"
+              className="px-3.5 py-2 bg-amber-400 border-2 border-neutral-900 dark:border-amber-500 text-neutral-900 rounded-xl text-xs font-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none hover:bg-amber-300 focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none transition-all flex items-center gap-1.5 min-h-[44px]"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>Send Fixes to AI Listing Builder</span>
@@ -221,26 +239,35 @@ export const ReviewDefectMinerModal: React.FC<ReviewDefectMinerModalProps> = ({
           )}
 
           {/* Tab Navigation */}
-          <div className="flex items-center gap-2 border-b-2 border-neutral-200 dark:border-slate-800 pb-2 overflow-x-auto shrink-0">
+          <div role="tablist" aria-label="Review analysis tabs" className="flex items-center gap-2 border-b-2 border-neutral-200 dark:border-slate-800 pb-2 overflow-x-auto shrink-0">
             <button
+              role="tab"
+              aria-selected={activeTab === 'clusters'}
+              aria-controls="defect-clusters-panel"
               onClick={() => setActiveTab('clusters')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all whitespace-nowrap min-h-[44px] ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all whitespace-nowrap min-h-[44px] focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:outline-none ${
                 activeTab === 'clusters' ? 'bg-neutral-900 text-white shadow-xs dark:bg-slate-800' : 'text-neutral-600 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-white'
               }`}
             >
               Defect Clusters & Quotes ({report?.topComplaintClusters.length || 0})
             </button>
             <button
+              role="tab"
+              aria-selected={activeTab === 'blueprint'}
+              aria-controls="manufacturing-blueprint-panel"
               onClick={() => setActiveTab('blueprint')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all whitespace-nowrap min-h-[44px] ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all whitespace-nowrap min-h-[44px] focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:outline-none ${
                 activeTab === 'blueprint' ? 'bg-neutral-900 text-white shadow-xs dark:bg-slate-800' : 'text-neutral-600 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-white'
               }`}
             >
               Manufacturing & Design Solution Specs
             </button>
             <button
+              role="tab"
+              aria-selected={activeTab === 'wishlist'}
+              aria-controls="customer-wishlist-panel"
               onClick={() => setActiveTab('wishlist')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all whitespace-nowrap min-h-[44px] ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all whitespace-nowrap min-h-[44px] focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:outline-none ${
                 activeTab === 'wishlist' ? 'bg-neutral-900 text-white shadow-xs dark:bg-slate-800' : 'text-neutral-600 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-white'
               }`}
             >
@@ -395,7 +422,7 @@ export const ReviewDefectMinerModal: React.FC<ReviewDefectMinerModalProps> = ({
           <div className="flex items-center gap-2">
             <button
               onClick={onClose}
-              className="px-4 py-2 text-xs font-bold text-neutral-700 dark:text-slate-300 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-slate-800 rounded-xl transition-colors min-h-[44px]"
+              className="px-4 py-2 text-xs font-bold text-neutral-700 dark:text-slate-300 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:outline-none rounded-xl transition-colors min-h-[44px]"
             >
               Close
             </button>
