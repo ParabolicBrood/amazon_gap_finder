@@ -1,6 +1,7 @@
 // src/services/workspaceService.ts
 import { supabase, isSupabaseConfigured } from './supabaseClient';
 import { Workspace, WorkspaceMembership, WorkspaceRole, WorkspaceComment, AuditLogEvent } from '../types';
+import { sanitizeDisplayText } from '../utils/sanitizeText';
 
 const LS_ACTIVE_WORKSPACE_KEY = 'fba_gap_finder_active_workspace_id_v1';
 const LS_WORKSPACES_KEY = 'fba_gap_finder_workspaces_v1';
@@ -339,8 +340,11 @@ export async function getWorkspaceComments(workspaceId: string, targetId: string
 }
 
 export async function addComment(commentInput: Omit<WorkspaceComment, 'id' | 'createdAt'>): Promise<WorkspaceComment> {
+  // Security: Sanitize comment content and authorName to prevent Stored XSS vectors
   const comment: WorkspaceComment = {
     ...commentInput,
+    content: sanitizeDisplayText(commentInput.content),
+    authorName: sanitizeDisplayText(commentInput.authorName),
     id: `com-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
     createdAt: Date.now()
   };
