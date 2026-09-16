@@ -90,6 +90,29 @@ describe('Workspace & Team Collaboration Engine', () => {
     expect(fetchedComments[0].content).toContain('@sarah');
   });
 
+  it('sanitizes Stored XSS vectors in comment content and author name', async () => {
+    const ws = await createWorkspace('XSS Safety Workspace', 'user-xss', 'hacker@test.com');
+
+    const maliciousComment = await addComment({
+      workspaceId: ws.id,
+      targetId: 'niche-xss',
+      targetType: 'niche',
+      authorId: 'user-xss',
+      authorName: 'Attacker <script>alert("author")</script>',
+      content: 'Review supplier <img src=x onerror=alert("xss")> @john',
+      mentions: ['john']
+    });
+
+    expect(maliciousComment.authorName).not.toContain('<script>');
+    expect(maliciousComment.authorName).toBe('Attacker');
+    expect(maliciousComment.content).not.toContain('<img');
+    expect(maliciousComment.content).toBe('Review supplier @john');
+
+    const fetched = await getWorkspaceComments(ws.id, 'niche-xss');
+    expect(fetched[0].authorName).toBe('Attacker');
+    expect(fetched[0].content).toBe('Review supplier @john');
+  });
+
   it('creates immutable append-only audit log events for decisions and changes', async () => {
     const ws = await createWorkspace('Audit Workspace', 'user-1', 'admin@test.com');
 
