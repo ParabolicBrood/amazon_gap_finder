@@ -85,7 +85,7 @@ describe('Modal Accessibility Suite', () => {
     expect(html).toContain('aria-label="Close modal"');
     expect(html).toContain('focus-visible:ring-blue-400');
   });
-  it('renders ReviewDefectMinerModal close button with aria-label="Close modal" and focus ring styling', () => {
+  it('renders ReviewDefectMinerModal with dialog ARIA attributes, close button aria-label, input/select labels, tab roles, and focus ring styling', () => {
     const html = renderToString(
       React.createElement(ReviewDefectMinerModal, {
         isOpen: true,
@@ -93,6 +93,15 @@ describe('Modal Accessibility Suite', () => {
       })
     );
 
+    expect(html).toContain('role="dialog"');
+    expect(html).toContain('aria-modal="true"');
+    expect(html).toContain('aria-labelledby="review-defect-miner-title"');
+    expect(html).toContain('id="review-defect-miner-title"');
+    expect(html).toContain('aria-label="Target ASIN or competitor product title"');
+    expect(html).toContain('aria-label="Department category filter"');
+    expect(html).toContain('role="tablist"');
+    expect(html).toContain('role="tab"');
+    expect(html).toContain('aria-selected="true"');
     expect(html).toContain('aria-label="Close modal"');
     expect(html).toContain('focus-visible:ring-red-500');
   });
