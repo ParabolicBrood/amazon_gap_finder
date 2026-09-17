@@ -218,3 +218,22 @@ export function sanitizeKeywordPhrase(rawVal: string): KeywordSanitizeResult {
 
   return { keyword: current, neutralizedThreats: threats, isInvalid: false };
 }
+
+/**
+ * Prototype Pollution Safe JSON Parser
+ * Parses JSON strings while stripping prototype polluting keys (__proto__, constructor, prototype)
+ */
+export function safeJsonParse<T>(raw: string | null | undefined, fallback: T): T {
+  if (!raw || typeof raw !== 'string') return fallback;
+  try {
+    const parsed = JSON.parse(raw, (key, value) => {
+      if (isDangerousPrototypeKey(key)) {
+        return undefined; // Drop dangerous prototype keys
+      }
+      return value;
+    });
+    return parsed ?? fallback;
+  } catch {
+    return fallback;
+  }
+}

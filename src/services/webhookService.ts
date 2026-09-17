@@ -5,6 +5,7 @@ import {
   AppIntegrationsConfig,
   BlueOceanKeywordResult 
 } from '../types';
+import { safeJsonParse } from './security/csvSanitizer';
 
 const STORAGE_KEY_WEBHOOKS = 'fba_gap_finder_webhooks_v1';
 const STORAGE_KEY_CONFIG = 'fba_gap_finder_integrations_config_v1';
@@ -75,7 +76,7 @@ export function getWebhookEndpoints(): WebhookEndpoint[] {
       localStorage.setItem(STORAGE_KEY_WEBHOOKS, JSON.stringify(INITIAL_SAMPLE_WEBHOOKS));
       return INITIAL_SAMPLE_WEBHOOKS;
     }
-    return JSON.parse(raw);
+    return safeJsonParse(raw, INITIAL_SAMPLE_WEBHOOKS);
   } catch {
     return INITIAL_SAMPLE_WEBHOOKS;
   }
@@ -99,7 +100,8 @@ export function getAppIntegrationsConfig(): AppIntegrationsConfig {
       localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(DEFAULT_INTEGRATIONS_CONFIG));
       return DEFAULT_INTEGRATIONS_CONFIG;
     }
-    return { ...DEFAULT_INTEGRATIONS_CONFIG, ...JSON.parse(raw) };
+    const parsedConfig = safeJsonParse<Partial<AppIntegrationsConfig>>(raw, {});
+    return { ...DEFAULT_INTEGRATIONS_CONFIG, ...parsedConfig };
   } catch {
     return DEFAULT_INTEGRATIONS_CONFIG;
   }
@@ -120,7 +122,7 @@ export function getWebhookLogs(): WebhookDispatchLog[] {
     if (typeof localStorage === 'undefined') return [];
     const raw = localStorage.getItem(STORAGE_KEY_LOGS);
     if (!raw) return [];
-    return JSON.parse(raw);
+    return safeJsonParse(raw, []);
   } catch {
     return [];
   }

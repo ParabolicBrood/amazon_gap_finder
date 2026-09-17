@@ -5,6 +5,7 @@ import {
   MonitorThresholds
 } from '../types';
 import { getWebhookEndpoints, dispatchWebhook } from './webhookService';
+import { safeJsonParse } from './security/csvSanitizer';
 
 const LS_MONITORS_KEY = 'fba_gap_finder_monitors_v1';
 const LS_ALERTS_KEY = 'fba_gap_finder_monitor_alerts_v1';
@@ -110,7 +111,7 @@ export function getMonitors(): ProductMonitorConfig[] {
       localStorage.setItem(LS_MONITORS_KEY, JSON.stringify(memoryMonitors));
       return memoryMonitors;
     }
-    const parsed = JSON.parse(stored);
+    const parsed = safeJsonParse(stored, memoryMonitors);
     memoryMonitors = parsed;
     return memoryMonitors;
   } catch {
@@ -137,7 +138,7 @@ export function getAlertEvents(): MonitorAlertEvent[] {
       localStorage.setItem(LS_ALERTS_KEY, JSON.stringify(memoryAlerts));
       return memoryAlerts;
     }
-    const parsed = JSON.parse(stored);
+    const parsed = safeJsonParse(stored, memoryAlerts);
     memoryAlerts = parsed;
     return memoryAlerts;
   } catch {
@@ -161,7 +162,7 @@ export function getEmailAlertConfig(): EmailAlertConfig {
     if (typeof localStorage === 'undefined') return memoryEmailConfig;
     const stored = localStorage.getItem(LS_EMAIL_CONFIG_KEY);
     if (!stored) return memoryEmailConfig;
-    memoryEmailConfig = JSON.parse(stored);
+    memoryEmailConfig = safeJsonParse(stored, memoryEmailConfig);
     return memoryEmailConfig;
   } catch {
     return memoryEmailConfig;
@@ -194,7 +195,7 @@ export function getRetryQueue(): RetryQueueItem[] {
   try {
     if (typeof localStorage === 'undefined') return memoryRetryQueue;
     const raw = localStorage.getItem(LS_RETRY_QUEUE_KEY);
-    return raw ? JSON.parse(raw) : memoryRetryQueue;
+    return raw ? safeJsonParse(raw, memoryRetryQueue) : memoryRetryQueue;
   } catch {
     return memoryRetryQueue;
   }
