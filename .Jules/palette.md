@@ -13,3 +13,7 @@
 ## 2026-09-15 - Team Management Modal Keyboard Navigation & Focus Ring Standards
 **Learning:** Secondary management modals (e.g. `TeamMembersModal`) with inputs, select controls, and action buttons frequently lack keyboard `Escape` key listeners and visible focus indicators (`focus-visible:ring-2 focus-visible:ring-indigo-500`), creating accessibility barriers for keyboard-only users.
 **Action:** Ensure all team and management modal dialogs bind `Escape` key listeners and enforce `focus-visible:ring-2` on all nested text inputs, select elements, and action buttons.
+
+## 2026-09-17 - Slide-Over Drawer Range Slider & Scenario Selector Accessibility
+**Learning:** Interactive range inputs (`<input type="range" />`) and pill scenario tab switchers inside slide-over drawer panels often lack `aria-label`, `aria-valuenow`, `aria-valuetext`, `role="tablist"`, `role="tab"`, `aria-selected`, and keyboard focus ring styles (`focus-visible:ring-2`), hindering screen reader and keyboard navigation users.
+**Action:** Always annotate `<input type="range" />` elements with `aria-label`, `aria-valuenow`, `aria-valuetext`, and `focus-visible:ring-2`, and annotate pill switcher containers with `role="tablist"` and tabs with `role="tab"`, `aria-selected`, and `focus-visible:ring-2`.
