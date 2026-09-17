@@ -69,6 +69,8 @@ export const EconomicsDrawer: React.FC<EconomicsDrawerProps> = ({
             Unit Econ Modeling Scenario
           </span>
           <button
+            type="button"
+            aria-label="Reset unit economics inputs"
             onClick={() => {
               setSellingPrice(initialSellingPrice);
               setCogsFob(initialCogsFob);
@@ -76,16 +78,19 @@ export const EconomicsDrawer: React.FC<EconomicsDrawerProps> = ({
               setPpcAdSpend(3.15);
               setScenario("base");
             }}
-            className="text-[11px] text-neutral-500 hover:text-neutral-900 dark:text-slate-400 dark:hover:text-white flex items-center gap-1 font-semibold"
+            className="text-[11px] text-neutral-500 hover:text-neutral-900 dark:text-slate-400 dark:hover:text-white flex items-center gap-1 font-semibold focus-visible:ring-2 focus-visible:ring-indigo-500 focus:outline-none rounded-md px-1"
           >
             <RefreshCw className="w-3 h-3" /> Reset Inputs
           </button>
         </div>
 
-        <div className="grid grid-cols-3 gap-2 bg-neutral-100 dark:bg-slate-900 p-1.5 rounded-xl border border-neutral-200 dark:border-slate-800">
+        <div role="tablist" aria-label="Unit Econ Modeling Scenarios" className="grid grid-cols-3 gap-2 bg-neutral-100 dark:bg-slate-900 p-1.5 rounded-xl border border-neutral-200 dark:border-slate-800">
           <button
+            type="button"
+            role="tab"
+            aria-selected={scenario === "conservative"}
             onClick={() => setScenario("conservative")}
-            className={`py-2 px-3 rounded-lg text-xs font-bold transition-all ${
+            className={`py-2 px-3 rounded-lg text-xs font-bold transition-all focus-visible:ring-2 focus-visible:ring-indigo-500 focus:outline-none ${
               scenario === "conservative"
                 ? "bg-rose-500 text-white shadow-md"
                 : "text-neutral-600 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-white"
@@ -94,8 +99,11 @@ export const EconomicsDrawer: React.FC<EconomicsDrawerProps> = ({
             Conservative (+25% PPC)
           </button>
           <button
+            type="button"
+            role="tab"
+            aria-selected={scenario === "base"}
             onClick={() => setScenario("base")}
-            className={`py-2 px-3 rounded-lg text-xs font-bold transition-all ${
+            className={`py-2 px-3 rounded-lg text-xs font-bold transition-all focus-visible:ring-2 focus-visible:ring-indigo-500 focus:outline-none ${
               scenario === "base"
                 ? "bg-indigo-600 text-white shadow-md"
                 : "text-neutral-600 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-white"
@@ -104,8 +112,11 @@ export const EconomicsDrawer: React.FC<EconomicsDrawerProps> = ({
             Base Target
           </button>
           <button
+            type="button"
+            role="tab"
+            aria-selected={scenario === "optimistic"}
             onClick={() => setScenario("optimistic")}
-            className={`py-2 px-3 rounded-lg text-xs font-bold transition-all ${
+            className={`py-2 px-3 rounded-lg text-xs font-bold transition-all focus-visible:ring-2 focus-visible:ring-indigo-500 focus:outline-none ${
               scenario === "optimistic"
                 ? "bg-emerald-500 text-slate-950 shadow-md"
                 : "text-neutral-600 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-white"
@@ -150,12 +161,15 @@ export const EconomicsDrawer: React.FC<EconomicsDrawerProps> = ({
           </div>
           <input
             type="range"
+            aria-label="Retail Selling Price"
+            aria-valuenow={sellingPrice}
+            aria-valuetext={`$${sellingPrice.toFixed(2)}`}
             min={15}
             max={80}
             step={0.5}
             value={sellingPrice}
             onChange={(e) => setSellingPrice(parseFloat(e.target.value))}
-            className="w-full h-2 bg-neutral-200 dark:bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500"
+            className="w-full h-2 bg-neutral-200 dark:bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500 focus:outline-none"
           />
         </div>
 
@@ -167,12 +181,15 @@ export const EconomicsDrawer: React.FC<EconomicsDrawerProps> = ({
           </div>
           <input
             type="range"
+            aria-label="Supplier FOB Unit Cost"
+            aria-valuenow={cogsFob}
+            aria-valuetext={`$${cogsFob.toFixed(2)}`}
             min={1}
             max={25}
             step={0.25}
             value={cogsFob}
             onChange={(e) => setCogsFob(parseFloat(e.target.value))}
-            className="w-full h-2 bg-neutral-200 dark:bg-slate-800 rounded-lg appearance-none cursor-pointer accent-amber-500"
+            className="w-full h-2 bg-neutral-200 dark:bg-slate-800 rounded-lg appearance-none cursor-pointer accent-amber-500 focus-visible:ring-2 focus-visible:ring-indigo-500 focus:outline-none"
           />
         </div>
 
@@ -184,12 +201,15 @@ export const EconomicsDrawer: React.FC<EconomicsDrawerProps> = ({
           </div>
           <input
             type="range"
+            aria-label="TACoS Ad Buffer per Unit"
+            aria-valuenow={ppcAdSpend}
+            aria-valuetext={`$${ppcAdSpend.toFixed(2)}`}
             min={0}
             max={15}
             step={0.25}
             value={ppcAdSpend}
             onChange={(e) => setPpcAdSpend(parseFloat(e.target.value))}
-            className="w-full h-2 bg-neutral-200 dark:bg-slate-800 rounded-lg appearance-none cursor-pointer accent-rose-500"
+            className="w-full h-2 bg-neutral-200 dark:bg-slate-800 rounded-lg appearance-none cursor-pointer accent-rose-500 focus-visible:ring-2 focus-visible:ring-indigo-500 focus:outline-none"
           />
         </div>
       </div>
