@@ -297,7 +297,12 @@ export async function dispatchWebhook(
           if (parts.length === 2) {
             const high = parseInt(parts[0], 16);
             const low = parseInt(parts[1], 16);
-            if (!isNaN(high) && !isNaN(low) && parts[0].length <= 4 && parts[1].length <= 4) {
+            if (
+              !isNaN(high) && !isNaN(low) &&
+              high >= 0 && high <= 65535 &&
+              low >= 0 && low <= 65535 &&
+              parts[0].length <= 4 && parts[1].length <= 4
+            ) {
               hostname = `${(high >> 8) & 255}.${high & 255}.${(low >> 8) & 255}.${low & 255}`;
             }
           }
