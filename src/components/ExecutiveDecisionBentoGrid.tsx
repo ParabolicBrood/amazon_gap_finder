@@ -297,9 +297,11 @@ export const ExecutiveDecisionBentoGrid: React.FC<ExecutiveDecisionBentoGridProp
                 </div>
 
                 <button
+                  type="button"
                   id="inspect-serp-matches-btn"
                   onClick={() => setActiveDrawer("serp")}
-                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black tracking-wide border border-indigo-400/30 flex items-center gap-1.5 transition-all shadow-md active:scale-95 shrink-0"
+                  aria-label="Inspect SERP matches and title gaps"
+                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black tracking-wide border border-indigo-400/30 flex items-center gap-1.5 transition-all shadow-md active:scale-95 shrink-0 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
                 >
                   <span>Inspect SERP Matches</span>
                   <ArrowUpRight className="w-3.5 h-3.5" />
@@ -363,10 +365,13 @@ export const ExecutiveDecisionBentoGrid: React.FC<ExecutiveDecisionBentoGridProp
                 {/* Scenario Toggle Pill */}
                 <div className="space-y-1.5 min-w-0">
                   <span className="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 block truncate">PPC Risk Scenario:</span>
-                  <div className="grid grid-cols-3 gap-1 bg-neutral-100 dark:bg-slate-950 p-1 rounded-xl border border-neutral-300 dark:border-slate-800 text-[10px] sm:text-[11px]">
+                  <div role="tablist" aria-label="PPC Risk Scenario" className="grid grid-cols-3 gap-1 bg-neutral-100 dark:bg-slate-950 p-1 rounded-xl border border-neutral-300 dark:border-slate-800 text-[10px] sm:text-[11px]">
                     <button
+                      type="button"
+                      role="tab"
+                      aria-selected={econScenario === "conservative"}
                       onClick={() => setEconScenario("conservative")}
-                      className={`py-1 px-1 rounded-lg font-bold transition-all truncate ${
+                      className={`py-1 px-1 rounded-lg font-bold transition-all truncate focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none ${
                         econScenario === "conservative"
                           ? "bg-rose-500 text-white shadow-sm"
                           : "text-slate-400 hover:text-white"
@@ -375,8 +380,11 @@ export const ExecutiveDecisionBentoGrid: React.FC<ExecutiveDecisionBentoGridProp
                       Conservative
                     </button>
                     <button
+                      type="button"
+                      role="tab"
+                      aria-selected={econScenario === "base"}
                       onClick={() => setEconScenario("base")}
-                      className={`py-1 px-1 rounded-lg font-bold transition-all truncate ${
+                      className={`py-1 px-1 rounded-lg font-bold transition-all truncate focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none ${
                         econScenario === "base"
                           ? "bg-indigo-600 text-white shadow-sm"
                           : "text-slate-400 hover:text-white"
@@ -385,8 +393,11 @@ export const ExecutiveDecisionBentoGrid: React.FC<ExecutiveDecisionBentoGridProp
                       Base
                     </button>
                     <button
+                      type="button"
+                      role="tab"
+                      aria-selected={econScenario === "optimistic"}
                       onClick={() => setEconScenario("optimistic")}
-                      className={`py-1 px-1 rounded-lg font-bold transition-all truncate ${
+                      className={`py-1 px-1 rounded-lg font-bold transition-all truncate focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none ${
                         econScenario === "optimistic"
                           ? "bg-emerald-500 text-slate-950 shadow-sm"
                           : "text-slate-400 hover:text-white"
@@ -402,9 +413,11 @@ export const ExecutiveDecisionBentoGrid: React.FC<ExecutiveDecisionBentoGridProp
               <div className="pt-4 mt-4 border-t border-slate-800/80 flex items-center justify-between gap-2 min-w-0">
                 <span className="text-[10px] text-slate-500 font-mono truncate">provenance: {provenanceSource}</span>
                 <button
+                  type="button"
                   id="view-fee-breakdown-btn"
                   onClick={() => setActiveDrawer("economics")}
-                  className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-400 text-xs font-black tracking-wide border border-emerald-500/20 flex items-center gap-1.5 transition-all active:scale-95 shrink-0"
+                  aria-label="View Amazon fee breakdown"
+                  className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-400 text-xs font-black tracking-wide border border-emerald-500/20 flex items-center gap-1.5 transition-all active:scale-95 shrink-0 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none"
                 >
                   <span>View Fees</span>
                   <ArrowUpRight className="w-3.5 h-3.5" />
@@ -474,9 +487,11 @@ export const ExecutiveDecisionBentoGrid: React.FC<ExecutiveDecisionBentoGridProp
               <div className="pt-4 mt-4 border-t border-slate-800/80 flex items-center justify-between gap-2 min-w-0">
                 <span className="text-[10px] text-slate-500 font-mono truncate">provenance: {provenanceSource}</span>
                 <button
+                  type="button"
                   id="view-top-competitors-btn"
                   onClick={() => setActiveDrawer("moat")}
-                  className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 text-xs font-black tracking-wide border border-amber-500/20 flex items-center gap-1.5 transition-all active:scale-95 shrink-0"
+                  aria-label="View top competitor moat and review density"
+                  className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 text-xs font-black tracking-wide border border-amber-500/20 flex items-center gap-1.5 transition-all active:scale-95 shrink-0 focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none"
                 >
                   <span>Competitors</span>
                   <ArrowUpRight className="w-3.5 h-3.5" />
@@ -543,16 +558,20 @@ export const ExecutiveDecisionBentoGrid: React.FC<ExecutiveDecisionBentoGridProp
                 <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
                   {onGenerateReport && (
                     <button
+                      type="button"
                       onClick={onGenerateReport}
-                      className="px-4 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 transition-all flex-1 sm:flex-none text-center"
+                      aria-label="Generate action report"
+                      className="px-4 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 transition-all flex-1 sm:flex-none text-center focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:outline-none"
                     >
                       Generate Action Report
                     </button>
                   )}
                   <button
+                    type="button"
                     id="start-validation-workflow-btn"
                     onClick={onStartValidation}
-                    className="px-5 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs uppercase tracking-wide border-2 border-slate-950 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] flex items-center justify-center gap-2 transition-all active:translate-x-0.5 active:translate-y-0.5 flex-1 sm:flex-none"
+                    aria-label="Start validation workflow"
+                    className="px-5 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs uppercase tracking-wide border-2 border-slate-950 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] flex items-center justify-center gap-2 transition-all active:translate-x-0.5 active:translate-y-0.5 flex-1 sm:flex-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none"
                   >
                     <span>Start Validation Workflow</span>
                     <ChevronRight className="w-4 h-4 text-slate-950 stroke-[3]" />

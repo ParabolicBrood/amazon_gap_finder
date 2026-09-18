@@ -73,8 +73,10 @@ export const DataModeBanner: React.FC<DataModeBannerProps> = ({
 
       {isDemo && onImportClick && (
         <button
+          type="button"
           onClick={onImportClick}
-          className="shrink-0 text-xs px-3 py-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold rounded shadow transition-all flex items-center gap-1.5"
+          aria-label="Import real data feed"
+          className="shrink-0 text-xs px-3 py-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold rounded shadow transition-all flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none"
         >
           <CheckCircle2 className="w-3.5 h-3.5" />
           Import Real Data

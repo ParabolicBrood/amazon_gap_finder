@@ -17,3 +17,7 @@
 ## 2026-09-17 - Slide-Over Drawer Range Slider & Scenario Selector Accessibility
 **Learning:** Interactive range inputs (`<input type="range" />`) and pill scenario tab switchers inside slide-over drawer panels often lack `aria-label`, `aria-valuenow`, `aria-valuetext`, `role="tablist"`, `role="tab"`, `aria-selected`, and keyboard focus ring styles (`focus-visible:ring-2`), hindering screen reader and keyboard navigation users.
 **Action:** Always annotate `<input type="range" />` elements with `aria-label`, `aria-valuenow`, `aria-valuetext`, and `focus-visible:ring-2`, and annotate pill switcher containers with `role="tablist"` and tabs with `role="tab"`, `aria-selected`, and `focus-visible:ring-2`.
+
+## 2026-09-18 - Executive Decision Bento Grid & Data Banner Controls
+**Learning:** High-impact executive dashboard grids (`ExecutiveDecisionBentoGrid`) and data provenance banners (`DataModeBanner`) often feature scenario switches and drawer launch buttons that lack `role="tablist"`, `role="tab"`, `aria-selected`, explicit `type="button"`, `aria-label`, and `focus-visible:ring-2` focus indicators, impairing screen reader and keyboard accessibility.
+**Action:** Annotate scenario toggle containers with `role="tablist"`, toggle options with `role="tab"`, `aria-selected`, and `focus-visible:ring-2`, and ensure all action buttons specify `type="button"`, descriptive `aria-label`, and `focus-visible:ring-2` focus rings.
