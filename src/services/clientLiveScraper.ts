@@ -139,6 +139,8 @@ export interface ScrapedListing {
   sellerRatingPct?: number;
 }
 
+export const ALLOWED_AMAZON_DOMAINS = new Set(Object.values(MARKETPLACE_LOCALIZATIONS).map(m => m.domain));
+
 export const DEFAULT_BROWSER_HEADERS = getLocalizedBrowserHeaders('US');
 
 /**
@@ -362,7 +364,43 @@ export async function scrapeLiveAmazonSerp(
   status?: string;
   error?: string;
 }> {
+  // Security SSRF / Domain Whitelist: Validate marketplace identifier belongs to supported Amazon marketplaces
+  if (marketplace && typeof marketplace === 'string') {
+    const cleaned = marketplace.replace(/[^a-zA-Z0-9.-]/g, '').toUpperCase().trim();
+    const loc = getMarketplaceLocalization(marketplace);
+    const isSupported = Boolean(
+      MARKETPLACE_LOCALIZATIONS[cleaned] ||
+      (loc && ALLOWED_AMAZON_DOMAINS.has(loc.domain) && (
+        cleaned === loc.marketplace ||
+        cleaned === loc.countryCode ||
+        cleaned.includes(loc.domain.toUpperCase())
+      ))
+    );
+    if (!isSupported) {
+      return {
+        listings: [],
+        isObservedLive: false,
+        sourceUrl: '',
+        timestamp: Date.now(),
+        status: '[UNAUTHORIZED_DOMAIN]',
+        error: 'Target domain is restricted to official Amazon marketplaces.'
+      };
+    }
+  }
+
   const loc = getMarketplaceLocalization(marketplace);
+
+  if (!loc || !ALLOWED_AMAZON_DOMAINS.has(loc.domain)) {
+    return {
+      listings: [],
+      isObservedLive: false,
+      sourceUrl: '',
+      timestamp: Date.now(),
+      status: '[UNAUTHORIZED_DOMAIN]',
+      error: 'Target domain is restricted to official Amazon marketplaces.'
+    };
+  }
+
   const targetUrl = `https://www.${loc.domain}/s?k=${encodeURIComponent(query)}&i=${encodeURIComponent(categoryAlias)}`;
 
   try {
