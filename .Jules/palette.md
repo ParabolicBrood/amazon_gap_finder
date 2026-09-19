@@ -21,3 +21,7 @@
 ## 2026-09-18 - Executive Decision Bento Grid & Data Banner Controls
 **Learning:** High-impact executive dashboard grids (`ExecutiveDecisionBentoGrid`) and data provenance banners (`DataModeBanner`) often feature scenario switches and drawer launch buttons that lack `role="tablist"`, `role="tab"`, `aria-selected`, explicit `type="button"`, `aria-label`, and `focus-visible:ring-2` focus indicators, impairing screen reader and keyboard accessibility.
 **Action:** Annotate scenario toggle containers with `role="tablist"`, toggle options with `role="tab"`, `aria-selected`, and `focus-visible:ring-2`, and ensure all action buttons specify `type="button"`, descriptive `aria-label`, and `focus-visible:ring-2` focus rings.
+
+## 2026-09-19 - Slide-Over SERP Matches Filter Tab & Drawer Close Controls
+**Learning:** Filter tab switchers inside inspection slide-over drawers (e.g. `SerpMatchesDrawer`) and reusable drawer wrappers (`SlideOverDrawer`) can lack `role="tablist"`, `role="tab"`, `aria-selected`, explicit `type="button"`, and keyboard focus ring indicators (`focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none`), hindering screen reader navigation and keyboard visibility.
+**Action:** Annotate drawer filter switcher containers with `role="tablist"` and `aria-label`, specify `type="button"`, `role="tab"`, and `aria-selected` on filter options, and ensure close buttons use explicit `type="button"` and `focus-visible:ring-2` focus rings.
