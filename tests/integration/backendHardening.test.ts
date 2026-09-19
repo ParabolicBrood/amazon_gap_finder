@@ -111,6 +111,14 @@ describe("Backend Hardening & Security Integration Tests", () => {
     expect(listingRes.status).toBe(429);
     expect(listingRes.body.success).toBe(false);
     expect(listingRes.body.rateLimited).toBe(true);
+
+    const uploadRes = await request(app)
+      .post("/api/keywords/secure-bulk-upload")
+      .set("X-Forwarded-For", testIp);
+
+    expect(uploadRes.status).toBe(429);
+    expect(uploadRes.body.success).toBe(false);
+    expect(uploadRes.body.rateLimited).toBe(true);
   });
 
   it("includes request ID in response headers and operational logs", async () => {

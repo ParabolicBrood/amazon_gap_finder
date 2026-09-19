@@ -366,7 +366,7 @@ export function createExpressApp(): express.Application {
   });
 
   // Zero-Trust Bulk Multipart CSV Ingestion Route (Streaming from disk, 100+ Files support)
-  app.post("/api/keywords/secure-bulk-upload", (req: Request, res: Response) => {
+  app.post("/api/keywords/secure-bulk-upload", createAiRateLimiter(30), (req: Request, res: Response) => {
     const form = formidable({
       multiples: true,
       maxFileSize: 25 * 1024 * 1024, // Max individual file size: 25MB
