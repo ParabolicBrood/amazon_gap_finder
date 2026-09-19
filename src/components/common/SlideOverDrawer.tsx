@@ -91,8 +91,9 @@ export const SlideOverDrawer: React.FC<SlideOverDrawerProps> = ({
             </div>
 
             <button
+              type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded-full bg-neutral-100 dark:bg-slate-800 hover:bg-neutral-200 dark:hover:bg-slate-700 text-neutral-600 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-white flex items-center justify-center transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 shrink-0"
+              className="w-8 h-8 rounded-full bg-neutral-100 dark:bg-slate-800 hover:bg-neutral-200 dark:hover:bg-slate-700 text-neutral-600 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-white flex items-center justify-center transition-colors focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none shrink-0"
               aria-label="Close drawer"
             >
               <X className="w-4 h-4" />

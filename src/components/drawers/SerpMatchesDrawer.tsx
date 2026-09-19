@@ -105,10 +105,17 @@ export const SerpMatchesDrawer: React.FC<SerpMatchesDrawerProps> = ({
           <Filter className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
           Filter Listings:
         </span>
-        <div className="flex gap-1 bg-neutral-100 dark:bg-slate-950 p-1 rounded-xl border border-neutral-200 dark:border-slate-800 text-xs">
+        <div
+          role="tablist"
+          aria-label="Filter listings by match type"
+          className="flex gap-1 bg-neutral-100 dark:bg-slate-950 p-1 rounded-xl border border-neutral-200 dark:border-slate-800 text-xs"
+        >
           <button
+            type="button"
+            role="tab"
+            aria-selected={filterType === "all"}
             onClick={() => setFilterType("all")}
-            className={`px-3 py-1 rounded-lg font-bold transition-all ${
+            className={`px-3 py-1 rounded-lg font-bold transition-all focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none ${
               filterType === "all"
                 ? "bg-indigo-600 text-white shadow-sm"
                 : "text-neutral-600 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-white"
@@ -117,8 +124,11 @@ export const SerpMatchesDrawer: React.FC<SerpMatchesDrawerProps> = ({
             All ({listings.length})
           </button>
           <button
+            type="button"
+            role="tab"
+            aria-selected={filterType === "missing"}
             onClick={() => setFilterType("missing")}
-            className={`px-3 py-1 rounded-lg font-bold transition-all ${
+            className={`px-3 py-1 rounded-lg font-bold transition-all focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none ${
               filterType === "missing"
                 ? "bg-amber-500 text-slate-950 shadow-sm"
                 : "text-neutral-600 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-white"
@@ -127,8 +137,11 @@ export const SerpMatchesDrawer: React.FC<SerpMatchesDrawerProps> = ({
             Title Gaps ({listings.filter((i) => !i.exactMatch).length})
           </button>
           <button
+            type="button"
+            role="tab"
+            aria-selected={filterType === "exact"}
             onClick={() => setFilterType("exact")}
-            className={`px-3 py-1 rounded-lg font-bold transition-all ${
+            className={`px-3 py-1 rounded-lg font-bold transition-all focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none ${
               filterType === "exact"
                 ? "bg-emerald-600 text-white shadow-sm"
                 : "text-neutral-600 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-white"
