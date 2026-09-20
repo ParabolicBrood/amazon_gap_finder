@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { safeJsonParse } from '../../src/services/security/csvSanitizer';
 import { getMonitors } from '../../src/services/durableMonitoringEngine';
 import { getWebhookEndpoints } from '../../src/services/webhookService';
+import { getSerpCache, buildSerpCacheKey } from '../../src/services/browserStorageCache';
 
 describe('Prototype Pollution Storage Security Suite', () => {
   let mockStorage: Record<string, string> = {};
@@ -54,5 +55,25 @@ describe('Prototype Pollution Storage Security Suite', () => {
     const webhooks = getWebhookEndpoints();
     expect(webhooks[0].name).toBe('Zapier');
     expect((Object.prototype as any).polluted).toBeUndefined();
+  });
+
+  it('getSerpCache strips prototype pollution from browser storage cache', async () => {
+    const cacheKey = buildSerpCacheKey('US', 'aps', 'matcha tea');
+    const maliciousSerpCache = JSON.stringify({
+      cachedAtTimestamp: Date.now(),
+      marketplace: 'US',
+      categoryAlias: 'aps',
+      normalizedKeyword: 'matcha tea',
+      parsedListings: [],
+      __proto__: { polluted: true },
+      constructor: { prototype: { isAdmin: true } }
+    });
+    localStorage.setItem(cacheKey, maliciousSerpCache);
+
+    const res = await getSerpCache('US', 'aps', 'matcha tea');
+    expect(res.hit).toBe(true);
+    expect(res.data?.normalizedKeyword).toBe('matcha tea');
+    expect((Object.prototype as any).polluted).toBeUndefined();
+    expect((Object.prototype as any).isAdmin).toBeUndefined();
   });
 });
