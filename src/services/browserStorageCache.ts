@@ -20,6 +20,8 @@ export interface SerpCachePayload {
   normalizedKeyword: string;
 }
 
+import { safeJsonParse } from './security/csvSanitizer';
+
 export interface SerpCacheHit {
   hit: boolean;
   data?: SerpCachePayload;
@@ -61,7 +63,10 @@ export async function getSerpCache(
   }
 
   try {
-    const payload: SerpCachePayload = JSON.parse(raw);
+    const payload = safeJsonParse<SerpCachePayload | null>(raw, null);
+    if (!payload || typeof payload !== 'object') {
+      return { hit: false };
+    }
     const now = Date.now();
     const ageMs = now - payload.cachedAtTimestamp;
 
