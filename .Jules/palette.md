@@ -25,3 +25,7 @@
 ## 2026-09-19 - Slide-Over SERP Matches Filter Tab & Drawer Close Controls
 **Learning:** Filter tab switchers inside inspection slide-over drawers (e.g. `SerpMatchesDrawer`) and reusable drawer wrappers (`SlideOverDrawer`) can lack `role="tablist"`, `role="tab"`, `aria-selected`, explicit `type="button"`, and keyboard focus ring indicators (`focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none`), hindering screen reader navigation and keyboard visibility.
 **Action:** Annotate drawer filter switcher containers with `role="tablist"` and `aria-label`, specify `type="button"`, `role="tab"`, and `aria-selected` on filter options, and ensure close buttons use explicit `type="button"` and `focus-visible:ring-2` focus rings.
+
+## 2026-09-20 - Standalone Calculator Range Slider Accessibility & Label Association
+**Learning:** Standalone calculator widgets (such as `UnitEconomicsCalculator`) often use range sliders (`<input type="range" />`) that lack explicit `id`/`htmlFor` label pairings, ARIA value attributes (`aria-valuenow`, `aria-valuemin`, `aria-valuemax`, `aria-valuetext`), and visible focus indicators (`focus-visible:ring-2`), rendering them difficult to interpret for assistive technology and keyboard users.
+**Action:** Always link slider labels with explicit `id` and `htmlFor`, annotate range inputs with full ARIA value attributes, and apply `focus-visible:ring-2 focus-visible:outline-none` focus ring styling.
