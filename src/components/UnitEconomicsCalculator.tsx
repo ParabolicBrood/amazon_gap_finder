@@ -83,74 +83,110 @@ export const UnitEconomicsCalculator: React.FC<UnitEconomicsCalculatorProps> = (
       {/* Interactive Sliders / Inputs */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 bg-neutral-50 dark:bg-slate-850 p-4 rounded-lg border border-slate-200 dark:border-slate-800">
         <div>
-          <label className="text-xs font-semibold text-slate-700 dark:text-slate-400 flex justify-between mb-1">
+          <label htmlFor="unit-econ-selling-price" className="text-xs font-semibold text-slate-700 dark:text-slate-400 flex justify-between mb-1">
             <span>Selling Price (ASP)</span>
             <span className="text-emerald-600 dark:text-emerald-400 font-bold">${price.toFixed(2)}</span>
           </label>
           <input
+            id="unit-econ-selling-price"
             type="range" min="20" max="80" step="1"
             value={price} onChange={e => setPrice(parseFloat(e.target.value))}
-            className="w-full accent-emerald-500 bg-slate-200 dark:bg-slate-800 h-1.5 rounded cursor-pointer"
+            aria-label="Selling Price (ASP)"
+            aria-valuenow={price}
+            aria-valuemin={20}
+            aria-valuemax={80}
+            aria-valuetext={`$${price.toFixed(2)}`}
+            className="w-full accent-emerald-500 bg-slate-200 dark:bg-slate-800 h-1.5 rounded cursor-pointer focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none"
           />
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-slate-700 dark:text-slate-400 flex justify-between mb-1">
+          <label htmlFor="unit-econ-landed-cogs" className="text-xs font-semibold text-slate-700 dark:text-slate-400 flex justify-between mb-1">
             <span>Landed COGS ($)</span>
             <span className="text-amber-600 dark:text-amber-400 font-bold">${cogs.toFixed(2)}</span>
           </label>
           <input
+            id="unit-econ-landed-cogs"
             type="range" min="3" max="25" step="0.5"
             value={cogs} onChange={e => setCogs(parseFloat(e.target.value))}
-            className="w-full accent-amber-500 bg-slate-200 dark:bg-slate-800 h-1.5 rounded cursor-pointer"
+            aria-label="Landed COGS"
+            aria-valuenow={cogs}
+            aria-valuemin={3}
+            aria-valuemax={25}
+            aria-valuetext={`$${cogs.toFixed(2)}`}
+            className="w-full accent-amber-500 bg-slate-200 dark:bg-slate-800 h-1.5 rounded cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none"
           />
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-slate-700 dark:text-slate-400 flex justify-between mb-1">
+          <label htmlFor="unit-econ-order-qty" className="text-xs font-semibold text-slate-700 dark:text-slate-400 flex justify-between mb-1">
             <span>Order Quantity</span>
             <span className="text-sky-600 dark:text-sky-400 font-bold">{orderQty.toLocaleString()} units</span>
           </label>
           <input
+            id="unit-econ-order-qty"
             type="range" min="100" max="3000" step="100"
             value={orderQty} onChange={e => setOrderQty(parseInt(e.target.value, 10))}
-            className="w-full accent-sky-500 bg-slate-200 dark:bg-slate-800 h-1.5 rounded cursor-pointer"
+            aria-label="Order Quantity"
+            aria-valuenow={orderQty}
+            aria-valuemin={100}
+            aria-valuemax={3000}
+            aria-valuetext={`${orderQty.toLocaleString()} units`}
+            className="w-full accent-sky-500 bg-slate-200 dark:bg-slate-800 h-1.5 rounded cursor-pointer focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:outline-none"
           />
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-slate-700 dark:text-slate-400 flex justify-between mb-1">
+          <label htmlFor="unit-econ-target-cpc" className="text-xs font-semibold text-slate-700 dark:text-slate-400 flex justify-between mb-1">
             <span>Target PPC CPC ($)</span>
             <span className="text-indigo-600 dark:text-indigo-400 font-bold">${targetCpc.toFixed(2)}</span>
           </label>
           <input
+            id="unit-econ-target-cpc"
             type="range" min="0.50" max="4.00" step="0.10"
             value={targetCpc} onChange={e => setTargetCpc(parseFloat(e.target.value))}
-            className="w-full accent-indigo-500 bg-slate-200 dark:bg-slate-800 h-1.5 rounded cursor-pointer"
+            aria-label="Target PPC CPC"
+            aria-valuenow={targetCpc}
+            aria-valuemin={0.5}
+            aria-valuemax={4}
+            aria-valuetext={`$${targetCpc.toFixed(2)}`}
+            className="w-full accent-indigo-500 bg-slate-200 dark:bg-slate-800 h-1.5 rounded cursor-pointer focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
           />
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-slate-700 dark:text-slate-400 flex justify-between mb-1">
+          <label htmlFor="unit-econ-expected-cvr" className="text-xs font-semibold text-slate-700 dark:text-slate-400 flex justify-between mb-1">
             <span>Expected CVR (%)</span>
             <span className="text-purple-600 dark:text-purple-400 font-bold">{conversionRatePct.toFixed(1)}%</span>
           </label>
           <input
+            id="unit-econ-expected-cvr"
             type="range" min="3" max="25" step="0.5"
             value={conversionRatePct} onChange={e => setConversionRatePct(parseFloat(e.target.value))}
-            className="w-full accent-purple-500 bg-slate-200 dark:bg-slate-800 h-1.5 rounded cursor-pointer"
+            aria-label="Expected Conversion Rate"
+            aria-valuenow={conversionRatePct}
+            aria-valuemin={3}
+            aria-valuemax={25}
+            aria-valuetext={`${conversionRatePct.toFixed(1)}%`}
+            className="w-full accent-purple-500 bg-slate-200 dark:bg-slate-800 h-1.5 rounded cursor-pointer focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:outline-none"
           />
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-slate-700 dark:text-slate-400 flex justify-between mb-1">
+          <label htmlFor="unit-econ-ppc-budget" className="text-xs font-semibold text-slate-700 dark:text-slate-400 flex justify-between mb-1">
             <span>PPC Daily Budget</span>
             <span className="text-emerald-600 dark:text-emerald-400 font-bold">${ppcDailyBudget}/day</span>
           </label>
           <input
+            id="unit-econ-ppc-budget"
             type="range" min="5" max="100" step="5"
             value={ppcDailyBudget} onChange={e => setPpcDailyBudget(parseInt(e.target.value, 10))}
-            className="w-full accent-emerald-500 bg-slate-200 dark:bg-slate-800 h-1.5 rounded cursor-pointer"
+            aria-label="PPC Daily Budget"
+            aria-valuenow={ppcDailyBudget}
+            aria-valuemin={5}
+            aria-valuemax={100}
+            aria-valuetext={`$${ppcDailyBudget} per day`}
+            className="w-full accent-emerald-500 bg-slate-200 dark:bg-slate-800 h-1.5 rounded cursor-pointer focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none"
           />
         </div>
       </div>
