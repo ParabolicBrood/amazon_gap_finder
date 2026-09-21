@@ -117,3 +117,9 @@
 **Learning:** `evaluatePathBRegulatoryGate` checked input strings against compliance flags using a two-step pattern (`if (FAST_REGEX.test(clean)) { for (const item of FLAGS) { if (clean.includes(item)) ... } }`). Replacing this pattern with a single `const match = FAST_REGEX.exec(clean)` pass extracts the matched term directly from `match[0]`, eliminating secondary string array loops and reducing execution time by ~55% (from ~850ms down to ~381ms per 2,000,000 checks).
 
 **Action:** When extracting specific matching tokens from pre-compiled OR-disjunction RegExps (`/a|b|c/i`), use `.exec()` directly instead of `.test()` followed by an array iteration loop.
+
+## 2026-09-19 - Pre-allocate TextEncoder and Pre-compile Tokenization RegExps in Listing Optimization
+
+**Learning:** `getUtf8ByteLength` instantiated a new `TextEncoder` on every call, and `extractTokens` repeatedly compiled `/[^a-z0-9\s]+/g` and `/\s+/` RegExps while running $O(N)$ `.includes()` array scans inside `generateSanitizedBackendSearchTerms`. Pre-allocating a single `UTF8_ENCODER = new TextEncoder()`, pre-compiling regular expressions at module scope, and using `Set<string>` lookups eliminates garbage collection allocations and linear search overhead.
+
+**Action:** In string tokenization and byte length calculation routines, pre-allocate single encoder instances and RegExps at module initialization and use Sets for deduplication.
