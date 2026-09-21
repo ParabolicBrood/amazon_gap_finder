@@ -1,5 +1,5 @@
 // src/components/EvidenceLedgerModal.tsx
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { 
   ShieldCheck, 
   AlertTriangle, 
@@ -33,6 +33,18 @@ export const EvidenceLedgerModal: React.FC<EvidenceLedgerModalProps> = ({
   title = "Evidence Ledger & Provenance Audit"
 }) => {
   const [activeTab, setActiveTab] = useState<'metrics' | 'glossary'>('metrics');
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   // Ensure item has provenance metadata via migration if needed
@@ -99,6 +111,7 @@ export const EvidenceLedgerModal: React.FC<EvidenceLedgerModalProps> = ({
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
             aria-label="Close modal"
             className="w-9 h-9 rounded-full bg-white dark:bg-slate-800 border-2 border-neutral-900 dark:border-slate-700 flex items-center justify-center text-neutral-900 dark:text-slate-200 hover:bg-neutral-100 dark:hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 transition-colors shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
@@ -110,6 +123,7 @@ export const EvidenceLedgerModal: React.FC<EvidenceLedgerModalProps> = ({
         {/* Tab Switcher */}
         <div role="tablist" aria-label="Evidence ledger tabs" className="flex border-b-2 border-neutral-900 dark:border-slate-800 bg-neutral-50 dark:bg-slate-950 px-6 pt-3 gap-3">
           <button
+            type="button"
             id="tab-metrics"
             role="tab"
             aria-selected={activeTab === 'metrics'}
@@ -124,6 +138,7 @@ export const EvidenceLedgerModal: React.FC<EvidenceLedgerModalProps> = ({
             🔍 Metric Provenance & Uncertainty
           </button>
           <button
+            type="button"
             id="tab-glossary"
             role="tab"
             aria-selected={activeTab === 'glossary'}
@@ -274,6 +289,7 @@ export const EvidenceLedgerModal: React.FC<EvidenceLedgerModalProps> = ({
             Amazon Gap Finder Provenance Ledger v2.4
           </span>
           <button
+            type="button"
             onClick={onClose}
             className="px-6 py-2.5 rounded-2xl bg-neutral-900 dark:bg-slate-800 text-white font-black text-xs uppercase tracking-wider hover:bg-neutral-800 dark:hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 transition-colors shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
           >
