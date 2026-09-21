@@ -19,4 +19,11 @@ describe("EvidenceLedgerModal Accessibility Audit", () => {
     expect(modalContent).toContain('role="tabpanel"');
     expect(modalContent).toContain('focus-visible:ring-2 focus-visible:ring-amber-500');
   });
+
+  it("should support keyboard Escape key dismissal and explicit type='button' attributes", () => {
+    const modalContent = fs.readFileSync("src/components/EvidenceLedgerModal.tsx", "utf-8");
+
+    expect(modalContent).toContain('e.key === "Escape"');
+    expect(modalContent).toContain('type="button"');
+  });
 });
