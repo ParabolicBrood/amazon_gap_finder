@@ -49,11 +49,31 @@ const STOP_WORDS = new Set([
   'will', 'with', 'or', 'so', 'if', 'into', 'than', 'then', 'via', 'up', 'out'
 ]);
 
+// Module-level pre-allocated UTF-8 encoder to avoid repeated instantiations in hot loops
+const UTF8_ENCODER = new TextEncoder();
+
+// Pre-compiled regular expressions for fast string tokenization
+const CLEAN_PUNCTUATION_REGEX = /[^a-z0-9\s]+/g;
+const WHITESPACE_SPLIT_REGEX = /\s+/;
+
 /**
- * Calculates accurate UTF-8 byte length of a string
+ * Helper to extract clean lowercase tokens from text.
+ * Reuses pre-compiled regexes to avoid per-call RegExp compilation.
+ */
+function extractTokens(text: string): string[] {
+  return text
+    .toLowerCase()
+    .replace(CLEAN_PUNCTUATION_REGEX, ' ')
+    .split(WHITESPACE_SPLIT_REGEX)
+    .filter(t => t.length > 1);
+}
+
+/**
+ * Calculates accurate UTF-8 byte length of a string.
+ * Reuses single module-level TextEncoder to eliminate per-call object allocations.
  */
 export function getUtf8ByteLength(str: string): number {
-  return new TextEncoder().encode(str).length;
+  return UTF8_ENCODER.encode(str).length;
 }
 
 /**
@@ -79,36 +99,33 @@ export function generateSanitizedBackendSearchTerms(
 } {
   const existingTokens = new Set<string>();
 
-  // Helper to tokenize
-  const extractTokens = (text: string) => {
-    return text
-      .toLowerCase()
-      .replace(/[^a-z0-9\s]/g, ' ')
-      .split(/\s+/)
-      .filter(t => t.length > 1);
-  };
-
   extractTokens(existingTitle).forEach(t => existingTokens.add(t));
-  existingBullets.forEach(b => extractTokens(b).forEach(t => existingTokens.add(t)));
+  for (let i = 0; i < existingBullets.length; i++) {
+    const tokens = extractTokens(existingBullets[i]);
+    for (let j = 0; j < tokens.length; j++) {
+      existingTokens.add(tokens[j]);
+    }
+  }
 
   const candidateTokens: string[] = [];
-  const prohibitedRemoved: string[] = [];
-  const omittedTokens: string[] = [];
+  const prohibitedRemovedSet = new Set<string>();
+  const omittedTokensSet = new Set<string>();
   const seenInSearchTerms = new Set<string>();
 
   // Harvest tokens from gap keywords
-  for (const kw of gapKeywords) {
-    const tokens = extractTokens(kw);
-    for (const token of tokens) {
+  for (let i = 0; i < gapKeywords.length; i++) {
+    const tokens = extractTokens(gapKeywords[i]);
+    for (let j = 0; j < tokens.length; j++) {
+      const token = tokens[j];
       if (FORBIDDEN_SEARCH_TERMS.has(token)) {
-        if (!prohibitedRemoved.includes(token)) prohibitedRemoved.push(token);
+        prohibitedRemovedSet.add(token);
         continue;
       }
       if (STOP_WORDS.has(token)) {
         continue;
       }
       if (existingTokens.has(token)) {
-        if (!omittedTokens.includes(token)) omittedTokens.push(token);
+        omittedTokensSet.add(token);
         continue;
       }
       if (!seenInSearchTerms.has(token)) {
@@ -139,8 +156,8 @@ export function generateSanitizedBackendSearchTerms(
   return {
     searchTermsString,
     byteLength: getUtf8ByteLength(searchTermsString),
-    omittedTokens,
-    prohibitedRemoved
+    omittedTokens: Array.from(omittedTokensSet),
+    prohibitedRemoved: Array.from(prohibitedRemovedSet)
   };
 }
 
