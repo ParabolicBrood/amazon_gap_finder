@@ -3,6 +3,7 @@ import { safeJsonParse } from '../../src/services/security/csvSanitizer';
 import { getMonitors } from '../../src/services/durableMonitoringEngine';
 import { getWebhookEndpoints } from '../../src/services/webhookService';
 import { getSerpCache, buildSerpCacheKey } from '../../src/services/browserStorageCache';
+import { validationWorkflowEngine } from '../../src/services/validationWorkflowEngine';
 
 describe('Prototype Pollution Storage Security Suite', () => {
   let mockStorage: Record<string, string> = {};
@@ -73,6 +74,33 @@ describe('Prototype Pollution Storage Security Suite', () => {
     const res = await getSerpCache('US', 'aps', 'matcha tea');
     expect(res.hit).toBe(true);
     expect(res.data?.normalizedKeyword).toBe('matcha tea');
+    expect((Object.prototype as any).polluted).toBeUndefined();
+    expect((Object.prototype as any).isAdmin).toBeUndefined();
+  });
+
+  it('validationWorkflowEngine.getAllWorkflows strips prototype pollution from localStorage', () => {
+    const maliciousWorkflow = JSON.stringify({
+      "wf-1": {
+        id: "wf-1",
+        nicheId: "niche-1",
+        nicheTitle: "Test Opportunity",
+        opportunityScore: 85,
+        userId: "local-user",
+        finalDecision: "validate",
+        decisionNote: "",
+        stages: {},
+        blockerSummary: [],
+        isGatekeeperPassed: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+        __proto__: { polluted: true },
+        constructor: { prototype: { isAdmin: true } }
+      }
+    });
+    localStorage.setItem('amazon_gap_finder_validation_workflows_v3', maliciousWorkflow);
+
+    const workflows = validationWorkflowEngine.getAllWorkflows();
+    expect(workflows['wf-1'].nicheTitle).toBe('Test Opportunity');
     expect((Object.prototype as any).polluted).toBeUndefined();
     expect((Object.prototype as any).isAdmin).toBeUndefined();
   });
