@@ -1,5 +1,6 @@
 // src/services/validationWorkflowEngine.ts
 // Opportunity Validation Workflow Engine (v3.0.0-validation)
+import { safeJsonParse } from './security/csvSanitizer';
 // Transforms promising opportunity scores into disciplined go/no-go decisions across 9 rigorous validation stages.
 
 export type ValidationStageId = 
@@ -148,7 +149,7 @@ export const validationWorkflowEngine = {
       }
       const stored = localStorage.getItem(LS_WORKFLOWS_KEY);
       if (stored) {
-        const parsed = JSON.parse(stored);
+        const parsed = safeJsonParse<Record<string, OpportunityValidationWorkflow>>(stored, memoryStore);
         memoryStore = { ...memoryStore, ...parsed };
       }
       return memoryStore;
