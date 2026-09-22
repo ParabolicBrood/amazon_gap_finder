@@ -29,3 +29,7 @@
 ## 2026-09-20 - Standalone Calculator Range Slider Accessibility & Label Association
 **Learning:** Standalone calculator widgets (such as `UnitEconomicsCalculator`) often use range sliders (`<input type="range" />`) that lack explicit `id`/`htmlFor` label pairings, ARIA value attributes (`aria-valuenow`, `aria-valuemin`, `aria-valuemax`, `aria-valuetext`), and visible focus indicators (`focus-visible:ring-2`), rendering them difficult to interpret for assistive technology and keyboard users.
 **Action:** Always link slider labels with explicit `id` and `htmlFor`, annotate range inputs with full ARIA value attributes, and apply `focus-visible:ring-2 focus-visible:outline-none` focus ring styling.
+
+## 2026-09-21 - Capital Calculator Input Label Association & Focus Ring Accessibility
+**Learning:** Standalone financial calculation components (such as `CapitalRequirementCalculator`) often feature parameter text/number inputs without explicit `id`/`htmlFor` label linkages, descriptive `aria-label`s, or keyboard focus indicators (`focus-visible:ring-2`), hindering screen reader users and keyboard navigation.
+**Action:** Pair every parameter label with its input using explicit `htmlFor` and `id` attributes, annotate inputs with descriptive `aria-label`s, and enforce `focus-visible:ring-2 focus-visible:outline-none` focus rings.
