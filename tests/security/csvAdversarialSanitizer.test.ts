@@ -74,6 +74,16 @@ describe('Adversarial CSV Security & Threat Neutralization Test Suite', () => {
       }
     });
 
+    it('decodes entity-encoded characters (e.g. &#x27;, &#x2F;, &#39;, &#47;) safely post-sanitization', () => {
+      const entityStr = "men&#x27;s runner &#x2F; trail shoes &#39;heavy duty&#47;outdoor&#39;";
+      const clean = sanitizeXss(entityStr);
+      expect(clean).toBe("men's runner / trail shoes 'heavy duty/outdoor'");
+
+      const kwRes = sanitizeKeywordPhrase(entityStr);
+      expect(kwRes.isInvalid).toBe(false);
+      expect(kwRes.keyword).toBe("men's runner / trail shoes 'heavy duty/outdoor'");
+    });
+
     it('strips non-printable control characters [\\x00-\\x1F\\x7F-\\x9F]', () => {
       const ctrlPayload = "ergonomic\x00 tool\x07 sleeve\x1F";
       const res = sanitizeKeywordPhrase(ctrlPayload);
