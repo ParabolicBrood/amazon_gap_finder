@@ -74,7 +74,10 @@ export function sanitizeXss(str: string): string {
     .replace(/&amp;/gi, '&')
     .replace(/&quot;/gi, '"')
     .replace(/&#39;/gi, "'")
+    .replace(/&#x27;/gi, "'")
     .replace(/&apos;/gi, "'")
+    .replace(/&#47;/gi, '/')
+    .replace(/&#x2F;/gi, '/')
     .replace(/&nbsp;/gi, ' ');
 
   return cleaned.trim();
