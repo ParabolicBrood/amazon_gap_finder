@@ -79,33 +79,45 @@ export const CapitalRequirementCalculator: React.FC<CapitalRequirementCalculator
       {/* Interactive Parameter Controls */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-neutral-50 dark:bg-slate-850 p-4 rounded-lg border border-slate-200 dark:border-slate-800">
         <div>
-          <label className="text-xs font-semibold text-slate-700 dark:text-slate-400 block mb-1">Unit Landed COGS ($)</label>
+          <label htmlFor="cap-req-unit-cogs" className="text-xs font-semibold text-slate-700 dark:text-slate-400 block mb-1">
+            Unit Landed COGS ($)
+          </label>
           <input
+            id="cap-req-unit-cogs"
             type="number"
             step="0.50"
             value={cogs}
+            aria-label="Unit Landed COGS ($)"
             onChange={(e) => setCogs(Math.max(1, parseFloat(e.target.value) || 0))}
-            className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-3 py-1.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-amber-500"
+            className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-3 py-1.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-amber-500 focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none"
           />
         </div>
         <div>
-          <label className="text-xs font-semibold text-slate-700 dark:text-slate-400 block mb-1">Target Selling Price ($)</label>
+          <label htmlFor="cap-req-target-price" className="text-xs font-semibold text-slate-700 dark:text-slate-400 block mb-1">
+            Target Selling Price ($)
+          </label>
           <input
+            id="cap-req-target-price"
             type="number"
             step="1.00"
             value={asp}
+            aria-label="Target Selling Price ($)"
             onChange={(e) => setAsp(Math.max(5, parseFloat(e.target.value) || 0))}
-            className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-3 py-1.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-amber-500"
+            className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-3 py-1.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-amber-500 focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none"
           />
         </div>
         <div>
-          <label className="text-xs font-semibold text-slate-700 dark:text-slate-400 block mb-1">Launch PPC Daily Budget ($)</label>
+          <label htmlFor="cap-req-ppc-budget" className="text-xs font-semibold text-slate-700 dark:text-slate-400 block mb-1">
+            Launch PPC Daily Budget ($)
+          </label>
           <input
+            id="cap-req-ppc-budget"
             type="number"
             step="5"
             value={ppcDailyBudget}
+            aria-label="Launch PPC Daily Budget ($)"
             onChange={(e) => setPpcDailyBudget(Math.max(5, parseFloat(e.target.value) || 0))}
-            className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-3 py-1.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-amber-500"
+            className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-3 py-1.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-amber-500 focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none"
           />
         </div>
       </div>
