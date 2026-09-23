@@ -4,6 +4,8 @@ import { getMonitors } from '../../src/services/durableMonitoringEngine';
 import { getWebhookEndpoints } from '../../src/services/webhookService';
 import { getSerpCache, buildSerpCacheKey } from '../../src/services/browserStorageCache';
 import { validationWorkflowEngine } from '../../src/services/validationWorkflowEngine';
+import { durableStorageRepository } from '../../src/services/durableStorageRepository';
+import { getWorkspaces } from '../../src/services/workspaceService';
 
 describe('Prototype Pollution Storage Security Suite', () => {
   let mockStorage: Record<string, string> = {};
@@ -103,5 +105,23 @@ describe('Prototype Pollution Storage Security Suite', () => {
     expect(workflows['wf-1'].nicheTitle).toBe('Test Opportunity');
     expect((Object.prototype as any).polluted).toBeUndefined();
     expect((Object.prototype as any).isAdmin).toBeUndefined();
+  });
+
+  it('durableStorageRepository loadUserData strips prototype pollution from localStorage', async () => {
+    const maliciousNotes = '{"__proto__": {"polluted": true}, "niche-1": "Sanitized Note"}';
+    localStorage.setItem('amazon_gap_finder_niche_notes', maliciousNotes);
+
+    const data = await durableStorageRepository.loadUserData();
+    expect(data.nicheNotes['niche-1']).toBe('Sanitized Note');
+    expect((Object.prototype as any).polluted).toBeUndefined();
+  });
+
+  it('workspaceService getWorkspaces strips prototype pollution from localStorage', async () => {
+    const maliciousWorkspaces = '[{"id": "ws-1", "name": "Safe Workspace", "__proto__": {"polluted": true}}]';
+    localStorage.setItem('fba_gap_finder_workspaces_v1', maliciousWorkspaces);
+
+    const list = await getWorkspaces();
+    expect(list[0].name).toBe('Safe Workspace');
+    expect((Object.prototype as any).polluted).toBeUndefined();
   });
 });

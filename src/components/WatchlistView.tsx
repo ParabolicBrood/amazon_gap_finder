@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { NicheOpportunity } from "../types";
 import { sanitizeDisplayText, formatCurrency, formatNumber, formatPercent, sanitizeCsvCell } from "../utils/sanitizeText";
+import { safeJsonParse } from "../services/security/csvSanitizer";
 
 interface WatchlistViewProps {
   savedNiches: NicheOpportunity[];
@@ -172,7 +173,7 @@ export const WatchlistView: React.FC<WatchlistViewProps> = ({
     reader.onload = (event) => {
       try {
         const content = event.target?.result as string;
-        const parsed = JSON.parse(content);
+        const parsed = safeJsonParse<any>(content, null);
         if (parsed && Array.isArray(parsed.savedNiches)) {
           if (onImportWorkspace) {
             onImportWorkspace({
