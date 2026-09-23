@@ -105,7 +105,7 @@ export const NicheFilterBar: React.FC<NicheFilterBarProps> = ({
       </div>
 
       {/* Category Pills Slider */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin">
+      <div role="group" aria-label="Filter by category" className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin">
         <span className="text-[10px] font-black text-neutral-500 dark:text-slate-400 uppercase tracking-widest shrink-0 mr-1 flex items-center gap-1">
           <Filter className="w-3.5 h-3.5 text-neutral-900 dark:text-white" /> Category:
         </span>
@@ -131,14 +131,15 @@ export const NicheFilterBar: React.FC<NicheFilterBarProps> = ({
         
         {/* Gap Type */}
         <div>
-          <label className="block text-[10px] font-black text-neutral-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+          <label htmlFor="filter-gap-type" className="block text-[10px] font-black text-neutral-700 dark:text-slate-300 uppercase tracking-wider mb-1">
             Gap Pattern
           </label>
           <select
             id="filter-gap-type"
+            aria-label="Filter by gap pattern"
             value={filters.gapType}
             onChange={(e) => setFilters((prev) => ({ ...prev, gapType: e.target.value }))}
-            className="w-full text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl px-2.5 py-1.5 text-neutral-900 dark:text-slate-100 font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+            className="w-full text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl px-2.5 py-1.5 text-neutral-900 dark:text-slate-100 font-bold focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
           >
             {GAP_TYPES.map((gap) => (
               <option key={gap} value={gap}>
@@ -150,14 +151,15 @@ export const NicheFilterBar: React.FC<NicheFilterBarProps> = ({
 
         {/* Competition Level */}
         <div>
-          <label className="block text-[10px] font-black text-neutral-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+          <label htmlFor="filter-competition" className="block text-[10px] font-black text-neutral-700 dark:text-slate-300 uppercase tracking-wider mb-1">
             Review Ceiling
           </label>
           <select
             id="filter-competition"
+            aria-label="Filter by review ceiling level"
             value={filters.competitionLevel}
             onChange={(e) => setFilters((prev) => ({ ...prev, competitionLevel: e.target.value }))}
-            className="w-full text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl px-2.5 py-1.5 text-neutral-900 dark:text-slate-100 font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+            className="w-full text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl px-2.5 py-1.5 text-neutral-900 dark:text-slate-100 font-bold focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
           >
             {COMPETITION_LEVELS.map((comp) => (
               <option key={comp} value={comp}>
@@ -169,14 +171,15 @@ export const NicheFilterBar: React.FC<NicheFilterBarProps> = ({
 
         {/* Minimum Net Margin */}
         <div>
-          <label className="block text-[10px] font-black text-neutral-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+          <label htmlFor="filter-margin" className="block text-[10px] font-black text-neutral-700 dark:text-slate-300 uppercase tracking-wider mb-1">
             Min Net Margin
           </label>
           <select
             id="filter-margin"
+            aria-label="Filter by minimum net profit margin"
             value={filters.minMargin}
             onChange={(e) => setFilters((prev) => ({ ...prev, minMargin: Number(e.target.value) }))}
-            className="w-full text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl px-2.5 py-1.5 text-neutral-900 dark:text-slate-100 font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+            className="w-full text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl px-2.5 py-1.5 text-neutral-900 dark:text-slate-100 font-bold focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
           >
             <option value={0}>Any Margin</option>
             <option value={30}>&ge; 30% Net Margin</option>
@@ -188,14 +191,15 @@ export const NicheFilterBar: React.FC<NicheFilterBarProps> = ({
 
         {/* Min Monthly Search Volume */}
         <div>
-          <label className="block text-[10px] font-black text-neutral-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+          <label htmlFor="filter-volume" className="block text-[10px] font-black text-neutral-700 dark:text-slate-300 uppercase tracking-wider mb-1">
             Min Search Demand
           </label>
           <select
             id="filter-volume"
+            aria-label="Filter by minimum monthly search demand"
             value={filters.minSearchVolume}
             onChange={(e) => setFilters((prev) => ({ ...prev, minSearchVolume: Number(e.target.value) }))}
-            className="w-full text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl px-2.5 py-1.5 text-neutral-900 dark:text-slate-100 font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+            className="w-full text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl px-2.5 py-1.5 text-neutral-900 dark:text-slate-100 font-bold focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
           >
             <option value={0}>Any Search</option>
             <option value={10000}>&ge; 10,000 / mo</option>
@@ -206,14 +210,15 @@ export const NicheFilterBar: React.FC<NicheFilterBarProps> = ({
 
         {/* Min Estimated Monthly Revenue */}
         <div>
-          <label className="block text-[10px] font-black text-neutral-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+          <label htmlFor="filter-min-revenue" className="block text-[10px] font-black text-neutral-700 dark:text-slate-300 uppercase tracking-wider mb-1">
             Min Est. Revenue
           </label>
           <select
             id="filter-min-revenue"
+            aria-label="Filter by minimum estimated monthly revenue"
             value={filters.minEstRevenue || 0}
             onChange={(e) => setFilters((prev) => ({ ...prev, minEstRevenue: Number(e.target.value) }))}
-            className="w-full text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl px-2.5 py-1.5 text-neutral-900 dark:text-slate-100 font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+            className="w-full text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl px-2.5 py-1.5 text-neutral-900 dark:text-slate-100 font-bold focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
           >
             <option value={0}>Any Revenue</option>
             <option value={15000}>&ge; $15k / mo</option>
@@ -225,14 +230,15 @@ export const NicheFilterBar: React.FC<NicheFilterBarProps> = ({
 
         {/* Launch Difficulty KDI */}
         <div>
-          <label className="block text-[10px] font-black text-neutral-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+          <label htmlFor="filter-difficulty" className="block text-[10px] font-black text-neutral-700 dark:text-slate-300 uppercase tracking-wider mb-1">
             Launch Difficulty
           </label>
           <select
             id="filter-difficulty"
+            aria-label="Filter by launch difficulty tier"
             value={filters.launchDifficultyTier || "All Tiers"}
             onChange={(e) => setFilters((prev) => ({ ...prev, launchDifficultyTier: e.target.value }))}
-            className="w-full text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl px-2.5 py-1.5 text-neutral-900 dark:text-slate-100 font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+            className="w-full text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl px-2.5 py-1.5 text-neutral-900 dark:text-slate-100 font-bold focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
           >
             <option value="All Tiers">All Tiers</option>
             <option value="Easy">Easy (KDI &lt; 35)</option>
@@ -243,14 +249,15 @@ export const NicheFilterBar: React.FC<NicheFilterBarProps> = ({
 
         {/* Max Top 10 Review Barrier */}
         <div>
-          <label className="block text-[10px] font-black text-neutral-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+          <label htmlFor="filter-reviews" className="block text-[10px] font-black text-neutral-700 dark:text-slate-300 uppercase tracking-wider mb-1">
             Review Barrier
           </label>
           <select
             id="filter-reviews"
+            aria-label="Filter by maximum review barrier"
             value={filters.maxReviews}
             onChange={(e) => setFilters((prev) => ({ ...prev, maxReviews: Number(e.target.value) }))}
-            className="w-full text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl px-2.5 py-1.5 text-neutral-900 dark:text-slate-100 font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+            className="w-full text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl px-2.5 py-1.5 text-neutral-900 dark:text-slate-100 font-bold focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
           >
             <option value={1000}>Any Review Count</option>
             <option value={150}>&lt; 150 Avg Reviews (Ultra Easy)</option>
@@ -261,14 +268,15 @@ export const NicheFilterBar: React.FC<NicheFilterBarProps> = ({
 
         {/* Sort By */}
         <div>
-          <label className="block text-[10px] font-black text-neutral-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+          <label htmlFor="filter-sort-by" className="block text-[10px] font-black text-neutral-700 dark:text-slate-300 uppercase tracking-wider mb-1">
             Sort Opportunities
           </label>
           <select
             id="filter-sort-by"
+            aria-label="Sort opportunity cards"
             value={filters.sortBy}
             onChange={(e) => setFilters((prev) => ({ ...prev, sortBy: e.target.value as any }))}
-            className="w-full text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl px-2.5 py-1.5 text-neutral-900 dark:text-slate-100 font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+            className="w-full text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl px-2.5 py-1.5 text-neutral-900 dark:text-slate-100 font-bold focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
           >
             <option value="score">Opportunity Score</option>
             <option value="margin">Net Profit Margin %</option>
@@ -291,6 +299,7 @@ export const NicheFilterBar: React.FC<NicheFilterBarProps> = ({
             <button
               id="reset-filters-btn"
               onClick={resetFilters}
+              aria-label="Reset all filters"
               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-neutral-900 dark:bg-slate-800 hover:bg-neutral-800 text-white font-black uppercase text-[10px] shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none transition-all"
             >
               <RotateCcw className="w-3 h-3" /> Reset
@@ -306,6 +315,7 @@ export const NicheFilterBar: React.FC<NicheFilterBarProps> = ({
 
           <button
             onClick={openAIGapScanner}
+            aria-label="Open custom AI discovery scanner"
             className="inline-flex items-center gap-1 text-indigo-700 dark:text-indigo-400 hover:text-indigo-900 dark:hover:text-indigo-300 font-black uppercase text-[11px] tracking-wide focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none rounded-lg transition-colors"
           >
             <Sparkles className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />

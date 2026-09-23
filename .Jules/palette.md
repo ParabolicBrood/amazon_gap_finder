@@ -33,3 +33,7 @@
 ## 2026-09-21 - Capital Calculator Input Label Association & Focus Ring Accessibility
 **Learning:** Standalone financial calculation components (such as `CapitalRequirementCalculator`) often feature parameter text/number inputs without explicit `id`/`htmlFor` label linkages, descriptive `aria-label`s, or keyboard focus indicators (`focus-visible:ring-2`), hindering screen reader users and keyboard navigation.
 **Action:** Pair every parameter label with its input using explicit `htmlFor` and `id` attributes, annotate inputs with descriptive `aria-label`s, and enforce `focus-visible:ring-2 focus-visible:outline-none` focus rings.
+
+## 2026-09-22 - Discovery Filter Bar Dropdown Label Linkage & Focus Ring Standards
+**Learning:** Toolbar filter controls (`<select>`) in primary discovery components (such as `NicheFilterBar`) often lack explicit `htmlFor` label pairings, `aria-label` descriptions, `role="group"` container annotations, and `focus-visible:ring-2` outline styling (using standard `focus:ring-2` instead), causing focus ring artifacts on mouse clicks while leaving screen readers without explicit field labels.
+**Action:** Always link filter dropdown labels using explicit `htmlFor` and `id` pairs, annotate dropdowns with descriptive `aria-label`s, group filter option clusters with `role="group"`, and enforce `focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none` focus rings.
