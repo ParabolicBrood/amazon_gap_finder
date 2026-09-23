@@ -6,7 +6,8 @@ import { analyzeBlueOceanKeyword, calculateViabilityScore, classifyOpportunity }
 import {
   sanitizeKeywordPhrase,
   validateAndSanitizeAsin,
-  isDangerousPrototypeKey
+  isDangerousPrototypeKey,
+  safeJsonParse
 } from "./security/csvSanitizer";
 
 export type ReportSourceType =
@@ -92,13 +93,7 @@ export interface AdvancedImportResult {
 const PROFILES_STORAGE_KEY = 'amazon_gap_finder_import_profiles_v1';
 
 export function getSavedImportProfiles(): ImportProfile[] {
-  try {
-    const stored = localStorage.getItem(PROFILES_STORAGE_KEY);
-    if (stored) {
-      return JSON.parse(stored);
-    }
-  } catch {}
-  return [
+  const defaultProfiles: ImportProfile[] = [
     {
       id: 'default-h10',
       name: 'Default Helium 10 Cerebro / BlackBox',
@@ -134,6 +129,14 @@ export function getSavedImportProfiles(): ImportProfile[] {
       updatedAt: Date.now()
     }
   ];
+
+  try {
+    const stored = localStorage.getItem(PROFILES_STORAGE_KEY);
+    if (stored) {
+      return safeJsonParse(stored, defaultProfiles);
+    }
+  } catch {}
+  return defaultProfiles;
 }
 
 export function saveImportProfile(profile: ImportProfile): void {

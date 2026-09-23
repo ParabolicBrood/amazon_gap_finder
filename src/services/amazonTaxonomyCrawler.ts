@@ -4,6 +4,7 @@
  */
 
 import { getMarketplaceLocalization } from "./clientLiveScraper";
+import { safeJsonParse } from "./security/csvSanitizer";
 
 export interface AmazonSubCategoryNode {
   id: string;
@@ -324,7 +325,8 @@ export function getCachedTaxonomy(): AmazonDepartmentNode[] | null {
   try {
     const raw = localStorage.getItem(TAXONOMY_CACHE_KEY);
     if (!raw) return null;
-    const wrapper: CacheWrapper = JSON.parse(raw);
+    const wrapper = safeJsonParse<CacheWrapper | null>(raw, null);
+    if (!wrapper) return null;
     if (Date.now() - wrapper.timestamp > TAXONOMY_CACHE_TTL_MS) {
       localStorage.removeItem(TAXONOMY_CACHE_KEY);
       return null;

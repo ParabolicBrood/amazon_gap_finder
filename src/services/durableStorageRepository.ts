@@ -1,6 +1,7 @@
 // src/services/durableStorageRepository.ts
 import { supabase, isSupabaseConfigured } from './supabaseClient';
 import { NicheOpportunity } from '../types';
+import { safeJsonParse } from './security/csvSanitizer';
 
 const LS_KEYS = {
   SAVED_IDS: 'amazon_gap_finder_saved_ids',
@@ -49,7 +50,7 @@ export const durableStorageRepository = {
         savedIds: (() => {
           try {
             const stored = storage.getItem(LS_KEYS.SAVED_IDS);
-            return stored ? JSON.parse(stored) : ["niche-1", "niche-2"];
+            return safeJsonParse(stored, ["niche-1", "niche-2"]);
           } catch {
             return ["niche-1", "niche-2"];
           }
@@ -57,10 +58,10 @@ export const durableStorageRepository = {
         nicheNotes: (() => {
           try {
             const stored = storage.getItem(LS_KEYS.NOTES);
-            return stored ? JSON.parse(stored) : {
+            return safeJsonParse(stored, {
               "niche-1": "FBA Opportunity Verified: High demand, low review barrier, 43.6% net margin.",
               "niche-2": "High-Growth Sports Niche: Pre-measured tungsten balance weights."
-            };
+            });
           } catch {
             return {};
           }
@@ -68,7 +69,7 @@ export const durableStorageRepository = {
         customNiches: (() => {
           try {
             const stored = storage.getItem(LS_KEYS.CUSTOM_NICHES);
-            return stored ? JSON.parse(stored) : [];
+            return safeJsonParse(stored, []);
           } catch {
             return [];
           }
@@ -76,7 +77,7 @@ export const durableStorageRepository = {
         settings: (() => {
           try {
             const stored = storage.getItem(LS_KEYS.SETTINGS);
-            return stored ? JSON.parse(stored) : { marketplace: 'US', theme: 'light' };
+            return safeJsonParse(stored, { marketplace: 'US', theme: 'light' });
           } catch {
             return { marketplace: 'US', theme: 'light' };
           }
@@ -197,13 +198,13 @@ export const durableStorageRepository = {
 
     try {
       const savedIdsStr = storage.getItem(LS_KEYS.SAVED_IDS);
-      const savedIds: string[] = savedIdsStr ? JSON.parse(savedIdsStr) : [];
+      const savedIds: string[] = safeJsonParse(savedIdsStr, []);
       
       const notesStr = storage.getItem(LS_KEYS.NOTES);
-      const nicheNotes: Record<string, string> = notesStr ? JSON.parse(notesStr) : {};
+      const nicheNotes: Record<string, string> = safeJsonParse(notesStr, {});
 
       const settingsStr = storage.getItem(LS_KEYS.SETTINGS);
-      const settings = settingsStr ? JSON.parse(settingsStr) : null;
+      const settings = safeJsonParse(settingsStr, null);
 
       // Migrate saved opportunities
       for (const id of savedIds) {
