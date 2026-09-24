@@ -22,7 +22,7 @@ export type DepartmentName = typeof ALL_DEPARTMENTS[number];
  * iterations with module-scoped RegExps to execute single-pass regex tests (~3x speedup on uncached calls).
  */
 const GROCERY_TOKENS_REGEX = /(?:grocery|gourmet|food|matcha|tea|coffee|snack|spice|seasoning|flour|sugar|honey|syrup|sauce|cereal|beverage|drink|chocolate|candy|olive oil|baking|sweetener|cocoa)/i;
-const HEALTH_TOKENS_REGEX = /(?:health|household|supplement|vitamin|capsule|gummy|gummies|collagen|creatine|ashwagandha|herb|botanical|probiotic|electrolyte|detox|protein powder|whey|first aid|detergent|cleaner|tissue|wipe)/i;
+const HEALTH_TOKENS_REGEX = /(?:health|household|supplement|vitamin|capsule|gummy|gummies|collagen|creatine|ashwagandha|berberine|apigenin|glutathione|gluta|magnesium|turmeric|herb|botanical|probiotic|electrolyte|detox|protein powder|whey|first aid|detergent|cleaner|tissue|wipe)/i;
 const BEAUTY_TOKENS_REGEX = /(?:beauty|personal care|skincare|lotion|cream|serum|moisturizer|shampoo|conditioner|soap|body wash|makeup|lipstick|fragrance|perfume|cosmetic|nail|hair|facial|cleanser|mascara|sunscreen)/i;
 const PET_TOKENS_REGEX = /(?:pet|pets|dog|cat|puppy|kitten|chew|leash|harness|litter|aquarium|fish|bird|pet food|kibble|grooming|crate)/i;
 const TOOLS_TOKENS_REGEX = /(?:tool|tools|improvement|hardware|drill|wrench|screw|bolt|raceway|cable channel|outlet|wire|bracket|mount|hinge|clamp|pliers|saw|hammer|screwdriver|plumbing|socket)/i;
