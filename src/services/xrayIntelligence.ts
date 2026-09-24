@@ -193,8 +193,17 @@ export function calculateFBAFeeBreakdown(
   };
 }
 
+const XRAY_ANALYSIS_CACHE_MAX_SIZE = 2000;
+const xrayAnalysisCache = new Map<string, XRayAnalysisResult>();
+
+export function resetXRayAnalysisCache(): void {
+  xrayAnalysisCache.clear();
+}
+
 /**
  * Generates high-fidelity Competitor X-Ray items calibrated for a given niche keyword & category
+ * Performance Optimization (Bolt): Bounded Map memoization cache (`xrayAnalysisCache`, max 2,000 entries)
+ * providing O(1) lookup latency for repeat competitor X-Ray calculations.
  */
 export function generateCompetitorXRayAnalysis(
   keyword: string, 
@@ -203,6 +212,12 @@ export function generateCompetitorXRayAnalysis(
 ): XRayAnalysisResult {
   const safeCategory = CATEGORY_BSR_DECAY_PARAMS[category] ? category : 'Home & Kitchen';
   const cleanKeyword = keyword.trim().toLowerCase();
+  const cacheKey = `${cleanKeyword}_${safeCategory}_${baselinePrice}`;
+
+  const cached = xrayAnalysisCache.get(cacheKey);
+  if (cached) {
+    return cached;
+  }
   
   // Deterministic seed generation based on keyword characters
   const seed = cleanKeyword.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
@@ -332,7 +347,7 @@ export function generateCompetitorXRayAnalysis(
   const shortBulletsCount = items.filter(item => item.hasShortBullets).length;
   const missingAplusCount = items.filter(item => !item.hasAplusContent).length;
 
-  return {
+  const result: XRayAnalysisResult = {
     searchQuery: keyword,
     category: safeCategory,
     totalEstMonthlyRevenue,
@@ -364,4 +379,13 @@ export function generateCompetitorXRayAnalysis(
       difficultyTier: avgReviews > 1000 ? 'Competitive (55-75)' : 'Moderate (30-55)'
     }
   };
+
+  if (xrayAnalysisCache.size >= XRAY_ANALYSIS_CACHE_MAX_SIZE) {
+    const iterator = xrayAnalysisCache.keys();
+    const firstKey = iterator.next().value;
+    if (firstKey !== undefined) xrayAnalysisCache.delete(firstKey);
+  }
+  xrayAnalysisCache.set(cacheKey, result);
+
+  return result;
 }
