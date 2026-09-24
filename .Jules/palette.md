@@ -37,3 +37,7 @@
 ## 2026-09-22 - Discovery Filter Bar Dropdown Label Linkage & Focus Ring Standards
 **Learning:** Toolbar filter controls (`<select>`) in primary discovery components (such as `NicheFilterBar`) often lack explicit `htmlFor` label pairings, `aria-label` descriptions, `role="group"` container annotations, and `focus-visible:ring-2` outline styling (using standard `focus:ring-2` instead), causing focus ring artifacts on mouse clicks while leaving screen readers without explicit field labels.
 **Action:** Always link filter dropdown labels using explicit `htmlFor` and `id` pairs, annotate dropdowns with descriptive `aria-label`s, group filter option clusters with `role="group"`, and enforce `focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none` focus rings.
+
+## 2026-09-24 - Standalone FBA Planner Input Label Linkages & Tab Semantics
+**Learning:** Standalone financial calculators (e.g. `FBAStandaloneCalculator`) with multi-section numeric inputs often lack explicit `htmlFor` and `id` label bindings, `role="tablist"`, `role="tab"`, `aria-selected` semantics on scenario tabs, and `focus-visible:ring-2 focus-visible:ring-indigo-500` outline styles on numeric inputs and reset controls.
+**Action:** Explicitly pair form labels and inputs using `htmlFor` and `id`, annotate scenario selection tab buttons with full tablist/tab ARIA attributes, and apply `focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none` focus styling.

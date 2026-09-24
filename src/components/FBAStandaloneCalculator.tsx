@@ -2,19 +2,11 @@
 import React, { useState } from "react";
 import { 
   Calculator, 
-  DollarSign, 
-  TrendingUp, 
-  Package, 
-  Scale, 
-  Layers, 
   RotateCcw,
-  Sparkles,
-  Info,
-  ShieldCheck,
+  Package,
   AlertTriangle,
   Sliders,
-  BarChart3,
-  CheckCircle2
+  BarChart3
 } from "lucide-react";
 import { 
   generateUnitEconomicsAnalysis, 
@@ -121,8 +113,10 @@ export const FBAStandaloneCalculator: React.FC = () => {
         </div>
 
         <button
+          type="button"
           onClick={resetDefaults}
-          className="p-2.5 rounded-2xl bg-neutral-100 dark:bg-slate-800 hover:bg-neutral-200 dark:hover:bg-slate-700 text-neutral-900 dark:text-slate-100 text-xs font-black uppercase border-2 border-neutral-900 dark:border-slate-700 flex items-center gap-1.5 transition-colors shrink-0 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+          aria-label="Reset unit economics model assumptions to default values"
+          className="p-2.5 rounded-2xl bg-neutral-100 dark:bg-slate-800 hover:bg-neutral-200 dark:hover:bg-slate-700 text-neutral-900 dark:text-slate-100 text-xs font-black uppercase border-2 border-neutral-900 dark:border-slate-700 flex items-center gap-1.5 transition-colors shrink-0 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           <span>Reset Defaults</span>
@@ -130,15 +124,19 @@ export const FBAStandaloneCalculator: React.FC = () => {
       </div>
 
       {/* Scenario Selector Tabs */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div role="tablist" aria-label="Profit scenario selector" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {(['conservative', 'base', 'optimistic'] as const).map((tabKey) => {
           const sc = analysis.scenarios[tabKey];
           const isActive = activeTab === tabKey;
           return (
             <button
               key={tabKey}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              aria-label={`${tabKey} profit scenario`}
               onClick={() => setActiveTab(tabKey)}
-              className={`p-4 rounded-2xl border-2 border-neutral-900 dark:border-slate-800 text-left transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none ${
+              className={`p-4 rounded-2xl border-2 border-neutral-900 dark:border-slate-800 text-left transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none ${
                 isActive ? 'bg-neutral-900 dark:bg-slate-950 text-white' : 'bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 hover:bg-neutral-50 dark:hover:bg-slate-800'
               }`}
             >
@@ -183,23 +181,25 @@ export const FBAStandaloneCalculator: React.FC = () => {
             <h4 className="text-xs font-black text-neutral-900 dark:text-white uppercase">1. Pricing & Discounts</h4>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300">Retail Price ($)</label>
+                <label htmlFor="fba-retail-price" className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300">Retail Price ($)</label>
                 <input
+                  id="fba-retail-price"
                   type="number"
                   step="0.5"
                   value={assumptions.retailPrice}
                   onChange={(e) => setAssumptions({ ...assumptions, retailPrice: Number(e.target.value) })}
-                  className="w-full px-3 py-2 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100"
+                  className="w-full px-3 py-2 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300">Coupon / Discount %</label>
+                <label htmlFor="fba-discount-pct" className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300">Coupon / Discount %</label>
                 <input
+                  id="fba-discount-pct"
                   type="number"
                   step="1"
                   value={assumptions.discountOrCouponPct}
                   onChange={(e) => setAssumptions({ ...assumptions, discountOrCouponPct: Number(e.target.value) })}
-                  className="w-full px-3 py-2 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100"
+                  className="w-full px-3 py-2 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
                 />
               </div>
             </div>
@@ -210,43 +210,47 @@ export const FBAStandaloneCalculator: React.FC = () => {
             <h4 className="text-xs font-black text-neutral-900 dark:text-white uppercase">2. Sourcing, FOB & Packaging</h4>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300">COGS / FOB ($)</label>
+                <label htmlFor="fba-cogs-fob" className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300">COGS / FOB ($)</label>
                 <input
+                  id="fba-cogs-fob"
                   type="number"
                   step="0.1"
                   value={assumptions.cogsFOB}
                   onChange={(e) => setAssumptions({ ...assumptions, cogsFOB: Number(e.target.value) })}
-                  className="w-full px-3 py-2 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100"
+                  className="w-full px-3 py-2 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300">Inspection & Defect %</label>
+                <label htmlFor="fba-defect-scrap-pct" className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300">Inspection & Defect %</label>
                 <input
+                  id="fba-defect-scrap-pct"
                   type="number"
                   step="0.5"
                   value={assumptions.defectScrapAllowancePct}
                   onChange={(e) => setAssumptions({ ...assumptions, defectScrapAllowancePct: Number(e.target.value) })}
-                  className="w-full px-3 py-2 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100"
+                  className="w-full px-3 py-2 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300">Packaging ($)</label>
+                <label htmlFor="fba-packaging-cost" className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300">Packaging ($)</label>
                 <input
+                  id="fba-packaging-cost"
                   type="number"
                   step="0.05"
                   value={assumptions.packagingCost}
                   onChange={(e) => setAssumptions({ ...assumptions, packagingCost: Number(e.target.value) })}
-                  className="w-full px-3 py-2 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100"
+                  className="w-full px-3 py-2 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300">Prep Fee ($)</label>
+                <label htmlFor="fba-prep-fee" className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300">Prep Fee ($)</label>
                 <input
+                  id="fba-prep-fee"
                   type="number"
                   step="0.05"
                   value={assumptions.prepFee}
                   onChange={(e) => setAssumptions({ ...assumptions, prepFee: Number(e.target.value) })}
-                  className="w-full px-3 py-2 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100"
+                  className="w-full px-3 py-2 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
                 />
               </div>
             </div>
@@ -257,33 +261,36 @@ export const FBAStandaloneCalculator: React.FC = () => {
             <h4 className="text-xs font-black text-neutral-900 dark:text-white uppercase">3. Freight, Dimensions &amp; Storage Season</h4>
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <label className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300">Weight (lbs)</label>
+                <label htmlFor="fba-weight-lbs" className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300">Weight (lbs)</label>
                 <input
+                  id="fba-weight-lbs"
                   type="number"
                   step="0.05"
                   value={assumptions.weightLbs}
                   onChange={(e) => setAssumptions({ ...assumptions, weightLbs: Number(e.target.value) })}
-                  className="w-full px-3 py-2 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100"
+                  className="w-full px-3 py-2 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300">Freight Rate ($/lb)</label>
+                <label htmlFor="fba-freight-rate" className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300">Freight Rate ($/lb)</label>
                 <input
+                  id="fba-freight-rate"
                   type="number"
                   step="0.1"
                   value={assumptions.inboundShippingRatePerLb}
                   onChange={(e) => setAssumptions({ ...assumptions, inboundShippingRatePerLb: Number(e.target.value) })}
-                  className="w-full px-3 py-2 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100"
+                  className="w-full px-3 py-2 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300">Duty / Tariff %</label>
+                <label htmlFor="fba-duty-tariff-pct" className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300">Duty / Tariff %</label>
                 <input
+                  id="fba-duty-tariff-pct"
                   type="number"
                   step="0.5"
                   value={assumptions.dutyTariffPct}
                   onChange={(e) => setAssumptions({ ...assumptions, dutyTariffPct: Number(e.target.value) })}
-                  className="w-full px-3 py-2 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100"
+                  className="w-full px-3 py-2 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
                 />
               </div>
             </div>
@@ -291,59 +298,68 @@ export const FBAStandaloneCalculator: React.FC = () => {
             {/* Package Dimensions */}
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <label className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300">Length (in)</label>
+                <label htmlFor="fba-length-in" className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300">Length (in)</label>
                 <input
+                  id="fba-length-in"
                   type="number"
                   step="0.5"
                   value={assumptions.dimensions.length}
                   onChange={(e) => setAssumptions({ ...assumptions, dimensions: { ...assumptions.dimensions, length: Number(e.target.value) } })}
-                  className="w-full px-3 py-2 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100"
+                  className="w-full px-3 py-2 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300">Width (in)</label>
+                <label htmlFor="fba-width-in" className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300">Width (in)</label>
                 <input
+                  id="fba-width-in"
                   type="number"
                   step="0.5"
                   value={assumptions.dimensions.width}
                   onChange={(e) => setAssumptions({ ...assumptions, dimensions: { ...assumptions.dimensions, width: Number(e.target.value) } })}
-                  className="w-full px-3 py-2 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100"
+                  className="w-full px-3 py-2 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300">Height (in)</label>
+                <label htmlFor="fba-height-in" className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300">Height (in)</label>
                 <input
+                  id="fba-height-in"
                   type="number"
                   step="0.5"
                   value={assumptions.dimensions.height}
                   onChange={(e) => setAssumptions({ ...assumptions, dimensions: { ...assumptions.dimensions, height: Number(e.target.value) } })}
-                  className="w-full px-3 py-2 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100"
+                  className="w-full px-3 py-2 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
                 />
               </div>
             </div>
 
             {/* Storage Season Selector */}
             <div>
-              <label className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300 mb-1">Storage Season Rate</label>
-              <div className="grid grid-cols-3 gap-2">
+              <span id="fba-storage-season-label" className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300 mb-1">Storage Season Rate</span>
+              <div role="tablist" aria-labelledby="fba-storage-season-label" className="grid grid-cols-3 gap-2">
                 {[
                   { key: 'standard', label: 'Jan–Sep Standard' },
                   { key: 'q4', label: 'Q4 Peak (Oct–Dec)' },
                   { key: 'blended', label: 'Blended Annual' }
-                ].map(seasonOpt => (
-                  <button
-                    key={seasonOpt.key}
-                    type="button"
-                    onClick={() => setAssumptions({ ...assumptions, storageSeason: seasonOpt.key as 'standard' | 'q4' | 'blended' })}
-                    className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold border-2 transition-all ${
-                      (assumptions.storageSeason || 'standard') === seasonOpt.key
-                        ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-amber-400 dark:text-neutral-950 dark:border-amber-400 font-black'
-                        : 'bg-neutral-50 text-neutral-700 border-neutral-200 dark:bg-slate-950 dark:text-slate-300 dark:border-slate-800'
-                    }`}
-                  >
-                    {seasonOpt.label}
-                  </button>
-                ))}
+                ].map(seasonOpt => {
+                  const isSeasonActive = (assumptions.storageSeason || 'standard') === seasonOpt.key;
+                  return (
+                    <button
+                      key={seasonOpt.key}
+                      type="button"
+                      role="tab"
+                      aria-selected={isSeasonActive}
+                      aria-label={`Set storage season rate to ${seasonOpt.label}`}
+                      onClick={() => setAssumptions({ ...assumptions, storageSeason: seasonOpt.key as 'standard' | 'q4' | 'blended' })}
+                      className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold border-2 transition-all focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none ${
+                        isSeasonActive
+                          ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-amber-400 dark:text-neutral-950 dark:border-amber-400 font-black'
+                          : 'bg-neutral-50 text-neutral-700 border-neutral-200 dark:bg-slate-950 dark:text-slate-300 dark:border-slate-800'
+                      }`}
+                    >
+                      {seasonOpt.label}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -353,23 +369,25 @@ export const FBAStandaloneCalculator: React.FC = () => {
             <h4 className="text-xs font-black text-neutral-900 dark:text-white uppercase">4. PPC & Conversion Targets</h4>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300">Target CPC ($)</label>
+                <label htmlFor="fba-target-cpc" className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300">Target CPC ($)</label>
                 <input
+                  id="fba-target-cpc"
                   type="number"
                   step="0.05"
                   value={assumptions.targetPpcCpc}
                   onChange={(e) => setAssumptions({ ...assumptions, targetPpcCpc: Number(e.target.value) })}
-                  className="w-full px-3 py-2 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100"
+                  className="w-full px-3 py-2 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300">Conversion Rate %</label>
+                <label htmlFor="fba-conversion-rate-pct" className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300">Conversion Rate %</label>
                 <input
+                  id="fba-conversion-rate-pct"
                   type="number"
                   step="0.5"
                   value={assumptions.targetConversionRatePct}
                   onChange={(e) => setAssumptions({ ...assumptions, targetConversionRatePct: Number(e.target.value) })}
-                  className="w-full px-3 py-2 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100"
+                  className="w-full px-3 py-2 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
                 />
               </div>
             </div>
@@ -380,23 +398,25 @@ export const FBAStandaloneCalculator: React.FC = () => {
             <h4 className="text-xs font-black text-neutral-900 dark:text-white uppercase">5. Volume & Order Size</h4>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300">Monthly Volume (units)</label>
+                <label htmlFor="fba-monthly-volume" className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300">Monthly Volume (units)</label>
                 <input
+                  id="fba-monthly-volume"
                   type="number"
                   step="50"
                   value={assumptions.monthlySalesVolume}
                   onChange={(e) => setAssumptions({ ...assumptions, monthlySalesVolume: Number(e.target.value) })}
-                  className="w-full px-3 py-2 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100"
+                  className="w-full px-3 py-2 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300">Initial Order Qty</label>
+                <label htmlFor="fba-initial-order-qty" className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300">Initial Order Qty</label>
                 <input
+                  id="fba-initial-order-qty"
                   type="number"
                   step="50"
                   value={assumptions.initialOrderQty}
                   onChange={(e) => setAssumptions({ ...assumptions, initialOrderQty: Number(e.target.value) })}
-                  className="w-full px-3 py-2 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100"
+                  className="w-full px-3 py-2 text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl font-bold text-neutral-900 dark:text-slate-100 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
                 />
               </div>
             </div>
