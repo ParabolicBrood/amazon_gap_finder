@@ -25,7 +25,7 @@ import { ProTipsDrawer } from "./components/ProTipsDrawer";
 import { EvidenceLedgerModal } from "./components/EvidenceLedgerModal";
 import { ErrorBoundary } from "./components/common/ErrorBoundary";
 import { lazyWithRetry } from "./utils/lazyWithRetry";
-import { isDangerousPrototypeKey } from "./services/security/csvSanitizer";
+import { isDangerousPrototypeKey, safeJsonParse } from "./services/security/csvSanitizer";
 import { sanitizeDisplayText } from "./utils/sanitizeText";
 
 // Code-split heavy views and modals for runtime performance & minimal entry bundle size with auto-retry
@@ -83,21 +83,22 @@ export default function App() {
   const [savedIds, setSavedIds] = useState<string[]>(() => {
     try {
       const stored = localStorage.getItem(LOCAL_STORAGE_KEY_SAVED);
-      return stored ? JSON.parse(stored) : ["niche-1", "niche-2"];
+      return stored ? safeJsonParse(stored, ["niche-1", "niche-2"]) : ["niche-1", "niche-2"];
     } catch {
       return ["niche-1", "niche-2"];
     }
   });
 
   const [nicheNotes, setNicheNotes] = useState<Record<string, string>>(() => {
+    const defaultNotes = {
+      "niche-1": "FBA Opportunity Verified: High demand, low review barrier (142 avg reviews), 43.6% net margin. Sourced 3 vetted suppliers on Alibaba for CNC aluminum puck dock.",
+      "niche-2": "High-Growth Sports Niche: Pre-measured tungsten balance weights with high search velocity (115% YoY) and 49.3% net profit margin."
+    };
     try {
       const stored = localStorage.getItem(LOCAL_STORAGE_KEY_NOTES);
-      return stored ? JSON.parse(stored) : {
-        "niche-1": "FBA Opportunity Verified: High demand, low review barrier (142 avg reviews), 43.6% net margin. Sourced 3 vetted suppliers on Alibaba for CNC aluminum puck dock.",
-        "niche-2": "High-Growth Sports Niche: Pre-measured tungsten balance weights with high search velocity (115% YoY) and 49.3% net profit margin."
-      };
+      return stored ? safeJsonParse(stored, defaultNotes) : defaultNotes;
     } catch {
-      return {};
+      return defaultNotes;
     }
   });
 
@@ -117,7 +118,7 @@ export default function App() {
   const [allNiches, setAllNiches] = useState<NicheOpportunity[]>(() => {
     try {
       const stored = localStorage.getItem(LOCAL_STORAGE_KEY_NICHES);
-      const custom: NicheOpportunity[] = stored ? JSON.parse(stored) : [];
+      const custom: NicheOpportunity[] = stored ? safeJsonParse(stored, []) : [];
       return [...SEED_NICHES, ...custom];
     } catch {
       return SEED_NICHES;

@@ -6,6 +6,7 @@ import { getSerpCache, buildSerpCacheKey } from '../../src/services/browserStora
 import { validationWorkflowEngine } from '../../src/services/validationWorkflowEngine';
 import { durableStorageRepository } from '../../src/services/durableStorageRepository';
 import { getWorkspaces } from '../../src/services/workspaceService';
+import { getStoredWatchlistVersion, applyOptimisticWatchlistUpdate } from '../../src/services/workspaceCollaboration';
 
 describe('Prototype Pollution Storage Security Suite', () => {
   let mockStorage: Record<string, string> = {};
@@ -122,6 +123,24 @@ describe('Prototype Pollution Storage Security Suite', () => {
 
     const list = await getWorkspaces();
     expect(list[0].name).toBe('Safe Workspace');
+    expect((Object.prototype as any).polluted).toBeUndefined();
+  });
+
+  it('workspaceCollaboration getters strip prototype pollution from localStorage', () => {
+    const maliciousVersion = '{"version": 5, "lastUpdated": 1000, "__proto__": {"polluted": true}}';
+    localStorage.setItem('amazon_gap_finder_watchlist_version', maliciousVersion);
+
+    const versionMeta = getStoredWatchlistVersion();
+    expect(versionMeta.version).toBe(5);
+    expect((Object.prototype as any).polluted).toBeUndefined();
+
+    const maliciousSaved = '["niche-1", "niche-2"]';
+    const maliciousNotes = '{"__proto__": {"polluted": true}, "niche-1": "Note 1"}';
+    localStorage.setItem('amazon_gap_finder_saved_ids', maliciousSaved);
+    localStorage.setItem('amazon_gap_finder_niche_notes', maliciousNotes);
+
+    const res = applyOptimisticWatchlistUpdate(['niche-3'], undefined, 1);
+    expect(res.success).toBe(true);
     expect((Object.prototype as any).polluted).toBeUndefined();
   });
 });
