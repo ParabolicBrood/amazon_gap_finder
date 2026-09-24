@@ -1,8 +1,12 @@
-import { describe, it, expect } from 'vitest';
-import { generateCompetitorXRayAnalysis } from '../../src/services/xrayIntelligence';
-import { calculatePPCIntelligence, CATEGORY_CONVERSION_BENCHMARKS } from '../../src/services/ppcIntelligence';
+import { describe, it, expect, beforeEach } from 'vitest';
+import { generateCompetitorXRayAnalysis, resetXRayAnalysisCache } from '../../src/services/xrayIntelligence';
+import { calculatePPCIntelligence, CATEGORY_CONVERSION_BENCHMARKS, resetPpcIntelligenceCache } from '../../src/services/ppcIntelligence';
 
 describe('Competitor X-Ray & PPC Inspector Live Data Aggregation', () => {
+  beforeEach(() => {
+    resetXRayAnalysisCache();
+    resetPpcIntelligenceCache();
+  });
   it('computes Organic vs Sponsored SERP slot density correctly from Top 10 items', () => {
     const xrayData = generateCompetitorXRayAnalysis('matcha whisk set', 'Home & Kitchen', 24.99);
 
@@ -44,5 +48,29 @@ describe('Competitor X-Ray & PPC Inspector Live Data Aggregation', () => {
     expect(ppcData.minTopSearchBid).toBeLessThan(ppcData.maxTopSearchBid);
     expect(ppcData.breakEvenCPC).toBeGreaterThan(0);
     expect(ppcData.estimatedConversionRate).toBeGreaterThan(0.05);
+  });
+
+  it('leverages memoization cache for X-Ray analysis and PPC intelligence queries', () => {
+    const res1 = generateCompetitorXRayAnalysis('organic matcha green tea', 'Home & Kitchen', 29.99);
+    const res2 = generateCompetitorXRayAnalysis('organic matcha green tea', 'Home & Kitchen', 29.99);
+
+    // Warm cache lookup should return same cached object reference
+    expect(res2).toBe(res1);
+
+    resetXRayAnalysisCache();
+    const res3 = generateCompetitorXRayAnalysis('organic matcha green tea', 'Home & Kitchen', 29.99);
+    // After reset, a new object is created
+    expect(res3).not.toBe(res1);
+    expect(res3.searchQuery).toBe(res1.searchQuery);
+
+    const ppc1 = calculatePPCIntelligence('organic matcha green tea', 12000, 29.99, 32, 300, 4.5, 'Home & Kitchen');
+    const ppc2 = calculatePPCIntelligence('organic matcha green tea', 12000, 29.99, 32, 300, 4.5, 'Home & Kitchen');
+
+    expect(ppc2).toBe(ppc1);
+
+    resetPpcIntelligenceCache();
+    const ppc3 = calculatePPCIntelligence('organic matcha green tea', 12000, 29.99, 32, 300, 4.5, 'Home & Kitchen');
+    expect(ppc3).not.toBe(ppc1);
+    expect(ppc3.keywordDifficultyScore).toBe(ppc1.keywordDifficultyScore);
   });
 });

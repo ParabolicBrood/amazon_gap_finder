@@ -66,8 +66,17 @@ export function calculateKeywordDifficultyScore(
   return { score: compositeKDI, tier };
 }
 
+const PPC_INTELLIGENCE_CACHE_MAX_SIZE = 2000;
+const ppcIntelligenceCache = new Map<string, PPCKeywordIntelligence>();
+
+export function resetPpcIntelligenceCache(): void {
+  ppcIntelligenceCache.clear();
+}
+
 /**
  * Calculates PPC Bids, Top-of-Search Multipliers, Break-even CPC, and Monthly Ad Budget
+ * Performance Optimization (Bolt): Bounded Map memoization cache (`ppcIntelligenceCache`, max 2,000 entries)
+ * providing O(1) lookup latency for warm PPC intelligence queries.
  */
 export function calculatePPCIntelligence(
   keyword: string,
@@ -79,6 +88,13 @@ export function calculatePPCIntelligence(
   category: string = 'Home & Kitchen'
 ): PPCKeywordIntelligence {
   const cleanKeyword = keyword.trim().toLowerCase();
+  const cacheKey = `${cleanKeyword}_${searchVolume}_${avgSellingPrice}_${netMarginPercent}_${avgReviewsTop10}_${avgRatingTop10}_${category}`;
+
+  const cached = ppcIntelligenceCache.get(cacheKey);
+  if (cached) {
+    return cached;
+  }
+
   const seed = cleanKeyword.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
 
   // Competing ASINs estimation based on search volume and category depth
@@ -129,7 +145,7 @@ export function calculatePPCIntelligence(
   // SFR = (1420000 / SearchVolume) ^ (1 / 0.495)
   const estimatedSFR = Math.round(Math.pow(1420000 / Math.max(50, searchVolume), 1 / 0.495));
 
-  return {
+  const result: PPCKeywordIntelligence = {
     keyword,
     searchVolume,
     estimatedSFR,
@@ -153,4 +169,13 @@ export function calculatePPCIntelligence(
       p90: maxTopSearchBid
     }
   };
+
+  if (ppcIntelligenceCache.size >= PPC_INTELLIGENCE_CACHE_MAX_SIZE) {
+    const iterator = ppcIntelligenceCache.keys();
+    const firstKey = iterator.next().value;
+    if (firstKey !== undefined) ppcIntelligenceCache.delete(firstKey);
+  }
+  ppcIntelligenceCache.set(cacheKey, result);
+
+  return result;
 }
