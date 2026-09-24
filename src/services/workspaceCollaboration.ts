@@ -18,7 +18,7 @@ export interface WatchlistVersionedState {
   lastUpdated: number;
 }
 
-import { isDangerousPrototypeKey } from './security/csvSanitizer';
+import { isDangerousPrototypeKey, safeJsonParse } from './security/csvSanitizer';
 
 export interface OptimisticLockResult {
   success: boolean;
@@ -115,14 +115,16 @@ export function subscribeToSyncEvents(handler: (msg: SyncMessage) => void): () =
   const storageHandler = (event: StorageEvent) => {
     if (event.key === WATCHLIST_VERSION_KEY && event.newValue) {
       try {
-        const parsed = JSON.parse(event.newValue);
-        handler({
-          type: 'WATCHLIST_UPDATE',
-          payload: parsed,
-          senderTabId: 'storage-event',
-          timestamp: Date.now(),
-          version: parsed.version
-        });
+        const parsed = safeJsonParse<any>(event.newValue, null);
+        if (parsed) {
+          handler({
+            type: 'WATCHLIST_UPDATE',
+            payload: parsed,
+            senderTabId: 'storage-event',
+            timestamp: Date.now(),
+            version: parsed.version
+          });
+        }
       } catch {}
     }
   };
@@ -160,11 +162,13 @@ export function getStoredWatchlistVersion(): { version: number; lastUpdated: num
     if (typeof localStorage !== 'undefined') {
       const stored = localStorage.getItem(WATCHLIST_VERSION_KEY);
       if (stored) {
-        const parsed = JSON.parse(stored);
-        return {
-          version: typeof parsed.version === 'number' ? parsed.version : 1,
-          lastUpdated: typeof parsed.lastUpdated === 'number' ? parsed.lastUpdated : Date.now()
-        };
+        const parsed = safeJsonParse<any>(stored, null);
+        if (parsed) {
+          return {
+            version: typeof parsed.version === 'number' ? parsed.version : 1,
+            lastUpdated: typeof parsed.lastUpdated === 'number' ? parsed.lastUpdated : Date.now()
+          };
+        }
       }
     }
   } catch {}
@@ -201,7 +205,7 @@ export function applyOptimisticWatchlistUpdate(
     try {
       if (typeof localStorage !== 'undefined') {
         const storedSavedStr = localStorage.getItem(WATCHLIST_SAVED_KEY);
-        const storedSavedIds: string[] = storedSavedStr ? JSON.parse(storedSavedStr) : [];
+        const storedSavedIds: string[] = storedSavedStr ? safeJsonParse(storedSavedStr, []) : [];
 
         // Merge saved IDs (union)
         const mergedSet = new Set([...storedSavedIds, ...newSavedIds]);
@@ -210,7 +214,7 @@ export function applyOptimisticWatchlistUpdate(
         // Merge notes if provided
         if (newNotes) {
           const storedNotesStr = localStorage.getItem(WATCHLIST_NOTES_KEY);
-          const storedNotes: Record<string, string> = storedNotesStr ? JSON.parse(storedNotesStr) : {};
+          const storedNotes: Record<string, string> = storedNotesStr ? safeJsonParse(storedNotesStr, {}) : {};
           const cleanStored: Record<string, string> = {};
           for (const [k, v] of Object.entries(storedNotes)) {
             if (!isDangerousPrototypeKey(k)) cleanStored[k] = v;
