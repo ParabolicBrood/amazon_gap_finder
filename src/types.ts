@@ -226,7 +226,7 @@ export interface WebhookDispatchLog {
   statusCode: number;
   status: 'success' | 'failed' | 'simulated';
   latencyMs: number;
-  requestPayload: any;
+  requestPayload: unknown;
   responseBody?: string;
   errorMessage?: string;
 }
