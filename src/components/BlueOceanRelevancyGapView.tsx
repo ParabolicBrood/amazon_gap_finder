@@ -32,7 +32,7 @@ import {
   Upload,
   Cpu
 } from "lucide-react";
-import { BlueOceanKeywordResult, BlueOceanEngineConfig, SampleProductTitle } from "../types";
+import { BlueOceanKeywordResult, BlueOceanEngineConfig, SampleProductTitle, ListingOptimizerParams, ReviewMinerParams, AlibabaRfqParams } from "../types";
 import { 
   runBFSRelevancyDiscovery, 
   generateSanitizedCSV, 
@@ -49,9 +49,9 @@ interface BlueOceanRelevancyGapViewProps {
   onBookmarkKeyword?: (keywordResult: BlueOceanKeywordResult) => void;
   onSwitchToAutoPilot?: () => void;
   onInspectXRay?: (keyword: string, category: string) => void;
-  onOpenListingOptimizer?: (params: { keyword: string; category?: string; price?: number }) => void;
-  onOpenReviewMiner?: (params: { keyword: string; category?: string }) => void;
-  onOpenAlibabaRfq?: (params: { keyword: string; price?: number }) => void;
+  onOpenListingOptimizer?: (params: ListingOptimizerParams) => void;
+  onOpenReviewMiner?: (params: ReviewMinerParams) => void;
+  onOpenAlibabaRfq?: (params: AlibabaRfqParams) => void;
   onOpenCsvImporter?: () => void;
   externalImportedResults?: BlueOceanKeywordResult[];
 }

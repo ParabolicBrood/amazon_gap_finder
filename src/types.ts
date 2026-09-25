@@ -433,3 +433,31 @@ export interface AuditLogEvent {
   timestamp: number;
 }
 
+export interface ListingOptimizerParams {
+  productTitle?: string;
+  coreKeyword?: string;
+  keyword?: string;
+  category?: string;
+  price?: number;
+  gapKeywords?: string[];
+  competitorWeaknesses?: string[];
+  materials?: string[];
+}
+
+export interface ReviewMinerParams {
+  targetProductOrAsin?: string;
+  productTitle?: string;
+  coreKeyword?: string;
+  keyword?: string;
+  category?: string;
+}
+
+export interface AlibabaRfqParams {
+  productTitle?: string;
+  keyword?: string;
+  category?: string;
+  targetFobPrice?: number;
+  retailPrice?: number;
+  price?: number;
+  materials?: string[];
+}

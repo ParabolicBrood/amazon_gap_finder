@@ -27,7 +27,7 @@ import {
   Tooltip as RechartsTooltip, 
   Legend 
 } from "recharts";
-import { NicheOpportunity } from "../types";
+import { NicheOpportunity, ListingOptimizerParams, ReviewMinerParams, AlibabaRfqParams } from "../types";
 import { sanitizeDisplayText, formatCurrency, formatNumber, formatPercent } from "../utils/sanitizeText";
 import { EvidenceLedgerModal } from "./EvidenceLedgerModal";
 import { evaluatePathBRegulatoryGate } from "../services/pathBRegulatoryFilter";
@@ -37,22 +37,9 @@ interface NicheDetailModalProps {
   onClose: () => void;
   onToggleBookmark: (id: string, e: React.MouseEvent) => void;
   isBookmarked: boolean;
-  onOpenListingOptimizer?: (params: {
-    productTitle: string;
-    coreKeyword?: string;
-    category?: string;
-    gapKeywords?: string[];
-    competitorWeaknesses?: string[];
-    materials?: string[];
-  }) => void;
-  onOpenReviewMiner?: (params: { targetProductOrAsin: string; category: string }) => void;
-  onOpenAlibabaRfq?: (params: {
-    productTitle: string;
-    category: string;
-    targetFobPrice: number;
-    retailPrice: number;
-    materials: string[];
-  }) => void;
+  onOpenListingOptimizer?: (params: ListingOptimizerParams) => void;
+  onOpenReviewMiner?: (params: ReviewMinerParams) => void;
+  onOpenAlibabaRfq?: (params: AlibabaRfqParams) => void;
 }
 
 export const NicheDetailModal: React.FC<NicheDetailModalProps> = ({

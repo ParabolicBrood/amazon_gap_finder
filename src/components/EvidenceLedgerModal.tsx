@@ -15,12 +15,12 @@ import {
   DollarSign,
   BarChart3
 } from "lucide-react";
-import { NicheOpportunity, KeywordItem } from "../types";
+import { NicheOpportunity, BlueOceanKeywordResult, KeywordItem } from "../types";
 import { migrateLegacyNiche, getEvidenceCategoryLabel } from "../services/provenanceEngine";
 import { formatCurrency } from "../utils/sanitizeText";
 
 interface EvidenceLedgerModalProps {
-  item: NicheOpportunity | { title: string; category?: string; [key: string]: any };
+  item: NicheOpportunity | BlueOceanKeywordResult | { title?: string; category?: string; [key: string]: any };
   isOpen: boolean;
   onClose: () => void;
   title?: string;
