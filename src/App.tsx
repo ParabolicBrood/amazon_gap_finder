@@ -52,6 +52,34 @@ const LOCAL_STORAGE_KEY_NICHES = "amazon_gap_finder_custom_niches";
 const LOCAL_STORAGE_KEY_SAVED = "amazon_gap_finder_saved_ids";
 const LOCAL_STORAGE_KEY_NOTES = "amazon_gap_finder_niche_notes";
 
+interface ListingOptimizerModalParams {
+  keyword?: string;
+  price?: number;
+  productTitle?: string;
+  coreKeyword?: string;
+  category?: string;
+  gapKeywords?: string[];
+  competitorWeaknesses?: string[];
+  materials?: string[];
+}
+
+interface ReviewMinerModalParams {
+  targetProductOrAsin?: string;
+  category?: string;
+  productTitle?: string;
+  coreKeyword?: string;
+}
+
+interface AlibabaRfqModalParams {
+  keyword?: string;
+  price?: number;
+  productTitle?: string;
+  category?: string;
+  targetFobPrice?: number;
+  retailPrice?: number;
+  materials?: string[];
+}
+
 export default function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('relevancy-gap');
   const [marketplace, setMarketplace] = useState("US");
@@ -61,19 +89,19 @@ export default function App() {
   const [isAIScannerOpen, setIsAIScannerOpen] = useState(false);
   const [selectedNiche, setSelectedNiche] = useState<NicheOpportunity | null>(null);
   const [isEvidenceLedgerOpen, setIsEvidenceLedgerOpen] = useState(false);
-  const [evidenceLedgerItem, setEvidenceLedgerItem] = useState<any | null>(null);
+  const [evidenceLedgerItem, setEvidenceLedgerItem] = useState<NicheOpportunity | null>(null);
   const [comparedNicheIds, setComparedNicheIds] = useState<string[]>([]);
   const [isCompareModalOpen, setIsCompareModalOpen] = useState(false);
 
   // AI Prescriptive Intelligence Modals State
   const [isListingOptimizerOpen, setIsListingOptimizerOpen] = useState(false);
-  const [listingOptimizerParams, setListingOptimizerParams] = useState<any>(null);
+  const [listingOptimizerParams, setListingOptimizerParams] = useState<ListingOptimizerModalParams | null>(null);
 
   const [isReviewMinerOpen, setIsReviewMinerOpen] = useState(false);
-  const [reviewMinerParams, setReviewMinerParams] = useState<any>(null);
+  const [reviewMinerParams, setReviewMinerParams] = useState<ReviewMinerModalParams | null>(null);
 
   const [isAlibabaRfqOpen, setIsAlibabaRfqOpen] = useState(false);
-  const [alibabaRfqParams, setAlibabaRfqParams] = useState<any>(null);
+  const [alibabaRfqParams, setAlibabaRfqParams] = useState<AlibabaRfqModalParams | null>(null);
 
   const [isCsvImporterOpen, setIsCsvImporterOpen] = useState(false);
   const [importedGaps, setImportedGaps] = useState<BlueOceanKeywordResult[]>([]);
@@ -154,8 +182,12 @@ export default function App() {
     };
 
     if (typeof window !== "undefined" && "requestIdleCallback" in window) {
-      const handle = (window as any).requestIdleCallback(preloadViews, { timeout: 3000 });
-      return () => (window as any).cancelIdleCallback(handle);
+      const win = window as Window & {
+        requestIdleCallback: (callback: () => void, options?: { timeout: number }) => number;
+        cancelIdleCallback: (handle: number) => void;
+      };
+      const handle = win.requestIdleCallback(preloadViews, { timeout: 3000 });
+      return () => win.cancelIdleCallback(handle);
     } else {
       const timer = setTimeout(preloadViews, 1000);
       return () => clearTimeout(timer);
