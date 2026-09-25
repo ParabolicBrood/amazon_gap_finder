@@ -20,10 +20,21 @@ import {
   getUtf8ByteLength
 } from "../services/listingOptimizerEngine";
 
+export interface ListingOptimizerModalParams {
+  keyword?: string;
+  category?: string;
+  price?: number;
+  productTitle?: string;
+  coreKeyword?: string;
+  gapKeywords?: string[];
+  competitorWeaknesses?: string[];
+  materials?: string[];
+}
+
 interface ListingOptimizerModalProps {
   isOpen: boolean;
   onClose: () => void;
-  initialParams?: any;
+  initialParams?: ListingOptimizerModalParams | null;
   initialInput?: {
     productTitle?: string;
     coreKeyword?: string;

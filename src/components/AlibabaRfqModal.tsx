@@ -24,16 +24,20 @@ import {
   isIngestibleCategory
 } from "../services/alibabaSourcingEngine";
 
+export interface AlibabaRfqModalParams {
+  keyword?: string;
+  price?: number;
+  productTitle?: string;
+  category?: string;
+  targetFobPrice?: number;
+  retailPrice?: number;
+  materials?: string[];
+}
+
 interface AlibabaRfqModalProps {
   isOpen: boolean;
   onClose: () => void;
-  initialParams?: {
-    productTitle?: string;
-    category?: string;
-    targetFobPrice?: number;
-    retailPrice?: number;
-    materials?: string[];
-  };
+  initialParams?: AlibabaRfqModalParams | null;
 }
 
 export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({

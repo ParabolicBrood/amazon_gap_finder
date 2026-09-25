@@ -15,12 +15,21 @@ import {
 } from "../services/reviewDefectMiningEngine";
 import { ALL_DEPARTMENTS, autoDetectCategory } from "../utils/categoryDetector";
 
+export interface ReviewDefectMinerModalParams {
+  keyword?: string;
+  category?: string;
+  targetProductOrAsin?: string;
+  productTitle?: string;
+  coreKeyword?: string;
+  materials?: string[];
+}
+
 interface ReviewDefectMinerModalProps {
   isOpen: boolean;
   onClose: () => void;
   targetProductOrAsin?: string;
   category?: string;
-  initialParams?: any;
+  initialParams?: ReviewDefectMinerModalParams | null;
   onOpenListingOptimizer?: (params: {
     productTitle: string;
     competitorWeaknesses: string[];
