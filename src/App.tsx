@@ -61,7 +61,7 @@ export default function App() {
   const [isAIScannerOpen, setIsAIScannerOpen] = useState(false);
   const [selectedNiche, setSelectedNiche] = useState<NicheOpportunity | null>(null);
   const [isEvidenceLedgerOpen, setIsEvidenceLedgerOpen] = useState(false);
-  const [evidenceLedgerItem, setEvidenceLedgerItem] = useState<any | null>(null);
+  const [evidenceLedgerItem, setEvidenceLedgerItem] = useState<NicheOpportunity | null>(null);
   const [comparedNicheIds, setComparedNicheIds] = useState<string[]>([]);
   const [isCompareModalOpen, setIsCompareModalOpen] = useState(false);
 
