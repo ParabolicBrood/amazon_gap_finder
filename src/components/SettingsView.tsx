@@ -29,7 +29,10 @@ import {
   WebhookEndpoint, 
   WebhookDispatchLog, 
   WebhookPlatform, 
-  AppIntegrationsConfig 
+  AppIntegrationsConfig,
+  ListingOptimizerParams,
+  ReviewMinerParams,
+  AlibabaRfqParams
 } from '../types';
 import { 
   getWebhookEndpoints, 
@@ -45,9 +48,9 @@ import { calculateStockoutRiskBuffer } from '../services/revenueVelocity';
 
 interface SettingsViewProps {
   onBackToDiscovery?: () => void;
-  onOpenListingOptimizer?: (params?: any) => void;
-  onOpenReviewMiner?: (params?: any) => void;
-  onOpenAlibabaRfq?: (params?: any) => void;
+  onOpenListingOptimizer?: (params?: ListingOptimizerParams) => void;
+  onOpenReviewMiner?: (params?: ReviewMinerParams) => void;
+  onOpenAlibabaRfq?: (params?: AlibabaRfqParams) => void;
   onOpenCsvImporter?: () => void;
 }
 

@@ -19,19 +19,13 @@ import {
   buildOptimizedListing,
   getUtf8ByteLength
 } from "../services/listingOptimizerEngine";
+import { ListingOptimizerParams } from "../types";
 
 interface ListingOptimizerModalProps {
   isOpen: boolean;
   onClose: () => void;
-  initialParams?: any;
-  initialInput?: {
-    productTitle?: string;
-    coreKeyword?: string;
-    category?: string;
-    gapKeywords?: string[];
-    competitorWeaknesses?: string[];
-    materials?: string[];
-  };
+  initialParams?: ListingOptimizerParams | null;
+  initialInput?: ListingOptimizerParams | null;
 }
 
 export const ListingOptimizerModal: React.FC<ListingOptimizerModalProps> = ({
@@ -41,8 +35,8 @@ export const ListingOptimizerModal: React.FC<ListingOptimizerModalProps> = ({
   initialInput
 }) => {
   const input = initialParams || initialInput;
-  const [productTitle, setProductTitle] = useState(input?.productTitle || input?.coreKeyword || "Ergonomic Silicone Handle Grip");
-  const [coreKeyword, setCoreKeyword] = useState(input?.coreKeyword || "silicone grip");
+  const [productTitle, setProductTitle] = useState(input?.productTitle || input?.coreKeyword || input?.keyword || "Ergonomic Silicone Handle Grip");
+  const [coreKeyword, setCoreKeyword] = useState(input?.coreKeyword || input?.keyword || "silicone grip");
   const [category, setCategory] = useState(input?.category || "Sports & Outdoors");
   const [brandName, setBrandName] = useState("AURA");
   const [materials, setMaterials] = useState(input?.materials?.join(", ") || "6061 Aerospace Aluminum, Food-Grade Silicone");

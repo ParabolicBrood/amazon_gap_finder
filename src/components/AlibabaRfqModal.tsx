@@ -23,17 +23,12 @@ import {
   generateSupplierRfqPackage,
   isIngestibleCategory
 } from "../services/alibabaSourcingEngine";
+import { AlibabaRfqParams } from "../types";
 
 interface AlibabaRfqModalProps {
   isOpen: boolean;
   onClose: () => void;
-  initialParams?: {
-    productTitle?: string;
-    category?: string;
-    targetFobPrice?: number;
-    retailPrice?: number;
-    materials?: string[];
-  };
+  initialParams?: AlibabaRfqParams | null;
 }
 
 export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
@@ -41,9 +36,9 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
   onClose,
   initialParams
 }) => {
-  const [productTitle, setProductTitle] = useState(initialParams?.productTitle || "Upgraded Ergonomic Aluminum Handle Grip");
+  const [productTitle, setProductTitle] = useState(initialParams?.productTitle || initialParams?.coreKeyword || initialParams?.keyword || "Upgraded Ergonomic Aluminum Handle Grip");
   const [category, setCategory] = useState(initialParams?.category || "Sports & Outdoors");
-  const [retailPrice, setRetailPrice] = useState(initialParams?.retailPrice || 34.99);
+  const [retailPrice, setRetailPrice] = useState(initialParams?.retailPrice || initialParams?.price || 34.99);
   const [targetFobPrice, setTargetFobPrice] = useState(initialParams?.targetFobPrice || 5.80);
   const [moq, setMoq] = useState(1000);
 

@@ -14,17 +14,15 @@ import {
   generateReviewTeardownAnalysis
 } from "../services/reviewDefectMiningEngine";
 import { ALL_DEPARTMENTS, autoDetectCategory } from "../utils/categoryDetector";
+import { ReviewMinerParams, ListingOptimizerParams } from "../types";
 
 interface ReviewDefectMinerModalProps {
   isOpen: boolean;
   onClose: () => void;
   targetProductOrAsin?: string;
   category?: string;
-  initialParams?: any;
-  onOpenListingOptimizer?: (params: {
-    productTitle: string;
-    competitorWeaknesses: string[];
-  }) => void;
+  initialParams?: ReviewMinerParams | null;
+  onOpenListingOptimizer?: (params: ListingOptimizerParams) => void;
 }
 
 export const ReviewDefectMinerModal: React.FC<ReviewDefectMinerModalProps> = ({
@@ -35,7 +33,7 @@ export const ReviewDefectMinerModal: React.FC<ReviewDefectMinerModalProps> = ({
   initialParams,
   onOpenListingOptimizer
 }) => {
-  const effectiveTarget = initialParams?.productTitle || initialParams?.coreKeyword || propTarget || "Top 10 Competitor Best Sellers";
+  const effectiveTarget = initialParams?.targetProductOrAsin || initialParams?.productTitle || initialParams?.coreKeyword || initialParams?.keyword || propTarget || "Top 10 Competitor Best Sellers";
   const effectiveCat = initialParams?.category || initialCategory;
   const [productQuery, setProductQuery] = useState(effectiveTarget);
   const [selectedCategory, setSelectedCategory] = useState(effectiveCat || autoDetectCategory(effectiveTarget));
