@@ -60,7 +60,7 @@ export interface ParsedRowResult {
   status: 'valid' | 'duplicate' | 'invalid';
   errorMessage?: string;
   conflict?: {
-    existingItem: any;
+    existingItem: unknown;
     resolution: 'skip' | 'overwrite' | 'merge';
   };
 }
@@ -244,7 +244,7 @@ export function parseAndScoreCsvKeywordsAdvanced(
   fileName: string = "export.csv",
   forcedSourceType?: ReportSourceType,
   customMapping?: HeaderMapping,
-  existingKeywordsMap: Map<string, any> = new Map(),
+  existingKeywordsMap: ReadonlyMap<string, unknown> = new Map(),
   conflictResolution: 'skip' | 'overwrite' | 'merge' = 'merge',
   reportDateRange?: { start: string; end: string }
 ): AdvancedImportResult {
@@ -519,7 +519,7 @@ export function parseAndScoreCsvKeywordsAdvanced(
     }
 
     let rowStatus: 'valid' | 'duplicate' = 'valid';
-    let conflictInfo: any = undefined;
+    let conflictInfo: ParsedRowResult['conflict'] = undefined;
 
     if (existingItem) {
       if (conflictResolution === 'skip') {
@@ -658,7 +658,7 @@ export function parseAndScoreCsvKeywords(
   return {
     summary: {
       fileName: adv.summary.fileName,
-      sourceType: adv.summary.sourceType as any,
+      sourceType: adv.summary.sourceType,
       totalRowsParsed: adv.summary.totalRowsParsed,
       validKeywordsCount: adv.summary.acceptedCount,
       gapsFoundCount: adv.results.filter(r => r.notInTitlePercent >= 70 && r.viabilityScore >= 65).length,
