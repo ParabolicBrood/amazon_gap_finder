@@ -44,7 +44,15 @@ const AlibabaRfqModal = lazyWithRetry(() => import("./components/AlibabaRfqModal
 const CsvDataImporterModal = lazyWithRetry(() => import("./components/CsvDataImporterModal").then(m => ({ default: m.CsvDataImporterModal })));
 const NicheComparisonModal = lazyWithRetry(() => import("./components/NicheComparisonModal").then(m => ({ default: m.NicheComparisonModal })));
 import { SEED_NICHES } from "./data/seedNiches";
-import { NicheOpportunity, FilterState, ActiveTab, BlueOceanKeywordResult } from "./types";
+import {
+  NicheOpportunity,
+  FilterState,
+  ActiveTab,
+  BlueOceanKeywordResult,
+  ListingOptimizerParams,
+  ReviewMinerParams,
+  AlibabaRfqParams
+} from "./types";
 import { dispatchBlueOceanGap } from "./services/webhookService";
 import { useSyncState } from "./hooks/useSyncState";
 
@@ -67,13 +75,13 @@ export default function App() {
 
   // AI Prescriptive Intelligence Modals State
   const [isListingOptimizerOpen, setIsListingOptimizerOpen] = useState(false);
-  const [listingOptimizerParams, setListingOptimizerParams] = useState<any>(null);
+  const [listingOptimizerParams, setListingOptimizerParams] = useState<ListingOptimizerParams | null>(null);
 
   const [isReviewMinerOpen, setIsReviewMinerOpen] = useState(false);
-  const [reviewMinerParams, setReviewMinerParams] = useState<any>(null);
+  const [reviewMinerParams, setReviewMinerParams] = useState<ReviewMinerParams | null>(null);
 
   const [isAlibabaRfqOpen, setIsAlibabaRfqOpen] = useState(false);
-  const [alibabaRfqParams, setAlibabaRfqParams] = useState<any>(null);
+  const [alibabaRfqParams, setAlibabaRfqParams] = useState<AlibabaRfqParams | null>(null);
 
   const [isCsvImporterOpen, setIsCsvImporterOpen] = useState(false);
   const [importedGaps, setImportedGaps] = useState<BlueOceanKeywordResult[]>([]);
