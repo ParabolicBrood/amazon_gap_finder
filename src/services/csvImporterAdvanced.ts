@@ -7,7 +7,8 @@ import {
   sanitizeKeywordPhrase,
   validateAndSanitizeAsin,
   isDangerousPrototypeKey,
-  safeJsonParse
+  safeJsonParse,
+  sanitizeFileName
 } from "./security/csvSanitizer";
 
 export type ReportSourceType =
@@ -247,6 +248,7 @@ export function parseAndScoreCsvKeywordsAdvanced(
   conflictResolution: 'skip' | 'overwrite' | 'merge' = 'merge',
   reportDateRange?: { start: string; end: string }
 ): AdvancedImportResult {
+  const safeFileName = sanitizeFileName(fileName);
   const cleanedText = cleanCsvText(csvContent);
   const lines = cleanedText
     .split(/\r?\n/)
@@ -256,7 +258,7 @@ export function parseAndScoreCsvKeywordsAdvanced(
   if (lines.length === 0) {
     return {
       summary: {
-        fileName,
+        fileName: safeFileName,
         sourceType: forcedSourceType || 'Generic Keyword CSV / Plain Text',
         totalRowsParsed: 0,
         acceptedCount: 0,
@@ -266,7 +268,7 @@ export function parseAndScoreCsvKeywordsAdvanced(
         freshnessDays: 0,
         importedAt: Date.now(),
         provenance: {
-          sourceName: fileName,
+          sourceName: safeFileName,
           classification: 'user-imported',
           isObserved: true,
           confidenceScore: 85
@@ -609,7 +611,7 @@ export function parseAndScoreCsvKeywordsAdvanced(
     const isObservedSource = sourceType === 'Amazon Seller Report' || sourceType === 'Helium 10 Cerebro' || sourceType === 'Helium 10 Magnet';
     evalResult.searchVolumeEvidence = {
       confidence: isObservedSource ? 'Verified High' : 'Verified Medium',
-      basis: `Imported via ${sourceType} CSV (${fileName})`,
+      basis: `Imported via ${sourceType} CSV (${safeFileName})`,
       linguisticValidity: 98,
       hasLiveSuggestEvidence: true,
       intentType: 'Commercial High-Intent',
@@ -626,7 +628,7 @@ export function parseAndScoreCsvKeywordsAdvanced(
 
   const freshnessDays = 0; // Fresh export
   const summary: AdvancedImportSummary = {
-    fileName,
+    fileName: safeFileName,
     sourceType,
     totalRowsParsed: lines.length - startRow,
     acceptedCount,
@@ -637,7 +639,7 @@ export function parseAndScoreCsvKeywordsAdvanced(
     dateRange: reportDateRange,
     importedAt: Date.now(),
     provenance: {
-      sourceName: `${sourceType} (${fileName})`,
+      sourceName: `${sourceType} (${safeFileName})`,
       classification: sourceType === 'Amazon Seller Report' ? 'first-party seller/account report' : 'licensed/provider data',
       isObserved: true,
       confidenceScore: sourceType === 'Amazon Seller Report' ? 95 : 88

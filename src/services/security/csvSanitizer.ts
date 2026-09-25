@@ -240,3 +240,38 @@ export function safeJsonParse<T>(raw: string | null | undefined, fallback: T): T
     return fallback;
   }
 }
+
+/**
+ * Filename Sanitization Gate:
+ * Neutralizes path traversal (../, ..\), control characters, XSS vectors, and formula injection prefixes
+ */
+export function sanitizeFileName(rawName?: string | null): string {
+  if (!rawName || typeof rawName !== 'string') {
+    return 'uploaded_file.csv';
+  }
+
+  let name = rawName;
+
+  // 1. Strip <script>...</script> blocks and HTML tags before path splitting
+  name = name
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<[^>]*>/g, '');
+
+  // 2. Strip path traversal and directory paths
+  name = name.replace(/^.*[\\/]/, '').replace(/\.\.+/g, '');
+
+  // 3. Strip control characters and sanitize XSS
+  name = sanitizeXss(name);
+
+  // 4. Neutralize leading formula injection triggers (=, +, -, @, |, \t, \r)
+  name = name.replace(/^[=+\-@\t\r|]+/, '');
+
+  // 5. Truncate to reasonable maximum length (100 chars)
+  name = name.trim().substring(0, 100);
+
+  if (!name) {
+    return 'uploaded_file.csv';
+  }
+
+  return name;
+}
