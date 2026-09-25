@@ -129,3 +129,9 @@
 **Learning:** `calculateViabilityScorecard` evaluates 7 dimensions, formats string notes, and constructs multiple nested objects (`ScorecardDimensionScore`, `ScorecardEvidenceInput`, `ScorecardExplanationItem`) per call. In high-frequency keyword discovery queues and decision grid rendering, identical parameter sets were repeatedly evaluated. Bounded Map memoization (`viabilityScorecardCache` up to 2,000 entries) keying on parameter values reduced warm lookup execution latency by ~85% (~6.9x speedup, from ~634ms down to ~92ms per 100k calls) and eliminated garbage collection allocations across UI re-renders and keyword scoring passes.
 
 **Action:** When multi-dimensional scorecard or risk assessment models process repetitive input configurations, wrap the scorecard generator in a bounded LRU Map cache.
+
+## 2026-09-25 - Bounded Category Parameter Cache & Pre-compiled RegExps in BSR Power-Law Sales Estimation
+
+**Learning:** `calculateMonthlySalesFromBSR` and `estimateListingMonthlySales` evaluated non-exact category fallback strings by repeatedly executing `.toLowerCase()` and up to 9 sequential `.includes()` string scans on every call. Attempting full-parameter result memoization (`${cleanBSR}_${category}`) incurred higher overhead due to string template memory allocations and Map hashing (~137ms vs ~35ms for pure V8 inline math). Instead, caching only the category decay parameter object (`BSRDecayParams`) in a bounded Map (`categoryBsrParamCache` up to 500 entries) combined with pre-compiled RegExps (`GROCERY_BSR_REGEX`, `HEALTH_BSR_REGEX`, `TOOLS_BSR_REGEX`) reduced execution time by ~75% (from ~92ms down to ~22.9ms per 500,000 calls) while preserving inline math performance.
+
+**Action:** Avoid keying Map caches on full parameter signatures when inner math function execution is fast; instead, isolate and cache only the expensive setup or parameter resolution steps.

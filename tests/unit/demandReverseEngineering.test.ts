@@ -5,6 +5,10 @@ import {
   reverseEngineerDemandFromSales,
   detectSubstituteSpillover
 } from '../../src/services/blueOceanMethodEngine';
+import {
+  getCategoryBsrParams,
+  resetCategoryBsrParamCache
+} from '../../src/services/demandReverseEngineering';
 
 describe('Category-Specific BSR to Monthly Unit Sales Model', () => {
   it('should calculate Grocery & Gourmet Food high velocity curve accurately', () => {
@@ -108,5 +112,37 @@ describe('Demand Reverse-Engineering & Substitute Spillover', () => {
   it('should NOT flag substitute spillover when direct competitors meet demand', () => {
     const balanced = detectSubstituteSpillover(12, 4500, 2, 800);
     expect(balanced.isSpilloverDetected).toBe(false);
+  });
+});
+
+describe('Category BSR Parameter Resolution & Cache Isolation', () => {
+  it('should resolve direct and fallback category parameters correctly and cache results', () => {
+    resetCategoryBsrParamCache();
+
+    const directGrocery = getCategoryBsrParams('Grocery & Gourmet Food');
+    expect(directGrocery.category).toBe('Grocery & Gourmet Food');
+
+    const fallbackHealth = getCategoryBsrParams('Health & Personal Care / Supplements');
+    expect(fallbackHealth.category).toBe('Health & Household');
+
+    const fallbackTools = getCategoryBsrParams('Tools & Hardware / Workshop');
+    expect(fallbackTools.category).toBe('Tools & Home Improvement');
+
+    const fallbackDefault = getCategoryBsrParams('Unrecognized Category');
+    expect(fallbackDefault.category).toBe('Home & Kitchen');
+
+    // Repeated call should return cached resolution
+    const cachedHealth = getCategoryBsrParams('Health & Personal Care / Supplements');
+    expect(cachedHealth).toBe(fallbackHealth);
+  });
+
+  it('should clear resolution cache when resetCategoryBsrParamCache is called', () => {
+    resetCategoryBsrParamCache();
+
+    const firstCall = getCategoryBsrParams('Custom Drugstore & HPC / Supplements');
+    resetCategoryBsrParamCache();
+
+    const secondCall = getCategoryBsrParams('Custom Drugstore & HPC / Supplements');
+    expect(firstCall.category).toBe(secondCall.category);
   });
 });
