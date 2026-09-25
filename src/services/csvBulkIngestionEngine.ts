@@ -254,14 +254,25 @@ export function processCsvStream(
       }
     });
 
-    let streamError: any = null;
+    let streamError: unknown = null;
 
-    const handleError = (err: any) => {
+    const isPrematureCloseError = (err: unknown): boolean => {
+      if (err && typeof err === 'object') {
+        const errorObj = err as { code?: string; message?: string };
+        return (
+          errorObj.code === 'ERR_STREAM_PREMATURE_CLOSE' ||
+          (typeof errorObj.message === 'string' && errorObj.message.includes('readline was closed'))
+        );
+      }
+      return false;
+    };
+
+    const handleError = (err: unknown) => {
       if (!streamError) {
         streamError = err;
       }
       cleanup();
-      if (err?.code === 'ERR_STREAM_PREMATURE_CLOSE' || err?.message?.includes('readline was closed')) {
+      if (isPrematureCloseError(err)) {
         resolve();
       } else {
         reject(err);
@@ -271,7 +282,7 @@ export function processCsvStream(
     rl.on('close', () => {
       cleanup();
       if (streamError) {
-        if (streamError?.code === 'ERR_STREAM_PREMATURE_CLOSE' || streamError?.message?.includes('readline was closed')) {
+        if (isPrematureCloseError(streamError)) {
           resolve();
         } else {
           reject(streamError);
