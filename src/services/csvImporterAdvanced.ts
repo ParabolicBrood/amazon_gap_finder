@@ -60,7 +60,7 @@ export interface ParsedRowResult {
   status: 'valid' | 'duplicate' | 'invalid';
   errorMessage?: string;
   conflict?: {
-    existingItem: any;
+    existingItem: BlueOceanKeywordResult | Record<string, unknown>;
     resolution: 'skip' | 'overwrite' | 'merge';
   };
 }
@@ -239,12 +239,14 @@ export function detectSourceType(firstLine: string): ReportSourceType {
   return 'Generic Keyword CSV / Plain Text';
 }
 
-export function parseAndScoreCsvKeywordsAdvanced(
+export function parseAndScoreCsvKeywordsAdvanced<
+  TExisting = BlueOceanKeywordResult | Record<string, unknown>
+>(
   csvContent: string,
   fileName: string = "export.csv",
   forcedSourceType?: ReportSourceType,
   customMapping?: HeaderMapping,
-  existingKeywordsMap: Map<string, any> = new Map(),
+  existingKeywordsMap: Map<string, TExisting> = new Map(),
   conflictResolution: 'skip' | 'overwrite' | 'merge' = 'merge',
   reportDateRange?: { start: string; end: string }
 ): AdvancedImportResult {
@@ -519,7 +521,7 @@ export function parseAndScoreCsvKeywordsAdvanced(
     }
 
     let rowStatus: 'valid' | 'duplicate' = 'valid';
-    let conflictInfo: any = undefined;
+    let conflictInfo: ParsedRowResult['conflict'] = undefined;
 
     if (existingItem) {
       if (conflictResolution === 'skip') {
@@ -529,7 +531,7 @@ export function parseAndScoreCsvKeywordsAdvanced(
         duplicateCount++;
       }
       conflictInfo = {
-        existingItem,
+        existingItem: existingItem as BlueOceanKeywordResult | Record<string, unknown>,
         resolution: conflictResolution
       };
     } else {
@@ -658,7 +660,7 @@ export function parseAndScoreCsvKeywords(
   return {
     summary: {
       fileName: adv.summary.fileName,
-      sourceType: adv.summary.sourceType as any,
+      sourceType: adv.summary.sourceType,
       totalRowsParsed: adv.summary.totalRowsParsed,
       validKeywordsCount: adv.summary.acceptedCount,
       gapsFoundCount: adv.results.filter(r => r.notInTitlePercent >= 70 && r.viabilityScore >= 65).length,
