@@ -77,28 +77,57 @@ export const CATEGORY_BSR_POWER_LAW_PARAMS: Record<string, BSRDecayParams> = {
   }
 };
 
+// Module-scope pre-compiled regular expressions for fallback category matching
+const GROCERY_BSR_REGEX = /grocery|food/i;
+const HEALTH_BSR_REGEX = /health|household|drugstore|hpc/i;
+const TOOLS_BSR_REGEX = /tools|hardware/i;
+
+const MAX_CATEGORY_PARAM_CACHE_SIZE = 500;
+const categoryBsrParamCache = new Map<string, BSRDecayParams>();
+
+/**
+ * Resets the category BSR parameter resolution cache. Useful for test environment isolation.
+ */
+export function resetCategoryBsrParamCache(): void {
+  categoryBsrParamCache.clear();
+}
+
+/**
+ * Resolves BSR decay parameters for a given category with O(1) bounded Map caching
+ * and pre-compiled RegExp fallback matching.
+ */
+export function getCategoryBsrParams(category: string = 'Home & Kitchen'): BSRDecayParams {
+  const directMatch = CATEGORY_BSR_POWER_LAW_PARAMS[category];
+  if (directMatch) return directMatch;
+
+  const cached = categoryBsrParamCache.get(category);
+  if (cached) return cached;
+
+  let params: BSRDecayParams;
+  if (GROCERY_BSR_REGEX.test(category)) {
+    params = CATEGORY_BSR_POWER_LAW_PARAMS['Grocery & Gourmet Food'];
+  } else if (HEALTH_BSR_REGEX.test(category)) {
+    params = CATEGORY_BSR_POWER_LAW_PARAMS['Health & Household'];
+  } else if (TOOLS_BSR_REGEX.test(category)) {
+    params = CATEGORY_BSR_POWER_LAW_PARAMS['Tools & Home Improvement'];
+  } else {
+    params = CATEGORY_BSR_POWER_LAW_PARAMS['Home & Kitchen'];
+  }
+
+  if (categoryBsrParamCache.size >= MAX_CATEGORY_PARAM_CACHE_SIZE) {
+    categoryBsrParamCache.clear();
+  }
+  categoryBsrParamCache.set(category, params);
+  return params;
+}
+
 /**
  * Calculates estimated monthly unit sales from Best Sellers Rank (BSR) using category power-law logarithmic decay:
  * Estimated Units = A * (BSR)^(-B)
  */
 export function calculateMonthlySalesFromBSR(bsr: number, category: string = 'Home & Kitchen'): number {
   const cleanBSR = Math.max(1, Math.round(bsr));
-
-  // Find matching category or fallback to Home & Kitchen
-  let params = CATEGORY_BSR_POWER_LAW_PARAMS[category];
-  if (!params) {
-    const cleanCategory = category.toLowerCase();
-    if (cleanCategory.includes('grocery') || cleanCategory.includes('food')) {
-      params = CATEGORY_BSR_POWER_LAW_PARAMS['Grocery & Gourmet Food'];
-    } else if (cleanCategory.includes('health') || cleanCategory.includes('household') || cleanCategory.includes('drugstore') || cleanCategory.includes('hpc')) {
-      params = CATEGORY_BSR_POWER_LAW_PARAMS['Health & Household'];
-    } else if (cleanCategory.includes('tools') || cleanCategory.includes('hardware')) {
-      params = CATEGORY_BSR_POWER_LAW_PARAMS['Tools & Home Improvement'];
-    } else {
-      params = CATEGORY_BSR_POWER_LAW_PARAMS['Home & Kitchen'];
-    }
-  }
-
+  const params = getCategoryBsrParams(category);
   const estimatedUnits = params.A * Math.pow(cleanBSR, -params.B);
   return Math.max(1, Math.round(estimatedUnits));
 }
@@ -149,10 +178,7 @@ export function estimateListingMonthlySales(
 
   // 3. Tertiary: Competitor Review Count x Velocity Multiplier
   const reviewCount = Math.max(0, listing.reviewCount || 0);
-  let params = CATEGORY_BSR_POWER_LAW_PARAMS[effectiveCategory];
-  if (!params) {
-    params = CATEGORY_BSR_POWER_LAW_PARAMS['Home & Kitchen'];
-  }
+  const params = getCategoryBsrParams(effectiveCategory);
   const velocityMultiplier = params.velocityMultiplier;
   const reviewBasedSales = Math.max(10, Math.round(reviewCount * velocityMultiplier));
 
