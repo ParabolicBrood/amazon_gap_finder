@@ -8,7 +8,7 @@ describe("Secret Key Boundary & Frontend Bundle Audit", () => {
     // Build production distribution if dist/assets doesn't exist
     const distAssetsDir = path.resolve(__dirname, "../../dist/assets");
     if (!fs.existsSync(distAssetsDir)) {
-      execSync("pnpm run build", { stdio: "inherit" });
+      execSync("npm run build", { stdio: "inherit" });
     }
 
     const files = fs.readdirSync(distAssetsDir);
