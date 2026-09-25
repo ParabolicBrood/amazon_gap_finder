@@ -433,3 +433,23 @@ export interface AuditLogEvent {
   timestamp: number;
 }
 
+export interface RequestIdleCallbackOptions {
+  timeout?: number;
+}
+
+export interface RequestIdleDeadline {
+  readonly didTimeout: boolean;
+  timeRemaining(): number;
+}
+
+export type RequestIdleCallbackCallback = (deadline: RequestIdleDeadline) => void;
+
+declare global {
+  interface Window {
+    requestIdleCallback(
+      callback: RequestIdleCallbackCallback,
+      options?: RequestIdleCallbackOptions
+    ): number;
+    cancelIdleCallback(handle: number): void;
+  }
+}
