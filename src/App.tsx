@@ -61,19 +61,37 @@ export default function App() {
   const [isAIScannerOpen, setIsAIScannerOpen] = useState(false);
   const [selectedNiche, setSelectedNiche] = useState<NicheOpportunity | null>(null);
   const [isEvidenceLedgerOpen, setIsEvidenceLedgerOpen] = useState(false);
-  const [evidenceLedgerItem, setEvidenceLedgerItem] = useState<any | null>(null);
+  const [evidenceLedgerItem, setEvidenceLedgerItem] = useState<NicheOpportunity | null>(null);
   const [comparedNicheIds, setComparedNicheIds] = useState<string[]>([]);
   const [isCompareModalOpen, setIsCompareModalOpen] = useState(false);
 
   // AI Prescriptive Intelligence Modals State
   const [isListingOptimizerOpen, setIsListingOptimizerOpen] = useState(false);
-  const [listingOptimizerParams, setListingOptimizerParams] = useState<any>(null);
+  const [listingOptimizerParams, setListingOptimizerParams] = useState<{
+    productTitle?: string;
+    coreKeyword?: string;
+    category?: string;
+    gapKeywords?: string[];
+    competitorWeaknesses?: string[];
+    materials?: string[];
+  } | null>(null);
 
   const [isReviewMinerOpen, setIsReviewMinerOpen] = useState(false);
-  const [reviewMinerParams, setReviewMinerParams] = useState<any>(null);
+  const [reviewMinerParams, setReviewMinerParams] = useState<{
+    productTitle?: string;
+    coreKeyword?: string;
+    targetProductOrAsin?: string;
+    category?: string;
+  } | null>(null);
 
   const [isAlibabaRfqOpen, setIsAlibabaRfqOpen] = useState(false);
-  const [alibabaRfqParams, setAlibabaRfqParams] = useState<any>(null);
+  const [alibabaRfqParams, setAlibabaRfqParams] = useState<{
+    productTitle?: string;
+    category?: string;
+    targetFobPrice?: number;
+    retailPrice?: number;
+    materials?: string[];
+  } | null>(null);
 
   const [isCsvImporterOpen, setIsCsvImporterOpen] = useState(false);
   const [importedGaps, setImportedGaps] = useState<BlueOceanKeywordResult[]>([]);

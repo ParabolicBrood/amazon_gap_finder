@@ -49,9 +49,9 @@ interface BlueOceanRelevancyGapViewProps {
   onBookmarkKeyword?: (keywordResult: BlueOceanKeywordResult) => void;
   onSwitchToAutoPilot?: () => void;
   onInspectXRay?: (keyword: string, category: string) => void;
-  onOpenListingOptimizer?: (params: { keyword: string; category?: string; price?: number }) => void;
-  onOpenReviewMiner?: (params: { keyword: string; category?: string }) => void;
-  onOpenAlibabaRfq?: (params: { keyword: string; price?: number }) => void;
+  onOpenListingOptimizer?: (params: { keyword?: string; price?: number; productTitle?: string; coreKeyword?: string; category?: string; gapKeywords?: string[]; competitorWeaknesses?: string[]; materials?: string[] }) => void;
+  onOpenReviewMiner?: (params: { targetProductOrAsin?: string; keyword?: string; category?: string }) => void;
+  onOpenAlibabaRfq?: (params: { keyword?: string; price?: number; productTitle?: string; category?: string; targetFobPrice?: number; retailPrice?: number; materials?: string[] }) => void;
   onOpenCsvImporter?: () => void;
   externalImportedResults?: BlueOceanKeywordResult[];
 }
