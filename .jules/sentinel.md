@@ -1,3 +1,8 @@
+## 2025-05-28 - Unsanitized User Filenames in Bulk Ingestion Telemetry & Export Data
+**Vulnerability:** Multipart file upload (`server.ts`) and bulk CSV ingestion (`csvBulkIngestionEngine.ts`, `csvImporterAdvanced.ts`) used raw `f.originalFilename` / `fileName` directly in telemetry, threat logs, and record provenance. Malicious file names containing path traversal (`../../`), script tags (`<script>`), or formula injection (`=cmd|`) were logged and rendered into data tables/exports.
+**Learning:** Path traversal `/` in HTML tags like `</script>` can interfere with greedy regex path splitting (`replace(/^.*[\\/]/, '')`) if path splitting is executed before HTML tag stripping.
+**Prevention:** Always strip HTML tags / `<script>` blocks *before* stripping path traversal separators (`replace(/^.*[\\/]/, '')`), and sanitize file names using `sanitizeFileName` prior to storing or reflecting filename strings in UI/export records.
+
 ## 2025-05-25 - Unsanitized CSV Parsing Gap in Advanced Frontend Importer
 **Vulnerability:** `parseAndScoreCsvKeywordsAdvanced` in `src/services/csvImporterAdvanced.ts` parsed keyword phrases, ASINs, and header columns directly without applying `sanitizeKeywordPhrase`, `validateAndSanitizeAsin`, or `isDangerousPrototypeKey`. Malicious CSV exports containing Formula Injection (`=cmd|`, `=HYPERLINK`), XSS tags (`<script>`), or prototype pollution headers (`__proto__`) were processed directly into state.
 **Learning:** Dual CSV ingestion engines (e.g. bulk stream processor vs single-file parser) can drift if security sanitization gates are only wired into one engine (`csvBulkIngestionEngine.ts`) and omitted in secondary utilities (`csvImporterAdvanced.ts`).

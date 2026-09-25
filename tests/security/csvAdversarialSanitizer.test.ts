@@ -6,7 +6,8 @@ import {
   isDangerousPrototypeKey,
   sanitizeKeywordPhrase,
   coercePositiveInteger,
-  validateAndSanitizeAsin
+  validateAndSanitizeAsin,
+  sanitizeFileName
 } from '../../src/services/security/csvSanitizer';
 import { Readable } from 'stream';
 import {
@@ -114,6 +115,32 @@ describe('Adversarial CSV Security & Threat Neutralization Test Suite', () => {
       expect(isDangerousPrototypeKey('__PROTO__')).toBe(true);
       expect(isDangerousPrototypeKey('keyword')).toBe(false);
       expect(isDangerousPrototypeKey('search_volume')).toBe(false);
+    });
+  });
+
+  describe('3b. Filename Sanitization & Path Traversal Neutralization Gate', () => {
+    it('strips path traversal sequences, XSS scripts, and formula triggers from filenames', () => {
+      const pathRes = sanitizeFileName('../../etc/passwd');
+      expect(pathRes).not.toContain('..');
+
+      const winRes = sanitizeFileName('..\\..\\Windows\\System32\\config');
+      expect(winRes).not.toContain('..');
+      expect(winRes).toBe('config');
+
+      const xssRes = sanitizeFileName("<script>alert('xss')</script>report.csv");
+      expect(xssRes).not.toContain('<script>');
+      expect(xssRes).toBe('report.csv');
+
+      const cmdRes = sanitizeFileName("=cmd|' /C calc'!A0.csv");
+      expect(cmdRes).not.toContain('=cmd|');
+      expect(cmdRes.startsWith('=')).toBe(false);
+
+      const linkRes = sanitizeFileName('+HYPERLINK("http://evil.com").csv');
+      expect(linkRes).not.toContain('HYPERLINK');
+      expect(linkRes.startsWith('+')).toBe(false);
+
+      expect(sanitizeFileName(null)).toBe('uploaded_file.csv');
+      expect(sanitizeFileName('')).toBe('uploaded_file.csv');
     });
   });
 

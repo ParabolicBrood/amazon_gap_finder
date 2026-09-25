@@ -14,6 +14,7 @@ import { generateDynamicNicheDossier } from "./src/services/nicheOpportunityEngi
 import { parseAmazonSerpHtml, DEFAULT_BROWSER_HEADERS, getMarketplaceLocalization, getLocalizedBrowserHeaders, ScrapedListing } from "./src/services/clientLiveScraper";
 import { serpSnapshotCacheManager, generateSnapshotCacheKey, AmazonLiveBlockedException } from "./src/services/serpSnapshotEngine";
 import { executeBulkIngestionPipelineAsync, BulkFilePayload } from "./src/services/csvBulkIngestionEngine";
+import { sanitizeFileName } from "./src/services/security/csvSanitizer";
 import {
   fetchLiveAutocompleteStream,
   getRotatingBrowserHeaders,
@@ -410,7 +411,7 @@ export function createExpressApp(): express.Application {
         const filepath = f.filepath || (f as any).path;
         if (filepath && fs.existsSync(filepath)) {
           filePayloads.push({
-            name: f.originalFilename || 'uploaded_file.csv',
+            name: sanitizeFileName(f.originalFilename),
             filepath
           });
         }

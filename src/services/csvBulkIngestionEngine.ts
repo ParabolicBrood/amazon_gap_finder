@@ -9,7 +9,8 @@ import {
   sanitizeKeywordPhrase,
   coercePositiveInteger,
   validateAndSanitizeAsin,
-  isDangerousPrototypeKey
+  isDangerousPrototypeKey,
+  sanitizeFileName
 } from './security/csvSanitizer';
 import { HeaderMapping, parseCsvLine } from './csvImporterAdvanced';
 
@@ -61,6 +62,7 @@ export function processCsvStream(
   telemetry: BulkIngestionTelemetry,
   customMapping?: HeaderMapping
 ): Promise<void> {
+  const safeFileName = sanitizeFileName(fileName);
   return new Promise((resolve, reject) => {
     const rl = readline.createInterface({
       input: inputStream,
@@ -125,7 +127,7 @@ export function processCsvStream(
               if (isDangerousPrototypeKey(h)) {
                 telemetry.neutralizedThreats++;
                 telemetry.threatDetails.push({
-                  fileName,
+                  fileName: safeFileName,
                   lineNumber: 1,
                   threatType: 'PROTOTYPE_POLLUTION_KEY',
                   rawSample: h,
@@ -166,7 +168,7 @@ export function processCsvStream(
         telemetry.neutralizedThreats += kwResult.neutralizedThreats.length;
         kwResult.neutralizedThreats.forEach(threat => {
           telemetry.threatDetails.push({
-            fileName,
+            fileName: safeFileName,
             lineNumber: lineIndex,
             threatType: threat.includes('DDE') ? 'FORMULA_INJECTION_DDE' : threat.includes('Formula') ? 'FORMULA_INJECTION_PREFIX' : threat.includes('XSS') ? 'XSS_SCRIPT_TAG' : 'CONTROL_CHARACTERS',
             rawSample: rawKw.substring(0, 80),
@@ -227,7 +229,7 @@ export function processCsvStream(
           titleDensity,
           cpr,
           topClickedAsin,
-          sourceFile: fileName
+          sourceFile: safeFileName
         });
       } else {
         // Merge rules: take highest search volume or non-zero SFR
@@ -399,7 +401,7 @@ export function executeBulkIngestionPipeline(files: BulkFilePayload[]): BulkInge
             if (isDangerousPrototypeKey(h)) {
               telemetry.neutralizedThreats++;
               telemetry.threatDetails.push({
-                fileName: filePayload.name,
+                fileName: sanitizeFileName(filePayload.name),
                 lineNumber: 1,
                 threatType: 'PROTOTYPE_POLLUTION_KEY',
                 rawSample: h,
@@ -496,7 +498,7 @@ export function executeBulkIngestionPipeline(files: BulkFilePayload[]): BulkInge
           titleDensity,
           cpr,
           topClickedAsin,
-          sourceFile: filePayload.name
+          sourceFile: sanitizeFileName(filePayload.name)
         });
       } else {
         if (searchVolume > existing.searchVolume) {
