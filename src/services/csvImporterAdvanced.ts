@@ -90,6 +90,22 @@ export interface AdvancedImportResult {
   results: BlueOceanKeywordResult[];
 }
 
+export interface LegacyImportSummary {
+  fileName: string;
+  sourceType: ReportSourceType;
+  totalRowsParsed: number;
+  validKeywordsCount: number;
+  gapsFoundCount: number;
+  highestViabilityScore: number;
+  averageSearchVolume: number;
+  importedAt: number;
+}
+
+export interface LegacyImportResult {
+  summary: LegacyImportSummary;
+  results: BlueOceanKeywordResult[];
+}
+
 // LocalStorage helpers for saved profiles
 const PROFILES_STORAGE_KEY = 'amazon_gap_finder_import_profiles_v1';
 
@@ -653,12 +669,12 @@ export function parseAndScoreCsvKeywordsAdvanced(
 export function parseAndScoreCsvKeywords(
   csvContent: string,
   fileName: string = "export.csv"
-) {
+): LegacyImportResult {
   const adv = parseAndScoreCsvKeywordsAdvanced(csvContent, fileName);
   return {
     summary: {
       fileName: adv.summary.fileName,
-      sourceType: adv.summary.sourceType as any,
+      sourceType: adv.summary.sourceType,
       totalRowsParsed: adv.summary.totalRowsParsed,
       validKeywordsCount: adv.summary.acceptedCount,
       gapsFoundCount: adv.results.filter(r => r.notInTitlePercent >= 70 && r.viabilityScore >= 65).length,
