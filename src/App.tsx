@@ -153,9 +153,13 @@ export default function App() {
       OpportunityValidationWorkflowView.preload().catch(() => {});
     };
 
-    if (typeof window !== "undefined" && "requestIdleCallback" in window) {
-      const handle = (window as any).requestIdleCallback(preloadViews, { timeout: 3000 });
-      return () => (window as any).cancelIdleCallback(handle);
+    if (typeof window !== "undefined" && typeof window.requestIdleCallback === "function") {
+      const handle = window.requestIdleCallback(preloadViews, { timeout: 3000 });
+      return () => {
+        if (typeof window.cancelIdleCallback === "function") {
+          window.cancelIdleCallback(handle);
+        }
+      };
     } else {
       const timer = setTimeout(preloadViews, 1000);
       return () => clearTimeout(timer);
