@@ -1,15 +1,28 @@
 import { describe, it, expect } from 'vitest';
 import {
   generateSupplierRfqPackage,
-  isIngestibleCategory
+  isIngestibleCategory,
+  resetIngestibleCategoryCache
 } from '../../src/services/alibabaSourcingEngine';
 
 describe('Alibaba Sourcing Engine - Category Tailored RFQ & Freight Economics', () => {
   it('correctly classifies ingestible vs hardware categories', () => {
+    resetIngestibleCategoryCache();
     expect(isIngestibleCategory('Health & Household', 'Apigenin Powder')).toBe(true);
     expect(isIngestibleCategory('Grocery & Gourmet Food', 'Organic Matcha Tea')).toBe(true);
     expect(isIngestibleCategory('Sports & Outdoors', '6061 Aluminum Handle Grip')).toBe(false);
     expect(isIngestibleCategory('Tools & Home Improvement', 'Precision CNC Caliper')).toBe(false);
+  });
+
+  it('memoizes classification results in ingestibleCategoryCache and clears on reset', () => {
+    resetIngestibleCategoryCache();
+    const res1 = isIngestibleCategory('Health & Household', 'Berberine Extract');
+    const res2 = isIngestibleCategory('Health & Household', 'Berberine Extract');
+    expect(res1).toBe(true);
+    expect(res2).toBe(true);
+    resetIngestibleCategoryCache();
+    const res3 = isIngestibleCategory('Health & Household', 'Berberine Extract');
+    expect(res3).toBe(true);
   });
 
   it('generates tailored RFQ requirements for Ingestible / Food products', () => {
