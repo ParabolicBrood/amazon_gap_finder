@@ -45,3 +45,7 @@
 ## 2026-09-25 - Onboarding Guidance Banner Region Landmark & Action Button Accessibility
 **Learning:** Guidance and onboarding banner panels (`OnboardingGuidanceBanner`) often lack `role="region"`, `aria-label` container landmarks, explicit `type="button"` attributes, and `focus-visible:ring-2` outline styles on primary call-to-action buttons, hindering screen reader orientation and keyboard navigation.
 **Action:** Always annotate onboarding banner containers with `role="region"` and `aria-label`, and ensure all CTA buttons specify `type="button"`, descriptive `aria-label`s, and `focus-visible:ring-2` focus rings.
+
+## 2026-09-26 - Workflow Navigation Progress Step ARIA Semantics & Focus Ring Standards
+**Learning:** Multi-step workflow progress headers (such as `OpportunityWorkflowProgress`) often lack `role="region"` container landmarks, explicit `type="button"` attributes, `aria-current="step"` indicators, and `focus-visible:ring-2` focus ring styling on stage selection buttons, leaving keyboard and screen reader users without landmark context or active step awareness.
+**Action:** Always annotate progress bar containers with `role="region"` and `aria-label`, set `type="button"`, `aria-current={isCurrent ? 'step' : undefined}`, descriptive `aria-label`s, and `focus-visible:ring-2 focus-visible:outline-none` on step buttons, and hide decorative step icons with `aria-hidden="true"`.

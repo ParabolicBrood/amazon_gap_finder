@@ -26,7 +26,11 @@ export const OpportunityWorkflowProgress: React.FC<OpportunityWorkflowProgressPr
   const currentIndex = STAGES.findIndex(s => s.stage === currentStage);
 
   return (
-    <div className={`w-full overflow-x-auto py-2 ${className}`}>
+    <div
+      role="region"
+      aria-label="Opportunity workflow stage navigation"
+      className={`w-full overflow-x-auto py-2 ${className}`}
+    >
       <div className="flex items-center justify-between min-w-[600px] border-b border-slate-800 pb-3">
         {STAGES.map((s, idx) => {
           const Icon = s.icon;
@@ -47,12 +51,15 @@ export const OpportunityWorkflowProgress: React.FC<OpportunityWorkflowProgressPr
           return (
             <React.Fragment key={s.stage}>
               <button
+                type="button"
                 onClick={() => onStageSelect?.(s.stage)}
                 disabled={!onStageSelect}
-                className={`flex items-center gap-2 transition-all ${stepClass} ${onStageSelect ? 'cursor-pointer' : 'cursor-default'}`}
+                aria-label={`Select ${s.label} workflow stage${isCurrent ? ' (Current stage)' : ''}`}
+                aria-current={isCurrent ? 'step' : undefined}
+                className={`flex items-center gap-2 transition-all px-1.5 py-1 rounded-lg focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none ${stepClass} ${onStageSelect ? 'cursor-pointer' : 'cursor-default'}`}
               >
                 <div className={`w-7 h-7 rounded-full border flex items-center justify-center text-xs shrink-0 ${circleClass}`}>
-                  <Icon className="w-3.5 h-3.5" />
+                  <Icon className="w-3.5 h-3.5" aria-hidden="true" />
                 </div>
                 <span className="text-xs tracking-wide">{s.label}</span>
               </button>
