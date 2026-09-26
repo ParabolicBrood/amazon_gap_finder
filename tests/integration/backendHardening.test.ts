@@ -42,6 +42,14 @@ describe("Backend Hardening & Security Integration Tests", () => {
     expect(res.body.success).toBe(false);
     expect(res.body.error).toBe("Invalid query parameters");
 
+    // Oversized query parameter (> 200 chars) in autocomplete
+    const longQueryRes = await request(app)
+      .get(`/api/amazon-autocomplete?q=${'a'.repeat(201)}`);
+
+    expect(longQueryRes.status).toBe(400);
+    expect(longQueryRes.body.success).toBe(false);
+    expect(longQueryRes.body.error).toBe("Invalid query parameters");
+
     // Invalid marketplace enum value in taxonomy
     const taxRes = await request(app)
       .get("/api/amazon/taxonomy?marketplace=INVALID");
@@ -119,6 +127,23 @@ describe("Backend Hardening & Security Integration Tests", () => {
     expect(uploadRes.status).toBe(429);
     expect(uploadRes.body.success).toBe(false);
     expect(uploadRes.body.rateLimited).toBe(true);
+  });
+
+  it("accepts valid query parameter aliases (keyword, categoryAlias) and JP marketplace in autocomplete", async () => {
+    const originalFetch = global.fetch;
+    global.fetch = (async () => {
+      return new Response("completion response", { status: 200 });
+    }) as any;
+
+    try {
+      const res = await request(app)
+        .get("/api/amazon-autocomplete?keyword=berberine&categoryAlias=grocery&marketplace=JP");
+
+      // Should pass schema validation (not 400 Bad Request)
+      expect(res.status).not.toBe(400);
+    } finally {
+      global.fetch = originalFetch;
+    }
   });
 
   it("includes request ID in response headers and operational logs", async () => {

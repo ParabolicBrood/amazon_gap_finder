@@ -146,9 +146,11 @@ const mineReviewsSchema = z.object({
 });
 
 const autocompleteQuerySchema = z.object({
-  q: z.string().max(100).optional(),
-  marketplace: z.enum(["US", "UK", "DE", "CA"]).default("US"),
+  q: z.string().max(200).optional(),
+  keyword: z.string().max(200).optional(),
+  marketplace: z.enum(["US", "UK", "DE", "CA", "JP"]).default("US"),
   alias: z.string().max(50).default("aps"),
+  categoryAlias: z.string().max(50).optional(),
 });
 
 const taxonomyQuerySchema = z.object({
