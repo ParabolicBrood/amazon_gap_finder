@@ -106,54 +106,60 @@ export function getMoqTierMultiplier(moq: number): { multiplier: number; tierLab
   }
 }
 
+/**
+ * Performance Optimization (Bolt): Pre-compiled RegExps for ingestible category and product title classification.
+ * Allocating keyword arrays and running repeated `.some()` + `.includes()` string scanning passes on every call
+ * generated heavy CPU overhead. Pre-compiling disjunction RegExps at module scope executes in a single pass in C++.
+ */
+const INGESTIBLE_CATEGORY_KEYWORDS = [
+  'grocery', 'health', 'household', 'supplement', 'dietary', 'vitamin',
+  'food', 'beverage', 'tea', 'coffee', 'gourmet', 'nutrition', 'pet supplies'
+];
+
+const INGESTIBLE_TOKENS = [
+  'powder', 'capsule', 'gummy', 'tablet', 'tea', 'extract', 'drops',
+  'tincture', 'protein', 'collagen', 'creatine', 'berberine', 'apigenin',
+  'glutathione', 'magnesium', 'electrolytes', 'matcha', 'botanical',
+  'herb', 'vitamin', 'probiotic'
+];
+
+function escapeRegex(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+const INGESTIBLE_CATEGORY_REGEX = new RegExp(`(?:${INGESTIBLE_CATEGORY_KEYWORDS.map(escapeRegex).join('|')})`, 'i');
+const INGESTIBLE_TOKENS_REGEX = new RegExp(`(?:${INGESTIBLE_TOKENS.map(escapeRegex).join('|')})`, 'i');
+
+/**
+ * Performance Optimization (Bolt): Bounded Map cache for ingestible category classification results.
+ * Max 2,000 entries to prevent memory growth while eliminating redundant evaluation passes on warm lookups.
+ */
+const INGESTIBLE_CATEGORY_CACHE_MAX_SIZE = 2000;
+const ingestibleCategoryCache = new Map<string, boolean>();
+
+export function resetIngestibleCategoryCache(): void {
+  ingestibleCategoryCache.clear();
+}
+
 export function isIngestibleCategory(category: string, productTitle: string): boolean {
-  const normCategory = (category || '').toLowerCase();
-  const normTitle = (productTitle || '').toLowerCase();
+  const normCategory = (category || '').trim().toLowerCase();
+  const normTitle = (productTitle || '').trim().toLowerCase();
+  const cacheKey = `${normCategory}___${normTitle}`;
 
-  const ingestibleCategoryKeywords = [
-    'grocery',
-    'health',
-    'household',
-    'supplement',
-    'dietary',
-    'vitamin',
-    'food',
-    'beverage',
-    'tea',
-    'coffee',
-    'gourmet',
-    'nutrition',
-    'pet supplies'
-  ];
+  const cached = ingestibleCategoryCache.get(cacheKey);
+  if (cached !== undefined) {
+    return cached;
+  }
 
-  const ingestibleTokens = [
-    'powder',
-    'capsule',
-    'gummy',
-    'tablet',
-    'tea',
-    'extract',
-    'drops',
-    'tincture',
-    'protein',
-    'collagen',
-    'creatine',
-    'berberine',
-    'apigenin',
-    'glutathione',
-    'magnesium',
-    'electrolytes',
-    'matcha',
-    'botanical',
-    'herb',
-    'vitamin',
-    'probiotic'
-  ];
+  const result = INGESTIBLE_CATEGORY_REGEX.test(normCategory) || INGESTIBLE_TOKENS_REGEX.test(normTitle);
 
-  const isCat = ingestibleCategoryKeywords.some(kw => normCategory.includes(kw));
-  const isTitle = ingestibleTokens.some(kw => normTitle.includes(kw));
+  if (ingestibleCategoryCache.size >= INGESTIBLE_CATEGORY_CACHE_MAX_SIZE) {
+    const firstKey = ingestibleCategoryCache.keys().next().value;
+    if (firstKey !== undefined) ingestibleCategoryCache.delete(firstKey);
+  }
+  ingestibleCategoryCache.set(cacheKey, result);
 
-  return isCat || isTitle;
+  return result;
 }
 
 export function generateSupplierRfqPackage(params: SupplierRfqParams): SupplierRfqPackage {
