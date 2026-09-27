@@ -23,17 +23,12 @@ import {
   generateSupplierRfqPackage,
   isIngestibleCategory
 } from "../services/alibabaSourcingEngine";
+import { AlibabaRfqParams } from "../types";
 
 interface AlibabaRfqModalProps {
   isOpen: boolean;
   onClose: () => void;
-  initialParams?: {
-    productTitle?: string;
-    category?: string;
-    targetFobPrice?: number;
-    retailPrice?: number;
-    materials?: string[];
-  };
+  initialParams?: AlibabaRfqParams;
 }
 
 export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({

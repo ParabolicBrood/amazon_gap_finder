@@ -19,11 +19,12 @@ import {
   buildOptimizedListing,
   getUtf8ByteLength
 } from "../services/listingOptimizerEngine";
+import { ListingOptimizerParams } from "../types";
 
 interface ListingOptimizerModalProps {
   isOpen: boolean;
   onClose: () => void;
-  initialParams?: any;
+  initialParams?: ListingOptimizerParams;
   initialInput?: {
     productTitle?: string;
     coreKeyword?: string;
