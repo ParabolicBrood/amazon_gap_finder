@@ -1137,13 +1137,13 @@ export function generateSanitizedCSV(results: BlueOceanKeywordResult[], defaultM
       sanitizeCsvCell(r.keyword),
       sanitizeCsvCell(defaultMarketplace),
       sanitizeCsvCell(r.category || "Grocery & Gourmet Food"),
-      r.estimatedMonthlySearches,
+      sanitizeCsvCell(r.estimatedMonthlySearches),
       sanitizeCsvCell(r.estimatedSearchFrequencyRank ? `#${r.estimatedSearchFrequencyRank.toLocaleString()}` : 'N/A'),
       sanitizeCsvCell(`${r.notInTitlePercent}%`),
       sanitizeCsvCell(reviewBarrier),
       sanitizeCsvCell(`${netMarginPct}%`),
       sanitizeCsvCell(`$${breakEvenCpc.toFixed(2)}`),
-      r.viabilityScore,
+      sanitizeCsvCell(r.viabilityScore),
       sanitizeCsvCell(r.opportunityLevel || r.status)
     ];
   });
