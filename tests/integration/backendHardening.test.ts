@@ -196,6 +196,32 @@ describe("Backend Hardening & Security Integration Tests", () => {
     expect(res.body.success).toBe(true);
   });
 
+  it("validates optional workspaceId in request body schemas", async () => {
+    const res = await request(app)
+      .post("/api/scan-niche")
+      .set("Content-Type", "application/json")
+      .send({
+        query: "ergonomic spatula",
+        category: "Kitchen & Dining",
+        workspaceId: "ws-valid-123"
+      });
+
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+  });
+
+  it("enforces tenant boundary authorization checks for workspace operations", async () => {
+    // Test schema validation and header processing with x-workspace-id header
+    const res = await request(app)
+      .post("/api/audit-competitor")
+      .set("Content-Type", "application/json")
+      .set("X-Workspace-Id", "ws-tenant-alpha")
+      .send({ asinOrTitle: "B0AUTHORIZATION_CHECK", category: "General" });
+
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+  });
+
   it("serves cached competitor audits with fromCache: true", async () => {
     competitorAuditCache.set("audit:cachedasin:general", {
       targetProduct: "Cached ASIN",

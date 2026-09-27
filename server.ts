@@ -132,17 +132,20 @@ const scanNicheSchema = z.object({
   category: z.string().max(100).optional(),
   targetPriceRange: z.string().max(50).optional(),
   minMargin: z.string().max(20).optional(),
+  workspaceId: z.string().max(100).optional(),
 });
 
 const auditCompetitorSchema = z.object({
   asinOrTitle: z.string().min(1, "ASIN or Title is required").max(100),
   category: z.string().max(100).optional(),
+  workspaceId: z.string().max(100).optional(),
 });
 
 const mineReviewsSchema = z.object({
   targetProductOrAsin: z.string().min(1, "Target product or ASIN is required").max(100),
   category: z.string().max(100).optional(),
   materials: z.array(z.string().max(50)).max(10).optional(),
+  workspaceId: z.string().max(100).optional(),
 });
 
 const autocompleteQuerySchema = z.object({
@@ -174,6 +177,7 @@ const generateListingSchema = z.object({
   materials: z.array(z.string().max(100)).max(20).optional(),
   gapKeywords: z.array(z.string().max(200)).max(50).optional(),
   competitorWeaknesses: z.array(z.string().max(300)).max(20).optional(),
+  workspaceId: z.string().max(100).optional(),
 });
 
 function validateBody(schema: z.ZodSchema) {
@@ -238,6 +242,43 @@ async function checkAndConsumeCredit(req: Request, res: Response): Promise<boole
       error: "Authentication required for credit-metered operations."
     });
     return false;
+  }
+
+  // Security: Resource-level / Tenant authorization checking.
+  // Extract target workspace or tenant ID from request headers or body/query params.
+  const targetWorkspaceId = (
+    (req.headers['x-workspace-id'] as string) ||
+    req.body?.workspaceId ||
+    req.query?.workspaceId
+  );
+
+  if (targetWorkspaceId && typeof targetWorkspaceId === 'string' && targetWorkspaceId.trim().length > 0) {
+    const cleanWorkspaceId = targetWorkspaceId.trim();
+
+    // Verify user membership in workspace_memberships or workspace ownership in workspaces
+    const { data: membership, error: memberError } = await serverSupabase
+      .from('workspace_memberships')
+      .select('id')
+      .eq('workspace_id', cleanWorkspaceId)
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    if (memberError || !membership) {
+      const { data: workspace, error: ownerError } = await serverSupabase
+        .from('workspaces')
+        .select('id')
+        .eq('id', cleanWorkspaceId)
+        .eq('owner_id', userId)
+        .maybeSingle();
+
+      if (ownerError || !workspace) {
+        res.status(403).json({
+          success: false,
+          error: "Forbidden: You do not have authorization to access the specified workspace/tenant resource."
+        });
+        return false;
+      }
+    }
   }
 
   try {
