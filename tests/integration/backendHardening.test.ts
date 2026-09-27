@@ -196,6 +196,29 @@ describe("Backend Hardening & Security Integration Tests", () => {
     expect(res.body.success).toBe(true);
   });
 
+  it("enforces resource-level authorization boundaries against cross-tenant userId access attempts", async () => {
+    // Requesting a scan with matching target userId should pass authorization
+    const validRes = await request(app)
+      .post("/api/scan-niche")
+      .set("Content-Type", "application/json")
+      .set("X-Test-User-Id", "user_authenticated_111")
+      .send({ query: "ergonomic desk", userId: "user_authenticated_111" });
+
+    expect(validRes.status).toBe(200);
+    expect(validRes.body.success).toBe(true);
+
+    // Requesting a scan with mismatched target userId should trigger 403 Forbidden
+    const crossTenantRes = await request(app)
+      .post("/api/scan-niche")
+      .set("Content-Type", "application/json")
+      .set("X-Test-User-Id", "user_authenticated_111")
+      .send({ query: "ergonomic desk", userId: "user_victim_999" });
+
+    expect(crossTenantRes.status).toBe(403);
+    expect(crossTenantRes.body.success).toBe(false);
+    expect(crossTenantRes.body.error).toContain("Forbidden");
+  });
+
   it("serves cached competitor audits with fromCache: true", async () => {
     competitorAuditCache.set("audit:cachedasin:general", {
       targetProduct: "Cached ASIN",

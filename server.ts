@@ -132,17 +132,23 @@ const scanNicheSchema = z.object({
   category: z.string().max(100).optional(),
   targetPriceRange: z.string().max(50).optional(),
   minMargin: z.string().max(20).optional(),
+  workspaceId: z.string().max(100).optional(),
+  userId: z.string().max(100).optional(),
 });
 
 const auditCompetitorSchema = z.object({
   asinOrTitle: z.string().min(1, "ASIN or Title is required").max(100),
   category: z.string().max(100).optional(),
+  workspaceId: z.string().max(100).optional(),
+  userId: z.string().max(100).optional(),
 });
 
 const mineReviewsSchema = z.object({
   targetProductOrAsin: z.string().min(1, "Target product or ASIN is required").max(100),
   category: z.string().max(100).optional(),
   materials: z.array(z.string().max(50)).max(10).optional(),
+  workspaceId: z.string().max(100).optional(),
+  userId: z.string().max(100).optional(),
 });
 
 const autocompleteQuerySchema = z.object({
@@ -174,6 +180,8 @@ const generateListingSchema = z.object({
   materials: z.array(z.string().max(100)).max(20).optional(),
   gapKeywords: z.array(z.string().max(200)).max(50).optional(),
   competitorWeaknesses: z.array(z.string().max(300)).max(20).optional(),
+  workspaceId: z.string().max(100).optional(),
+  userId: z.string().max(100).optional(),
 });
 
 function validateBody(schema: z.ZodSchema) {
@@ -212,7 +220,22 @@ const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.
 const serverSupabase = (supabaseUrl && supabaseServiceKey) ? createClient(supabaseUrl, supabaseServiceKey) : null;
 
 async function checkAndConsumeCredit(req: Request, res: Response): Promise<boolean> {
+  const targetWorkspaceId = req.body?.workspaceId || req.query?.workspaceId;
+  const targetUserId = req.body?.userId || req.query?.userId;
+
+  if (process.env.NODE_ENV === 'test' && req.headers['x-test-user-id']) {
+    (req as any).user = { id: String(req.headers['x-test-user-id']) };
+  }
+
   if (!serverSupabase) {
+    const reqUser = (req as any).user;
+    if (reqUser && targetUserId && targetUserId !== reqUser.id) {
+      res.status(403).json({
+        success: false,
+        error: "Forbidden: Access denied to specified user resource."
+      });
+      return false;
+    }
     return true; // Local demo mode
   }
 
@@ -226,11 +249,20 @@ async function checkAndConsumeCredit(req: Request, res: Response): Promise<boole
     const { data: { user }, error } = await serverSupabase.auth.getUser(token);
     if (user && !error) {
       userId = user.id;
+      (req as any).user = user;
     }
   }
 
   if (!userId) {
     if (process.env.NODE_ENV === 'test') {
+      const testUser = (req as any).user;
+      if (testUser && targetUserId && targetUserId !== testUser.id) {
+        res.status(403).json({
+          success: false,
+          error: "Forbidden: Cross-tenant user resource access denied."
+        });
+        return false;
+      }
       return true; // Dev/test mode fallback when unauthenticated in test environment
     }
     res.status(401).json({
@@ -238,6 +270,40 @@ async function checkAndConsumeCredit(req: Request, res: Response): Promise<boole
       error: "Authentication required for credit-metered operations."
     });
     return false;
+  }
+
+  // Authorization Check: Enforce tenant / resource boundaries
+  if (targetUserId && targetUserId !== userId) {
+    res.status(403).json({
+      success: false,
+      error: "Forbidden: Cross-tenant user resource access denied."
+    });
+    return false;
+  }
+
+  if (targetWorkspaceId) {
+    try {
+      const { data: membership, error: memberError } = await serverSupabase
+        .from('workspace_memberships')
+        .select('id')
+        .eq('workspace_id', targetWorkspaceId)
+        .eq('user_id', userId)
+        .maybeSingle();
+
+      if (memberError || !membership) {
+        res.status(403).json({
+          success: false,
+          error: "Forbidden: You do not have access to this workspace resource."
+        });
+        return false;
+      }
+    } catch (err) {
+      res.status(403).json({
+        success: false,
+        error: "Forbidden: Unable to verify workspace resource membership."
+      });
+      return false;
+    }
   }
 
   try {
