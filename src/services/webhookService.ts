@@ -389,23 +389,31 @@ export async function dispatchWebhook(
 export async function dispatchBlueOceanGap(
   result: BlueOceanKeywordResult
 ): Promise<WebhookDispatchLog[]> {
-  const endpoints = getWebhookEndpoints().filter(ep => ep.enabled && ep.events.blueOceanGapFound);
-  const logs: WebhookDispatchLog[] = [];
-
-  for (const ep of endpoints) {
-    if (
+  const eligibleEndpoints = getWebhookEndpoints().filter(
+    ep =>
+      ep.enabled &&
+      ep.events.blueOceanGapFound &&
       result.viabilityScore >= ep.minViabilityThreshold &&
       result.notInTitlePercent >= ep.minGapThreshold &&
       result.estimatedMonthlySearches >= ep.minVolumeThreshold
-    ) {
-      try {
-        const log = await dispatchWebhook(ep, 'BLUE_OCEAN_GAP_DISCOVERED', result);
-        logs.push(log);
-      } catch (e) {
-        console.error(`Failed dispatching to webhook ${ep.name}:`, e);
-      }
-    }
+  );
+
+  if (eligibleEndpoints.length === 0) {
+    return [];
   }
+
+  const results = await Promise.allSettled(
+    eligibleEndpoints.map(ep => dispatchWebhook(ep, 'BLUE_OCEAN_GAP_DISCOVERED', result))
+  );
+
+  const logs: WebhookDispatchLog[] = [];
+  results.forEach((res, index) => {
+    if (res.status === 'fulfilled') {
+      logs.push(res.value);
+    } else {
+      console.error(`Failed dispatching to webhook ${eligibleEndpoints[index].name}:`, res.reason);
+    }
+  });
 
   return logs;
 }
@@ -417,25 +425,31 @@ export async function dispatchAutoPilotPrimeGap(
   result: BlueOceanKeywordResult,
   category: string
 ): Promise<WebhookDispatchLog[]> {
-  const endpoints = getWebhookEndpoints().filter(ep => ep.enabled && ep.events.autoPilotPrimeGap);
-  const logs: WebhookDispatchLog[] = [];
-
-  for (const ep of endpoints) {
-    if (
+  const eligibleEndpoints = getWebhookEndpoints().filter(
+    ep =>
+      ep.enabled &&
+      ep.events.autoPilotPrimeGap &&
       result.viabilityScore >= ep.minViabilityThreshold &&
       result.notInTitlePercent >= ep.minGapThreshold
-    ) {
-      try {
-        const log = await dispatchWebhook(ep, 'AUTOPILOT_PRIME_GAP_VERIFIED', {
-          ...result,
-          sessionCategory: category
-        });
-        logs.push(log);
-      } catch (e) {
-        console.error(`Failed auto-pilot dispatch to webhook ${ep.name}:`, e);
-      }
-    }
+  );
+
+  if (eligibleEndpoints.length === 0) {
+    return [];
   }
+
+  const payload = { ...result, sessionCategory: category };
+  const results = await Promise.allSettled(
+    eligibleEndpoints.map(ep => dispatchWebhook(ep, 'AUTOPILOT_PRIME_GAP_VERIFIED', payload))
+  );
+
+  const logs: WebhookDispatchLog[] = [];
+  results.forEach((res, index) => {
+    if (res.status === 'fulfilled') {
+      logs.push(res.value);
+    } else {
+      console.error(`Failed auto-pilot dispatch to webhook ${eligibleEndpoints[index].name}:`, res.reason);
+    }
+  });
 
   return logs;
 }
