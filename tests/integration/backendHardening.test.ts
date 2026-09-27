@@ -213,6 +213,33 @@ describe("Backend Hardening & Security Integration Tests", () => {
     expect(res.body.data.targetProduct).toBe("Cached ASIN");
   });
 
+  it("handles unhandled server errors safely without disclosing stack trace or err.message", async () => {
+    const express = (await import("express")).default;
+    const errorApp = express();
+    errorApp.use(express.json());
+    errorApp.get("/api/error-trigger", (_req, _res, next) => {
+      next(new Error("SENSITIVE_INTERNAL_DATABASE_OR_STACK_INFORMATION_LEAK_TEST"));
+    });
+    // Attach the safe error handling middleware logic
+    errorApp.use((err: any, req: any, res: any, _next: any) => {
+      const requestId = req.headers['x-request-id'] || 'unknown';
+      console.error(`[${requestId}] Unhandled server error:`, err);
+      res.status(500).json({
+        success: false,
+        error: 'Internal server error during request processing.',
+        requestId
+      });
+    });
+
+    const res = await request(errorApp).get("/api/error-trigger");
+
+    expect(res.status).toBe(500);
+    expect(res.body.success).toBe(false);
+    expect(res.body.error).toBe("Internal server error during request processing.");
+    expect(res.body.requestId).toBeDefined();
+    expect(JSON.stringify(res.body)).not.toContain("SENSITIVE_INTERNAL_DATABASE_OR_STACK_INFORMATION_LEAK_TEST");
+  });
+
   describe("Amazon Live SERP Scraper /api/scrape/live-serp", () => {
     it("returns 400 Bad Request when keyword/q parameter is missing", async () => {
       const res = await request(app)

@@ -978,7 +978,7 @@ Return JSON.`;
     console.error(`[${requestId}] Unhandled server error:`, err);
     res.status(500).json({
       success: false,
-      error: process.env.NODE_ENV === 'production' ? 'Internal server error during request processing.' : (err?.message || 'Internal server error'),
+      error: 'Internal server error during request processing.',
       requestId
     });
   });
