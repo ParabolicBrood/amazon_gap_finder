@@ -132,17 +132,20 @@ const scanNicheSchema = z.object({
   category: z.string().max(100).optional(),
   targetPriceRange: z.string().max(50).optional(),
   minMargin: z.string().max(20).optional(),
+  workspaceId: z.string().max(100).optional(),
 });
 
 const auditCompetitorSchema = z.object({
   asinOrTitle: z.string().min(1, "ASIN or Title is required").max(100),
   category: z.string().max(100).optional(),
+  workspaceId: z.string().max(100).optional(),
 });
 
 const mineReviewsSchema = z.object({
   targetProductOrAsin: z.string().min(1, "Target product or ASIN is required").max(100),
   category: z.string().max(100).optional(),
   materials: z.array(z.string().max(50)).max(10).optional(),
+  workspaceId: z.string().max(100).optional(),
 });
 
 const autocompleteQuerySchema = z.object({
@@ -238,6 +241,37 @@ async function checkAndConsumeCredit(req: Request, res: Response): Promise<boole
       error: "Authentication required for credit-metered operations."
     });
     return false;
+  }
+
+  // Resource / Tenant Authorization Check:
+  // If workspaceId is provided in request body, query params, or x-workspace-id header,
+  // ensure the authenticated user holds valid workspace membership.
+  const workspaceId = (req.body?.workspaceId as string) || (req.query?.workspaceId as string) || (req.headers['x-workspace-id'] as string);
+
+  if (workspaceId) {
+    try {
+      const { data: membership, error: memError } = await serverSupabase
+        .from('workspace_memberships')
+        .select('id')
+        .eq('workspace_id', workspaceId)
+        .eq('user_id', userId)
+        .maybeSingle();
+
+      if (memError || !membership) {
+        res.status(403).json({
+          success: false,
+          error: "Authorization Error: You do not have permission to access resources in this workspace."
+        });
+        return false;
+      }
+    } catch (authzErr) {
+      console.warn("Workspace authorization check warning:", authzErr);
+      res.status(403).json({
+        success: false,
+        error: "Authorization Error: You do not have permission to access resources in this workspace."
+      });
+      return false;
+    }
   }
 
   try {
