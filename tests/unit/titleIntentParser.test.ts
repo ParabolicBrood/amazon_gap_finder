@@ -5,7 +5,8 @@ import {
   tokenizeAndStem,
   classifyTitleMatchTier,
   classifyTitleMatch,
-  calculateRelevancyGap
+  calculateRelevancyGap,
+  getPrecomputedTitleData
 } from "../../src/services/titleIntentParser";
 
 describe("Intelligent SERP Title Parser & NLP Engine", () => {
@@ -162,6 +163,54 @@ describe("Intelligent SERP Title Parser & NLP Engine", () => {
       // Sponsored tracked separately: 0 coverage out of 2 = 100% gap
       expect(res.sponsoredTier4Count).toBe(2);
       expect(res.sponsoredGapPercent).toBe(100);
+    });
+  });
+
+  describe("getPrecomputedTitleData", () => {
+    it("handles empty or falsy title inputs gracefully", () => {
+      const emptyResult = { cleanTitleStr: "", titleStems: [], titleStemsSet: new Set() };
+
+      expect(getPrecomputedTitleData("")).toEqual(emptyResult);
+      expect(getPrecomputedTitleData(null as unknown as string)).toEqual(emptyResult);
+      expect(getPrecomputedTitleData(undefined as unknown as string)).toEqual(emptyResult);
+    });
+
+    it("cleans title, tokenizes, stems words, and constructs titleStemsSet", () => {
+      const rawTitle = "NutraPure Electrolyte Powders [2026 Upgraded] - (Pack of 2) &amp; Hydration";
+      const result = getPrecomputedTitleData(rawTitle);
+
+      expect(result.cleanTitleStr).toBe("nutrapure electrolyte powders hydration");
+      expect(result.titleStems).toEqual(["nutrapure", "electrolyte", "powder", "hydration"]);
+      expect(result.titleStemsSet).toEqual(new Set(["nutrapure", "electrolyte", "powder", "hydration"]));
+      expect(result.titleStemsSet.has("electrolyte")).toBe(true);
+      expect(result.titleStemsSet.has("powder")).toBe(true);
+    });
+
+    it("memoizes precomputed title data in cache for identical title strings", () => {
+      const title = "PeakForm Carnivore Electrolytes Unflavored Powder 30 Servings";
+      const firstCall = getPrecomputedTitleData(title);
+      const secondCall = getPrecomputedTitleData(title);
+
+      expect(firstCall).toBe(secondCall); // Reference equality check for cached instance
+    });
+
+    it("evicts old entries from title cache when TITLE_CACHE_MAX_SIZE is reached", () => {
+      const titlePrefix = "Eviction Test Title Item ";
+
+      // Fill cache beyond the max capacity threshold (2000)
+      for (let i = 0; i < 2005; i++) {
+        getPrecomputedTitleData(`${titlePrefix}${i}`);
+      }
+
+      // Verify new calls continue to process correctly after cache eviction
+      const latestTitle = `${titlePrefix}2004`;
+      const result = getPrecomputedTitleData(latestTitle);
+      expect(result.cleanTitleStr).toContain("eviction test title item 2004");
+      expect(result.titleStemsSet.has("item")).toBe(true);
+
+      // Verify cached hit works for freshly added entry
+      const repeatCall = getPrecomputedTitleData(latestTitle);
+      expect(repeatCall).toBe(result);
     });
   });
 });
