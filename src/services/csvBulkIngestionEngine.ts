@@ -254,6 +254,7 @@ export function processCsvStream(
       }
     });
 
+    // Typed stream error tracking using strictly typed 'unknown' instead of 'any'
     let streamError: unknown = null;
 
     const isPrematureCloseError = (err: unknown): boolean => {

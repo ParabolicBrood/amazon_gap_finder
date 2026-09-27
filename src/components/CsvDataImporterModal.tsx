@@ -22,6 +22,7 @@ import {
   ReportSourceType,
   HeaderMapping,
   ImportProfile,
+  ParsedRowResult,
   parseAndScoreCsvKeywordsAdvanced,
   getSavedImportProfiles,
   saveImportProfile,
@@ -34,7 +35,7 @@ interface CsvDataImporterModalProps {
   isOpen: boolean;
   onClose: () => void;
   onImportGaps?: (results: BlueOceanKeywordResult[]) => void;
-  onImportComplete?: (imported: any) => void;
+  onImportComplete?: (imported: BlueOceanKeywordResult[]) => void;
   existingKeywords?: string[];
 }
 
@@ -125,7 +126,7 @@ export const CsvDataImporterModal: React.FC<CsvDataImporterModalProps> = ({
       setFileName(`${fileArray.length} Files Ingested (${fileArray[0].name}${fileArray.length > 1 ? '...' : ''})`);
 
       // Parse single file or aggregated result
-      const existingMap = new Map<string, any>();
+      const existingMap = new Map<string, { keyword: string }>();
       existingKeywords.forEach(k => existingMap.set(k.toLowerCase(), { keyword: k }));
 
       const res = parseAndScoreCsvKeywordsAdvanced(
@@ -196,7 +197,7 @@ bamboo matcha scoop,"$8,200",340`;
 
   const handleRunValidationAndPreview = () => {
     if (!rawFileContent) return;
-    const existingMap = new Map<string, any>();
+    const existingMap = new Map<string, { keyword: string }>();
     existingKeywords.forEach(k => existingMap.set(k.toLowerCase(), { keyword: k }));
 
     const res = parseAndScoreCsvKeywordsAdvanced(
@@ -378,7 +379,7 @@ bamboo matcha scoop,"$8,200",340`;
                   ref={dirInputRef}
                   type="file"
                   multiple
-                  {...({ webkitdirectory: "", directory: "" } as any)}
+                  {...({ webkitdirectory: "", directory: "" } as React.InputHTMLAttributes<HTMLInputElement>)}
                   className="hidden"
                   onChange={e => e.target.files && handleMultipleFiles(e.target.files)}
                 />
@@ -624,19 +625,25 @@ bamboo matcha scoop,"$8,200",340`;
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-neutral-200 font-medium">
-                      {(bulkRecords.length > 0 ? bulkRecords : filteredRows).slice(0, 100).map((r: any, idx) => (
-                        <tr key={idx} className="hover:bg-neutral-50">
-                          <td className="py-2 px-3 font-bold text-neutral-900">{r.keyword}</td>
-                          <td className="py-2 px-3 font-mono">{(r.searchVolume ?? r.volume)?.toLocaleString() || '-'}</td>
-                          <td className="py-2 px-3 font-mono">{(r.sfr) ? `#${r.sfr.toLocaleString()}` : '-'}</td>
-                          <td className="py-2 px-3 text-neutral-500 font-mono text-[11px]">{r.sourceFile || fileName || 'upload.csv'}</td>
-                          <td className="py-2 px-3">
-                            <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
-                              CLEAN & SANITIZED
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
+                      {(bulkRecords.length > 0 ? bulkRecords : filteredRows).slice(0, 100).map((item: IngestedKeywordRecord | ParsedRowResult, idx) => {
+                        const keyword = item.keyword;
+                        const volume = 'searchVolume' in item ? item.searchVolume : item.volume;
+                        const sfr = item.sfr;
+                        const sourceFile = 'sourceFile' in item ? item.sourceFile : (fileName || 'upload.csv');
+                        return (
+                          <tr key={idx} className="hover:bg-neutral-50">
+                            <td className="py-2 px-3 font-bold text-neutral-900">{keyword}</td>
+                            <td className="py-2 px-3 font-mono">{volume !== undefined && volume !== null ? volume.toLocaleString() : '-'}</td>
+                            <td className="py-2 px-3 font-mono">{sfr ? `#${sfr.toLocaleString()}` : '-'}</td>
+                            <td className="py-2 px-3 text-neutral-500 font-mono text-[11px]">{sourceFile}</td>
+                            <td className="py-2 px-3">
+                              <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
+                                CLEAN & SANITIZED
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -734,13 +741,13 @@ bamboo matcha scoop,"$8,200",340`;
 
                 <div className="space-y-2 pt-2">
                   {[
-                    { id: 'merge', title: 'Smart Merge / Retain Version History', desc: 'Combines metrics and keeps highest confidence score.' },
-                    { id: 'overwrite', title: 'Overwrite Existing Records', desc: 'Updates existing watchlist records with freshly imported CSV metrics.' },
-                    { id: 'skip', title: 'Skip Duplicates', desc: 'Preserves existing watchlist items and ignores matching imported rows.' }
+                    { id: 'merge' as const, title: 'Smart Merge / Retain Version History', desc: 'Combines metrics and keeps highest confidence score.' },
+                    { id: 'overwrite' as const, title: 'Overwrite Existing Records', desc: 'Updates existing watchlist records with freshly imported CSV metrics.' },
+                    { id: 'skip' as const, title: 'Skip Duplicates', desc: 'Preserves existing watchlist items and ignores matching imported rows.' }
                   ].map(opt => (
                     <label
                       key={opt.id}
-                      onClick={() => setConflictResolution(opt.id as any)}
+                      onClick={() => setConflictResolution(opt.id)}
                       className={`flex items-start gap-3 p-3 rounded-xl border-2 cursor-pointer transition-all ${
                         conflictResolution === opt.id ? 'border-purple-600 bg-purple-50/50' : 'border-neutral-300 hover:border-neutral-900 bg-white'
                       }`}
@@ -749,7 +756,7 @@ bamboo matcha scoop,"$8,200",340`;
                         type="radio"
                         name="conflictRes"
                         checked={conflictResolution === opt.id}
-                        onChange={() => setConflictResolution(opt.id as any)}
+                        onChange={() => setConflictResolution(opt.id)}
                         className="mt-0.5"
                       />
                       <div>
