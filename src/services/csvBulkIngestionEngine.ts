@@ -256,6 +256,10 @@ export function processCsvStream(
 
     let streamError: unknown = null;
 
+    /**
+     * Type guard to safely check whether a stream exception is a premature close
+     * or closed readline interface without relying on untyped `any`.
+     */
     const isPrematureCloseError = (err: unknown): boolean => {
       if (err && typeof err === 'object') {
         const errorObj = err as { code?: string; message?: string };

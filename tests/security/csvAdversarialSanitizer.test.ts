@@ -157,7 +157,7 @@ describe('Adversarial CSV Security & Threat Neutralization Test Suite', () => {
 
       const customStream = new Readable({
         read() {
-          const err: any = new Error('Stream closed prematurely');
+          const err = new Error('Stream closed prematurely') as Error & { code?: string };
           err.code = 'ERR_STREAM_PREMATURE_CLOSE';
           this.destroy(err);
         }
@@ -180,7 +180,7 @@ describe('Adversarial CSV Security & Threat Neutralization Test Suite', () => {
 
       const customStream = new Readable({
         read() {
-          const err: any = new Error('readline was closed');
+          const err = new Error('readline was closed');
           this.destroy(err);
         }
       });
@@ -251,7 +251,7 @@ describe('Adversarial CSV Security & Threat Neutralization Test Suite', () => {
         expect(result.records.length).toBeGreaterThan(0);
 
         // Verify zero object pollution
-        const plainObj: any = {};
+        const plainObj: Record<string, unknown> = {};
         expect(plainObj.polluted).toBeUndefined();
 
         // Assert execution completed within performance budget
