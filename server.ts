@@ -15,6 +15,7 @@ import { parseAmazonSerpHtml, DEFAULT_BROWSER_HEADERS, getMarketplaceLocalizatio
 import { serpSnapshotCacheManager, generateSnapshotCacheKey, AmazonLiveBlockedException } from "./src/services/serpSnapshotEngine";
 import { executeBulkIngestionPipelineAsync, BulkFilePayload } from "./src/services/csvBulkIngestionEngine";
 import { sanitizeFileName } from "./src/services/security/csvSanitizer";
+import { getWorkspaceMembers } from "./src/services/workspaceService";
 import {
   fetchLiveAutocompleteStream,
   getRotatingBrowserHeaders,
@@ -132,17 +133,20 @@ const scanNicheSchema = z.object({
   category: z.string().max(100).optional(),
   targetPriceRange: z.string().max(50).optional(),
   minMargin: z.string().max(20).optional(),
+  workspaceId: z.string().max(100).optional(),
 });
 
 const auditCompetitorSchema = z.object({
   asinOrTitle: z.string().min(1, "ASIN or Title is required").max(100),
   category: z.string().max(100).optional(),
+  workspaceId: z.string().max(100).optional(),
 });
 
 const mineReviewsSchema = z.object({
   targetProductOrAsin: z.string().min(1, "Target product or ASIN is required").max(100),
   category: z.string().max(100).optional(),
   materials: z.array(z.string().max(50)).max(10).optional(),
+  workspaceId: z.string().max(100).optional(),
 });
 
 const autocompleteQuerySchema = z.object({
@@ -174,6 +178,7 @@ const generateListingSchema = z.object({
   materials: z.array(z.string().max(100)).max(20).optional(),
   gapKeywords: z.array(z.string().max(200)).max(50).optional(),
   competitorWeaknesses: z.array(z.string().max(300)).max(20).optional(),
+  workspaceId: z.string().max(100).optional(),
 });
 
 function validateBody(schema: z.ZodSchema) {
@@ -212,16 +217,14 @@ const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.
 const serverSupabase = (supabaseUrl && supabaseServiceKey) ? createClient(supabaseUrl, supabaseServiceKey) : null;
 
 async function checkAndConsumeCredit(req: Request, res: Response): Promise<boolean> {
-  if (!serverSupabase) {
-    return true; // Local demo mode
-  }
+  const workspaceId = (req.body?.workspaceId || req.headers['x-workspace-id'] || req.headers['workspace-id']) as string | undefined;
 
   // Security: Extract authenticated user ID strictly from verified Supabase Bearer token.
   // Do not trust arbitrary client headers (e.g. x-user-id) to prevent identity spoofing.
   const authHeader = req.headers.authorization;
   let userId: string | null = null;
 
-  if (authHeader && authHeader.startsWith('Bearer ')) {
+  if (serverSupabase && authHeader && authHeader.startsWith('Bearer ')) {
     const token = authHeader.substring(7);
     const { data: { user }, error } = await serverSupabase.auth.getUser(token);
     if (user && !error) {
@@ -229,15 +232,53 @@ async function checkAndConsumeCredit(req: Request, res: Response): Promise<boole
     }
   }
 
+  if (!userId && (process.env.NODE_ENV === 'test' || !serverSupabase)) {
+    userId = (req.headers['x-test-user-id'] as string) || (req.body?.userId as string) || 'user-local-owner';
+  }
+
   if (!userId) {
-    if (process.env.NODE_ENV === 'test') {
-      return true; // Dev/test mode fallback when unauthenticated in test environment
-    }
     res.status(401).json({
       success: false,
       error: "Authentication required for credit-metered operations."
     });
     return false;
+  }
+
+  // Security Resource Boundary: Check tenant/workspace authorization if workspaceId is provided
+  if (workspaceId) {
+    let isAuthorized = false;
+    if (serverSupabase) {
+      try {
+        const { data: membership, error } = await serverSupabase
+          .from('workspace_memberships')
+          .select('id')
+          .eq('workspace_id', workspaceId)
+          .eq('user_id', userId)
+          .maybeSingle();
+
+        if (!error && membership) {
+          isAuthorized = true;
+        }
+      } catch (err) {
+        console.warn("Workspace authorization check warning:", err);
+      }
+    } else {
+      // Local or test environment membership verification
+      const members = await getWorkspaceMembers(workspaceId);
+      isAuthorized = members.some(m => m.userId === userId);
+    }
+
+    if (!isAuthorized) {
+      res.status(403).json({
+        success: false,
+        error: "Forbidden: User is not authorized to access or perform operations in the specified workspace."
+      });
+      return false;
+    }
+  }
+
+  if (!serverSupabase) {
+    return true; // Local demo mode
   }
 
   try {
@@ -719,7 +760,8 @@ Return a structured JSON object adhering strictly to the schema.`;
   });
 
   // AI Listing Optimizer Endpoint with Input Validation & Rate Limiting
-  app.post("/api/generate-listing", createAiRateLimiter(30), validateBody(generateListingSchema), (req, res) => {
+  app.post("/api/generate-listing", createAiRateLimiter(30), validateBody(generateListingSchema), async (req, res) => {
+    if (!await checkAndConsumeCredit(req, res)) return;
     return res.json({ success: true, synthesized: true, source: "deterministic-math-engine" });
   });
 
