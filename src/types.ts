@@ -481,6 +481,7 @@ declare global {
 }
 
 export interface ReviewMinerParams {
+  targetProductOrAsin?: string;
   productTitle?: string;
   coreKeyword?: string;
   category?: string;

@@ -11,11 +11,13 @@ const STORAGE_KEY_WEBHOOKS = 'fba_gap_finder_webhooks_v1';
 const STORAGE_KEY_CONFIG = 'fba_gap_finder_integrations_config_v1';
 const STORAGE_KEY_LOGS = 'fba_gap_finder_webhook_logs_v1';
 
+const envSpApiClientId = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_AMAZON_SP_API_CLIENT_ID) || '';
+
 export const DEFAULT_INTEGRATIONS_CONFIG: AppIntegrationsConfig = {
   keepaApiKey: '',
   keepaConnected: false,
-  spApiLwaClientId: '',
-  spApiConnected: false,
+  spApiLwaClientId: envSpApiClientId,
+  spApiConnected: envSpApiClientId.length > 10,
   helium10Token: '',
   helium10Connected: false,
   enableLiveProxy: true,

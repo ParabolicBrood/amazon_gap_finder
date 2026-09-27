@@ -1245,7 +1245,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   <div className="pt-2">
                     <input
                       type="text"
-                      placeholder="amzn1.application-oa2-client.xxxxxx"
+                      placeholder="amzn1.application-oa2-client.0123456789abcdef0123456789abcdef"
                       value={config.spApiLwaClientId}
                       onChange={(e) => setConfig(c => ({ ...c, spApiLwaClientId: e.target.value, spApiConnected: e.target.value.length > 10 }))}
                       className="px-3 py-1.5 rounded-xl border border-neutral-900 text-xs font-mono w-full max-w-md bg-white"
