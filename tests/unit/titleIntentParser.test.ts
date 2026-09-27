@@ -5,7 +5,8 @@ import {
   tokenizeAndStem,
   classifyTitleMatchTier,
   classifyTitleMatch,
-  calculateRelevancyGap
+  calculateRelevancyGap,
+  extractKeywordTokens
 } from "../../src/services/titleIntentParser";
 
 describe("Intelligent SERP Title Parser & NLP Engine", () => {
@@ -39,6 +40,47 @@ describe("Intelligent SERP Title Parser & NLP Engine", () => {
 
     expect(tokenizeAndStem("running shoes for men")).toEqual(["run", "shoe", "men"]);
     expect(tokenizeAndStem("electrolyte powders")).toEqual(["electrolyte", "powder"]);
+  });
+
+  describe("extractKeywordTokens", () => {
+    it("returns an empty array when given empty, whitespace-only, or falsy input", () => {
+      expect(extractKeywordTokens("")).toEqual([]);
+      expect(extractKeywordTokens("   ")).toEqual([]);
+      expect(extractKeywordTokens(null as unknown as string)).toEqual([]);
+      expect(extractKeywordTokens(undefined as unknown as string)).toEqual([]);
+    });
+
+    it("decodes HTML entities before tokenizing", () => {
+      expect(extractKeywordTokens("powder &amp; liquid")).toEqual(["powder", "liquid"]);
+      expect(extractKeywordTokens("rock &quot;n&quot; roll")).toEqual(["rock", "n", "roll"]);
+      expect(extractKeywordTokens("cat&#39;s food")).toEqual(["cat", "s", "food"]);
+    });
+
+    it("strips punctuation and normalizes uppercase, non-alphanumeric characters, and whitespace", () => {
+      expect(extractKeywordTokens("  ELECTROLYTE-POWDER, 100% NATURAL!  ")).toEqual([
+        "electrolyte",
+        "powder",
+        "100",
+        "natural"
+      ]);
+    });
+
+    it("filters out common stop words while retaining core tokens", () => {
+      // "for", "with", "and", "the", "in", "of", "to", "a" are stop words
+      expect(extractKeywordTokens("tea for weight loss with lemon and honey")).toEqual([
+        "tea",
+        "weight",
+        "loss",
+        "lemon",
+        "honey"
+      ]);
+      expect(extractKeywordTokens("a bottle of the best water")).toEqual(["bottle", "best", "water"]);
+    });
+
+    it("falls back to raw tokens when input consists exclusively of stop words", () => {
+      expect(extractKeywordTokens("for with and")).toEqual(["for", "with", "and"]);
+      expect(extractKeywordTokens("in the of to")).toEqual(["in", "the", "of", "to"]);
+    });
   });
 
   describe("Multi-Tier Linguistic Stemming & Token Matching Hierarchy", () => {
