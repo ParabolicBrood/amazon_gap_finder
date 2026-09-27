@@ -3,7 +3,8 @@ import {
   DEFAULT_AMAZON_TAXONOMY,
   getCachedTaxonomy,
   setCachedTaxonomy,
-  flattenTaxonomySubCategories
+  flattenTaxonomySubCategories,
+  parseAmazonDirectoryHtml
 } from "../../src/services/amazonTaxonomyCrawler";
 
 describe("Amazon Category Taxonomy Crawler & Cache", () => {
@@ -38,5 +39,27 @@ describe("Amazon Category Taxonomy Crawler & Cache", () => {
     const cached = getCachedTaxonomy();
     expect(cached).toBeDefined();
     expect(cached?.length).toBe(DEFAULT_AMAZON_TAXONOMY.length);
+  });
+
+  it("parses directory HTML and merges default taxonomy efficiently", () => {
+    // Generate synthetic HTML containing 200 departments
+    let htmlContent = "<html><body><select>";
+    for (let i = 0; i < 200; i++) {
+      htmlContent += `<option value="search-alias=dept-${i}">Department Name ${i}</option>`;
+      htmlContent += `<a href="/s?i=dept-${i}&ref=foo">Department Name ${i}</a>`;
+    }
+    htmlContent += "</select></body></html>";
+
+    const startTime = performance.now();
+    const iterations = 500;
+    let lastResult: ReturnType<typeof parseAmazonDirectoryHtml> = [];
+
+    for (let k = 0; k < iterations; k++) {
+      lastResult = parseAmazonDirectoryHtml(htmlContent, "com");
+    }
+    const durationMs = performance.now() - startTime;
+
+    expect(lastResult.length).toBeGreaterThanOrEqual(200);
+    console.log(`[Benchmark Baseline] ${iterations} iterations of parseAmazonDirectoryHtml (200 depts) took ${durationMs.toFixed(2)}ms`);
   });
 });
