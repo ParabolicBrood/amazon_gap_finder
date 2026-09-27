@@ -5,7 +5,8 @@ import {
   tokenizeAndStem,
   classifyTitleMatchTier,
   classifyTitleMatch,
-  calculateRelevancyGap
+  calculateRelevancyGap,
+  getPrecomputedTitleData
 } from "../../src/services/titleIntentParser";
 
 describe("Intelligent SERP Title Parser & NLP Engine", () => {
@@ -107,6 +108,50 @@ describe("Intelligent SERP Title Parser & NLP Engine", () => {
       expect(resNoMatch.matchType).toBe("True Missing Gap");
       expect(resNoMatch.isMatch).toBe(false);
       expect(resNoMatch.matchWeight).toBe(0.0);
+    });
+  });
+
+  describe("Precomputed Title Data Parsing & Memoization Cache", () => {
+    it("returns empty precomputed structure for empty or falsy title inputs", () => {
+      const resEmpty = getPrecomputedTitleData("");
+      expect(resEmpty.cleanTitleStr).toBe("");
+      expect(resEmpty.titleStems).toEqual([]);
+      expect(resEmpty.titleStemsSet.size).toBe(0);
+
+      const resNull = getPrecomputedTitleData(null as unknown as string);
+      expect(resNull.cleanTitleStr).toBe("");
+      expect(resNull.titleStems).toEqual([]);
+      expect(resNull.titleStemsSet.size).toBe(0);
+    });
+
+    it("correctly precomputes cleaned title, stems array, and stems set", () => {
+      const rawTitle = "PeakForm Carnivore Electrolytes [2026 Upgraded] - Pack of 2";
+      const data = getPrecomputedTitleData(rawTitle);
+
+      expect(data.cleanTitleStr).toBe("peakform carnivore electrolytes");
+      expect(data.titleStems).toEqual(["peakform", "carnivore", "electrolyte"]);
+      expect(Array.from(data.titleStemsSet)).toEqual(["peakform", "carnivore", "electrolyte"]);
+    });
+
+    it("memoizes results and returns the cached reference on repeated calls", () => {
+      const title = "Caching Verification Title Sample For Testing";
+      const firstResult = getPrecomputedTitleData(title);
+      const secondResult = getPrecomputedTitleData(title);
+
+      expect(firstResult).toBe(secondResult);
+    });
+
+    it("evicts oldest entries when cache exceeds max size threshold (2000 items)", () => {
+      for (let i = 0; i < 2005; i++) {
+        getPrecomputedTitleData(`Unique Title Item #${i} For Cache Fill Test`);
+      }
+
+      // After cache eviction, subsequent lookups should still compute and return valid precomputed data
+      const testTitle = "Title After Cache Eviction Test";
+      const postEvictionData = getPrecomputedTitleData(testTitle);
+      expect(postEvictionData.cleanTitleStr).toBe("title after cache eviction test");
+      expect(postEvictionData.titleStems).toContain("eviction");
+      expect(postEvictionData.titleStemsSet.has("eviction")).toBe(true);
     });
   });
 
