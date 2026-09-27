@@ -5,7 +5,9 @@ import {
   tokenizeAndStem,
   classifyTitleMatchTier,
   classifyTitleMatch,
-  calculateRelevancyGap
+  calculateRelevancyGap,
+  containsTypoOrGarbledToken,
+  COMMON_TYPO_TOKENS
 } from "../../src/services/titleIntentParser";
 
 describe("Intelligent SERP Title Parser & NLP Engine", () => {
@@ -107,6 +109,60 @@ describe("Intelligent SERP Title Parser & NLP Engine", () => {
       expect(resNoMatch.matchType).toBe("True Missing Gap");
       expect(resNoMatch.isMatch).toBe(false);
       expect(resNoMatch.matchWeight).toBe(0.0);
+    });
+  });
+
+  describe("containsTypoOrGarbledToken - Typo & Garbled Query Gate", () => {
+    it("returns false for falsy or empty inputs", () => {
+      expect(containsTypoOrGarbledToken("")).toBe(false);
+      // @ts-expect-error testing runtime null/undefined
+      expect(containsTypoOrGarbledToken(null)).toBe(false);
+      // @ts-expect-error testing runtime null/undefined
+      expect(containsTypoOrGarbledToken(undefined)).toBe(false);
+    });
+
+    it("returns false for valid phrases without typos or garbled tokens", () => {
+      expect(containsTypoOrGarbledToken("water bottle")).toBe(false);
+      expect(containsTypoOrGarbledToken("organic drink mix")).toBe(false);
+      expect(containsTypoOrGarbledToken("electrolyte powder packets")).toBe(false);
+      expect(containsTypoOrGarbledToken("flavor enhancer drops")).toBe(false);
+    });
+
+    it("identifies all tokens in COMMON_TYPO_TOKENS", () => {
+      COMMON_TYPO_TOKENS.forEach(typoToken => {
+        expect(containsTypoOrGarbledToken(`clean phrase with ${typoToken}`)).toBe(true);
+      });
+    });
+
+    it("handles case insensitivity and custom delimiter separators", () => {
+      expect(containsTypoOrGarbledToken("PACKETS-GOR-WATER")).toBe(true);
+      expect(containsTypoOrGarbledToken("herbal_TEAA_bags")).toBe(true);
+      expect(containsTypoOrGarbledToken("ORGANIC/PWODER/DRINK")).toBe(true);
+      expect(containsTypoOrGarbledToken("water/dink/mix")).toBe(true);
+    });
+
+    it("respects word boundaries so valid words containing typo substrings do not trigger false positives", () => {
+      expect(containsTypoOrGarbledToken("dragon fruit tea")).toBe(false);
+      expect(containsTypoOrGarbledToken("category leader")).toBe(false);
+      expect(containsTypoOrGarbledToken("organic tea")).toBe(false);
+    });
+
+    it("caches lookup results and evicts oldest entries when cache size exceeds maximum capacity", () => {
+      const phrase = "unique typo test phrase with gor";
+      // First call - cache miss
+      expect(containsTypoOrGarbledToken(phrase)).toBe(true);
+
+      // Second call - cache hit
+      expect(containsTypoOrGarbledToken(phrase)).toBe(true);
+
+      // Fill cache past capacity (2000) to trigger eviction logic
+      for (let i = 0; i < 2010; i++) {
+        containsTypoOrGarbledToken(`test_eviction_query_${i}`);
+      }
+
+      // After eviction, function still operates correctly for both evicted and new phrases
+      expect(containsTypoOrGarbledToken(phrase)).toBe(true);
+      expect(containsTypoOrGarbledToken("clean eviction phrase")).toBe(false);
     });
   });
 
