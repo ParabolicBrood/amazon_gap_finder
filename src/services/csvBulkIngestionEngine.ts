@@ -320,7 +320,7 @@ export async function executeBulkIngestionPipelineAsync(files: BulkFilePayload[]
       chunk.map(async (filePayload) => {
         let inputStream: Readable | null = null;
 
-        if (filePayload.filepath && fs.existsSync(filePayload.filepath)) {
+        if (filePayload.filepath) {
           inputStream = fs.createReadStream(filePayload.filepath, { encoding: 'utf-8' });
         } else if (filePayload.content && NodeReadable) {
           const text = typeof filePayload.content === 'string' ? filePayload.content : filePayload.content.toString('utf-8');

@@ -411,7 +411,7 @@ export function createExpressApp(): express.Application {
       const filePayloads: BulkFilePayload[] = [];
       for (const f of fileArray) {
         const filepath = f.filepath || (f as any).path;
-        if (filepath && fs.existsSync(filepath)) {
+        if (filepath) {
           filePayloads.push({
             name: sanitizeFileName(f.originalFilename),
             filepath
@@ -421,14 +421,6 @@ export function createExpressApp(): express.Application {
 
       try {
         const result = await executeBulkIngestionPipelineAsync(filePayloads);
-
-        // Safe async cleanup of temp disk files
-        for (const f of fileArray) {
-          const filepath = f.filepath || (f as any).path;
-          if (filepath && fs.existsSync(filepath)) {
-            fs.unlink(filepath, () => {});
-          }
-        }
 
         return res.json({
           success: true,
@@ -441,6 +433,14 @@ export function createExpressApp(): express.Application {
           error: "PIPELINE_ERROR",
           message: pipelineErr?.message || "Error processing bulk stream pipeline."
         });
+      } finally {
+        // Safe non-blocking async cleanup of temp disk files
+        for (const f of fileArray) {
+          const filepath = f.filepath || (f as any).path;
+          if (filepath) {
+            fs.unlink(filepath, () => {});
+          }
+        }
       }
     });
   });
