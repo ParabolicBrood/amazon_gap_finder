@@ -116,10 +116,12 @@ export const durableStorageRepository = {
     }
   },
 
-  async saveOpportunity(user_id: string, niche: NicheOpportunity): Promise<boolean> {
+  async saveOpportunities(user_id: string, niches: NicheOpportunity[]): Promise<boolean> {
     if (!isSupabaseConfigured || !supabase) return false;
+    if (niches.length === 0) return true;
     try {
-      const { error } = await supabase.from('saved_opportunities').upsert({
+      const now = new Date().toISOString();
+      const rows = niches.map(niche => ({
         id: niche.id,
         user_id,
         title: niche.title,
@@ -132,14 +134,19 @@ export const durableStorageRepository = {
           margin: niche.unitEconomics.netProfitMargin
         },
         provenance_json: (niche as any).provenanceMeta || {},
-        updated_at: new Date().toISOString()
-      }, { onConflict: 'id' });
+        updated_at: now
+      }));
 
+      const { error } = await supabase.from('saved_opportunities').upsert(rows, { onConflict: 'id' });
       return !error;
     } catch (err) {
-      console.error('Error saving opportunity in Supabase:', err);
+      console.error('Error batch saving opportunities in Supabase:', err);
       return false;
     }
+  },
+
+  async saveOpportunity(user_id: string, niche: NicheOpportunity): Promise<boolean> {
+    return this.saveOpportunities(user_id, [niche]);
   },
 
   async removeOpportunity(user_id: string, nicheId: string): Promise<boolean> {
@@ -157,20 +164,29 @@ export const durableStorageRepository = {
     }
   },
 
-  async upsertNote(user_id: string, nicheId: string, notes: string): Promise<boolean> {
+  async upsertNotes(user_id: string, notesMap: Record<string, string>): Promise<boolean> {
     if (!isSupabaseConfigured || !supabase) return false;
+    const entries = Object.entries(notesMap).filter(([, notes]) => Boolean(notes));
+    if (entries.length === 0) return true;
     try {
-      const { error } = await supabase.from('niche_notes').upsert({
+      const now = new Date().toISOString();
+      const rows = entries.map(([niche_id, notes]) => ({
         user_id,
-        niche_id: nicheId,
+        niche_id,
         notes,
-        updated_at: new Date().toISOString()
-      }, { onConflict: 'user_id,niche_id' });
+        updated_at: now
+      }));
+
+      const { error } = await supabase.from('niche_notes').upsert(rows, { onConflict: 'user_id,niche_id' });
       return !error;
     } catch (err) {
-      console.error('Error upserting note in Supabase:', err);
+      console.error('Error batch upserting notes in Supabase:', err);
       return false;
     }
+  },
+
+  async upsertNote(user_id: string, nicheId: string, notes: string): Promise<boolean> {
+    return this.upsertNotes(user_id, { [nicheId]: notes });
   },
 
   async updateSettings(user_id: string, settings: Record<string, any>): Promise<boolean> {
@@ -206,25 +222,34 @@ export const durableStorageRepository = {
       const settingsStr = storage.getItem(LS_KEYS.SETTINGS);
       const settings = safeJsonParse(settingsStr, null);
 
-      // Migrate saved opportunities
+      // Pre-index allNiches into a Map for O(1) lookups instead of O(N) array searching
+      const nicheMap = new Map<string, NicheOpportunity>(allNiches.map(n => [n.id, n]));
+
+      // Match saved opportunities
+      const matchedNiches: NicheOpportunity[] = [];
       for (const id of savedIds) {
-        const match = allNiches.find(n => n.id === id);
+        const match = nicheMap.get(id);
         if (match) {
-          await this.saveOpportunity(user_id, match);
+          matchedNiches.push(match);
         }
       }
 
-      // Migrate notes
-      for (const [nicheId, notes] of Object.entries(nicheNotes)) {
-        if (notes) {
-          await this.upsertNote(user_id, nicheId, notes);
-        }
+      // Concurrently batch migrate saved opportunities, notes, and settings
+      const migrationTasks: Promise<boolean>[] = [];
+
+      if (matchedNiches.length > 0) {
+        migrationTasks.push(this.saveOpportunities(user_id, matchedNiches));
       }
 
-      // Migrate settings if present
+      if (Object.keys(nicheNotes).length > 0) {
+        migrationTasks.push(this.upsertNotes(user_id, nicheNotes));
+      }
+
       if (settings) {
-        await this.updateSettings(user_id, settings);
+        migrationTasks.push(this.updateSettings(user_id, settings));
       }
+
+      await Promise.all(migrationTasks);
 
       storage.setItem(LS_KEYS.MIGRATION_DONE, 'true');
       console.info('Successfully completed one-time localStorage migration to Supabase.');
