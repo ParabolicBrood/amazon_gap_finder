@@ -11,7 +11,7 @@ import { proxyManager } from "./src/services/proxyManager";
 import { DEFAULT_AMAZON_TAXONOMY, parseAmazonDirectoryHtml } from "./src/services/amazonTaxonomyCrawler";
 import { generateCategoryAwareAudit, generateReviewTeardownAnalysis } from "./src/services/reviewDefectMiningEngine";
 import { generateDynamicNicheDossier } from "./src/services/nicheOpportunityEngine";
-import { parseAmazonSerpHtml, DEFAULT_BROWSER_HEADERS, getMarketplaceLocalization, getLocalizedBrowserHeaders, ScrapedListing } from "./src/services/clientLiveScraper";
+import { parseAmazonSerpHtml, DEFAULT_BROWSER_HEADERS, getMarketplaceLocalization, getLocalizedBrowserHeaders, ALLOWED_AMAZON_DOMAINS, ScrapedListing } from "./src/services/clientLiveScraper";
 import { serpSnapshotCacheManager, generateSnapshotCacheKey, AmazonLiveBlockedException } from "./src/services/serpSnapshotEngine";
 import { executeBulkIngestionPipelineAsync, BulkFilePayload } from "./src/services/csvBulkIngestionEngine";
 import { sanitizeFileName } from "./src/services/security/csvSanitizer";
@@ -681,37 +681,39 @@ Return a structured JSON object adhering strictly to the schema.`;
     const rawTldOrMarketplace = String(req.query.tld || req.query.marketplace || "US").trim();
     const loc = getMarketplaceLocalization(rawTldOrMarketplace);
 
-    try {
-      const siteDirUrl = `https://www.${loc.domain}/gp/site-directory`;
-      const fetchRes = await fetch(siteDirUrl, {
-        headers: getRotatingBrowserHeaders(loc.marketplace, "document"),
-        signal: AbortSignal.timeout(4000)
-      });
+    if (loc && ALLOWED_AMAZON_DOMAINS.has(loc.domain)) {
+      try {
+        const siteDirUrl = `https://www.${loc.domain}/gp/site-directory`;
+        const fetchRes = await fetch(siteDirUrl, {
+          headers: getRotatingBrowserHeaders(loc.marketplace, "document"),
+          signal: AbortSignal.timeout(4000)
+        });
 
-      if (fetchRes.ok) {
-        const html = await fetchRes.text();
-        const extracted = parseAmazonDirectoryHtml(html, loc.domain);
-        if (extracted && extracted.length > 0) {
-          return res.json({
-            success: true,
-            tld: loc.domain.replace(/^amazon\./, ''),
-            domain: loc.domain,
-            marketplace: loc.marketplace,
-            live: true,
-            taxonomy: extracted,
-            timestamp: new Date().toISOString()
-          });
+        if (fetchRes.ok) {
+          const html = await fetchRes.text();
+          const extracted = parseAmazonDirectoryHtml(html, loc.domain);
+          if (extracted && extracted.length > 0) {
+            return res.json({
+              success: true,
+              tld: loc.domain.replace(/^amazon\./, ''),
+              domain: loc.domain,
+              marketplace: loc.marketplace,
+              live: true,
+              taxonomy: extracted,
+              timestamp: new Date().toISOString()
+            });
+          }
         }
+      } catch (err) {
+        // Graceful fallback to default taxonomy tree
       }
-    } catch (err) {
-      // Graceful fallback to default taxonomy tree
     }
 
     return res.json({
       success: true,
-      tld: loc.domain.replace(/^amazon\./, ''),
-      domain: loc.domain,
-      marketplace: loc.marketplace,
+      tld: loc ? loc.domain.replace(/^amazon\./, '') : 'com',
+      domain: loc ? loc.domain : 'amazon.com',
+      marketplace: loc ? loc.marketplace : 'US',
       live: false,
       taxonomy: DEFAULT_AMAZON_TAXONOMY,
       timestamp: new Date().toISOString()
