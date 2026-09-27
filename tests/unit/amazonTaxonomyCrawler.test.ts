@@ -41,6 +41,130 @@ describe("Amazon Category Taxonomy Crawler & Cache", () => {
     expect(cached?.length).toBe(DEFAULT_AMAZON_TAXONOMY.length);
   });
 
+  describe("parseAmazonDirectoryHtml", () => {
+    it("returns DEFAULT_AMAZON_TAXONOMY when HTML is empty, missing, or less than 500 characters", () => {
+      expect(parseAmazonDirectoryHtml("")).toEqual(DEFAULT_AMAZON_TAXONOMY);
+      expect(parseAmazonDirectoryHtml("<html><body>Short html</body></html>")).toEqual(DEFAULT_AMAZON_TAXONOMY);
+
+      const shortHtml = "a".repeat(499);
+      expect(parseAmazonDirectoryHtml(shortHtml)).toEqual(DEFAULT_AMAZON_TAXONOMY);
+    });
+
+    it("returns DEFAULT_AMAZON_TAXONOMY when HTML is >= 500 characters but contains no department options or links", () => {
+      const dummyHtml = "<!-- filler text -->".repeat(30) + "<html><body><div>No search options or links here</div></body></html>";
+      expect(dummyHtml.length).toBeGreaterThanOrEqual(500);
+      expect(parseAmazonDirectoryHtml(dummyHtml)).toEqual(DEFAULT_AMAZON_TAXONOMY);
+    });
+
+    it("parses department options and sets gated flags correctly", () => {
+      const html = `
+        <!-- filler padding to exceed 500 char length threshold -->
+        ${"<!-- padding -->\n".repeat(30)}
+        <select name="url">
+          <option value="search-alias=aps">All Departments</option>
+          <option value="search-alias=grocery">Grocery & Gourmet Food</option>
+          <option value="search-alias=hpc">Health & Household</option>
+          <option value="search-alias=supplements-dept">Nutritional Supplements</option>
+          <option value="search-alias=custom-dept">Custom Department</option>
+        </select>
+      `;
+
+      const parsed = parseAmazonDirectoryHtml(html, "com");
+
+      // Check skipped options (aps / All Departments)
+      expect(parsed.some(d => d.departmentId === "aps")).toBe(false);
+
+      // Check Grocery
+      const grocery = parsed.find(d => d.departmentId === "grocery");
+      expect(grocery).toBeDefined();
+      expect(grocery?.departmentName).toBe("Grocery & Gourmet Food");
+      expect(grocery?.isGatedPathA).toBe(false);
+
+      // Check HPC gated flag (search-alias=hpc)
+      const hpc = parsed.find(d => d.departmentId === "hpc");
+      expect(hpc).toBeDefined();
+      expect(hpc?.isGatedPathA).toBe(true);
+
+      // Check supplement gated flag (raw name contains supplement)
+      const supplements = parsed.find(d => d.departmentId === "supplements-dept");
+      expect(supplements).toBeDefined();
+      expect(supplements?.isGatedPathA).toBe(true);
+
+      // Check custom department
+      const custom = parsed.find(d => d.departmentId === "custom-dept");
+      expect(custom).toBeDefined();
+      expect(custom?.departmentName).toBe("Custom Department");
+    });
+
+    it("parses department links and extracts subcategories", () => {
+      const html = `
+        <!-- padding to exceed 500 characters -->
+        ${"<!-- padding -->\n".repeat(30)}
+        <div class="nav-directory">
+          <option value="search-alias=kitchen">Home & Kitchen</option>
+          <a href="/s?i=kitchen&ref=nav_top">Home & Kitchen</a>
+          <a href="/s?i=kitchen&node=123">Cookware & Dining</a>
+          <a href="/s?i=kitchen&node=124">Bakeware</a>
+          <a href="/s?i=kitchen&node=124">Bakeware</a> <!-- duplicate -->
+          <a href="/s?i=automotive&ref=nav_auto">Automotive Supplies</a>
+        </div>
+      `;
+
+      const parsed = parseAmazonDirectoryHtml(html, "com");
+
+      const kitchen = parsed.find(d => d.departmentId === "kitchen");
+      expect(kitchen).toBeDefined();
+      expect(kitchen?.departmentName).toBe("Home & Kitchen");
+
+      // Subcategories under kitchen from links with different names
+      expect(kitchen?.subCategories).toBeDefined();
+      const subNames = kitchen?.subCategories.map(s => s.name);
+      expect(subNames).toContain("Cookware & Dining");
+      expect(subNames).toContain("Bakeware");
+
+      // Check duplicate removal
+      const bakewareCount = kitchen?.subCategories.filter(s => s.name === "Bakeware").length;
+      expect(bakewareCount).toBe(1);
+
+      // Verify subcategory path formatting
+      const cookwareSub = kitchen?.subCategories.find(s => s.name === "Cookware & Dining");
+      expect(cookwareSub?.path).toBe("Home & Kitchen -> Cookware & Dining");
+      expect(cookwareSub?.searchAlias).toBe("kitchen");
+
+      // Verify new department created directly from link
+      const auto = parsed.find(d => d.departmentId === "automotive");
+      expect(auto).toBeDefined();
+      expect(auto?.departmentName).toBe("Automotive Supplies");
+    });
+
+    it("merges custom extracted departments with default taxonomy subcategories", () => {
+      const html = `
+        <!-- padding -->
+        ${"<!-- padding -->\n".repeat(30)}
+        <select name="url">
+          <option value="search-alias=grocery">Grocery & Gourmet Food</option>
+          <option value="search-alias=electronics">Electronics</option>
+        </select>
+      `;
+
+      const parsed = parseAmazonDirectoryHtml(html, "com");
+
+      // Grocery was matched in HTML with no links, so subcategories should be backfilled from DEFAULT_AMAZON_TAXONOMY
+      const grocery = parsed.find(d => d.departmentId === "grocery");
+      expect(grocery).toBeDefined();
+      expect(grocery?.subCategories.length).toBeGreaterThan(0);
+
+      // Default departments missing from HTML (e.g., kitchen) should be included in merged result
+      const kitchen = parsed.find(d => d.departmentId === "kitchen");
+      expect(kitchen).toBeDefined();
+
+      // Custom department missing from default taxonomy (electronics) should be present
+      const electronics = parsed.find(d => d.departmentId === "electronics");
+      expect(electronics).toBeDefined();
+      expect(electronics?.departmentName).toBe("Electronics");
+    });
+  });
+
   it("parses directory HTML and merges default taxonomy efficiently", () => {
     // Generate synthetic HTML containing 200 departments
     let htmlContent = "<html><body><select>";
