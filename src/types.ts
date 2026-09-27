@@ -179,8 +179,8 @@ export interface MonitorAlertEvent {
   evidenceSource: string;
   confidencePercent: number;
   dataFreshnessTimestamp: number;
-  previousValue: any;
-  currentValue: any;
+  previousValue: unknown;
+  currentValue: unknown;
   status: 'active' | 'acknowledged' | 'resolved' | 'dismissed';
   createdAt: number;
   webhookDispatched: boolean;
@@ -428,8 +428,8 @@ export interface AuditLogEvent {
   userEmail: string;
   action: 'SCORE_CHANGE' | 'ASSUMPTION_CHANGE' | 'IMPORT' | 'VALIDATION_STATUS_CHANGE' | 'LAUNCH_DECISION' | 'REJECT_DECISION';
   details: string;
-  previousValue?: any;
-  newValue?: any;
+  previousValue?: unknown;
+  newValue?: unknown;
   timestamp: number;
 }
 
