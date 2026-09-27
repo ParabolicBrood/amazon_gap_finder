@@ -417,25 +417,35 @@ export async function dispatchAutoPilotPrimeGap(
   result: BlueOceanKeywordResult,
   category: string
 ): Promise<WebhookDispatchLog[]> {
-  const endpoints = getWebhookEndpoints().filter(ep => ep.enabled && ep.events.autoPilotPrimeGap);
-  const logs: WebhookDispatchLog[] = [];
-
-  for (const ep of endpoints) {
-    if (
+  const endpoints = getWebhookEndpoints().filter(
+    ep =>
+      ep.enabled &&
+      ep.events.autoPilotPrimeGap &&
       result.viabilityScore >= ep.minViabilityThreshold &&
       result.notInTitlePercent >= ep.minGapThreshold
-    ) {
-      try {
-        const log = await dispatchWebhook(ep, 'AUTOPILOT_PRIME_GAP_VERIFIED', {
-          ...result,
-          sessionCategory: category
-        });
-        logs.push(log);
-      } catch (e) {
-        console.error(`Failed auto-pilot dispatch to webhook ${ep.name}:`, e);
-      }
-    }
+  );
+
+  if (endpoints.length === 0) {
+    return [];
   }
+
+  const dispatchPromises = endpoints.map(ep =>
+    dispatchWebhook(ep, 'AUTOPILOT_PRIME_GAP_VERIFIED', {
+      ...result,
+      sessionCategory: category
+    })
+  );
+
+  const results = await Promise.allSettled(dispatchPromises);
+  const logs: WebhookDispatchLog[] = [];
+
+  results.forEach((res, idx) => {
+    if (res.status === 'fulfilled') {
+      logs.push(res.value);
+    } else {
+      console.error(`Failed auto-pilot dispatch to webhook ${endpoints[idx].name}:`, res.reason);
+    }
+  });
 
   return logs;
 }
