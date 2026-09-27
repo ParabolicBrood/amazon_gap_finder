@@ -360,19 +360,20 @@ export function executeBulkIngestionPipeline(files: BulkFilePayload[]): BulkInge
 
   const canonicalMap = new Map<string, IngestedKeywordRecord>();
 
-  const NodeReadableSync = typeof window === 'undefined' ? (require('stream').Readable as typeof Readable) : null;
-
   for (const filePayload of files) {
-    const text = typeof filePayload.content === 'string' ? filePayload.content : (filePayload.content ? filePayload.content.toString('utf-8') : '');
-    if (!NodeReadableSync) continue;
-    const inputStream = NodeReadableSync.from([text]);
+    const safeFileName = sanitizeFileName(filePayload.name);
+    let text = '';
+    if (typeof filePayload.content === 'string') {
+      text = filePayload.content;
+    } else if (filePayload.content) {
+      text = filePayload.content.toString('utf-8');
+    } else if (filePayload.filepath && fs.existsSync(filePayload.filepath)) {
+      text = fs.readFileSync(filePayload.filepath, 'utf-8');
+    }
 
-    // Process line-by-line using readline synchronously via event-driven loop
-    const rl = readline.createInterface({
-      input: inputStream,
-      crlfDelay: Infinity
-    });
+    if (!text) continue;
 
+    const lines = text.split(/\r?\n/);
     let lineIndex = 0;
     let mapping: HeaderMapping = {
       keywordCol: 0,
@@ -389,19 +390,19 @@ export function executeBulkIngestionPipeline(files: BulkFilePayload[]): BulkInge
       topConvShareCol: -1
     };
 
-    rl.on('line', (line) => {
+    for (const rawLine of lines) {
       lineIndex++;
-      let rawLine = line;
+      let line = rawLine;
       if (lineIndex === 1) {
-        rawLine = rawLine.replace(/^[\uFEFF\uFFFE]/, '').replace(/\0/g, '');
+        line = line.replace(/^[\uFEFF\uFFFE]/, '').replace(/\0/g, '');
       } else {
-        rawLine = rawLine.replace(/\0/g, '');
+        line = line.replace(/\0/g, '');
       }
 
-      if (!rawLine || !rawLine.trim()) return;
+      if (!line || !line.trim()) continue;
 
-      const cols = parseCsvLine(rawLine);
-      if (cols.length === 0) return;
+      const cols = parseCsvLine(line);
+      if (cols.length === 0) continue;
 
       telemetry.totalProcessedRows++;
 
@@ -416,7 +417,7 @@ export function executeBulkIngestionPipeline(files: BulkFilePayload[]): BulkInge
             if (isDangerousPrototypeKey(h)) {
               telemetry.neutralizedThreats++;
               telemetry.threatDetails.push({
-                fileName: sanitizeFileName(filePayload.name),
+                fileName: safeFileName,
                 lineNumber: 1,
                 threatType: 'PROTOTYPE_POLLUTION_KEY',
                 rawSample: h,
@@ -442,11 +443,12 @@ export function executeBulkIngestionPipeline(files: BulkFilePayload[]): BulkInge
               mapping.topClickedAsinCol = idx;
             }
           });
-          return;
+          continue;
         }
       }
+
       const rawKw = cols[mapping.keywordCol] ? cols[mapping.keywordCol].trim() : '';
-      if (!rawKw) return;
+      if (!rawKw) continue;
 
       const kwResult = sanitizeKeywordPhrase(rawKw);
 
@@ -454,7 +456,7 @@ export function executeBulkIngestionPipeline(files: BulkFilePayload[]): BulkInge
         telemetry.neutralizedThreats += kwResult.neutralizedThreats.length;
         kwResult.neutralizedThreats.forEach(threat => {
           telemetry.threatDetails.push({
-            fileName: filePayload.name,
+            fileName: safeFileName,
             lineNumber: lineIndex,
             threatType: threat.includes('DDE') ? 'FORMULA_INJECTION_DDE' : threat.includes('Formula') ? 'FORMULA_INJECTION_PREFIX' : threat.includes('XSS') ? 'XSS_SCRIPT_TAG' : 'CONTROL_CHARACTERS',
             rawSample: rawKw.substring(0, 80),
@@ -464,7 +466,7 @@ export function executeBulkIngestionPipeline(files: BulkFilePayload[]): BulkInge
       }
 
       if (kwResult.isInvalid || !kwResult.keyword) {
-        return;
+        continue;
       }
 
       const keyword = kwResult.keyword;
@@ -513,7 +515,7 @@ export function executeBulkIngestionPipeline(files: BulkFilePayload[]): BulkInge
           titleDensity,
           cpr,
           topClickedAsin,
-          sourceFile: sanitizeFileName(filePayload.name)
+          sourceFile: safeFileName
         });
       } else {
         if (searchVolume > existing.searchVolume) {
@@ -523,7 +525,7 @@ export function executeBulkIngestionPipeline(files: BulkFilePayload[]): BulkInge
           existing.sfr = sfr;
         }
       }
-    });
+    }
   }
 
   telemetry.uniqueKeywordsIngested = canonicalMap.size;
