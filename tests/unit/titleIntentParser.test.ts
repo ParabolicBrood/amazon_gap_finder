@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { cleanAmazonTitle } from "../../src/services/blueOceanMethodEngine";
 import {
+  decodeHtmlEntities,
   stemWord,
   tokenizeAndStem,
   classifyTitleMatchTier,
@@ -21,6 +22,64 @@ describe("Intelligent SERP Title Parser & NLP Engine", () => {
     expect(cleaned).not.toContain("top rated");
     expect(cleaned).toContain("nutrapure");
     expect(cleaned).toContain("electrolyte powder");
+  });
+
+  describe("decodeHtmlEntities", () => {
+    it("returns empty string when given empty, null, or undefined input", () => {
+      expect(decodeHtmlEntities("")).toBe("");
+      expect(decodeHtmlEntities(null as unknown as string)).toBe("");
+      expect(decodeHtmlEntities(undefined as unknown as string)).toBe("");
+    });
+
+    it("returns plain strings without ampersands untouched (fast path)", () => {
+      const plainText = "Electrolyte Powder 30 Servings Unflavored";
+      expect(decodeHtmlEntities(plainText)).toBe(plainText);
+    });
+
+    it("leaves ampersands without HTML entity syntax untouched", () => {
+      expect(decodeHtmlEntities("Salt & Pepper")).toBe("Salt & Pepper");
+      expect(decodeHtmlEntities("Health & Fitness & Wellness")).toBe("Health & Fitness & Wellness");
+      expect(decodeHtmlEntities("Alpha &unknown; Beta")).toBe("Alpha &unknown; Beta");
+    });
+
+    it("decodes standard named HTML entities correctly", () => {
+      expect(decodeHtmlEntities("Pure &amp; Natural")).toBe("Pure & Natural");
+      expect(decodeHtmlEntities("10&quot; Frying Pan")).toBe('10" Frying Pan');
+      expect(decodeHtmlEntities("Trader&apos;s Special")).toBe("Trader's Special");
+      expect(decodeHtmlEntities("Clean&nbsp;Title")).toBe("Clean Title");
+      expect(decodeHtmlEntities("Organic &ndash; Premium")).toBe("Organic - Premium");
+      expect(decodeHtmlEntities("Brand &mdash; Elite")).toBe("Brand - Elite");
+      expect(decodeHtmlEntities("Nike&reg; Shoes")).toBe("Nike Shoes");
+      expect(decodeHtmlEntities("Super&trade; Blend")).toBe("Super Blend");
+      expect(decodeHtmlEntities("Copyright&copy; 2026")).toBe("Copyright 2026");
+    });
+
+    it("decodes numeric and hexadecimal HTML entities correctly", () => {
+      expect(decodeHtmlEntities("Doctor&#39;s Best Formula")).toBe("Doctor's Best Formula");
+      expect(decodeHtmlEntities("Doctor&#x27;s Best Formula")).toBe("Doctor's Best Formula");
+      expect(decodeHtmlEntities("1&#x2f;2 Cup Serving")).toBe("1/2 Cup Serving");
+    });
+
+    it("decodes entities case-insensitively", () => {
+      expect(decodeHtmlEntities("Salt &AMP; Pepper")).toBe("Salt & Pepper");
+      expect(decodeHtmlEntities("10&QUOT; Pan")).toBe('10" Pan');
+      expect(decodeHtmlEntities("Doctor&#X27;s Best")).toBe("Doctor's Best");
+      expect(decodeHtmlEntities("Nike&REG;")).toBe("Nike");
+      expect(decodeHtmlEntities("Super&TRADE;")).toBe("Super");
+      expect(decodeHtmlEntities("Brand&COPY;")).toBe("Brand");
+    });
+
+    it("decodes strings with multiple mixed HTML entities", () => {
+      const input = "Doctor&#39;s Best &amp; Nature&apos;s Way 10&quot; Pan &ndash; Pure &reg; &trade; 1&#x2f;2 Cup&nbsp;Size";
+      const expected = "Doctor's Best & Nature's Way 10\" Pan - Pure   1/2 Cup Size";
+      expect(decodeHtmlEntities(input)).toBe(expected);
+    });
+
+    it("decodes adjacent or consecutive HTML entities", () => {
+      expect(decodeHtmlEntities("&amp;&amp;")).toBe("&&");
+      expect(decodeHtmlEntities("&quot;&apos;")).toBe("\"'");
+      expect(decodeHtmlEntities("Brand&reg;&trade;")).toBe("Brand");
+    });
   });
 
   it("handles stemming of plurals, verb forms, and inflections with stemWord and tokenizeAndStem", () => {
