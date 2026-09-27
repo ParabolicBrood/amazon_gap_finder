@@ -485,6 +485,7 @@ export interface ReviewMinerParams {
   coreKeyword?: string;
   category?: string;
   keyword?: string;
+  targetProductOrAsin?: string;
 }
 
 export interface AlibabaRfqParams {
