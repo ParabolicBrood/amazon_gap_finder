@@ -3,7 +3,7 @@
 
 export type SyncEventType = 'WATCHLIST_UPDATE' | 'THEME_UPDATE' | 'AUTOPILOT_UPDATE' | 'SETTINGS_UPDATE';
 
-export interface SyncMessage<T = any> {
+export interface SyncMessage<T = unknown> {
   type: SyncEventType;
   payload: T;
   senderTabId: string;
@@ -60,7 +60,7 @@ function getBroadcastChannel(): BroadcastChannel | null {
 /**
  * Broadcasts a state synchronization event to all connected browser tabs.
  */
-export function broadcastSyncEvent<T = any>(
+export function broadcastSyncEvent<T = unknown>(
   type: SyncEventType,
   payload: T,
   version?: number

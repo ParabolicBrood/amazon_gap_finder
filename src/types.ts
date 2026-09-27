@@ -167,7 +167,9 @@ export interface ProductMonitorConfig {
   updatedAt: number;
 }
 
-export interface MonitorAlertEvent {
+export type MonitorAlertValue = string | number | boolean | Record<string, unknown> | null | undefined;
+
+export interface MonitorAlertEvent<T = MonitorAlertValue> {
   id: string;
   monitorId: string;
   monitorName: string;
@@ -179,8 +181,8 @@ export interface MonitorAlertEvent {
   evidenceSource: string;
   confidencePercent: number;
   dataFreshnessTimestamp: number;
-  previousValue: unknown;
-  currentValue: unknown;
+  previousValue: T;
+  currentValue: T;
   status: 'active' | 'acknowledged' | 'resolved' | 'dismissed';
   createdAt: number;
   webhookDispatched: boolean;
@@ -421,7 +423,9 @@ export interface WorkspaceComment {
   createdAt: number;
 }
 
-export interface AuditTrailEvent {
+export type AuditLogValue = string | number | boolean | Record<string, unknown> | null | undefined;
+
+export interface AuditTrailEvent<T = AuditLogValue> {
   id: string;
   nicheId: string;
   workspaceId: string;
@@ -429,35 +433,23 @@ export interface AuditTrailEvent {
   userEmail: string;
   action: 'SCORE_CHANGE' | 'ASSUMPTION_CHANGE' | 'IMPORT' | 'VALIDATION_STATUS_CHANGE' | 'LAUNCH_DECISION' | 'REJECT_DECISION';
   details: string;
-  previousValue?: unknown;
-  newValue?: unknown;
+  previousValue?: T;
+  newValue?: T;
   timestamp: number;
 }
 
-export interface AuditLogEvent {
+export interface AuditLogEvent<T = AuditLogValue> {
   id: string;
   workspaceId: string;
   userId: string;
   userEmail: string;
   action: 'SCORE_CHANGE' | 'ASSUMPTION_CHANGE' | 'IMPORT' | 'VALIDATION_STATUS_CHANGE' | 'LAUNCH_DECISION' | 'REJECT_DECISION';
   details: string;
-  previousValue?: unknown;
-  newValue?: unknown;
+  previousValue?: T;
+  newValue?: T;
   timestamp: number;
 }
 
-export interface AuditTrailEvent {
-  id: string;
-  nicheId: string;
-  workspaceId: string;
-  userId: string;
-  userEmail: string;
-  action: 'SCORE_CHANGE' | 'ASSUMPTION_CHANGE' | 'IMPORT' | 'VALIDATION_STATUS_CHANGE' | 'LAUNCH_DECISION' | 'REJECT_DECISION';
-  details: string;
-  previousValue?: unknown;
-  newValue?: unknown;
-  timestamp: number;
-}
 
 export interface ListingOptimizerParams {
   productTitle?: string;
@@ -485,6 +477,7 @@ export interface ReviewMinerParams {
   coreKeyword?: string;
   category?: string;
   keyword?: string;
+  targetProductOrAsin?: string;
 }
 
 export interface AlibabaRfqParams {

@@ -184,7 +184,7 @@ export interface RetryQueueItem {
   id: string;
   type: 'webhook' | 'email';
   endpointId?: string;
-  payload: any;
+  payload: unknown;
   attempts: number;
   maxAttempts: number;
   nextRetryTimestamp: number;
