@@ -339,6 +339,16 @@ export function getCachedTaxonomy(): AmazonDepartmentNode[] | null {
 }
 
 /**
+ * Resets the taxonomy cache (both in-memory and local storage) for test isolation.
+ */
+export function resetTaxonomyCache(): void {
+  memoryTaxonomyCache = null;
+  if (typeof localStorage !== "undefined") {
+    localStorage.removeItem(TAXONOMY_CACHE_KEY);
+  }
+}
+
+/**
  * Saves taxonomy to local cache with 30-day TTL.
  */
 export function setCachedTaxonomy(data: AmazonDepartmentNode[]): void {

@@ -1,14 +1,18 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
   DEFAULT_AMAZON_TAXONOMY,
   getCachedTaxonomy,
   setCachedTaxonomy,
+  resetTaxonomyCache,
   flattenTaxonomySubCategories,
-  parseAmazonDirectoryHtml
+  parseAmazonDirectoryHtml,
+  fetchLiveAmazonTaxonomy,
+  AmazonDepartmentNode
 } from "../../src/services/amazonTaxonomyCrawler";
 
 describe("Amazon Category Taxonomy Crawler & Cache", () => {
   beforeEach(() => {
+    resetTaxonomyCache();
     if (typeof localStorage !== "undefined") {
       localStorage.clear();
     }
@@ -61,5 +65,120 @@ describe("Amazon Category Taxonomy Crawler & Cache", () => {
 
     expect(lastResult.length).toBeGreaterThanOrEqual(200);
     console.log(`[Benchmark Baseline] ${iterations} iterations of parseAmazonDirectoryHtml (200 depts) took ${durationMs.toFixed(2)}ms`);
+  });
+
+  describe("fetchLiveAmazonTaxonomy", () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    });
+
+    it("returns cached taxonomy immediately without calling fetch if cache is present", async () => {
+      const mockCached: AmazonDepartmentNode[] = [
+        {
+          departmentId: "test-dept",
+          departmentName: "Test Department",
+          searchAlias: "test",
+          subCategories: []
+        }
+      ];
+      setCachedTaxonomy(mockCached);
+
+      const fetchSpy = vi.fn();
+      vi.stubGlobal("fetch", fetchSpy);
+
+      const result = await fetchLiveAmazonTaxonomy("US");
+
+      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(result).toEqual(mockCached);
+    });
+
+    it("fetches live taxonomy from API, populates cache, and returns result when cache is empty", async () => {
+      const customTaxonomy: AmazonDepartmentNode[] = [
+        {
+          departmentId: "custom-grocery",
+          departmentName: "Custom Grocery",
+          searchAlias: "grocery",
+          subCategories: []
+        }
+      ];
+
+      const fetchSpy = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ success: true, taxonomy: customTaxonomy })
+      });
+      vi.stubGlobal("fetch", fetchSpy);
+
+      const result = await fetchLiveAmazonTaxonomy("US");
+
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      const fetchedUrl = fetchSpy.mock.calls[0][0] as string;
+      expect(fetchedUrl).toContain("/api/amazon/taxonomy?marketplace=US");
+      expect(result).toEqual(customTaxonomy);
+
+      // Verify it was cached
+      const cached = getCachedTaxonomy();
+      expect(cached).toEqual(customTaxonomy);
+    });
+
+    it("handles marketplace localization and passes encoded query parameter", async () => {
+      const fetchSpy = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ success: true, taxonomy: DEFAULT_AMAZON_TAXONOMY })
+      });
+      vi.stubGlobal("fetch", fetchSpy);
+
+      await fetchLiveAmazonTaxonomy("UK");
+
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      const fetchedUrl = fetchSpy.mock.calls[0][0] as string;
+      expect(fetchedUrl).toContain("marketplace=UK");
+    });
+
+    it("falls back to DEFAULT_AMAZON_TAXONOMY and updates cache when HTTP response is not ok", async () => {
+      const fetchSpy = vi.fn().mockResolvedValue({
+        ok: false,
+        status: 500
+      });
+      vi.stubGlobal("fetch", fetchSpy);
+
+      const result = await fetchLiveAmazonTaxonomy("US");
+
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      expect(result).toEqual(DEFAULT_AMAZON_TAXONOMY);
+
+      // Cache should be set to DEFAULT_AMAZON_TAXONOMY
+      const cached = getCachedTaxonomy();
+      expect(cached).toEqual(DEFAULT_AMAZON_TAXONOMY);
+    });
+
+    it("falls back to DEFAULT_AMAZON_TAXONOMY when API JSON indicates failure or empty taxonomy", async () => {
+      const fetchSpy = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ success: false, taxonomy: [] })
+      });
+      vi.stubGlobal("fetch", fetchSpy);
+
+      const result = await fetchLiveAmazonTaxonomy("US");
+
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      expect(result).toEqual(DEFAULT_AMAZON_TAXONOMY);
+
+      const cached = getCachedTaxonomy();
+      expect(cached).toEqual(DEFAULT_AMAZON_TAXONOMY);
+    });
+
+    it("falls back to DEFAULT_AMAZON_TAXONOMY when fetch throws network or timeout error", async () => {
+      const fetchSpy = vi.fn().mockRejectedValue(new Error("Network timeout"));
+      vi.stubGlobal("fetch", fetchSpy);
+
+      const result = await fetchLiveAmazonTaxonomy("US");
+
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      expect(result).toEqual(DEFAULT_AMAZON_TAXONOMY);
+
+      const cached = getCachedTaxonomy();
+      expect(cached).toEqual(DEFAULT_AMAZON_TAXONOMY);
+    });
   });
 });
