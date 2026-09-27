@@ -91,7 +91,7 @@ describe("Production CSV Ingestion & Provenance Engine Tests", () => {
 "matcha whisk",12000
 "bamboo scoop",5000`;
 
-    const existingMap = new Map<string, any>();
+    const existingMap = new Map<string, { keyword: string }>();
     existingMap.set("bamboo scoop", { keyword: "bamboo scoop" });
 
     const result = parseAndScoreCsvKeywordsAdvanced(
