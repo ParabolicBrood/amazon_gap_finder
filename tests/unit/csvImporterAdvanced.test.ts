@@ -1,6 +1,54 @@
 // tests/unit/csvImporterAdvanced.test.ts
 import { describe, it, expect } from "vitest";
-import { parseAndScoreCsvKeywordsAdvanced, detectSourceType, cleanCsvText, sanitizeNumericValue } from "../../src/services/csvImporterAdvanced";
+import { parseAndScoreCsvKeywordsAdvanced, detectSourceType, cleanCsvText, sanitizeNumericValue, parseCsvLine } from "../../src/services/csvImporterAdvanced";
+
+describe("parseCsvLine fast-path and state-machine parser", () => {
+  it("handles fast-path unquoted comma-delimited CSV lines with automatic trimming", () => {
+    expect(parseCsvLine("silicone handle grip, 15000, 1200, 24.99")).toEqual([
+      "silicone handle grip",
+      "15000",
+      "1200",
+      "24.99"
+    ]);
+    expect(parseCsvLine("a,b,c")).toEqual(["a", "b", "c"]);
+    expect(parseCsvLine("  keyword  ,  100  ,  200  ")).toEqual(["keyword", "100", "200"]);
+    expect(parseCsvLine("single_token")).toEqual(["single_token"]);
+    expect(parseCsvLine("a,,c")).toEqual(["a", "", "c"]);
+  });
+
+  it("handles state-machine parser with double quotes and embedded commas", () => {
+    expect(parseCsvLine('"silicone, handle grip", "15,000", 1200, 24.99')).toEqual([
+      "silicone, handle grip",
+      "15,000",
+      "1200",
+      "24.99"
+    ]);
+    expect(parseCsvLine('100, "quoted text, with comma", 300')).toEqual([
+      "100",
+      "quoted text, with comma",
+      "300"
+    ]);
+  });
+
+  it("handles single quotes and tab-delimited CSV inputs", () => {
+    expect(parseCsvLine("'ergonomic, sleeve'\t10000\t'35.00'")).toEqual([
+      "ergonomic, sleeve",
+      "10000",
+      "35.00"
+    ]);
+    expect(parseCsvLine("col1\tcol2\tcol3")).toEqual([
+      "col1",
+      "col2",
+      "col3"
+    ]);
+  });
+
+  it("handles edge cases including empty quotes, unclosed quotes, and leading/trailing delimiters", () => {
+    expect(parseCsvLine('"", "  ", "value"')).toEqual(["", "", "value"]);
+    expect(parseCsvLine('val1, "unclosed quote string, 123')).toEqual(["val1", "unclosed quote string, 123"]);
+    expect(parseCsvLine(',val1,val2,')).toEqual(["", "val1", "val2", ""]);
+  });
+});
 
 describe("Production CSV Ingestion & Provenance Engine Tests", () => {
   
