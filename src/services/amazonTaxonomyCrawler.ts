@@ -463,20 +463,19 @@ export function parseAmazonDirectoryHtml(html: string, tld: string = "com"): Ama
     return DEFAULT_AMAZON_TAXONOMY;
   }
 
-  // Merge default taxonomy subcategories to ensure rich sub-nodes exist
-  const extractedList = Array.from(departmentMap.values());
+  // Merge default taxonomy subcategories in O(1) time using departmentMap
   for (const defDept of DEFAULT_AMAZON_TAXONOMY) {
-    const existing = extractedList.find(e => e.searchAlias === defDept.searchAlias);
+    const existing = departmentMap.get(defDept.searchAlias);
     if (existing) {
       if (existing.subCategories.length === 0) {
         existing.subCategories = defDept.subCategories;
       }
     } else {
-      extractedList.push(defDept);
+      departmentMap.set(defDept.searchAlias, defDept);
     }
   }
 
-  return extractedList;
+  return Array.from(departmentMap.values());
 }
 
 export function flattenTaxonomySubCategories(nodes: AmazonDepartmentNode[]): AmazonSubCategoryNode[] {
