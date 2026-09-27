@@ -1,6 +1,21 @@
 // tests/unit/csvImporterAdvanced.test.ts
-import { describe, it, expect } from "vitest";
-import { parseAndScoreCsvKeywordsAdvanced, detectSourceType, cleanCsvText, sanitizeNumericValue } from "../../src/services/csvImporterAdvanced";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { parseAndScoreCsvKeywordsAdvanced, detectSourceType, cleanCsvText, sanitizeNumericValue, getSavedImportProfiles, saveImportProfile, ImportProfile } from "../../src/services/csvImporterAdvanced";
+
+// Ensure localStorage is available in Node/Bun test environments
+const storageMap = new Map<string, string>();
+const mockLocalStorage = {
+  getItem: (key: string) => storageMap.get(key) ?? null,
+  setItem: (key: string, val: string) => storageMap.set(key, val),
+  removeItem: (key: string) => storageMap.delete(key),
+  clear: () => storageMap.clear(),
+  length: 0,
+  key: (_index: number) => null,
+};
+
+if (typeof globalThis.localStorage === 'undefined') {
+  (globalThis as any).localStorage = mockLocalStorage;
+}
 
 describe("Production CSV Ingestion & Provenance Engine Tests", () => {
   
@@ -144,6 +159,123 @@ describe("Production CSV Ingestion & Provenance Engine Tests", () => {
     expect(result.rows[2].keyword).not.toContain("<script>");
     expect(result.rows[2].keyword).toContain("organic matcha");
     expect(result.rows[2].topClickedAsin).toBe("B07X8YZ123");
+  });
+
+  describe("saveImportProfile & getSavedImportProfiles Tests", () => {
+    beforeEach(() => {
+      localStorage.clear();
+      vi.restoreAllMocks();
+    });
+
+    afterEach(() => {
+      localStorage.clear();
+      vi.restoreAllMocks();
+    });
+
+    it("returns default import profiles when localStorage is empty", () => {
+      const profiles = getSavedImportProfiles();
+      expect(profiles.length).toBeGreaterThanOrEqual(2);
+      expect(profiles.some(p => p.id === "default-h10")).toBe(true);
+      expect(profiles.some(p => p.id === "default-aba")).toBe(true);
+    });
+
+    it("saves a new import profile and persists it to localStorage", () => {
+      const newProfile: ImportProfile = {
+        id: "custom-profile-1",
+        name: "My Custom Export Profile",
+        sourceType: "Generic Keyword CSV / Plain Text",
+        mapping: {
+          keywordCol: 1,
+          volumeCol: 2,
+          sfrCol: -1,
+          clicksCol: -1,
+          convRateCol: -1,
+          priceCol: -1
+        },
+        updatedAt: Date.now()
+      };
+
+      saveImportProfile(newProfile);
+
+      const profiles = getSavedImportProfiles();
+      expect(profiles.some(p => p.id === "custom-profile-1")).toBe(true);
+      const saved = profiles.find(p => p.id === "custom-profile-1");
+      expect(saved?.name).toBe("My Custom Export Profile");
+      expect(saved?.mapping.keywordCol).toBe(1);
+    });
+
+    it("updates an existing import profile when profile id already exists", () => {
+      const initialProfile: ImportProfile = {
+        id: "custom-profile-update",
+        name: "Initial Profile Name",
+        sourceType: "Jungle Scout",
+        mapping: {
+          keywordCol: 0,
+          volumeCol: 1,
+          sfrCol: -1,
+          clicksCol: -1,
+          convRateCol: -1,
+          priceCol: -1
+        },
+        updatedAt: 1000000
+      };
+
+      saveImportProfile(initialProfile);
+
+      const updatedProfile: ImportProfile = {
+        ...initialProfile,
+        name: "Updated Profile Name",
+        mapping: {
+          ...initialProfile.mapping,
+          keywordCol: 2
+        },
+        updatedAt: 2000000
+      };
+
+      saveImportProfile(updatedProfile);
+
+      const profiles = getSavedImportProfiles();
+      const matchingProfiles = profiles.filter(p => p.id === "custom-profile-update");
+      expect(matchingProfiles.length).toBe(1);
+      expect(matchingProfiles[0].name).toBe("Updated Profile Name");
+      expect(matchingProfiles[0].mapping.keywordCol).toBe(2);
+      expect(matchingProfiles[0].updatedAt).toBe(2000000);
+    });
+
+    it("gracefully handles localStorage.getItem errors and returns default profiles", () => {
+      const spyGetItem = vi.spyOn(localStorage, "getItem").mockImplementation(() => {
+        throw new Error("SecurityError: Access is denied");
+      });
+
+      const profiles = getSavedImportProfiles();
+      expect(spyGetItem).toHaveBeenCalled();
+      expect(profiles.length).toBeGreaterThanOrEqual(2);
+      expect(profiles.some(p => p.id === "default-h10")).toBe(true);
+    });
+
+    it("gracefully handles localStorage.setItem errors without throwing", () => {
+      const spySetItem = vi.spyOn(localStorage, "setItem").mockImplementation(() => {
+        throw new Error("QuotaExceededError: Storage quota exceeded");
+      });
+
+      const newProfile: ImportProfile = {
+        id: "quota-test-profile",
+        name: "Quota Test Profile",
+        sourceType: "Helium 10 Magnet",
+        mapping: {
+          keywordCol: 0,
+          volumeCol: 1,
+          sfrCol: -1,
+          clicksCol: -1,
+          convRateCol: -1,
+          priceCol: -1
+        },
+        updatedAt: Date.now()
+      };
+
+      expect(() => saveImportProfile(newProfile)).not.toThrow();
+      expect(spySetItem).toHaveBeenCalled();
+    });
   });
 
 });
