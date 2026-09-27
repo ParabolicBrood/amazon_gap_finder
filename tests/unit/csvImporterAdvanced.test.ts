@@ -1,8 +1,31 @@
 // tests/unit/csvImporterAdvanced.test.ts
 import { describe, it, expect } from "vitest";
-import { parseAndScoreCsvKeywordsAdvanced, detectSourceType, cleanCsvText, sanitizeNumericValue } from "../../src/services/csvImporterAdvanced";
+import { parseAndScoreCsvKeywordsAdvanced, detectSourceType, cleanCsvText, sanitizeNumericValue, parseCsvLine } from "../../src/services/csvImporterAdvanced";
 
 describe("Production CSV Ingestion & Provenance Engine Tests", () => {
+
+  describe("parseCsvLine", () => {
+    it("parses fast-path standard unquoted comma-separated lines", () => {
+      expect(parseCsvLine("organic matcha,15000,24.99")).toEqual(["organic matcha", "15000", "24.99"]);
+      expect(parseCsvLine("  silicone grip  ,  12000 ,  19.50 ")).toEqual(["silicone grip", "12000", "19.50"]);
+      expect(parseCsvLine("single_token")).toEqual(["single_token"]);
+      expect(parseCsvLine("keyword,,100,")).toEqual(["keyword", "", "100", ""]);
+      expect(parseCsvLine("")).toEqual([""]);
+    });
+
+    it("parses lines with double quotes or single quotes containing embedded delimiters", () => {
+      expect(parseCsvLine('"silicone, handle grip",15000,24.99')).toEqual(["silicone, handle grip", "15000", "24.99"]);
+      expect(parseCsvLine("'ergonomic, tool sleeve',8500")).toEqual(["ergonomic, tool sleeve", "8500"]);
+      expect(parseCsvLine('"matcha Whisk",100')).toEqual(["matcha Whisk", "100"]);
+      expect(parseCsvLine('"",100')).toEqual(["", "100"]);
+    });
+
+    it("parses tab-separated lines and mixed delimiters using fallback state machine", () => {
+      expect(parseCsvLine("silicone handle\t15000\t24.99")).toEqual(["silicone handle", "15000", "24.99"]);
+      expect(parseCsvLine('"silicone\thandle"\t15000')).toEqual(["silicone\thandle", "15000"]);
+      expect(parseCsvLine("word1,word2\tword3")).toEqual(["word1", "word2", "word3"]);
+    });
+  });
   
   it("detects source types accurately from header strings", () => {
     expect(detectSourceType("Keyword Phrase,Search Volume,Cerebro IQ Score,CPR")).toBe("Helium 10 Cerebro");
