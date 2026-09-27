@@ -9,10 +9,7 @@ import {
   Sliders, 
   Radio, 
   ShieldCheck, 
-  Save, 
   RotateCcw, 
-  Key, 
-  ExternalLink, 
   Code2, 
   Bell, 
   Clock, 
@@ -21,7 +18,6 @@ import {
   Wrench,
   Package,
   Upload,
-  Layers,
   FileSpreadsheet,
   AlertTriangle
 } from 'lucide-react';
