@@ -118,7 +118,7 @@ describe('Modal Accessibility Suite', () => {
     expect(html).toContain('focus-visible:ring-purple-500');
   });
 
-  it('renders AIGapScannerModal close button with aria-label="Close modal" and focus ring styling', () => {
+  it('renders AIGapScannerModal with dialog ARIA attributes, close button aria-label, input label linkages, and focus ring styling', () => {
     const html = renderToString(
       React.createElement(AIGapScannerModal, {
         isOpen: true,
@@ -127,6 +127,18 @@ describe('Modal Accessibility Suite', () => {
       })
     );
 
+    expect(html).toContain('role="dialog"');
+    expect(html).toContain('aria-modal="true"');
+    expect(html).toContain('aria-labelledby="ai-gap-scanner-modal-title"');
+    expect(html).toContain('id="ai-gap-scanner-modal-title"');
+    expect(html).toContain('for="ai-scanner-query-input"');
+    expect(html).toContain('id="ai-scanner-query-input"');
+    expect(html).toContain('for="ai-scanner-category-select"');
+    expect(html).toContain('id="ai-scanner-category-select"');
+    expect(html).toContain('for="ai-scanner-price-select"');
+    expect(html).toContain('id="ai-scanner-price-select"');
+    expect(html).toContain('for="ai-scanner-margin-select"');
+    expect(html).toContain('id="ai-scanner-margin-select"');
     expect(html).toContain('aria-label="Close modal"');
     expect(html).toContain('focus-visible:ring-amber-400');
   });

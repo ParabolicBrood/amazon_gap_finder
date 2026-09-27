@@ -49,3 +49,7 @@
 ## 2026-09-26 - Workflow Navigation Progress Step ARIA Semantics & Focus Ring Standards
 **Learning:** Multi-step workflow progress headers (such as `OpportunityWorkflowProgress`) often lack `role="region"` container landmarks, explicit `type="button"` attributes, `aria-current="step"` indicators, and `focus-visible:ring-2` focus ring styling on stage selection buttons, leaving keyboard and screen reader users without landmark context or active step awareness.
 **Action:** Always annotate progress bar containers with `role="region"` and `aria-label`, set `type="button"`, `aria-current={isCurrent ? 'step' : undefined}`, descriptive `aria-label`s, and `focus-visible:ring-2 focus-visible:outline-none` on step buttons, and hide decorative step icons with `aria-hidden="true"`.
+
+## 2026-09-27 - AI Discovery Modal Dialog ARIA Attributes, Escape Key & Form Label Associations
+**Learning:** AI discovery and input modals (e.g. `AIGapScannerModal`) frequently lack `role="dialog"`, `aria-modal="true"`, `aria-labelledby`, keyboard `Escape` dismissal listeners, explicit `htmlFor`/`id` label associations on configuration selects, and visible keyboard focus ring styling (`focus-visible:ring-2`).
+**Action:** Annotate AI modals with full dialog ARIA attributes and title IDs, attach an `Escape` key event listener in `useEffect`, pair all form labels with inputs using explicit `htmlFor` and `id` attributes, and apply `focus-visible:ring-2 focus-visible:outline-none` to inputs and select dropdowns.
