@@ -115,5 +115,10 @@ describe('safeLocalStorage helper', () => {
       expect(data.savedIds).toEqual(['niche-1', 'niche-2']);
       expect(data.settings).toEqual({ marketplace: 'US', theme: 'light' });
     });
+
+    it('returns false on upsertNotes when Supabase is not configured', async () => {
+      const result = await durableStorageRepository.upsertNotes('user-123', {});
+      expect(result).toBe(false);
+    });
   });
 });
