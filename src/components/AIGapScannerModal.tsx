@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { 
   Sparkles, 
   X, 
@@ -38,9 +38,19 @@ export const AIGapScannerModal: React.FC<AIGapScannerModalProps> = ({
   onClose,
   onNichesDiscovered,
 }) => {
-  if (!isOpen) return null;
-
   const [query, setQuery] = useState("");
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && isOpen) {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
   const [category, setCategory] = useState("Home & Kitchen");
   const [priceRange, setPriceRange] = useState("$25 - $50");
   const [minMargin, setMinMargin] = useState("40%");
@@ -114,7 +124,12 @@ export const AIGapScannerModal: React.FC<AIGapScannerModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-neutral-950/80 backdrop-blur-sm dark:bg-black/85 flex items-center justify-center p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="ai-gap-scanner-modal-title"
+      className="fixed inset-0 z-50 overflow-y-auto bg-neutral-950/80 backdrop-blur-sm dark:bg-black/85 flex items-center justify-center p-4"
+    >
       <div 
         id="ai-gap-scanner-modal"
         className="relative bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 w-full max-w-2xl rounded-3xl shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] dark:shadow-none border-2 border-neutral-900 dark:border-slate-800 overflow-hidden flex flex-col my-8"
@@ -127,7 +142,7 @@ export const AIGapScannerModal: React.FC<AIGapScannerModalProps> = ({
               <Sparkles className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="text-lg sm:text-xl font-black tracking-tight text-white">AI Amazon Gap Scanner</h3>
+              <h3 id="ai-gap-scanner-modal-title" className="text-lg sm:text-xl font-black tracking-tight text-white">AI Amazon Gap Scanner</h3>
               <p className="text-xs sm:text-sm text-neutral-300 dark:text-slate-400 font-medium mt-0.5">
                 Discover underserved micro-niches, unaddressed 1-star flaws, and high-margin product opportunities.
               </p>
@@ -149,7 +164,7 @@ export const AIGapScannerModal: React.FC<AIGapScannerModalProps> = ({
         <form onSubmit={handleScan} className="p-6 sm:p-7 space-y-5">
           {/* Query Input */}
           <div className="space-y-1.5">
-            <label className="block text-xs font-black uppercase tracking-wider text-neutral-900 dark:text-slate-100">
+            <label htmlFor="ai-scanner-query-input" className="block text-xs font-black uppercase tracking-wider text-neutral-900 dark:text-slate-100">
               Niche Seed Idea, Problem, or Target Demographic <span className="text-rose-600 dark:text-rose-400">*</span>
             </label>
             <div className="relative">
@@ -161,7 +176,7 @@ export const AIGapScannerModal: React.FC<AIGapScannerModalProps> = ({
                 placeholder="e.g. coffee accessories for travel, non-slip dog car ramp, ergonomic crochet hooks..."
                 disabled={isLoading}
                 required
-                className="w-full px-4 py-3 text-sm bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-2xl text-neutral-900 dark:text-slate-100 placeholder:text-neutral-500 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-slate-950 focus:ring-0 outline-none transition-all font-bold shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+                className="w-full px-4 py-3 text-sm bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-2xl text-neutral-900 dark:text-slate-100 placeholder:text-neutral-500 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-slate-950 focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none transition-all font-bold shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
               />
             </div>
           </div>
@@ -190,7 +205,7 @@ export const AIGapScannerModal: React.FC<AIGapScannerModalProps> = ({
           {/* Configuration Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t-2 border-neutral-200 dark:border-slate-800">
             <div>
-              <label className="block text-[10px] font-black text-neutral-800 dark:text-slate-300 uppercase tracking-wider mb-1">
+              <label htmlFor="ai-scanner-category-select" className="block text-[10px] font-black text-neutral-800 dark:text-slate-300 uppercase tracking-wider mb-1">
                 Category
               </label>
               <select
@@ -198,7 +213,7 @@ export const AIGapScannerModal: React.FC<AIGapScannerModalProps> = ({
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
                 disabled={isLoading}
-                className="w-full text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl p-2.5 text-neutral-900 dark:text-slate-100 font-bold outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+                className="w-full text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl p-2.5 text-neutral-900 dark:text-slate-100 font-bold focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
               >
                 <option value="Home & Kitchen">Home & Kitchen</option>
                 <option value="Sports & Outdoors">Sports & Outdoors</option>
@@ -214,7 +229,7 @@ export const AIGapScannerModal: React.FC<AIGapScannerModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-[10px] font-black text-neutral-800 dark:text-slate-300 uppercase tracking-wider mb-1">
+              <label htmlFor="ai-scanner-price-select" className="block text-[10px] font-black text-neutral-800 dark:text-slate-300 uppercase tracking-wider mb-1">
                 Target Selling Price
               </label>
               <select
@@ -222,7 +237,7 @@ export const AIGapScannerModal: React.FC<AIGapScannerModalProps> = ({
                 value={priceRange}
                 onChange={(e) => setPriceRange(e.target.value)}
                 disabled={isLoading}
-                className="w-full text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl p-2.5 text-neutral-900 dark:text-slate-100 font-bold outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+                className="w-full text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl p-2.5 text-neutral-900 dark:text-slate-100 font-bold focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
               >
                 <option value="$15 - $30">$15 - $30 (Impulse Buy)</option>
                 <option value="$25 - $50">$25 - $50 (FBA Sweet Spot)</option>
@@ -232,7 +247,7 @@ export const AIGapScannerModal: React.FC<AIGapScannerModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-[10px] font-black text-neutral-800 dark:text-slate-300 uppercase tracking-wider mb-1">
+              <label htmlFor="ai-scanner-margin-select" className="block text-[10px] font-black text-neutral-800 dark:text-slate-300 uppercase tracking-wider mb-1">
                 Minimum Net Margin
               </label>
               <select
@@ -240,7 +255,7 @@ export const AIGapScannerModal: React.FC<AIGapScannerModalProps> = ({
                 value={minMargin}
                 onChange={(e) => setMinMargin(e.target.value)}
                 disabled={isLoading}
-                className="w-full text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl p-2.5 text-neutral-900 dark:text-slate-100 font-bold outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+                className="w-full text-xs bg-neutral-50 dark:bg-slate-950 border-2 border-neutral-900 dark:border-slate-800 rounded-xl p-2.5 text-neutral-900 dark:text-slate-100 font-bold focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
               >
                 <option value="35%">≥ 35% Net Profit</option>
                 <option value="40%">≥ 40% Net Profit</option>
