@@ -421,6 +421,19 @@ export interface WorkspaceComment {
   createdAt: number;
 }
 
+export interface AuditTrailEvent {
+  id: string;
+  nicheId: string;
+  workspaceId: string;
+  userId: string;
+  userEmail: string;
+  action: 'SCORE_CHANGE' | 'ASSUMPTION_CHANGE' | 'IMPORT' | 'VALIDATION_STATUS_CHANGE' | 'LAUNCH_DECISION' | 'REJECT_DECISION';
+  details: string;
+  previousValue?: unknown;
+  newValue?: unknown;
+  timestamp: number;
+}
+
 export interface AuditLogEvent {
   id: string;
   workspaceId: string;
