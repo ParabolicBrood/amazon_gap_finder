@@ -360,19 +360,13 @@ export function executeBulkIngestionPipeline(files: BulkFilePayload[]): BulkInge
 
   const canonicalMap = new Map<string, IngestedKeywordRecord>();
 
-  const NodeReadableSync = typeof window === 'undefined' ? (require('stream').Readable as typeof Readable) : null;
-
   for (const filePayload of files) {
-    const text = typeof filePayload.content === 'string' ? filePayload.content : (filePayload.content ? filePayload.content.toString('utf-8') : '');
-    if (!NodeReadableSync) continue;
-    const inputStream = NodeReadableSync.from([text]);
+    const text = typeof filePayload.content === 'string'
+      ? filePayload.content
+      : (filePayload.content ? filePayload.content.toString('utf-8') : '');
+    if (!text) continue;
 
-    // Process line-by-line using readline synchronously via event-driven loop
-    const rl = readline.createInterface({
-      input: inputStream,
-      crlfDelay: Infinity
-    });
-
+    const lines = text.split(/\r?\n/);
     let lineIndex = 0;
     let mapping: HeaderMapping = {
       keywordCol: 0,
@@ -389,7 +383,7 @@ export function executeBulkIngestionPipeline(files: BulkFilePayload[]): BulkInge
       topConvShareCol: -1
     };
 
-    rl.on('line', (line) => {
+    for (const line of lines) {
       lineIndex++;
       let rawLine = line;
       if (lineIndex === 1) {
@@ -398,10 +392,10 @@ export function executeBulkIngestionPipeline(files: BulkFilePayload[]): BulkInge
         rawLine = rawLine.replace(/\0/g, '');
       }
 
-      if (!rawLine || !rawLine.trim()) return;
+      if (!rawLine || !rawLine.trim()) continue;
 
       const cols = parseCsvLine(rawLine);
-      if (cols.length === 0) return;
+      if (cols.length === 0) continue;
 
       telemetry.totalProcessedRows++;
 
@@ -442,11 +436,12 @@ export function executeBulkIngestionPipeline(files: BulkFilePayload[]): BulkInge
               mapping.topClickedAsinCol = idx;
             }
           });
-          return;
+          continue;
         }
       }
+
       const rawKw = cols[mapping.keywordCol] ? cols[mapping.keywordCol].trim() : '';
-      if (!rawKw) return;
+      if (!rawKw) continue;
 
       const kwResult = sanitizeKeywordPhrase(rawKw);
 
@@ -454,7 +449,7 @@ export function executeBulkIngestionPipeline(files: BulkFilePayload[]): BulkInge
         telemetry.neutralizedThreats += kwResult.neutralizedThreats.length;
         kwResult.neutralizedThreats.forEach(threat => {
           telemetry.threatDetails.push({
-            fileName: filePayload.name,
+            fileName: sanitizeFileName(filePayload.name),
             lineNumber: lineIndex,
             threatType: threat.includes('DDE') ? 'FORMULA_INJECTION_DDE' : threat.includes('Formula') ? 'FORMULA_INJECTION_PREFIX' : threat.includes('XSS') ? 'XSS_SCRIPT_TAG' : 'CONTROL_CHARACTERS',
             rawSample: rawKw.substring(0, 80),
@@ -464,7 +459,7 @@ export function executeBulkIngestionPipeline(files: BulkFilePayload[]): BulkInge
       }
 
       if (kwResult.isInvalid || !kwResult.keyword) {
-        return;
+        continue;
       }
 
       const keyword = kwResult.keyword;
@@ -522,8 +517,20 @@ export function executeBulkIngestionPipeline(files: BulkFilePayload[]): BulkInge
         if (sfr > 0 && (existing.sfr === 0 || sfr < existing.sfr)) {
           existing.sfr = sfr;
         }
+        if (competingProducts !== undefined && existing.competingProducts === undefined) {
+          existing.competingProducts = competingProducts;
+        }
+        if (titleDensity !== undefined && existing.titleDensity === undefined) {
+          existing.titleDensity = titleDensity;
+        }
+        if (cpr !== undefined && existing.cpr === undefined) {
+          existing.cpr = cpr;
+        }
+        if (topClickedAsin && !existing.topClickedAsin) {
+          existing.topClickedAsin = topClickedAsin;
+        }
       }
-    });
+    }
   }
 
   telemetry.uniqueKeywordsIngested = canonicalMap.size;
