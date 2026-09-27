@@ -1,6 +1,15 @@
 // tests/unit/csvImporterAdvanced.test.ts
 import { describe, it, expect } from "vitest";
-import { parseAndScoreCsvKeywordsAdvanced, detectSourceType, cleanCsvText, sanitizeNumericValue } from "../../src/services/csvImporterAdvanced";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  parseAndScoreCsvKeywordsAdvanced,
+  detectSourceType,
+  cleanCsvText,
+  sanitizeNumericValue,
+  getSavedImportProfiles,
+  saveImportProfile,
+  ImportProfile
+} from "../../src/services/csvImporterAdvanced";
 
 describe("Production CSV Ingestion & Provenance Engine Tests", () => {
   
@@ -146,4 +155,176 @@ describe("Production CSV Ingestion & Provenance Engine Tests", () => {
     expect(result.rows[2].topClickedAsin).toBe("B07X8YZ123");
   });
 
+});
+
+// Ensure localStorage mock is present in node test environment
+const mockStorage: Record<string, string> = {};
+if (typeof globalThis.localStorage === 'undefined') {
+  (globalThis as any).localStorage = {
+    getItem: (key: string) => mockStorage[key] ?? null,
+    setItem: (key: string, value: string) => { mockStorage[key] = value; },
+    removeItem: (key: string) => { delete mockStorage[key]; },
+    clear: () => { Object.keys(mockStorage).forEach(k => delete mockStorage[k]); }
+  };
+}
+
+describe("Import Profiles Management (getSavedImportProfiles & saveImportProfile)", () => {
+  const STORAGE_KEY = 'amazon_gap_finder_import_profiles_v1';
+
+  beforeEach(() => {
+    localStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  it("returns default profiles when localStorage is empty or key is unset", () => {
+    const profiles = getSavedImportProfiles();
+
+    expect(profiles.length).toBe(2);
+    expect(profiles[0].id).toBe('default-h10');
+    expect(profiles[0].name).toBe('Default Helium 10 Cerebro / BlackBox');
+    expect(profiles[0].sourceType).toBe('Helium 10 Cerebro');
+    expect(profiles[1].id).toBe('default-aba');
+    expect(profiles[1].name).toBe('Amazon Brand Analytics (ABA)');
+    expect(profiles[1].sourceType).toBe('Amazon Seller Report');
+  });
+
+  it("retrieves and parses custom import profiles stored in localStorage", () => {
+    const customProfiles: ImportProfile[] = [
+      {
+        id: 'custom-jungle-scout',
+        name: 'My JS Custom Preset',
+        sourceType: 'Jungle Scout',
+        mapping: {
+          keywordCol: 0,
+          volumeCol: 2,
+          sfrCol: -1,
+          clicksCol: -1,
+          convRateCol: -1,
+          priceCol: 5
+        },
+        updatedAt: 1700000000000
+      }
+    ];
+
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(customProfiles));
+
+    const profiles = getSavedImportProfiles();
+    expect(profiles.length).toBe(1);
+    expect(profiles[0].id).toBe('custom-jungle-scout');
+    expect(profiles[0].name).toBe('My JS Custom Preset');
+    expect(profiles[0].mapping.volumeCol).toBe(2);
+  });
+
+  it("gracefully falls back to default profiles when stored JSON is corrupted", () => {
+    localStorage.setItem(STORAGE_KEY, "{ invalid json payload syntax ... ");
+
+    const profiles = getSavedImportProfiles();
+    expect(profiles.length).toBe(2);
+    expect(profiles[0].id).toBe('default-h10');
+    expect(profiles[1].id).toBe('default-aba');
+  });
+
+  it("neutralizes prototype pollution keys in stored localStorage profile JSON via safeJsonParse", () => {
+    const maliciousPayload = `[
+      {
+        "id": "polluted-1",
+        "name": "Polluted Profile",
+        "sourceType": "Jungle Scout",
+        "mapping": { "keywordCol": 0, "volumeCol": 1, "sfrCol": -1, "clicksCol": -1, "convRateCol": -1, "priceCol": -1 },
+        "updatedAt": 1700000000000,
+        "__proto__": { "polluted": true }
+      }
+    ]`;
+
+    localStorage.setItem(STORAGE_KEY, maliciousPayload);
+
+    const profiles = getSavedImportProfiles();
+    expect(profiles.length).toBe(1);
+    expect(profiles[0].id).toBe('polluted-1');
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+  });
+
+  it("handles getItem exceptions gracefully and returns default profiles", () => {
+    vi.spyOn(localStorage, 'getItem').mockImplementation(() => {
+      throw new Error("SecurityError: Access is denied for localStorage");
+    });
+
+    const profiles = getSavedImportProfiles();
+    expect(profiles.length).toBe(2);
+    expect(profiles[0].id).toBe('default-h10');
+  });
+
+  it("saves a new import profile into localStorage", () => {
+    const newProfile: ImportProfile = {
+      id: 'custom-magnet',
+      name: 'Custom Magnet Presets',
+      sourceType: 'Helium 10 Magnet',
+      mapping: {
+        keywordCol: 1,
+        volumeCol: 3,
+        sfrCol: -1,
+        clicksCol: -1,
+        convRateCol: -1,
+        priceCol: -1
+      },
+      updatedAt: 1710000000000
+    };
+
+    saveImportProfile(newProfile);
+
+    const storedRaw = localStorage.getItem(STORAGE_KEY);
+    expect(storedRaw).not.toBeNull();
+    const storedProfiles = JSON.parse(storedRaw!);
+    expect(storedProfiles.length).toBe(3); // 2 default + 1 new
+    expect(storedProfiles[2].id).toBe('custom-magnet');
+    expect(storedProfiles[2].name).toBe('Custom Magnet Presets');
+  });
+
+  it("updates an existing import profile when id matches", () => {
+    const updatedH10: ImportProfile = {
+      id: 'default-h10',
+      name: 'Updated Helium 10 Cerebro Preset',
+      sourceType: 'Helium 10 Cerebro',
+      mapping: {
+        keywordCol: 0,
+        volumeCol: 2,
+        sfrCol: 3,
+        clicksCol: -1,
+        convRateCol: -1,
+        priceCol: 4
+      },
+      updatedAt: 1720000000000
+    };
+
+    saveImportProfile(updatedH10);
+
+    const profiles = getSavedImportProfiles();
+    expect(profiles.length).toBe(2);
+    expect(profiles[0].id).toBe('default-h10');
+    expect(profiles[0].name).toBe('Updated Helium 10 Cerebro Preset');
+    expect(profiles[0].mapping.volumeCol).toBe(2);
+  });
+
+  it("handles setItem exceptions gracefully without throwing", () => {
+    vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new Error("QuotaExceededError: DOM Exception 22");
+    });
+
+    const newProfile: ImportProfile = {
+      id: 'custom-quota-test',
+      name: 'Quota Exceeded Test',
+      sourceType: 'Generic Keyword CSV / Plain Text',
+      mapping: {
+        keywordCol: 0,
+        volumeCol: 1,
+        sfrCol: -1,
+        clicksCol: -1,
+        convRateCol: -1,
+        priceCol: -1
+      },
+      updatedAt: Date.now()
+    };
+
+    expect(() => saveImportProfile(newProfile)).not.toThrow();
+  });
 });
