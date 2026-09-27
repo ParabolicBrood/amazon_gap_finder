@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { cleanAmazonTitle } from "../../src/services/blueOceanMethodEngine";
 import {
+  extractKeywordTokens,
   stemWord,
   tokenizeAndStem,
   classifyTitleMatchTier,
@@ -21,6 +22,41 @@ describe("Intelligent SERP Title Parser & NLP Engine", () => {
     expect(cleaned).not.toContain("top rated");
     expect(cleaned).toContain("nutrapure");
     expect(cleaned).toContain("electrolyte powder");
+  });
+
+  describe("extractKeywordTokens", () => {
+    it("returns an empty array for empty, falsy, or whitespace-only inputs", () => {
+      expect(extractKeywordTokens("")).toEqual([]);
+      expect(extractKeywordTokens(null as unknown as string)).toEqual([]);
+      expect(extractKeywordTokens(undefined as unknown as string)).toEqual([]);
+      expect(extractKeywordTokens("   ")).toEqual([]);
+      expect(extractKeywordTokens("---!!!***")).toEqual([]);
+    });
+
+    it("decodes HTML entities before tokenizing", () => {
+      const input = "Fish &amp; Chips &quot;Organic&quot; &#39;Fresh&#39;";
+      expect(extractKeywordTokens(input)).toEqual(["fish", "chips", "organic", "fresh"]);
+    });
+
+    it("converts text to lowercase and strips non-alphanumeric characters", () => {
+      const input = "Super-Food (Powder) & Smoothie-Mix! 100%";
+      expect(extractKeywordTokens(input)).toEqual(["super", "food", "powder", "smoothie", "mix", "100"]);
+    });
+
+    it("filters out common stop words", () => {
+      const input = "electrolyte powder for men and women with vitamins";
+      expect(extractKeywordTokens(input)).toEqual(["electrolyte", "powder", "men", "women", "vitamins"]);
+    });
+
+    it("falls back to raw tokens if all tokens are stop words", () => {
+      const input = "for with and the";
+      expect(extractKeywordTokens(input)).toEqual(["for", "with", "and", "the"]);
+    });
+
+    it("handles multiple consecutive spaces and leading/trailing whitespace", () => {
+      const input = "   organic    moringa   leaf    powder   ";
+      expect(extractKeywordTokens(input)).toEqual(["organic", "moringa", "leaf", "powder"]);
+    });
   });
 
   it("handles stemming of plurals, verb forms, and inflections with stemWord and tokenizeAndStem", () => {
