@@ -116,10 +116,10 @@ export const durableStorageRepository = {
     }
   },
 
-  async saveOpportunity(user_id: string, niche: NicheOpportunity): Promise<boolean> {
-    if (!isSupabaseConfigured || !supabase) return false;
+  async saveOpportunitiesBulk(user_id: string, niches: NicheOpportunity[]): Promise<boolean> {
+    if (!isSupabaseConfigured || !supabase || niches.length === 0) return false;
     try {
-      const { error } = await supabase.from('saved_opportunities').upsert({
+      const records = niches.map(niche => ({
         id: niche.id,
         user_id,
         title: niche.title,
@@ -133,13 +133,21 @@ export const durableStorageRepository = {
         },
         provenance_json: (niche as any).provenanceMeta || {},
         updated_at: new Date().toISOString()
-      }, { onConflict: 'id' });
+      }));
+
+      const { error } = await supabase
+        .from('saved_opportunities')
+        .upsert(records, { onConflict: 'id' });
 
       return !error;
     } catch (err) {
-      console.error('Error saving opportunity in Supabase:', err);
+      console.error('Error saving opportunities in bulk in Supabase:', err);
       return false;
     }
+  },
+
+  async saveOpportunity(user_id: string, niche: NicheOpportunity): Promise<boolean> {
+    return this.saveOpportunitiesBulk(user_id, [niche]);
   },
 
   async removeOpportunity(user_id: string, nicheId: string): Promise<boolean> {
@@ -157,20 +165,34 @@ export const durableStorageRepository = {
     }
   },
 
-  async upsertNote(user_id: string, nicheId: string, notes: string): Promise<boolean> {
+  async upsertNotesBulk(user_id: string, nicheNotes: Record<string, string>): Promise<boolean> {
     if (!isSupabaseConfigured || !supabase) return false;
+    const entries = Object.entries(nicheNotes).filter(([_, notes]) => Boolean(notes));
+    if (entries.length === 0) return true;
+
     try {
-      const { error } = await supabase.from('niche_notes').upsert({
+      const now = new Date().toISOString();
+      const records = entries.map(([nicheId, notes]) => ({
         user_id,
         niche_id: nicheId,
         notes,
-        updated_at: new Date().toISOString()
-      }, { onConflict: 'user_id,niche_id' });
+        updated_at: now
+      }));
+
+      const { error } = await supabase
+        .from('niche_notes')
+        .upsert(records, { onConflict: 'user_id,niche_id' });
+
       return !error;
     } catch (err) {
-      console.error('Error upserting note in Supabase:', err);
+      console.error('Error upserting notes in bulk in Supabase:', err);
       return false;
     }
+  },
+
+  async upsertNote(user_id: string, nicheId: string, notes: string): Promise<boolean> {
+    if (!notes) return true;
+    return this.upsertNotesBulk(user_id, { [nicheId]: notes });
   },
 
   async updateSettings(user_id: string, settings: Record<string, any>): Promise<boolean> {
@@ -206,19 +228,21 @@ export const durableStorageRepository = {
       const settingsStr = storage.getItem(LS_KEYS.SETTINGS);
       const settings = safeJsonParse(settingsStr, null);
 
-      // Migrate saved opportunities
-      for (const id of savedIds) {
-        const match = allNiches.find(n => n.id === id);
-        if (match) {
-          await this.saveOpportunity(user_id, match);
-        }
+      // Migrate saved opportunities in bulk
+      const matches = savedIds
+        .map(id => allNiches.find(n => n.id === id))
+        .filter((match): match is NicheOpportunity => match !== undefined);
+
+      if (matches.length > 0) {
+        await this.saveOpportunitiesBulk(user_id, matches);
       }
 
-      // Migrate notes
-      for (const [nicheId, notes] of Object.entries(nicheNotes)) {
-        if (notes) {
-          await this.upsertNote(user_id, nicheId, notes);
-        }
+      // Migrate notes in bulk
+      const activeNotes = Object.fromEntries(
+        Object.entries(nicheNotes).filter(([_, notes]) => Boolean(notes))
+      );
+      if (Object.keys(activeNotes).length > 0) {
+        await this.upsertNotesBulk(user_id, activeNotes);
       }
 
       // Migrate settings if present

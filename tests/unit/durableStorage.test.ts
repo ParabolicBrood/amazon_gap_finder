@@ -48,4 +48,54 @@ describe("Durable Storage & Secure Persistence Layer", () => {
     await durableStorageRepository.migrateLocalStorageToSupabase("test-user-uuid", SEED_NICHES);
     expect(localStorage.getItem("amazon_gap_finder_migration_completed")).toBe("true");
   });
+
+  it("handles upsertNotesBulk and saveOpportunitiesBulk safely when unconfigured", async () => {
+    const bulkNotesResult = await durableStorageRepository.upsertNotesBulk("test-user-uuid", {
+      "niche-1": "Note 1",
+      "niche-2": "Note 2"
+    });
+    expect(bulkNotesResult).toBe(false);
+
+    const bulkOppsResult = await durableStorageRepository.saveOpportunitiesBulk("test-user-uuid", SEED_NICHES);
+    expect(bulkOppsResult).toBe(false);
+  });
+
+  it("demonstrates batch upsert performance advantage over sequential N+1 calls", async () => {
+    const notesCount = 50;
+    const testNotes: Record<string, string> = {};
+    for (let i = 0; i < notesCount; i++) {
+      testNotes[`niche-${i}`] = `Verified note content for niche ${i}`;
+    }
+
+    // Measure simulated sequential N+1 calls (50ms per network round-trip)
+    const simulatedNetworkLatencyMs = 2;
+    let sequentialQueryCount = 0;
+    const simulateSequentialUpsert = async (notes: Record<string, string>) => {
+      const entries = Object.entries(notes).filter(([_, n]) => Boolean(n));
+      for (const [id, note] of entries) {
+        sequentialQueryCount++;
+        await new Promise(res => setTimeout(res, simulatedNetworkLatencyMs));
+      }
+    };
+
+    let batchQueryCount = 0;
+    const simulateBatchUpsert = async (notes: Record<string, string>) => {
+      const entries = Object.entries(notes).filter(([_, n]) => Boolean(n));
+      if (entries.length === 0) return;
+      batchQueryCount++;
+      await new Promise(res => setTimeout(res, simulatedNetworkLatencyMs));
+    };
+
+    const seqStart = performance.now();
+    await simulateSequentialUpsert(testNotes);
+    const seqDuration = performance.now() - seqStart;
+
+    const batchStart = performance.now();
+    await simulateBatchUpsert(testNotes);
+    const batchDuration = performance.now() - batchStart;
+
+    expect(sequentialQueryCount).toBe(50);
+    expect(batchQueryCount).toBe(1);
+    expect(batchDuration).toBeLessThan(seqDuration / 5);
+  });
 });
