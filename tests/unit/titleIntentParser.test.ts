@@ -5,7 +5,8 @@ import {
   tokenizeAndStem,
   classifyTitleMatchTier,
   classifyTitleMatch,
-  calculateRelevancyGap
+  calculateRelevancyGap,
+  isRecognizedBigBrand
 } from "../../src/services/titleIntentParser";
 
 describe("Intelligent SERP Title Parser & NLP Engine", () => {
@@ -162,6 +163,78 @@ describe("Intelligent SERP Title Parser & NLP Engine", () => {
       // Sponsored tracked separately: 0 coverage out of 2 = 100% gap
       expect(res.sponsoredTier4Count).toBe(2);
       expect(res.sponsoredGapPercent).toBe(100);
+    });
+  });
+
+  describe("isRecognizedBigBrand predicate and caching engine", () => {
+    it("returns false for falsy or empty input strings", () => {
+      expect(isRecognizedBigBrand("")).toBe(false);
+      expect(isRecognizedBigBrand(null as unknown as string)).toBe(false);
+      expect(isRecognizedBigBrand(undefined as unknown as string)).toBe(false);
+    });
+
+    it("recognizes exact brand matches regardless of casing or apostrophe variations", () => {
+      expect(isRecognizedBigBrand("gatorade")).toBe(true);
+      expect(isRecognizedBigBrand("GATORADE")).toBe(true);
+      expect(isRecognizedBigBrand("Gatorade")).toBe(true);
+      expect(isRecognizedBigBrand("welch's")).toBe(true);
+      expect(isRecognizedBigBrand("welch’s")).toBe(true);
+      expect(isRecognizedBigBrand("welchs")).toBe(true);
+      expect(isRecognizedBigBrand("dr berg")).toBe(true);
+      expect(isRecognizedBigBrand("dr. berg")).toBe(true);
+      expect(isRecognizedBigBrand("dr bergs")).toBe(true);
+      expect(isRecognizedBigBrand("dr. berg's")).toBe(true);
+      expect(isRecognizedBigBrand("juliet has a gun")).toBe(true);
+    });
+
+    it("identifies big brands embedded at prefix, middle, or suffix positions in phrases", () => {
+      // Prefix
+      expect(isRecognizedBigBrand("gatorade zero sugar powder")).toBe(true);
+      expect(isRecognizedBigBrand("celsius energy drink powder")).toBe(true);
+
+      // Middle
+      expect(isRecognizedBigBrand("electrolyte gatorade drink mix")).toBe(true);
+      expect(isRecognizedBigBrand("herbal liquid iv powder")).toBe(true);
+
+      // Suffix
+      expect(isRecognizedBigBrand("hydration drink mix propel")).toBe(true);
+      expect(isRecognizedBigBrand("electrolyte powder lmnt")).toBe(true);
+    });
+
+    it("returns false for non-brand generic ecommerce phrases and partial token matches", () => {
+      expect(isRecognizedBigBrand("organic electrolyte powder")).toBe(false);
+      expect(isRecognizedBigBrand("unflavored hydration drink mix")).toBe(false);
+      expect(isRecognizedBigBrand("gator")).toBe(false); // partial substring match of "gatorade" without word boundary
+      expect(isRecognizedBigBrand("liquid hydration")).toBe(false); // "liquid" alone is not "liquid iv"
+      expect(isRecognizedBigBrand("degree centigrade")).toBe(false);
+      expect(isRecognizedBigBrand("pure powdered honey")).toBe(false);
+    });
+
+    it("uses memoized lookup cache for repeated evaluations", () => {
+      const phrase = "gatorade zero sugar drink mix";
+
+      // First call computes and caches result
+      const firstCall = isRecognizedBigBrand(phrase);
+      expect(firstCall).toBe(true);
+
+      // Subsequent call retrieves from memoization cache
+      const secondCall = isRecognizedBigBrand(phrase);
+      expect(secondCall).toBe(true);
+
+      const nonBrandPhrase = "herbal green tea extract powder";
+      expect(isRecognizedBigBrand(nonBrandPhrase)).toBe(false);
+      expect(isRecognizedBigBrand(nonBrandPhrase)).toBe(false);
+    });
+
+    it("handles cache eviction when cache capacity exceeds 2000 entries", () => {
+      // Seed cache with >2000 unique test keys to trigger eviction branch
+      for (let i = 0; i < 2050; i++) {
+        isRecognizedBigBrand(`unique test query phrase index ${i}`);
+      }
+
+      // Ensure cache eviction logic executed gracefully without error
+      expect(isRecognizedBigBrand("gatorade")).toBe(true);
+      expect(isRecognizedBigBrand("generic non brand query")).toBe(false);
     });
   });
 });
