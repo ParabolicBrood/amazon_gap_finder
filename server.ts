@@ -11,7 +11,7 @@ import { proxyManager } from "./src/services/proxyManager";
 import { DEFAULT_AMAZON_TAXONOMY, parseAmazonDirectoryHtml } from "./src/services/amazonTaxonomyCrawler";
 import { generateCategoryAwareAudit, generateReviewTeardownAnalysis } from "./src/services/reviewDefectMiningEngine";
 import { generateDynamicNicheDossier } from "./src/services/nicheOpportunityEngine";
-import { parseAmazonSerpHtml, DEFAULT_BROWSER_HEADERS, getMarketplaceLocalization, getLocalizedBrowserHeaders, ScrapedListing } from "./src/services/clientLiveScraper";
+import { parseAmazonSerpHtml, DEFAULT_BROWSER_HEADERS, getMarketplaceLocalization, getLocalizedBrowserHeaders, ScrapedListing, ALLOWED_AMAZON_DOMAINS } from "./src/services/clientLiveScraper";
 import { serpSnapshotCacheManager, generateSnapshotCacheKey, AmazonLiveBlockedException } from "./src/services/serpSnapshotEngine";
 import { executeBulkIngestionPipelineAsync, BulkFilePayload } from "./src/services/csvBulkIngestionEngine";
 import { sanitizeFileName } from "./src/services/security/csvSanitizer";
@@ -682,25 +682,31 @@ Return a structured JSON object adhering strictly to the schema.`;
     const loc = getMarketplaceLocalization(rawTldOrMarketplace);
 
     try {
-      const siteDirUrl = `https://www.${loc.domain}/gp/site-directory`;
-      const fetchRes = await fetch(siteDirUrl, {
-        headers: getRotatingBrowserHeaders(loc.marketplace, "document"),
-        signal: AbortSignal.timeout(4000)
-      });
+      if (loc && loc.domain && ALLOWED_AMAZON_DOMAINS.has(loc.domain)) {
+        const siteDirUrl = new URL(`https://www.${loc.domain}/gp/site-directory`);
+        const targetDomain = siteDirUrl.hostname.replace(/^www\./, '');
 
-      if (fetchRes.ok) {
-        const html = await fetchRes.text();
-        const extracted = parseAmazonDirectoryHtml(html, loc.domain);
-        if (extracted && extracted.length > 0) {
-          return res.json({
-            success: true,
-            tld: loc.domain.replace(/^amazon\./, ''),
-            domain: loc.domain,
-            marketplace: loc.marketplace,
-            live: true,
-            taxonomy: extracted,
-            timestamp: new Date().toISOString()
+        if (siteDirUrl.protocol === "https:" && ALLOWED_AMAZON_DOMAINS.has(targetDomain)) {
+          const fetchRes = await fetch(siteDirUrl.href, {
+            headers: getRotatingBrowserHeaders(loc.marketplace, "document"),
+            signal: AbortSignal.timeout(4000)
           });
+
+          if (fetchRes.ok) {
+            const html = await fetchRes.text();
+            const extracted = parseAmazonDirectoryHtml(html, loc.domain);
+            if (extracted && extracted.length > 0) {
+              return res.json({
+                success: true,
+                tld: loc.domain.replace(/^amazon\./, ''),
+                domain: loc.domain,
+                marketplace: loc.marketplace,
+                live: true,
+                taxonomy: extracted,
+                timestamp: new Date().toISOString()
+              });
+            }
+          }
         }
       }
     } catch (err) {
