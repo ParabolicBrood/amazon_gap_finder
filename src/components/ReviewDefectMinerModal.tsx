@@ -36,7 +36,7 @@ export const ReviewDefectMinerModal: React.FC<ReviewDefectMinerModalProps> = ({
   initialParams,
   onOpenListingOptimizer
 }) => {
-  const effectiveTarget = initialParams?.productTitle || initialParams?.coreKeyword || propTarget || "Top 10 Competitor Best Sellers";
+  const effectiveTarget = initialParams?.targetProductOrAsin || initialParams?.productTitle || initialParams?.coreKeyword || propTarget || "Top 10 Competitor Best Sellers";
   const effectiveCat = initialParams?.category || initialCategory;
   const [productQuery, setProductQuery] = useState(effectiveTarget);
   const [selectedCategory, setSelectedCategory] = useState(effectiveCat || autoDetectCategory(effectiveTarget));
@@ -47,7 +47,7 @@ export const ReviewDefectMinerModal: React.FC<ReviewDefectMinerModalProps> = ({
 
   useEffect(() => {
     if (isOpen) {
-      const query = initialParams?.productTitle || initialParams?.coreKeyword || propTarget || "Top 10 Competitor Best Sellers";
+      const query = initialParams?.targetProductOrAsin || initialParams?.productTitle || initialParams?.coreKeyword || propTarget || "Top 10 Competitor Best Sellers";
       const cat = initialParams?.category || initialCategory || autoDetectCategory(query);
       setSelectedCategory(cat);
       setProductQuery(query);
