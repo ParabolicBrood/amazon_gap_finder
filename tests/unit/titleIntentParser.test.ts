@@ -5,7 +5,9 @@ import {
   tokenizeAndStem,
   classifyTitleMatchTier,
   classifyTitleMatch,
-  calculateRelevancyGap
+  calculateRelevancyGap,
+  containsTypoOrGarbledToken,
+  COMMON_TYPO_TOKENS
 } from "../../src/services/titleIntentParser";
 
 describe("Intelligent SERP Title Parser & NLP Engine", () => {
@@ -162,6 +164,55 @@ describe("Intelligent SERP Title Parser & NLP Engine", () => {
       // Sponsored tracked separately: 0 coverage out of 2 = 100% gap
       expect(res.sponsoredTier4Count).toBe(2);
       expect(res.sponsoredGapPercent).toBe(100);
+    });
+  });
+
+  describe("containsTypoOrGarbledToken predicate function", () => {
+    it("returns false for empty or missing inputs", () => {
+      expect(containsTypoOrGarbledToken("")).toBe(false);
+      expect(containsTypoOrGarbledToken(null as any)).toBe(false);
+      expect(containsTypoOrGarbledToken(undefined as any)).toBe(false);
+    });
+
+    it("returns false for valid phrases without typos", () => {
+      expect(containsTypoOrGarbledToken("electrolyte powder drink")).toBe(false);
+      expect(containsTypoOrGarbledToken("green tea packets")).toBe(false);
+      expect(containsTypoOrGarbledToken("water bottle flavor")).toBe(false);
+    });
+
+    it("returns true for phrases containing known typo tokens", () => {
+      COMMON_TYPO_TOKENS.forEach(typo => {
+        expect(containsTypoOrGarbledToken(`sample ${typo} item`)).toBe(true);
+      });
+      expect(containsTypoOrGarbledToken("electrolyte pwoder mix")).toBe(true);
+      expect(containsTypoOrGarbledToken("green teaa leaf")).toBe(true);
+      expect(containsTypoOrGarbledToken("cold dink beverage")).toBe(true);
+    });
+
+    it("handles delimiting characters (hyphens, underscores, slashes)", () => {
+      expect(containsTypoOrGarbledToken("electrolyte-pwoder-mix")).toBe(true);
+      expect(containsTypoOrGarbledToken("green_teaa_leaf")).toBe(true);
+      expect(containsTypoOrGarbledToken("drink/watr")).toBe(true);
+    });
+
+    it("respects word boundaries to avoid false positives on longer words", () => {
+      // 'gorilla' contains 'gor', but should NOT trigger word-boundary match \bgor\b
+      expect(containsTypoOrGarbledToken("gorilla strength tape")).toBe(false);
+      expect(containsTypoOrGarbledToken("category flavor")).toBe(false);
+    });
+
+    it("memoizes results in cache and handles cache eviction when exceeding capacity", () => {
+      const phrase = "unique typo test pwoder phrase";
+      expect(containsTypoOrGarbledToken(phrase)).toBe(true);
+      // Repeat call should hit cache and return identical result
+      expect(containsTypoOrGarbledToken(phrase)).toBe(true);
+
+      // Populate cache beyond TYPO_GARBLED_CACHE_MAX_SIZE (2000) to trigger cache pruning loop
+      for (let i = 0; i < 2050; i++) {
+        containsTypoOrGarbledToken(`cache test phrase ${i}`);
+      }
+      // Should still work correctly after eviction
+      expect(containsTypoOrGarbledToken("another pwoder phrase")).toBe(true);
     });
   });
 });
