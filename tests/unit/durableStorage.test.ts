@@ -48,4 +48,15 @@ describe("Durable Storage & Secure Persistence Layer", () => {
     await durableStorageRepository.migrateLocalStorageToSupabase("test-user-uuid", SEED_NICHES);
     expect(localStorage.getItem("amazon_gap_finder_migration_completed")).toBe("true");
   });
+
+  it("exposes batch saveOpportunities and upsertNotes functions that execute without errors in offline mode", async () => {
+    const opportunitiesSaved = await durableStorageRepository.saveOpportunities("test-user-uuid", SEED_NICHES.slice(0, 3));
+    expect(opportunitiesSaved).toBe(false); // Expected false when Supabase is unconfigured in test environment
+
+    const notesUpserted = await durableStorageRepository.upsertNotes("test-user-uuid", {
+      "niche-1": "Note 1",
+      "niche-2": "Note 2"
+    });
+    expect(notesUpserted).toBe(false); // Expected false when Supabase is unconfigured in test environment
+  });
 });

@@ -117,9 +117,15 @@ export const durableStorageRepository = {
   },
 
   async saveOpportunity(user_id: string, niche: NicheOpportunity): Promise<boolean> {
+    return this.saveOpportunities(user_id, [niche]);
+  },
+
+  async saveOpportunities(user_id: string, niches: NicheOpportunity[]): Promise<boolean> {
     if (!isSupabaseConfigured || !supabase) return false;
+    if (niches.length === 0) return true;
     try {
-      const { error } = await supabase.from('saved_opportunities').upsert({
+      const now = new Date().toISOString();
+      const rows = niches.map(niche => ({
         id: niche.id,
         user_id,
         title: niche.title,
@@ -132,12 +138,13 @@ export const durableStorageRepository = {
           margin: niche.unitEconomics.netProfitMargin
         },
         provenance_json: (niche as any).provenanceMeta || {},
-        updated_at: new Date().toISOString()
-      }, { onConflict: 'id' });
+        updated_at: now
+      }));
 
+      const { error } = await supabase.from('saved_opportunities').upsert(rows, { onConflict: 'id' });
       return !error;
     } catch (err) {
-      console.error('Error saving opportunity in Supabase:', err);
+      console.error('Error saving opportunities in Supabase:', err);
       return false;
     }
   },
@@ -158,17 +165,27 @@ export const durableStorageRepository = {
   },
 
   async upsertNote(user_id: string, nicheId: string, notes: string): Promise<boolean> {
+    return this.upsertNotes(user_id, { [nicheId]: notes });
+  },
+
+  async upsertNotes(user_id: string, nicheNotes: Record<string, string>): Promise<boolean> {
     if (!isSupabaseConfigured || !supabase) return false;
+    const entries = Object.entries(nicheNotes).filter(([_, notes]) => Boolean(notes));
+    if (entries.length === 0) return true;
+
     try {
-      const { error } = await supabase.from('niche_notes').upsert({
+      const now = new Date().toISOString();
+      const rows = entries.map(([nicheId, notes]) => ({
         user_id,
         niche_id: nicheId,
         notes,
-        updated_at: new Date().toISOString()
-      }, { onConflict: 'user_id,niche_id' });
+        updated_at: now
+      }));
+
+      const { error } = await supabase.from('niche_notes').upsert(rows, { onConflict: 'user_id,niche_id' });
       return !error;
     } catch (err) {
-      console.error('Error upserting note in Supabase:', err);
+      console.error('Error upserting notes in Supabase:', err);
       return false;
     }
   },
@@ -206,19 +223,18 @@ export const durableStorageRepository = {
       const settingsStr = storage.getItem(LS_KEYS.SETTINGS);
       const settings = safeJsonParse(settingsStr, null);
 
-      // Migrate saved opportunities
-      for (const id of savedIds) {
-        const match = allNiches.find(n => n.id === id);
-        if (match) {
-          await this.saveOpportunity(user_id, match);
-        }
+      // Batch migrate saved opportunities
+      const matchesToSave = savedIds
+        .map(id => allNiches.find(n => n.id === id))
+        .filter((n): n is NicheOpportunity => n !== undefined);
+
+      if (matchesToSave.length > 0) {
+        await this.saveOpportunities(user_id, matchesToSave);
       }
 
-      // Migrate notes
-      for (const [nicheId, notes] of Object.entries(nicheNotes)) {
-        if (notes) {
-          await this.upsertNote(user_id, nicheId, notes);
-        }
+      // Batch migrate notes
+      if (Object.keys(nicheNotes).length > 0) {
+        await this.upsertNotes(user_id, nicheNotes);
       }
 
       // Migrate settings if present
