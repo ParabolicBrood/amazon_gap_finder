@@ -34,7 +34,7 @@ interface CsvDataImporterModalProps {
   isOpen: boolean;
   onClose: () => void;
   onImportGaps?: (results: BlueOceanKeywordResult[]) => void;
-  onImportComplete?: (imported: any) => void;
+  onImportComplete?: (imported: BlueOceanKeywordResult[]) => void;
   existingKeywords?: string[];
 }
 
@@ -125,7 +125,7 @@ export const CsvDataImporterModal: React.FC<CsvDataImporterModalProps> = ({
       setFileName(`${fileArray.length} Files Ingested (${fileArray[0].name}${fileArray.length > 1 ? '...' : ''})`);
 
       // Parse single file or aggregated result
-      const existingMap = new Map<string, any>();
+      const existingMap = new Map<string, { keyword: string }>();
       existingKeywords.forEach(k => existingMap.set(k.toLowerCase(), { keyword: k }));
 
       const res = parseAndScoreCsvKeywordsAdvanced(
@@ -196,7 +196,7 @@ bamboo matcha scoop,"$8,200",340`;
 
   const handleRunValidationAndPreview = () => {
     if (!rawFileContent) return;
-    const existingMap = new Map<string, any>();
+    const existingMap = new Map<string, { keyword: string }>();
     existingKeywords.forEach(k => existingMap.set(k.toLowerCase(), { keyword: k }));
 
     const res = parseAndScoreCsvKeywordsAdvanced(
@@ -378,7 +378,7 @@ bamboo matcha scoop,"$8,200",340`;
                   ref={dirInputRef}
                   type="file"
                   multiple
-                  {...({ webkitdirectory: "", directory: "" } as any)}
+                  {...({ webkitdirectory: "", directory: "" } as React.InputHTMLAttributes<HTMLInputElement>)}
                   className="hidden"
                   onChange={e => e.target.files && handleMultipleFiles(e.target.files)}
                 />
@@ -624,7 +624,7 @@ bamboo matcha scoop,"$8,200",340`;
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-neutral-200 font-medium">
-                      {(bulkRecords.length > 0 ? bulkRecords : filteredRows).slice(0, 100).map((r: any, idx) => (
+                      {(bulkRecords.length > 0 ? bulkRecords : filteredRows).slice(0, 100).map((r, idx) => (
                         <tr key={idx} className="hover:bg-neutral-50">
                           <td className="py-2 px-3 font-bold text-neutral-900">{r.keyword}</td>
                           <td className="py-2 px-3 font-mono">{(r.searchVolume ?? r.volume)?.toLocaleString() || '-'}</td>
@@ -740,7 +740,7 @@ bamboo matcha scoop,"$8,200",340`;
                   ].map(opt => (
                     <label
                       key={opt.id}
-                      onClick={() => setConflictResolution(opt.id as any)}
+                      onClick={() => setConflictResolution(opt.id as 'skip' | 'overwrite' | 'merge')}
                       className={`flex items-start gap-3 p-3 rounded-xl border-2 cursor-pointer transition-all ${
                         conflictResolution === opt.id ? 'border-purple-600 bg-purple-50/50' : 'border-neutral-300 hover:border-neutral-900 bg-white'
                       }`}
@@ -749,7 +749,7 @@ bamboo matcha scoop,"$8,200",340`;
                         type="radio"
                         name="conflictRes"
                         checked={conflictResolution === opt.id}
-                        onChange={() => setConflictResolution(opt.id as any)}
+                        onChange={() => setConflictResolution(opt.id as 'skip' | 'overwrite' | 'merge')}
                         className="mt-0.5"
                       />
                       <div>
