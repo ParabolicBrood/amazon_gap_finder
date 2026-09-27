@@ -11,11 +11,20 @@ const STORAGE_KEY_WEBHOOKS = 'fba_gap_finder_webhooks_v1';
 const STORAGE_KEY_CONFIG = 'fba_gap_finder_integrations_config_v1';
 const STORAGE_KEY_LOGS = 'fba_gap_finder_webhook_logs_v1';
 
+const getEnvSpApiClientId = (): string => {
+  if (typeof import.meta !== 'undefined' && import.meta.env) {
+    return import.meta.env.VITE_AMAZON_LWA_CLIENT_ID || import.meta.env.VITE_SP_API_CLIENT_ID || '';
+  }
+  return '';
+};
+
+const defaultSpApiLwaClientId = getEnvSpApiClientId();
+
 export const DEFAULT_INTEGRATIONS_CONFIG: AppIntegrationsConfig = {
   keepaApiKey: '',
   keepaConnected: false,
-  spApiLwaClientId: '',
-  spApiConnected: false,
+  spApiLwaClientId: defaultSpApiLwaClientId,
+  spApiConnected: Boolean(defaultSpApiLwaClientId && defaultSpApiLwaClientId.length > 10),
   helium10Token: '',
   helium10Connected: false,
   enableLiveProxy: true,
@@ -101,7 +110,13 @@ export function getAppIntegrationsConfig(): AppIntegrationsConfig {
       return DEFAULT_INTEGRATIONS_CONFIG;
     }
     const parsedConfig = safeJsonParse<Partial<AppIntegrationsConfig>>(raw, {});
-    return { ...DEFAULT_INTEGRATIONS_CONFIG, ...parsedConfig };
+    const spApiLwaClientId = parsedConfig.spApiLwaClientId || DEFAULT_INTEGRATIONS_CONFIG.spApiLwaClientId;
+    return {
+      ...DEFAULT_INTEGRATIONS_CONFIG,
+      ...parsedConfig,
+      spApiLwaClientId,
+      spApiConnected: Boolean(spApiLwaClientId && spApiLwaClientId.length > 10)
+    };
   } catch {
     return DEFAULT_INTEGRATIONS_CONFIG;
   }

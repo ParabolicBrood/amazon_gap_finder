@@ -419,7 +419,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 {onOpenReviewMiner && (
                   <button
                     onClick={() => onOpenReviewMiner({
-                      targetProductOrAsin: "Bamboo Matcha Whisk Set with Ceramic Holder",
+                      productTitle: "Bamboo Matcha Whisk Set with Ceramic Holder",
                       category: "Home & Kitchen"
                     })}
                     className="w-full py-2.5 px-4 bg-rose-500 hover:bg-rose-400 text-white font-black text-xs uppercase rounded-xl border-2 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] transition-all flex items-center justify-center gap-2 active:translate-x-0.5 active:translate-y-0.5"
@@ -1245,7 +1245,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   <div className="pt-2">
                     <input
                       type="text"
-                      placeholder="amzn1.application-oa2-client.xxxxxx"
+                      placeholder="amzn1.application-oa2-client.your-client-id"
                       value={config.spApiLwaClientId}
                       onChange={(e) => setConfig(c => ({ ...c, spApiLwaClientId: e.target.value, spApiConnected: e.target.value.length > 10 }))}
                       className="px-3 py-1.5 rounded-xl border border-neutral-900 text-xs font-mono w-full max-w-md bg-white"
