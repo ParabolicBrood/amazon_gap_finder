@@ -1,6 +1,28 @@
 // tests/unit/csvImporterAdvanced.test.ts
 import { describe, it, expect } from "vitest";
-import { parseAndScoreCsvKeywordsAdvanced, detectSourceType, cleanCsvText, sanitizeNumericValue } from "../../src/services/csvImporterAdvanced";
+import { parseAndScoreCsvKeywordsAdvanced, detectSourceType, cleanCsvText, sanitizeNumericValue, parseCsvLine } from "../../src/services/csvImporterAdvanced";
+
+describe("parseCsvLine Unit Tests", () => {
+  it("fast-path: splits standard unquoted comma-delimited strings and trims whitespace", () => {
+    expect(parseCsvLine("hello,world,123")).toEqual(["hello", "world", "123"]);
+    expect(parseCsvLine("  foo  ,   bar   , baz ")).toEqual(["foo", "bar", "baz"]);
+    expect(parseCsvLine("a,,b,")).toEqual(["a", "", "b", ""]);
+    expect(parseCsvLine("single_token")).toEqual(["single_token"]);
+    expect(parseCsvLine("")).toEqual([""]);
+  });
+
+  it("state-machine: handles double and single quotes around fields containing commas", () => {
+    expect(parseCsvLine('"hello, world",123')).toEqual(["hello, world", "123"]);
+    expect(parseCsvLine("'hello, world',123")).toEqual(["hello, world", "123"]);
+    expect(parseCsvLine('"val1", "val2, with comma", \'val3\'')).toEqual(["val1", "val2, with comma", "val3"]);
+    expect(parseCsvLine('"  foo, bar  ", baz')).toEqual(["foo, bar", "baz"]);
+  });
+
+  it("state-machine: handles tab-delimited values and tabs inside quotes", () => {
+    expect(parseCsvLine("hello\tworld\t123")).toEqual(["hello", "world", "123"]);
+    expect(parseCsvLine('"foo\tbar",baz')).toEqual(["foo\tbar", "baz"]);
+  });
+});
 
 describe("Production CSV Ingestion & Provenance Engine Tests", () => {
   
