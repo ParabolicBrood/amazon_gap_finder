@@ -132,17 +132,20 @@ const scanNicheSchema = z.object({
   category: z.string().max(100).optional(),
   targetPriceRange: z.string().max(50).optional(),
   minMargin: z.string().max(20).optional(),
+  workspaceId: z.string().max(100).optional(),
 });
 
 const auditCompetitorSchema = z.object({
   asinOrTitle: z.string().min(1, "ASIN or Title is required").max(100),
   category: z.string().max(100).optional(),
+  workspaceId: z.string().max(100).optional(),
 });
 
 const mineReviewsSchema = z.object({
   targetProductOrAsin: z.string().min(1, "Target product or ASIN is required").max(100),
   category: z.string().max(100).optional(),
   materials: z.array(z.string().max(50)).max(10).optional(),
+  workspaceId: z.string().max(100).optional(),
 });
 
 const autocompleteQuerySchema = z.object({
@@ -174,6 +177,7 @@ const generateListingSchema = z.object({
   materials: z.array(z.string().max(100)).max(20).optional(),
   gapKeywords: z.array(z.string().max(200)).max(50).optional(),
   competitorWeaknesses: z.array(z.string().max(300)).max(20).optional(),
+  workspaceId: z.string().max(100).optional(),
 });
 
 function validateBody(schema: z.ZodSchema) {
@@ -206,22 +210,47 @@ function validateQuery(schema: z.ZodSchema) {
   };
 }
 
-// Supabase client for credit consumption
+// Supabase client for credit consumption and tenant/workspace authorization
 const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '';
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
-const serverSupabase = (supabaseUrl && supabaseServiceKey) ? createClient(supabaseUrl, supabaseServiceKey) : null;
+export const serverSupabase = (supabaseUrl && supabaseServiceKey) ? createClient(supabaseUrl, supabaseServiceKey) : null;
+
+export async function checkWorkspaceAuthorization(userId: string, workspaceId: string): Promise<boolean> {
+  if (!workspaceId) return true;
+  if (!serverSupabase) return true; // Graceful fallback when Supabase client is not configured
+
+  try {
+    const { data: membership, error } = await serverSupabase
+      .from('workspace_memberships')
+      .select('id, role')
+      .eq('workspace_id', workspaceId)
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    if (error || !membership) {
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.warn("Workspace authorization check error:", err);
+    return false;
+  }
+}
 
 async function checkAndConsumeCredit(req: Request, res: Response): Promise<boolean> {
-  if (!serverSupabase) {
-    return true; // Local demo mode
-  }
+  const requestedWorkspaceId = String(
+    req.body?.workspaceId ||
+    req.headers['x-workspace-id'] ||
+    req.query?.workspaceId ||
+    ''
+  ).trim();
 
   // Security: Extract authenticated user ID strictly from verified Supabase Bearer token.
   // Do not trust arbitrary client headers (e.g. x-user-id) to prevent identity spoofing.
   const authHeader = req.headers.authorization;
   let userId: string | null = null;
 
-  if (authHeader && authHeader.startsWith('Bearer ')) {
+  if (serverSupabase && authHeader && authHeader.startsWith('Bearer ')) {
     const token = authHeader.substring(7);
     const { data: { user }, error } = await serverSupabase.auth.getUser(token);
     if (user && !error) {
@@ -229,9 +258,32 @@ async function checkAndConsumeCredit(req: Request, res: Response): Promise<boole
     }
   }
 
+  if (requestedWorkspaceId) {
+    if (!userId) {
+      res.status(401).json({
+        success: false,
+        error: "Authentication required for workspace-scoped operations."
+      });
+      return false;
+    }
+
+    const isAuthorized = await checkWorkspaceAuthorization(userId, requestedWorkspaceId);
+    if (!isAuthorized) {
+      res.status(403).json({
+        success: false,
+        error: "Forbidden: You do not have authorization to access or perform operations on this workspace."
+      });
+      return false;
+    }
+  }
+
+  if (!serverSupabase) {
+    return true; // Local demo mode when no workspace restriction fails
+  }
+
   if (!userId) {
     if (process.env.NODE_ENV === 'test') {
-      return true; // Dev/test mode fallback when unauthenticated in test environment
+      return true; // Dev/test mode fallback when unauthenticated in test environment without workspaceId
     }
     res.status(401).json({
       success: false,
@@ -719,7 +771,30 @@ Return a structured JSON object adhering strictly to the schema.`;
   });
 
   // AI Listing Optimizer Endpoint with Input Validation & Rate Limiting
-  app.post("/api/generate-listing", createAiRateLimiter(30), validateBody(generateListingSchema), (req, res) => {
+  app.post("/api/generate-listing", createAiRateLimiter(30), validateBody(generateListingSchema), async (req, res) => {
+    const requestedWorkspaceId = String(req.body?.workspaceId || req.headers['x-workspace-id'] || req.query?.workspaceId || '').trim();
+    if (requestedWorkspaceId) {
+      const authHeader = req.headers.authorization;
+      let userId: string | null = null;
+      if (serverSupabase && authHeader && authHeader.startsWith('Bearer ')) {
+        const token = authHeader.substring(7);
+        const { data: { user }, error } = await serverSupabase.auth.getUser(token);
+        if (user && !error) userId = user.id;
+      }
+      if (!userId) {
+        return res.status(401).json({
+          success: false,
+          error: "Authentication required for workspace-scoped operations."
+        });
+      }
+      const isAuthorized = await checkWorkspaceAuthorization(userId, requestedWorkspaceId);
+      if (!isAuthorized) {
+        return res.status(403).json({
+          success: false,
+          error: "Forbidden: You do not have authorization to access or perform operations on this workspace."
+        });
+      }
+    }
     return res.json({ success: true, synthesized: true, source: "deterministic-math-engine" });
   });
 
