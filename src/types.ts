@@ -446,19 +446,6 @@ export interface AuditLogEvent {
   timestamp: number;
 }
 
-export interface AuditTrailEvent {
-  id: string;
-  nicheId: string;
-  workspaceId: string;
-  userId: string;
-  userEmail: string;
-  action: 'SCORE_CHANGE' | 'ASSUMPTION_CHANGE' | 'IMPORT' | 'VALIDATION_STATUS_CHANGE' | 'LAUNCH_DECISION' | 'REJECT_DECISION';
-  details: string;
-  previousValue?: unknown;
-  newValue?: unknown;
-  timestamp: number;
-}
-
 export interface ListingOptimizerParams {
   productTitle?: string;
   coreKeyword?: string;
@@ -482,6 +469,7 @@ declare global {
 
 export interface ReviewMinerParams {
   productTitle?: string;
+  targetProductOrAsin?: string;
   coreKeyword?: string;
   category?: string;
   keyword?: string;
