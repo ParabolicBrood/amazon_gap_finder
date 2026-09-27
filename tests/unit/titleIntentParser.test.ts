@@ -6,7 +6,8 @@ import {
   tokenizeAndStem,
   classifyTitleMatchTier,
   classifyTitleMatch,
-  calculateRelevancyGap
+  calculateRelevancyGap,
+  isRecognizedBigBrand
 } from "../../src/services/titleIntentParser";
 
 describe("Intelligent SERP Title Parser & NLP Engine", () => {
@@ -213,6 +214,70 @@ describe("Intelligent SERP Title Parser & NLP Engine", () => {
       // Sponsored tracked separately: 0 coverage out of 2 = 100% gap
       expect(res.sponsoredTier4Count).toBe(2);
       expect(res.sponsoredGapPercent).toBe(100);
+    });
+  });
+
+  describe("isRecognizedBigBrand", () => {
+    it("returns false for empty, falsy, or whitespace inputs", () => {
+      expect(isRecognizedBigBrand("")).toBe(false);
+      expect(isRecognizedBigBrand("   ")).toBe(false);
+      expect(isRecognizedBigBrand(null as unknown as string)).toBe(false);
+      expect(isRecognizedBigBrand(undefined as unknown as string)).toBe(false);
+    });
+
+    it("identifies exact brand name matches across case and apostrophe variations", () => {
+      expect(isRecognizedBigBrand("Gatorade")).toBe(true);
+      expect(isRecognizedBigBrand("gatorade")).toBe(true);
+      expect(isRecognizedBigBrand("LMNT")).toBe(true);
+      expect(isRecognizedBigBrand("lmnt")).toBe(true);
+      expect(isRecognizedBigBrand("Welch's")).toBe(true);
+      expect(isRecognizedBigBrand("welch's")).toBe(true);
+      expect(isRecognizedBigBrand("welchs")).toBe(true);
+      expect(isRecognizedBigBrand("Dr Berg")).toBe(true);
+      expect(isRecognizedBigBrand("dr. berg")).toBe(true);
+      expect(isRecognizedBigBrand("dr berg's")).toBe(true);
+      expect(isRecognizedBigBrand("juliet has a gun")).toBe(true);
+      expect(isRecognizedBigBrand("Nespresso")).toBe(true);
+    });
+
+    it("identifies big brands embedded at the start, middle, or end of phrases", () => {
+      // Prefix match
+      expect(isRecognizedBigBrand("gatorade powder drink mix")).toBe(true);
+      expect(isRecognizedBigBrand("celsius energy drink 12 pack")).toBe(true);
+
+      // Suffix match
+      expect(isRecognizedBigBrand("electrolyte powder liquid iv")).toBe(true);
+      expect(isRecognizedBigBrand("herbal supplement dr berg")).toBe(true);
+
+      // Middle match
+      expect(isRecognizedBigBrand("hydration gatorade electrolyte powder")).toBe(true);
+      expect(isRecognizedBigBrand("berberine capsules dr berg's formula")).toBe(true);
+    });
+
+    it("returns false for non-brand terms and prevents substring false positives (word boundary safety)", () => {
+      expect(isRecognizedBigBrand("unflavored electrolyte powder")).toBe(false);
+      expect(isRecognizedBigBrand("organic berberine capsules")).toBe(false);
+      expect(isRecognizedBigBrand("pure hydration drink mix")).toBe(false);
+
+      // Substring checks: "tide" in "tidewater", "gator" for "gatorade"
+      expect(isRecognizedBigBrand("tidewater")).toBe(false);
+      expect(isRecognizedBigBrand("gator")).toBe(false);
+    });
+
+    it("uses caching for repeated lookups and handles cache eviction when exceeding max cache size", () => {
+      const phrase = "gatorade zero sugar";
+      expect(isRecognizedBigBrand(phrase)).toBe(true);
+      // Second call hits cache
+      expect(isRecognizedBigBrand(phrase)).toBe(true);
+
+      // Populate cache with over 2,000 unique non-brand entries to trigger LRU cleanup pass
+      for (let i = 0; i < 2050; i++) {
+        isRecognizedBigBrand(`unique generic query term ${i}`);
+      }
+
+      // Ensure brand recognition remains functional after cache eviction
+      expect(isRecognizedBigBrand("gatorade")).toBe(true);
+      expect(isRecognizedBigBrand("unflavored electrolyte powder")).toBe(false);
     });
   });
 });
