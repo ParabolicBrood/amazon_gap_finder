@@ -20,7 +20,7 @@ import { migrateLegacyNiche, getEvidenceCategoryLabel } from "../services/proven
 import { formatCurrency } from "../utils/sanitizeText";
 
 interface EvidenceLedgerModalProps {
-  item: NicheOpportunity | { title: string; category?: string; [key: string]: any };
+  item: NicheOpportunity | { title: string; category?: string; [key: string]: unknown };
   isOpen: boolean;
   onClose: () => void;
   title?: string;

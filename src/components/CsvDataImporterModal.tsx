@@ -34,7 +34,7 @@ interface CsvDataImporterModalProps {
   isOpen: boolean;
   onClose: () => void;
   onImportGaps?: (results: BlueOceanKeywordResult[]) => void;
-  onImportComplete?: (imported: any) => void;
+  onImportComplete?: (imported: BlueOceanKeywordResult[]) => void;
   existingKeywords?: string[];
 }
 
@@ -624,7 +624,7 @@ bamboo matcha scoop,"$8,200",340`;
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-neutral-200 font-medium">
-                      {(bulkRecords.length > 0 ? bulkRecords : filteredRows).slice(0, 100).map((r: any, idx) => (
+                      {(bulkRecords.length > 0 ? bulkRecords : filteredRows).slice(0, 100).map((r: BlueOceanKeywordResult | Record<string, unknown>, idx) => (
                         <tr key={idx} className="hover:bg-neutral-50">
                           <td className="py-2 px-3 font-bold text-neutral-900">{r.keyword}</td>
                           <td className="py-2 px-3 font-mono">{(r.searchVolume ?? r.volume)?.toLocaleString() || '-'}</td>

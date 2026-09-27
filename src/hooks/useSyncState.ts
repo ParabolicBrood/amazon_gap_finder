@@ -11,12 +11,13 @@ import {
   WatchlistVersionedState,
   SyncEventType
 } from '../services/workspaceCollaboration';
+import { AppIntegrationsConfig } from '../types';
 
 export interface UseSyncStateOptions {
   onWatchlistSync?: (state: WatchlistVersionedState) => void;
   onThemeSync?: (theme: 'light' | 'dark') => void;
-  onAutoPilotSync?: (payload: any) => void;
-  onSettingsSync?: (settings: any) => void;
+  onAutoPilotSync?: (payload: unknown) => void;
+  onSettingsSync?: (settings: AppIntegrationsConfig) => void;
 }
 
 export function useSyncState(options: UseSyncStateOptions = {}) {
@@ -81,7 +82,7 @@ export function useSyncState(options: UseSyncStateOptions = {}) {
     return result;
   };
 
-  const broadcastEvent = <T = any>(type: SyncEventType, payload: T) => {
+  const broadcastEvent = <T = unknown>(type: SyncEventType, payload: T) => {
     return broadcastSyncEvent(type, payload);
   };
 

@@ -23,17 +23,12 @@ import {
   generateSupplierRfqPackage,
   isIngestibleCategory
 } from "../services/alibabaSourcingEngine";
+import { AlibabaRfqParams } from "../types";
 
 interface AlibabaRfqModalProps {
   isOpen: boolean;
   onClose: () => void;
-  initialParams?: {
-    productTitle?: string;
-    category?: string;
-    targetFobPrice?: number;
-    retailPrice?: number;
-    materials?: string[];
-  };
+  initialParams?: AlibabaRfqParams | null;
 }
 
 export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
@@ -267,7 +262,7 @@ export const AlibabaRfqModal: React.FC<AlibabaRfqModalProps> = ({
                 <label className="block text-[11px] font-bold text-neutral-700 dark:text-slate-300 mb-1">Packaging Specification</label>
                 <select
                   value={packagingType}
-                  onChange={e => setPackagingType(e.target.value as any)}
+                  onChange={e => setPackagingType(e.target.value as SupplierRfqParams['packagingType'])}
                   className="w-full text-xs font-bold px-3 py-2 border-2 border-neutral-300 dark:border-slate-700 rounded-lg focus:border-neutral-900 dark:focus:border-slate-500 focus:outline-none bg-white dark:bg-slate-950 text-neutral-900 dark:text-slate-100 min-h-[44px]"
                 >
                   <option value="Custom Color Gift Box + EVA">Custom Color Gift Box + EVA Foam Insert</option>

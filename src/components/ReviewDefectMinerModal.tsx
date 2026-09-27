@@ -14,13 +14,14 @@ import {
   generateReviewTeardownAnalysis
 } from "../services/reviewDefectMiningEngine";
 import { ALL_DEPARTMENTS, autoDetectCategory } from "../utils/categoryDetector";
+import { ReviewMinerParams } from "../types";
 
 interface ReviewDefectMinerModalProps {
   isOpen: boolean;
   onClose: () => void;
   targetProductOrAsin?: string;
   category?: string;
-  initialParams?: any;
+  initialParams?: ReviewMinerParams | null;
   onOpenListingOptimizer?: (params: {
     productTitle: string;
     competitorWeaknesses: string[];

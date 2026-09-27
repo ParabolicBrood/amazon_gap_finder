@@ -158,7 +158,7 @@ export const BlueOceanRelevancyGapView: React.FC<BlueOceanRelevancyGapViewProps>
         (window as any).chrome.runtime.sendMessage(
           "YOUR_CHROME_EXTENSION_ID_HERE",
           { action: "SET_AUTH_TOKEN", token: mockToken },
-          (response: any) => {
+          (response: unknown) => {
             console.log("Extension token handshake response:", response);
           }
         );

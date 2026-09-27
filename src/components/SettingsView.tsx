@@ -29,7 +29,10 @@ import {
   WebhookEndpoint, 
   WebhookDispatchLog, 
   WebhookPlatform, 
-  AppIntegrationsConfig 
+  AppIntegrationsConfig,
+  ListingOptimizerParams,
+  ReviewMinerParams,
+  AlibabaRfqParams
 } from '../types';
 import { 
   getWebhookEndpoints, 
@@ -45,9 +48,9 @@ import { calculateStockoutRiskBuffer } from '../services/revenueVelocity';
 
 interface SettingsViewProps {
   onBackToDiscovery?: () => void;
-  onOpenListingOptimizer?: (params?: any) => void;
-  onOpenReviewMiner?: (params?: any) => void;
-  onOpenAlibabaRfq?: (params?: any) => void;
+  onOpenListingOptimizer?: (params?: ListingOptimizerParams) => void;
+  onOpenReviewMiner?: (params?: ReviewMinerParams) => void;
+  onOpenAlibabaRfq?: (params?: AlibabaRfqParams) => void;
   onOpenCsvImporter?: () => void;
 }
 
@@ -176,8 +179,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       setLogs(getWebhookLogs());
       setInspectedLog(log);
       triggerToast(`Test dispatched to ${endpoint.name} (${log.status === 'success' ? '200 OK' : 'Simulated'})`);
-    } catch (e: any) {
-      triggerToast(`Dispatch failed: ${e?.message || 'Error'}`);
+    } catch (e: unknown) {
+      const errMsg = e instanceof Error ? e.message : 'Error';
+      triggerToast(`Dispatch failed: ${errMsg}`);
     } finally {
       setTestingEndpointId(null);
     }
