@@ -42,7 +42,7 @@ export interface ImportProfile {
   updatedAt: number;
 }
 
-export interface ParsedRowResult {
+export interface ParsedRowResult<TExisting = BlueOceanKeywordResult | Record<string, unknown>> {
   rowNumber: number;
   rawValues: string[];
   keyword: string;
@@ -60,7 +60,7 @@ export interface ParsedRowResult {
   status: 'valid' | 'duplicate' | 'invalid';
   errorMessage?: string;
   conflict?: {
-    existingItem: unknown;
+    existingItem: TExisting;
     resolution: 'skip' | 'overwrite' | 'merge';
   };
 }
@@ -84,9 +84,9 @@ export interface AdvancedImportSummary {
   };
 }
 
-export interface AdvancedImportResult {
+export interface AdvancedImportResult<TExisting = BlueOceanKeywordResult | Record<string, unknown>> {
   summary: AdvancedImportSummary;
-  rows: ParsedRowResult[];
+  rows: ParsedRowResult<TExisting>[];
   results: BlueOceanKeywordResult[];
 }
 
@@ -255,15 +255,15 @@ export function detectSourceType(firstLine: string): ReportSourceType {
   return 'Generic Keyword CSV / Plain Text';
 }
 
-export function parseAndScoreCsvKeywordsAdvanced(
+export function parseAndScoreCsvKeywordsAdvanced<TExisting = BlueOceanKeywordResult | Record<string, unknown>>(
   csvContent: string,
   fileName: string = "export.csv",
   forcedSourceType?: ReportSourceType,
   customMapping?: HeaderMapping,
-  existingKeywordsMap: ReadonlyMap<string, unknown> = new Map(),
+  existingKeywordsMap: ReadonlyMap<string, TExisting> = new Map(),
   conflictResolution: 'skip' | 'overwrite' | 'merge' = 'merge',
   reportDateRange?: { start: string; end: string }
-): AdvancedImportResult {
+): AdvancedImportResult<TExisting> {
   const safeFileName = sanitizeFileName(fileName);
   const cleanedText = cleanCsvText(csvContent);
   const lines = cleanedText
@@ -396,7 +396,7 @@ export function parseAndScoreCsvKeywordsAdvanced(
   }
 
   const startRow = isHeaderRow ? 1 : 0;
-  const rowResults: ParsedRowResult[] = [];
+  const rowResults: ParsedRowResult<TExisting>[] = [];
   const uniqueParsedMap = new Map<string, {
     keyword: string;
     volume?: number;
@@ -535,7 +535,7 @@ export function parseAndScoreCsvKeywordsAdvanced(
     }
 
     let rowStatus: 'valid' | 'duplicate' = 'valid';
-    let conflictInfo: ParsedRowResult['conflict'] = undefined;
+    let conflictInfo: ParsedRowResult<TExisting>['conflict'] = undefined;
 
     if (existingItem) {
       if (conflictResolution === 'skip') {
