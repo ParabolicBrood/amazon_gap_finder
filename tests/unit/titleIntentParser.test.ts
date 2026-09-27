@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { cleanAmazonTitle } from "../../src/services/blueOceanMethodEngine";
 import {
+  decodeHtmlEntities,
   stemWord,
   tokenizeAndStem,
   classifyTitleMatchTier,
@@ -21,6 +22,54 @@ describe("Intelligent SERP Title Parser & NLP Engine", () => {
     expect(cleaned).not.toContain("top rated");
     expect(cleaned).toContain("nutrapure");
     expect(cleaned).toContain("electrolyte powder");
+  });
+
+  describe("decodeHtmlEntities", () => {
+    it("returns empty string when given falsy input", () => {
+      expect(decodeHtmlEntities("")).toBe("");
+      expect(decodeHtmlEntities(null as unknown as string)).toBe("");
+      expect(decodeHtmlEntities(undefined as unknown as string)).toBe("");
+    });
+
+    it("returns plain string unchanged when no ampersand is present", () => {
+      const plainTitle = "NutraPure Electrolyte Powder Unflavored 30 Servings";
+      expect(decodeHtmlEntities(plainTitle)).toBe(plainTitle);
+    });
+
+    it("decodes mapped HTML entities correctly", () => {
+      expect(decodeHtmlEntities("Salt &amp; Vinegar Powder")).toBe("Salt & Vinegar Powder");
+      expect(decodeHtmlEntities('Brand &quot;Premium&quot; Coffee')).toBe('Brand "Premium" Coffee');
+      expect(decodeHtmlEntities("Mother&#39;s Select Electrolytes")).toBe("Mother's Select Electrolytes");
+      expect(decodeHtmlEntities("Dr. Berg&apos;s Electrolyte Powder")).toBe("Dr. Berg's Electrolyte Powder");
+      expect(decodeHtmlEntities("Hydration&nbsp;Sticks")).toBe("Hydration Sticks");
+      expect(decodeHtmlEntities("Runner&#x27;s High Gel")).toBe("Runner's High Gel");
+      expect(decodeHtmlEntities("Pack 1&#x2f;2 Ratio")).toBe("Pack 1/2 Ratio");
+      expect(decodeHtmlEntities("Energy &ndash; Berry Flavor")).toBe("Energy - Berry Flavor");
+      expect(decodeHtmlEntities("Ultimate &mdash; Hydration")).toBe("Ultimate - Hydration");
+      expect(decodeHtmlEntities("HydraPlus&reg; Powder")).toBe("HydraPlus Powder");
+      expect(decodeHtmlEntities("ElectroBoost&trade; Sticks")).toBe("ElectroBoost Sticks");
+      expect(decodeHtmlEntities("OrganicBlend&copy; 2026")).toBe("OrganicBlend 2026");
+    });
+
+    it("decodes entities in a case-insensitive manner", () => {
+      expect(decodeHtmlEntities("Salt &AMP; Vinegar")).toBe("Salt & Vinegar");
+      expect(decodeHtmlEntities('Brand &QUOT;Elite&QUOT;')).toBe('Brand "Elite"');
+      expect(decodeHtmlEntities("Runner&#X27;s Choice")).toBe("Runner's Choice");
+      expect(decodeHtmlEntities("ElectroPlus&REG; Powder")).toBe("ElectroPlus Powder");
+      expect(decodeHtmlEntities("HydroFuel&TRADE;")).toBe("HydroFuel");
+    });
+
+    it("decodes multiple entities within a complex scraped Amazon title string", () => {
+      const rawTitle = "HydraMax&reg; &quot;Ultra&quot; Electrolytes &amp; Minerals &ndash; Dr. Berg&#39;s Formula &#x2f; Pack of 2";
+      const expected = 'HydraMax "Ultra" Electrolytes & Minerals - Dr. Berg\'s Formula / Pack of 2';
+      expect(decodeHtmlEntities(rawTitle)).toBe(expected);
+    });
+
+    it("preserves unmapped entities or plain ampersands", () => {
+      expect(decodeHtmlEntities("Rock & Roll Hydration")).toBe("Rock & Roll Hydration");
+      expect(decodeHtmlEntities("Test &unknown; Entity")).toBe("Test &unknown; Entity");
+      expect(decodeHtmlEntities("Code &#1234; Entity")).toBe("Code &#1234; Entity");
+    });
   });
 
   it("handles stemming of plurals, verb forms, and inflections with stemWord and tokenizeAndStem", () => {
