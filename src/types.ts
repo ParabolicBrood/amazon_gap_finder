@@ -470,6 +470,16 @@ export interface ListingOptimizerParams {
   price?: number;
 }
 
+declare global {
+  interface Window {
+    requestIdleCallback(
+      callback: (deadline: { readonly didTimeout: boolean; timeRemaining: () => number }) => void,
+      options?: { timeout?: number }
+    ): number;
+    cancelIdleCallback(handle: number): void;
+  }
+}
+
 export interface ReviewMinerParams {
   productTitle?: string;
   coreKeyword?: string;
