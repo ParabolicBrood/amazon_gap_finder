@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { cleanAmazonTitle } from "../../src/services/blueOceanMethodEngine";
 import {
+  decodeHtmlEntities,
   stemWord,
   tokenizeAndStem,
   classifyTitleMatchTier,
@@ -9,6 +10,56 @@ import {
 } from "../../src/services/titleIntentParser";
 
 describe("Intelligent SERP Title Parser & NLP Engine", () => {
+  describe("decodeHtmlEntities", () => {
+    it("returns empty string for empty or falsy inputs", () => {
+      expect(decodeHtmlEntities("")).toBe("");
+      expect(decodeHtmlEntities(null as unknown as string)).toBe("");
+      expect(decodeHtmlEntities(undefined as unknown as string)).toBe("");
+    });
+
+    it("returns plain text unchanged when no ampersand is present", () => {
+      const plain = "Organic Electrolyte Powder 500g";
+      expect(decodeHtmlEntities(plain)).toBe(plain);
+    });
+
+    it("decodes all standard mapped HTML entities", () => {
+      expect(decodeHtmlEntities("Salt &amp; Pepper")).toBe("Salt & Pepper");
+      expect(decodeHtmlEntities("Say &quot;Hello&quot;")).toBe('Say "Hello"');
+      expect(decodeHtmlEntities("It&#39;s a test")).toBe("It's a test");
+      expect(decodeHtmlEntities("User&apos;s choice")).toBe("User's choice");
+      expect(decodeHtmlEntities("Space&nbsp;separated")).toBe("Space separated");
+      expect(decodeHtmlEntities("Hex&#x27;s quote")).toBe("Hex's quote");
+      expect(decodeHtmlEntities("Path&#x2f;Separator")).toBe("Path/Separator");
+      expect(decodeHtmlEntities("Range &ndash; 100")).toBe("Range - 100");
+      expect(decodeHtmlEntities("Range &mdash; 200")).toBe("Range - 200");
+      expect(decodeHtmlEntities("Brand&reg; Name")).toBe("Brand Name");
+      expect(decodeHtmlEntities("Trade&trade; Mark")).toBe("Trade Mark");
+      expect(decodeHtmlEntities("Copy&copy; Right")).toBe("Copy Right");
+    });
+
+    it("handles entity decoding in a case-insensitive manner", () => {
+      expect(decodeHtmlEntities("Salt &AMP; Pepper")).toBe("Salt & Pepper");
+      expect(decodeHtmlEntities("Say &QUOT;Hello&QUOT;")).toBe('Say "Hello"');
+      expect(decodeHtmlEntities("Brand&REG; Product")).toBe("Brand Product");
+      expect(decodeHtmlEntities("Item &NdAsH; Special")).toBe("Item - Special");
+    });
+
+    it("decodes complex strings with multiple distinct HTML entities", () => {
+      const raw = "Product&reg; &amp; Item&trade; &quot;Special&quot; &ndash; 100% Organic &copy;";
+      expect(decodeHtmlEntities(raw)).toBe('Product & Item "Special" - 100% Organic ');
+    });
+
+    it("preserves standalone ampersands and unmapped entity-like tokens", () => {
+      expect(decodeHtmlEntities("Fish & Chips")).toBe("Fish & Chips");
+      expect(decodeHtmlEntities("Values &unknown; text")).toBe("Values &unknown; text");
+      expect(decodeHtmlEntities("Code &#9999; test")).toBe("Code &#9999; test");
+    });
+
+    it("correctly handles consecutive HTML entities", () => {
+      expect(decodeHtmlEntities("&amp;&amp;&quot;&quot;")).toBe('&&""');
+    });
+  });
+
   it("cleans out Amazon title filler, quantity descriptors, and promotional claims", () => {
     const rawTitle = "NutraPure Electrolyte Powder [2026 Upgraded] - (Pack of 2) 100% Pure Organic Best Gift Top Rated";
     const cleaned = cleanAmazonTitle(rawTitle);
